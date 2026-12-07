@@ -151,7 +151,7 @@
     "id": 11,
     "name": "web-dashboard",
     "issue": "TIV-10",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "SPA con Svelte 5 + Vite + TypeScript + Tailwind: lista de incidencias, detalle con mapa (Leaflet) y gráficas de sensores (uPlot), actualización en vivo por SSE.",
     "acceptance_criteria": [
@@ -165,7 +165,7 @@
     "id": 12,
     "name": "alert-catalog",
     "issue": "TIV-12",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Catálogo editable por el admin de severidad y protocolo sugerido por tipo de alerta (AlertType/AlertTypeId), con valores iniciales propuestos. Tive no envía severidad; si la feature #4 muestra que llega en un campo personalizado, se usa esa. Sustituye la severidad fija del prototipo.",
     "acceptance_criteria": [

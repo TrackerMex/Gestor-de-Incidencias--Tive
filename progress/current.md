@@ -8,18 +8,17 @@
 ## Sesión en curso
 
 ```
-feature: web-dashboard
-id: 11
-issue: TIV-10
+feature: alert-catalog
+id: 12
+issue: TIV-12
 inicio: 2026-12-07
-rama: TIV-10-web-dashboard (worktree .worktrees/impl-web-dashboard)
+rama: TIV-12-alert-catalog (worktree .worktrees/impl-alert-catalog)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 (spec enmendada) → progress/impl_web-dashboard.md
-  - referencia visual: docs/design/maqueta.md (maqueta de diseño del cliente)
-  - también cubre la deuda de #9: E2E de /api/dashboard/* (R1 de auth-roles) y guardias de Playwright (R11 de auth-roles)
-  - reviewer: Antigravity (herdr w2:p4) → progress/review_web-dashboard.md
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R10 → progress/impl_alert-catalog.md
+  - reviewer: Antigravity o Codex (el que esté libre) → progress/review_alert-catalog.md
+  - siguiente: #10 alert-status-sync
 estado: in_progress
-modo: supervisor automático
+modo: supervisor automático (el humano está ausente)
 bloqueos: —
 implementer: en curso
 reviewer: pendiente

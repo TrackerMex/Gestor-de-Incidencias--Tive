@@ -89,3 +89,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_auth-roles.md`, `progress/review_auth-roles.md`.
 - **Commits:** `46aa731`..`a6aaad0`, merge `2201e46`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — web-dashboard (id: 11)
+
+- **Feature:** SPA en Svelte (apps/web) con lista paginada, detalle, mapa con teselas de OpenStreetMap, telemetría y actualización en vivo por SSE (LISTEN/NOTIFY). Muestra sin sesión los datos del webhook, pide sesión para lo que usa la API y presenta las horas en America/Mexico_City. Issue TIV-10.
+- **Spec:** [[specs/web-dashboard/requirements|spec]] (R1–R12, enmienda aprobada el 2026-12-07). Referencia visual: `docs/design/maqueta.md`.
+- **Acciones:** implementer OpenCode (TDD, Playwright) → reviewer Antigravity: aprobado sin observaciones. Cerró la deuda de #9 (E2E de `/api/dashboard/*` y las guardias R11).
+- **Resultado:** `./init.sh` en verde en main (Playwright: 24 tests en Chromium). Reportes: `progress/impl_web-dashboard.md`, `progress/review_web-dashboard.md`.
+- **Commits:** `0b9312e`..`f96d12f`, merge `f38996f`.
+- **Estado final:** done
