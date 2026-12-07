@@ -18,7 +18,7 @@
     "id": 2,
     "name": "data-model",
     "issue": "TIV-2",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P1",
     "description": "Esquema en Postgres con Drizzle ORM y migraciones versionadas: tive_events_raw (payload jsonb, funciona como cola), readings, alerts, incidents, incident_events, users (admin | monitorista) y sync_checkpoints.",
     "acceptance_criteria": [
@@ -63,7 +63,7 @@
     "id": 5,
     "name": "tive-api-client",
     "issue": "TIV-5",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P2",
     "description": "Cliente de https://api.tive.com/public/v3: token client_credentials cacheado y renovado antes de vencer o ante 401, header x-tive-account-id, paginación (pageSize máx 50 siguiendo next), respeto del límite de 100 req/min (429 + Retry-After), 4xx sin reintento y 5xx con espera.",
     "acceptance_criteria": [
