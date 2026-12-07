@@ -9,6 +9,8 @@ import { createAuthRoutes, type AuthRouteDeps } from './auth.routes.ts';
 import { createApp } from '../../app.ts';
 import { CheckHealth } from '../../health/application/check-health.use-case.ts';
 import type { IngestionRouteDeps } from '../../ingestion/infrastructure/ingestion.routes.ts';
+import type { DashboardReader } from '../../dashboard/domain/dashboard-ports.ts';
+import { createAlwaysUnavailableFeed } from '../../dashboard/infrastructure/pg-change-feed.ts';
 
 const SECRET = 'test-session-secret-que-supera-32-chars!!';
 
@@ -333,11 +335,19 @@ const ingestionOff: IngestionRouteDeps = {
   },
 };
 
+const dashboardOff: DashboardReader = {
+  listIncidents: () => Promise.resolve({ items: [], nextCursor: null }),
+  getIncident: () => Promise.resolve(null),
+  resolveTelemetryScope: () => Promise.resolve(null),
+  readTelemetry: () => Promise.resolve({ points: [], truncated: false, location: null }),
+};
+
 const fullApp = (deps: AuthRouteDeps): Hono =>
   createApp({
     checkHealth: new CheckHealth({ check: async () => 'up' }, { timeoutMs: 2000 }),
     ingestion: ingestionOff,
     auth: deps,
+    dashboard: { reader: dashboardOff, feed: createAlwaysUnavailableFeed() },
   });
 
 describe('R1: lectura pública sin sesión; sin puerta de auth global', () => {
@@ -353,10 +363,10 @@ describe('R1: lectura pública sin sesión; sin puerta de auth global', () => {
     }
   });
 
-  test('rutas desconocidas del tablero responden 404, no 401/403/503', async () => {
+  test('sin puerta de auth global: rutas inexistentes responden 404, no 401/403', async () => {
     const { deps } = makeDeps([monitorUser()]);
     const app = fullApp(deps);
-    for (const path of ['/api/dashboard/incidents', '/api/dashboard/incidents/x', '/api/dashboard/events']) {
+    for (const path of ['/api/dashboard/no-existe', '/api/auth/no-existe']) {
       for (const cookie of [undefined, 'tive_session=aaa.bbb'] as const) {
         const headers = cookie === undefined ? {} : { cookie };
         const res = await app.request(path, { headers });

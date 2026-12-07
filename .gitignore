@@ -22,3 +22,4 @@ data/
 # graphify: el grafo se regenera solo con los git hooks (graphify hook install)
 graphify-out/
 *.graphify-bak
+apps/web/test-results/

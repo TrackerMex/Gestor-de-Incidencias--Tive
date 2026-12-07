@@ -3,6 +3,7 @@ import type { CheckHealth } from './health/application/check-health.use-case.ts'
 import { healthRoutes } from './health/infrastructure/health.routes.ts';
 import { ingestionRoutes, type IngestionRouteDeps } from './ingestion/infrastructure/ingestion.routes.ts';
 import { createAuthRoutes, type AuthRouteDeps } from './auth/infrastructure/auth.routes.ts';
+import { createDashboardRoutes, type DashboardRouteDeps } from './dashboard/infrastructure/dashboard.routes.ts';
 
 export interface AppDependencies {
   readonly checkHealth: CheckHealth;
@@ -10,6 +11,8 @@ export interface AppDependencies {
   readonly ingestion: IngestionRouteDeps;
   /** Ausente cuando AUTH_SESSION_SECRET falta: `/api/auth/*` responde 503 (R8). */
   readonly auth?: AuthRouteDeps | undefined;
+  /** Rutas públicas de lectura del tablero (#11). Sin lector responden 503. */
+  readonly dashboard?: DashboardRouteDeps | undefined;
 }
 
 /** Construye la app HTTP con los casos de uso ya cableados (sin red ni base). */
@@ -17,11 +20,18 @@ export function createApp(deps: AppDependencies): Hono {
   const app = new Hono()
     .route('/health', healthRoutes(deps.checkHealth))
     .route('/webhooks/tive', ingestionRoutes(deps.ingestion));
-  if (deps.auth === undefined) {
-    return app.route(
-      '/api/auth',
-      new Hono().all('/*', (c) => c.json({ error: 'auth_unavailable' }, 503)),
+  const withAuth =
+    deps.auth === undefined
+      ? app.route(
+          '/api/auth',
+          new Hono().all('/*', (c) => c.json({ error: 'auth_unavailable' }, 503)),
+        )
+      : app.route('/api/auth', createAuthRoutes(deps.auth));
+  if (deps.dashboard === undefined) {
+    return withAuth.route(
+      '/api/dashboard',
+      new Hono().all('/*', (c) => c.json({ code: 'unavailable' }, 503)),
     );
   }
-  return app.route('/api/auth', createAuthRoutes(deps.auth));
+  return withAuth.route('/api/dashboard', createDashboardRoutes(deps.dashboard));
 }
