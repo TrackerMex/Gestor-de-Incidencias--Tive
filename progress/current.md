@@ -14,8 +14,8 @@ issue: TIV-3
 inicio: 2026-12-07
 rama: TIV-3-webhook-receiver (worktree .worktrees/impl-webhook-receiver)
 plan:
-  - implementer: Codex (herdr w2:p1), TDD de R1–R11, SIN commits (los hace el leader) → progress/impl_webhook-receiver.md
-  - reviewer: OpenCode (herdr w2:p3) → progress/review_webhook-receiver.md
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R11 → progress/impl_webhook-receiver.md
+  - reviewer: Codex (herdr w2:p1), sin commits → progress/review_webhook-receiver.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
