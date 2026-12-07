@@ -16,8 +16,8 @@ tags: [harness, spec]
 | R6 | `apps/api/src/ingestion/infrastructure/file-spool.test.ts::R6: el respaldo guarda receipt_id, received_at y bytes durables` (+ derivación al respaldo en `save-reception.use-case.test.ts`, commit `13b39a7`) | `13b39a7` + `f2584fe` feat(ingestion): durable disk spool (R6) |
 | R7 | `apps/api/src/ingestion/application/recover-pending.use-case.test.ts::R7: recuperar pendientes conserva receipt_id y retira tras confirmar` + `apps/api/src/ingestion/infrastructure/recovery-loop.test.ts::R7: el ciclo intenta al arrancar y tras cada intervalo` + `apps/api/src/ingestion/infrastructure/recover-pending.integration.test.ts::R7: reinyección con spool y store reales` | `ab70dba` feat(ingestion): recovery loop and idempotent reinsert (R7,R8) |
 | R8 | `apps/api/src/ingestion/infrastructure/recover-pending.integration.test.ts::R8: reintentos y recepciones distintas no duplican` | `ab70dba` feat(ingestion): recovery loop and idempotent reinsert (R7,R8) |
-| R9 | pendiente | pendiente |
-| R10 | pendiente | pendiente |
+| R9 | `apps/api/src/ingestion/infrastructure/ingestion-logging.test.ts::R9: fallo real de ambos destinos traduce a BothDestinationsFailedError` (+ mapeo a 500 en `ingestion.routes.test.ts` y `BothDestinationsFailedError` en `save-reception.use-case.test.ts`, commit `13b39a7`) | `13b39a7` + `5422445` feat(ingestion): leak-proof logging and failure mapping (R9,R10) |
+| R10 | `apps/api/src/ingestion/infrastructure/ingestion-logging.test.ts::R10: ni respuestas ni logs exponen payload, firma, secretos o errores internos` | `5422445` feat(ingestion): leak-proof logging and failure mapping (R9,R10) |
 | R11 | `apps/api/src/ingestion/infrastructure/request-body.test.ts::R11: el cuerpo HTTP está limitado a 1 MiB` (+ `R5: el cuerpo debe ser un objeto JSON UTF-8 válido (parseo)`) | `e407491` feat(ingestion): bounded body reader and JSON object check (R11) |
 
 El implementer actualiza las filas al introducir cada test y su commit
