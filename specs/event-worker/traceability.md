@@ -13,8 +13,8 @@ tags: [harness, spec]
 | R3 | `apps/api/src/processing/domain/normalize.test.ts::R3: normaliza lecturas con mapeo, fallbacks e id de dispositivo` + `apps/api/src/processing/infrastructure/drizzle-telemetry.integration.test.ts::R3: upsert de readings con precisión y sin duplicar` | `1c5f64b` + `17fc3b1` feat(processing): normalize and upsert readings/alerts (R3,R4,R12) |
 | R4 | `apps/api/src/processing/domain/normalize.test.ts::R4: normaliza alertas con identidad (alert_id, is_closed)` + `apps/api/src/processing/infrastructure/drizzle-telemetry.integration.test.ts::R4: upsert de alerts por (alert_id, is_closed)` | `1c5f64b` + `17fc3b1` feat(processing): normalize and upsert readings/alerts (R3,R4,R12) |
 | R5 | `apps/api/src/processing/domain/tolerant-date.test.ts::R5: el parser acepta epoch, ISO con o sin zona y fechas extremas` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
-| R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
+| R6 | `apps/api/src/incidents/application/manage-incident.use-case.test.ts::R6: abrir incidencia ante alerta nueva, sin reabrir ante tardías` + `apps/api/src/incidents/infrastructure/drizzle-incidents.integration.test.ts::R6: apertura crea la incidencia con opened_at y evento opened` | `639cd45` feat(incidents): open/close lifecycle without reopening (R6,R7) |
+| R7 | `apps/api/src/incidents/application/manage-incident.use-case.test.ts::R7: cerrar fija closed_at sin resolver y sin limpiar tardíos` + `apps/api/src/incidents/infrastructure/drizzle-incidents.integration.test.ts::R7: cierre fuera de orden y sin resolver` | `639cd45` feat(incidents): open/close lifecycle without reopening (R6,R7) |
 | R8 | `apps/api/src/config/worker-config.test.ts::R8: la configuración del worker expone el tope de reintentos` | `1ecd504` feat(processing): worker config (R1,R8,R11) |
 | R9 | pendiente | pendiente |
 | R10 | `apps/api/src/processing/infrastructure/drizzle-event-queue.integration.test.ts::R10: resetear processing a pending al arrancar` | `5234b1e` feat(processing): claim batch with SKIP LOCKED (R1,R10) |

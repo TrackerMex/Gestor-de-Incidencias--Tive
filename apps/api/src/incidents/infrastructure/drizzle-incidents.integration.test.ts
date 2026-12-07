@@ -29,16 +29,23 @@ after(async () => {
   await dropScratchDb(dbUrl);
 });
 
-const alertId = (): string => randomUUID();
+const counts = async (): Promise<Record<string, number>> => {
+  const out: Record<string, number> = {};
+  for (const table of ['incidents', 'incident_events']) {
+    const { rows } = await pool.query<{ n: string }>(`SELECT COUNT(*) AS n FROM ${table}`);
+    out[table] = Number(rows[0]?.n ?? 0);
+  }
+  return out;
+};
 
-const rowsOf = async (table: string): Promise<Record<string, unknown>[]> => {
-  const { rows } = await pool.query(`SELECT * FROM ${table}`);
-  return rows as Record<string, unknown>[];
+const clean = async (): Promise<void> => {
+  await pool.query(`DELETE FROM incident_events`);
+  await pool.query(`DELETE FROM incidents`);
 };
 
 describe('R6: apertura crea la incidencia con opened_at y evento opened', () => {
-  test('flujo normal: open crea, close marca; reproceso no duplica', async () => {
-    const id = alertId();
+  test('apertura, reapertura y cierre normal con una sola fila y eventos justos', async () => {
+    const id = randomUUID();
     const lifecycle = createIncidentLifecycle(new DrizzleIncidentRecords(createDbClient(pool)));
     const open = { alertId: id, deviceId: 'D-1', shipmentId: 'S-1', occurredAt: new Date('2026-12-01T10:00:00.000Z'), source: 'webhook' };
     const close = { ...open, occurredAt: new Date('2026-12-01T12:00:00.000Z') };
@@ -47,51 +54,59 @@ describe('R6: apertura crea la incidencia con opened_at y evento opened', () => 
     await lifecycle.closeFromAlert(close);
     await lifecycle.closeFromAlert(close);
 
-    const incidents = await rowsOf('incidents');
-    assert.equal(incidents.length, 1);
-    assert.equal(incidents[0]?.['status'], 'open');
-    assert.equal((incidents[0]?.['opened_at'] as Date).toISOString(), '2026-12-01T10:00:00.000Z');
-    assert.equal((incidents[0]?.['closed_at'] as Date).toISOString(), '2026-12-01T12:00:00.000Z');
-    const events = await rowsOf('incident_events');
-    assert.equal(events.length, 2);
-    assert.deepEqual(
-      events.map((e) => e['kind']).sort(),
-      ['closed', 'opened'],
+    const { rows } = await pool.query(
+      `SELECT status, opened_at, closed_at FROM incidents WHERE alert_id = $1`,
+      [id],
     );
-    await pool.query(`DELETE FROM incident_events`);
-    await pool.query(`DELETE FROM incidents`);
+    assert.equal(rows.length, 1);
+    assert.equal((rows[0] as Record<string, unknown>)['status'], 'open');
+    assert.equal(((rows[0] as Record<string, unknown>)['opened_at'] as Date).toISOString(), '2026-12-01T10:00:00.000Z');
+    assert.equal(((rows[0] as Record<string, unknown>)['closed_at'] as Date).toISOString(), '2026-12-01T12:00:00.000Z');
+    const { rows: events } = await pool.query<{ kind: string }>(
+      `SELECT kind FROM incident_events ORDER BY id`,
+    );
+    assert.deepEqual(events.map((e) => e.kind), ['opened', 'closed']);
+    await clean();
   });
 });
 
 describe('R7: cierre fuera de orden y sin resolver', () => {
-  test('close antes que open deja la incidencia cerrada y consistente', async () => {
-    const id = alertId();
+  test('close antes que open: incidencia cerrada y consistente', async () => {
+    const id = randomUUID();
     const lifecycle = createIncidentLifecycle(new DrizzleIncidentRecords(createDbClient(pool)));
     await lifecycle.closeFromAlert({ alertId: id, deviceId: 'D-2', shipmentId: null, occurredAt: new Date('2026-12-01T12:00:00.000Z'), source: 'webhook' });
     await lifecycle.openFromAlert({ alertId: id, deviceId: 'D-2', shipmentId: null, occurredAt: new Date('2026-12-01T10:00:00.000Z'), source: 'webhook' });
 
-    const incidents = await rowsOf('incidents');
-    assert.equal(incidents.length, 1);
-    assert.equal(incidents[0]?.['status'], 'open');
-    assert.equal((incidents[0]?.['opened_at'] as Date).toISOString(), '2026-12-01T10:00:00.000Z');
-    assert.equal((incidents[0]?.['closed_at'] as Date).toISOString(), '2026-12-01T12:00:00.000Z');
-    const events = await rowsOf('incident_events');
-    assert.equal(events.length, 2);
-    await pool.query(`DELETE FROM incident_events`);
-    await pool.query(`DELETE FROM incidents`);
+    const { rows } = await pool.query(
+      `SELECT status, opened_at, closed_at FROM incidents WHERE alert_id = $1`,
+      [id],
+    );
+    assert.equal(rows.length, 1);
+    assert.equal((rows[0] as Record<string, unknown>)['status'], 'open');
+    assert.equal(((rows[0] as Record<string, unknown>)['opened_at'] as Date).toISOString(), '2026-12-01T10:00:00.000Z');
+    assert.equal(((rows[0] as Record<string, unknown>)['closed_at'] as Date).toISOString(), '2026-12-01T12:00:00.000Z');
+    const { rows: events } = await pool.query<{ kind: string }>(
+      `SELECT kind FROM incident_events ORDER BY id`,
+    );
+    assert.deepEqual(events.map((e) => e.kind), ['closed', 'opened']);
+    await clean();
   });
 
   test('apertura tardía no limpia un cierre ya aplicado', async () => {
-    const id = alertId();
+    const id = randomUUID();
     const lifecycle = createIncidentLifecycle(new DrizzleIncidentRecords(createDbClient(pool)));
     await lifecycle.closeFromAlert({ alertId: id, deviceId: 'D-3', shipmentId: null, occurredAt: new Date('2026-12-01T12:00:00.000Z'), source: 'webhook' });
     await lifecycle.openFromAlert({ alertId: id, deviceId: 'D-3', shipmentId: null, occurredAt: new Date('2026-12-01T11:00:00.000Z'), source: 'webhook' });
-    const { rows } = await pool.query(`SELECT closed_at, opened_at, status FROM incidents WHERE alert_id = $1`, [id]);
-    assert.equal(rows.length, 1);
-    assert.equal((rows[0] as Record<string, unknown> & { closed_at: Date })['closed_at'].toISOString(), '2026-12-01T12:00:00.000Z');
-    assert.equal((rows[0] as Record<string, unknown> & { opened_at: Date })['opened_at'].toISOString(), '2026-12-01T11:00:00.000Z');
+    const { rows } = await pool.query(
+      `SELECT opened_at, closed_at, status FROM incidents WHERE alert_id = $1`,
+      [id],
+    );
+    assert.equal(((rows[0] as Record<string, unknown>)['closed_at'] as Date).toISOString(), '2026-12-01T12:00:00.000Z');
+    assert.equal(((rows[0] as Record<string, unknown>)['opened_at'] as Date).toISOString(), '2026-12-01T11:00:00.000Z');
     assert.equal((rows[0] as Record<string, unknown>)['status'], 'open');
-    await pool.query(`DELETE FROM incident_events`);
-    await pool.query(`DELETE FROM incidents`);
+    const before = await counts();
+    await lifecycle.openFromAlert({ alertId: id, deviceId: 'D-3', shipmentId: null, occurredAt: new Date('2026-12-01T11:00:00.000Z'), source: 'webhook' });
+    assert.deepEqual(await counts(), before);
+    await clean();
   });
 });
