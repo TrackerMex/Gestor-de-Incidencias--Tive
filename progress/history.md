@@ -98,3 +98,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main (Playwright: 24 tests en Chromium). Reportes: `progress/impl_web-dashboard.md`, `progress/review_web-dashboard.md`.
 - **Commits:** `0b9312e`..`f96d12f`, merge `f38996f`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — alert-catalog (id: 12)
+
+- **Feature:** tabla `alert_catalog` con severidad, protocolo y meta por tipo de alerta. Seed idempotente con los valores de la maqueta; los tipos desconocidos se insertan como pendientes (Relevante, 10 min); permiso `catalog:manage` solo para admin y auditoría en `audit_log`; lectura pública. La UI muestra la severidad y el protocolo en la cola y el detalle, y la vista Administración → Catálogo. Issue TIV-12.
+- **Spec:** [[specs/alert-catalog/requirements|spec]] (R1–R10, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode (TDD) → reviewer Antigravity: aprobado sin observaciones. El leader verificó los valores iniciales.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_alert-catalog.md`, `progress/review_alert-catalog.md`.
+- **Commits:** `c6c464c`..`0ba2186`, merge `aa60d4b`.
+- **Estado final:** done

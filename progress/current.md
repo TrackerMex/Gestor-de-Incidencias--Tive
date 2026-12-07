@@ -8,15 +8,14 @@
 ## Sesión en curso
 
 ```
-feature: alert-catalog
-id: 12
-issue: TIV-12
+feature: alert-status-sync
+id: 10
+issue: TIV-9
 inicio: 2026-12-07
-rama: TIV-12-alert-catalog (worktree .worktrees/impl-alert-catalog)
+rama: TIV-9-alert-status-sync (worktree .worktrees/impl-alert-status-sync)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R10 → progress/impl_alert-catalog.md
-  - reviewer: Antigravity o Codex (el que esté libre) → progress/review_alert-catalog.md
-  - siguiente: #10 alert-status-sync
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R16 → progress/impl_alert-status-sync.md
+  - reviewer: Antigravity o Codex (el que esté libre) → progress/review_alert-status-sync.md
 estado: in_progress
 modo: supervisor automático (el humano está ausente)
 bloqueos: —

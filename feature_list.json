@@ -137,7 +137,7 @@
     "id": 10,
     "name": "alert-status-sync",
     "issue": "TIV-9",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P3",
     "description": "Al cambiar el estado de una incidencia, actualizar la alerta en Tive (PUT /shipments/{id}/alerts/{alertId}/status: NotStarted=0, InProgress=1, Resolved=2). Observaciones del monitorista guardadas SOLO en nuestro sistema (incident_events), sin comentar en Tive (decisión humana 2026-12-07).",
     "acceptance_criteria": [
@@ -165,7 +165,7 @@
     "id": 12,
     "name": "alert-catalog",
     "issue": "TIV-12",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "Catálogo editable por el admin de severidad y protocolo sugerido por tipo de alerta (AlertType/AlertTypeId), con valores iniciales propuestos. Tive no envía severidad; si la feature #4 muestra que llega en un campo personalizado, se usa esa. Sustituye la severidad fija del prototipo.",
     "acceptance_criteria": [
