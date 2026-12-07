@@ -60,13 +60,13 @@ describe('R7: la escritura del catálogo queda en audit_log sin secretos', () =>
   test('POST y PUT registran create/update con el resumen del cambio', async () => {
     const { cookie } = await seedAdmin();
     const server = app();
-    const created = await server.request('/catalog', {
+    const created = await server.request('/', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ alertType: 'tipo-auditoria-xyz', label: 'Tipo Auditoría', severity: 'relevante', protocolSteps: ['a', 'b'], responseTargetMinutes: 10 }),
     });
     assert.equal(created.status, 201);
-    const updated = await server.request('/catalog/tipo-auditoria-xyz', {
+    const updated = await server.request('/tipo-auditoria-xyz', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ label: 'Humedad', severity: 'critica', protocolSteps: ['a'], responseTargetMinutes: 5 }),

@@ -111,8 +111,8 @@ const cookieFor = (sessions: HmacSessionService, userId: 'u-admin' | 'u-mon'): s
 describe('R5: GET /api/alert-catalog es público y sin secretos', () => {
   test('200 anónimo con el contrato y sin users ni password_hash', async () => {
     const { deps } = makeDeps();
-    const app = new Hono().route('/', createAlertCatalogRoutes(deps));
-    const res = await app.request('/catalog');
+    const app = createAlertCatalogRoutes(deps);
+    const res = await app.request('/');
     assert.equal(res.status, 200);
     const body = (await res.json()) as Array<Record<string, unknown>>;
     assert.equal(body.length, 1);
@@ -137,8 +137,8 @@ describe('R6: POST crea (201, 409 si existe) y PUT edita o crea (200)', () => {
 
   test('admin crea una entrada nueva → 201', async () => {
     const { deps, sessions, db } = makeDeps();
-    const app = new Hono().route('/', createAlertCatalogRoutes(deps));
-    const res = await app.request('/catalog', {
+    const app = createAlertCatalogRoutes(deps);
+    const res = await app.request('/', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: cookieFor(sessions, 'u-admin') },
       body: JSON.stringify({ alertType: 'humidity', ...payload }),
@@ -150,8 +150,8 @@ describe('R6: POST crea (201, 409 si existe) y PUT edita o crea (200)', () => {
 
   test('POST existente → 409; inválido → 400', async () => {
     const { deps, sessions } = makeDeps();
-    const app = new Hono().route('/', createAlertCatalogRoutes(deps));
-    const dup = await app.request('/catalog', {
+    const app = createAlertCatalogRoutes(deps);
+    const dup = await app.request('/', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: cookieFor(sessions, 'u-admin') },
       body: JSON.stringify({ alertType: 'temperature', ...payload }),
@@ -165,7 +165,7 @@ describe('R6: POST crea (201, 409 si existe) y PUT edita o crea (200)', () => {
       { alertType: 'x', ...payload, label: '' },
       { alertType: '', ...payload },
     ]) {
-      const bad = await app.request('/catalog', {
+      const bad = await app.request('/', {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie: cookieFor(sessions, 'u-admin') },
         body: JSON.stringify(body),
@@ -176,15 +176,15 @@ describe('R6: POST crea (201, 409 si existe) y PUT edita o crea (200)', () => {
 
   test('PUT actualiza (200) y también crea si falta (200)', async () => {
     const { deps, sessions } = makeDeps();
-    const app = new Hono().route('/', createAlertCatalogRoutes(deps));
-    const updated = await app.request('/catalog/temperature', {
+    const app = createAlertCatalogRoutes(deps);
+    const updated = await app.request('/temperature', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie: cookieFor(sessions, 'u-admin') },
       body: JSON.stringify(payload),
     });
     assert.equal(updated.status, 200);
     assert.equal(((await updated.json()) as Record<string, unknown>)['severity'], 'relevante');
-    const created = await app.request('/catalog/geofence', {
+    const created = await app.request('/geofence', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie: cookieFor(sessions, 'u-admin') },
       body: JSON.stringify(payload),
@@ -194,15 +194,15 @@ describe('R6: POST crea (201, 409 si existe) y PUT edita o crea (200)', () => {
 
   test('anónimo → 401 y monitorista → 403 sin modificar', async () => {
     const { deps, sessions, db } = makeDeps();
-    const app = new Hono().route('/', createAlertCatalogRoutes(deps));
+    const app = createAlertCatalogRoutes(deps);
     const before = db.entries.length;
-    const anon = await app.request('/catalog', {
+    const anon = await app.request('/', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ alertType: 'x', ...payload }),
     });
     assert.equal(anon.status, 401);
-    const denied = await app.request('/catalog/temperature', {
+    const denied = await app.request('/temperature', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie: cookieFor(sessions, 'u-mon') },
       body: JSON.stringify(payload),

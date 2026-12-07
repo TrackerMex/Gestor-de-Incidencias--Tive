@@ -50,7 +50,7 @@ export function createAlertCatalogRoutes(deps: AlertCatalogRouteDeps): Hono<AppE
   const manage = requirePermission('catalog:manage');
   const unavailable: MiddlewareHandler<AppEnv> = async (c) => c.json({ error: 'auth_unavailable' }, 503);
 
-  app.get('/catalog', async (c) => {
+  app.get('/', async (c) => {
     try {
       const entries = await new ListAlertCatalog(deps.catalog).execute();
       return c.json(entries.map(toCatalogJson), 200);
@@ -115,12 +115,12 @@ export function createAlertCatalogRoutes(deps: AlertCatalogRouteDeps): Hono<AppE
   };
 
   if (deps.sessions === undefined || deps.users === undefined) {
-    app.post('/catalog', unavailable);
-    app.put('/catalog/:alertType', unavailable);
+    app.post('/', unavailable);
+    app.put('/:alertType', unavailable);
     return app;
   }
   const guard = { sessions: deps.sessions, users: deps.users };
-  app.post('/catalog', requireAuth(guard), manage, postHandler);
-  app.put('/catalog/:alertType', requireAuth(guard), manage, putHandler);
+  app.post('/', requireAuth(guard), manage, postHandler);
+  app.put('/:alertType', requireAuth(guard), manage, putHandler);
   return app;
 }
