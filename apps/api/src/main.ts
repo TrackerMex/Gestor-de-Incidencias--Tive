@@ -2,7 +2,7 @@
 import { Pool } from 'pg';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
-import { ConfigError, loadConfig, type Config } from './config/config.ts';
+import { ConfigError, loadAuthConfig, loadConfig, type Config } from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
 import { createDbClient } from './db/client.ts';
@@ -18,6 +18,10 @@ import { DrizzleAlertStore } from './processing/infrastructure/drizzle-alert-sto
 import { DrizzleIncidentRecords } from './incidents/infrastructure/drizzle-incident-records.ts';
 import { createIncidentLifecycle } from './incidents/application/manage-incident.use-case.ts';
 import { runWorkerLoop } from './processing/infrastructure/worker-loop.ts';
+import { DrizzleAuditLogger } from './auth/infrastructure/drizzle-audit-logger.ts';
+import { DrizzleUserRepository } from './auth/infrastructure/drizzle-user-repository.ts';
+import { HmacSessionService } from './auth/infrastructure/hmac-session-service.ts';
+import { ScryptPasswordHasher } from './auth/infrastructure/scrypt-password-hasher.ts';
 
 let config: Config;
 try {
@@ -121,6 +125,25 @@ const workerDone = workerActive
     })
   : Promise.resolve();
 
+// Autenticación (R8 de #9): pool propio; sin AUTH_SESSION_SECRET las rutas
+// de /api/auth responden 503 sin tumbar el tablero (app.ts monta el stub).
+const authConfig = loadAuthConfig(process.env);
+const authPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+const authDb = createDbClient(authPool);
+const authDeps =
+  authConfig.sessionSecret === undefined
+    ? undefined
+    : {
+        users: new DrizzleUserRepository(authDb),
+        passwords: new ScryptPasswordHasher(),
+        sessions: new HmacSessionService({
+          secret: authConfig.sessionSecret,
+          ttlSeconds: authConfig.sessionTtlHours * 3600,
+        }),
+        audit: new DrizzleAuditLogger(authDb),
+        cookieSecure: process.env.NODE_ENV === 'production',
+      };
+
 const server = serve(
   {
     fetch: createApp({
@@ -135,6 +158,7 @@ const server = serve(
           dbTimeoutMs: config.ingestion.dbTimeoutMs,
         },
       },
+      auth: authDeps,
     }).fetch,
     port: config.port,
   },
@@ -162,7 +186,12 @@ const shutdown = (): void => {
                 .end()
                 .catch(() => {})
                 .finally(() => {
-                  void probe.close().finally(() => process.exit(0));
+                  void authPool
+                    .end()
+                    .catch(() => {})
+                    .finally(() => {
+                      void probe.close().finally(() => process.exit(0));
+                    });
                 });
             });
         });
