@@ -12,6 +12,12 @@ import { DrizzleReceiptStore } from './ingestion/infrastructure/drizzle-receipt-
 import { FileSpoolStore } from './ingestion/infrastructure/file-spool.ts';
 import { createStdoutIngestionLogger } from './ingestion/infrastructure/ingestion-logger.ts';
 import { runRecoveryLoop } from './ingestion/infrastructure/recovery-loop.ts';
+import { DrizzleEventQueue } from './processing/infrastructure/drizzle-event-queue.ts';
+import { DrizzleReadingStore } from './processing/infrastructure/drizzle-reading-store.ts';
+import { DrizzleAlertStore } from './processing/infrastructure/drizzle-alert-store.ts';
+import { DrizzleIncidentRecords } from './incidents/infrastructure/drizzle-incident-records.ts';
+import { createIncidentLifecycle } from './incidents/application/manage-incident.use-case.ts';
+import { runWorkerLoop } from './processing/infrastructure/worker-loop.ts';
 
 let config: Config;
 try {
@@ -79,6 +85,42 @@ const recoveryDone = recoveryActive
     })
   : Promise.resolve();
 
+// Worker de eventos (R11 de #6): reclama, normaliza y abre incidencias.
+// Pool propio; solo arranca si WORKER_ENABLED es true (por defecto, siempre).
+const workerPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+const workerDb = createDbClient(workerPool);
+const workerIncidents = createIncidentLifecycle(new DrizzleIncidentRecords(workerDb));
+const workerActive = config.worker.enabled;
+let workerStopped = !workerActive;
+let stopWorkerSleep: (() => void) | undefined;
+const workerTimer = {
+  sleep: (ms: number): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        stopWorkerSleep = undefined;
+        resolve();
+      }, ms);
+      stopWorkerSleep = () => {
+        clearTimeout(timer);
+        stopWorkerSleep = undefined;
+        resolve();
+      };
+    }),
+};
+const workerDone = workerActive
+  ? runWorkerLoop({
+      queue: new DrizzleEventQueue(workerDb),
+      readings: new DrizzleReadingStore(workerDb),
+      alerts: new DrizzleAlertStore(workerDb),
+      incidents: workerIncidents,
+      maxAttempts: config.worker.maxAttempts,
+      batchSize: config.worker.batchSize,
+      intervalMs: config.worker.pollIntervalMs,
+      timer: workerTimer,
+      shouldStop: () => workerStopped,
+    })
+  : Promise.resolve();
+
 const server = serve(
   {
     fetch: createApp({
@@ -104,17 +146,26 @@ const server = serve(
 const shutdown = (): void => {
   recoveryStopped = true;
   stopRecoverySleep?.();
+  workerStopped = true;
+  stopWorkerSleep?.();
   server.close(() => {
-    // Se espera el ciclo activo; el pool de ingesta se cierra con el resto.
+    // Se esperan los ciclos activos; los pools se cierran con el resto.
     void recoveryDone
       .catch(() => {})
       .finally(() => {
-        void ingestionPool
-          .end()
-          .catch(() => {})
-          .finally(() => {
-            void probe.close().finally(() => process.exit(0));
-          });
+        void workerDone.catch(() => {}).finally(() => {
+          void ingestionPool
+            .end()
+            .catch(() => {})
+            .finally(() => {
+              void workerPool
+                .end()
+                .catch(() => {})
+                .finally(() => {
+                  void probe.close().finally(() => process.exit(0));
+                });
+            });
+        });
       });
   });
 };
