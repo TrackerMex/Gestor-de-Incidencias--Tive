@@ -117,6 +117,10 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `WORKER_POLL_INTERVAL_MS` | Milisegundos entre el fin de un ciclo y el inicio del siguiente (por defecto `5000`) | #6 event-worker |
 | `WORKER_BATCH_SIZE` | Filas máximas por ciclo, en orden FIFO (por defecto `100`) | #6 event-worker |
 | `WORKER_MAX_ATTEMPTS` | Reintentos de un fallo transitorio antes de aparcar en `error` (por defecto `5`) | #6 event-worker |
+| `AUTH_SESSION_SECRET` | Secreto HMAC de la cookie de sesión (mínimo 32 caracteres; sin él, `/api/auth/*` responde `503`) | #9 auth-roles |
+| `AUTH_SESSION_TTL_HOURS` | TTL de la sesión en horas (por defecto `12`) | #9 auth-roles |
+| `ADMIN_EMAIL` | Email del admin inicial para `auth:seed-admin` | #9 auth-roles |
+| `ADMIN_PASSWORD` | Contraseña del admin inicial (mínimo 8 caracteres; nunca se registra ni se incluye en errores) | #9 auth-roles |
 
 Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
 solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y
