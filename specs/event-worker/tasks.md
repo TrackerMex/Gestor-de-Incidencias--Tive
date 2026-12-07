@@ -42,21 +42,21 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R6 — Abrir incidencia ante alerta nueva, sin duplicar al reprocesar
+## R6 — Abrir incidencia ante alerta nueva, sin reabrir ante tardías ni duplicar
 
-- [ ] (1) Escribir test que falla para R6 (apertura crea incidencia `open` + evento `opened`; reproceso idempotente)
+- [ ] (1) Escribir test que falla para R6 (apertura crea `opened_at` + evento `opened`; apertura tardía corrige `opened_at` al menor y solo añade `opened` si no existe; reproceso sin cambios)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R7 — Cierre y reapertura con closed_at y eventos de transición
+## R7 — Cierre fija closed_at con evento, sin resolver y sin limpiar tardíos
 
-- [ ] (1) Escribir test que falla para R7 (cierre fija `closed_at` + evento `closed` sin tocar `status`; cierre-antes-que-apertura consistente; reapertura limpia `closed_at` + `reopened`; reproceso sin cambios)
+- [ ] (1) Escribir test que falla para R7 (cierre fija `closed_at` + evento `closed` sin tocar `status`; cierre-antes-que-apertura consistente; apertura tardía no limpia `closed_at`; reproceso sin cambios)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R8 — Marcar done / reintentar con intentos / aparcar en error
+## R8 — Permanentes a error directo; transitorios con reintentos y tope
 
-- [ ] (1) Escribir test que falla para R8 (éxito → `done`; fallo → `attempts + 1` y `pending` o `error` con código sin payload al superar el umbral; veneno no aborta el lote)
+- [ ] (1) Escribir test que falla para R8 (éxito → `done`; validación permanente → `error` directo; transitorio → `pending` con `attempts + 1` y a `error` al superar el umbral; veneno no aborta el lote)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -72,9 +72,9 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R11 — Ciclo acotado con conteos y bucle con intervalo hasta parada
+## R11 — Ciclo acotado con conteos y bucle siempre activo hasta parada
 
-- [ ] (1) Escribir test que falla para R11 (lote respeta el tope FIFO y devuelve `{claimed, done, errored}`; bucle con reloj falso ejecuta al arrancar y cada intervalo hasta `stop`)
+- [ ] (1) Escribir test que falla para R11 (lote respeta el tope FIFO y devuelve `{claimed, done, errored}`; bucle con reloj falso ejecuta al arrancar y cada intervalo hasta `stop`; apagado con `WORKER_ENABLED=false` no arranca el bucle)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 

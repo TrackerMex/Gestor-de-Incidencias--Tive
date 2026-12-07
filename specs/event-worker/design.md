@@ -8,25 +8,29 @@ tags: [harness, spec]
 
 > Ver [[requirements]] para los requisitos que este diseño implementa y
 > [[../../docs/architecture|architecture]] para las reglas de capas del proyecto.
-> Las decisiones marcadas "(propuesta)" dependen de § Preguntas abiertas de
-> [[requirements]].
+> Las decisiones aplicadas provienen de § Decisiones tomadas de
+> [[requirements]] (revisión cruzada #6/#9/#11, aprobada 2026-12-07;
+> H1 vinculante del humano).
 
 ## Decisiones técnicas
 
 - **Dos módulos, `processing/` e `incidents/`** (según `files_affected` de la
   feature): `processing/` reclama, clasifica, normaliza y hace upsert en
   `readings`/`alerts`; `incidents/` expone el puerto de ciclo de vida
-  (`openFromAlert`, `closeFromAlert`) que `processing` consume. Cada módulo
-  con `domain/` (tipos y puertos puros), `application/` (casos de uso que
-  solo conocen puertos) e `infrastructure/` (adaptador Drizzle sobre el
-  esquema de #2 y bucle de sondeo). Sin `application/` huérfana: los casos de
-  uso viven donde se ejecutan. → R1–R13
+  (`openFromAlert`, `closeFromAlert`) que `processing/` consume. Cada módulo
+  con `domain/` (tipos y puertos puros, exportables para que #7 reutilice el
+  normalizador y `IncidentLifecycle`), `application/` (casos de uso que solo
+  conocen puertos) e `infrastructure/` (adaptador Drizzle sobre el esquema
+  de #2 y bucle de sondeo). Sin repositorios ni casos de uso huérfanos: el
+  worker no expone HTTP. → R1–R13
 - **Reclamación con `SELECT … FOR UPDATE SKIP LOCKED` en transacción**
   (`ORDER BY id ASC LIMIT batch`, `status: pending → processing` en el
   mismo commit): dos consumidores concurrentes nunca toman la misma fila y
   el orden es FIFO. Al arrancar, las filas en `processing` vuelven a
   `pending` (eran de una ejecución interrumpida; el apagado limpio termina
-  el ciclo activo, como el bucle de recuperación de #3). → R1, R10, R11
+  el ciclo activo, como el bucle de recuperación de #3). Cada fila se
+  confirma después en su propia transacción (recomendación de la revisión:
+  un fallo no revierte el lote). → R1, R8, R10, R11
 - **Clasificación por forma, no por flujo declarado**: objeto `Alert` →
   alerta; `DeviceId` sin `Alert` → lectura; resto → `error` con código.
   No se usa `EntityName` ni URLs para clasificar (no están garantizados).
@@ -45,24 +49,41 @@ tags: [harness, spec]
   fechas aceptan epoch ms/s, ISO con `Z`, con `+00:00`, sin zona (UTC) y
   fracciones largas; lo no parseable es `null` (o `received_at` para
   `entry_time`). → R3, R4, R5, R12
-- **Incidencias dirigidas por transiciones, no por notificaciones**:
-  evento `opened` solo al crear la fila, `closed` solo en transición
-  `closed_at null → fecha`, `reopened` solo en transición inversa; `status`
-  nunca cambia por el worker (la resolución es de #10). Esto hace
+- **Incidencias dirigidas por el estado de `alerts`, sin reaperturas**:
+  el sensor está cerrado si existe la fila `is_closed = true` de su
+  `alert_id`; `opened_at` toma el `occurred_at` de la apertura (provisional
+  del cierre si este llega antes, corregido al menor al llegar la apertura),
+  `closed_at` toma el `occurred_at` del cierre y nunca se limpia; evento
+  `opened` solo al crear la fila o al conocer tardíamente la apertura,
+  `closed` solo en transición `closed_at null → fecha`; `status` nunca
+  cambia por el worker (H1: la resolución es humana, #10). Esto hace
   idempotente cualquier reproceso y correcto cualquier orden de llegada. →
   R6, R7, R9
-- **Fallos por fila, nunca por lote**: cada fila se procesa en su propio
-  `try/catch`; `attempts + 1` y a `pending`, o a `error` con `last_error`
-  de motivo (código corto, sin payload) al superar `WORKER_MAX_ATTEMPTS`.
-  `last_error` es auditable por SQL; no se define infraestructura de logs
-  nueva (el ciclo devuelve `{claimed, done, errored}`). → R8, R11
+- **Fallos por fila, permanentes frente a transitorios**: cada fila se
+  procesa en su propio `try/catch`; los fallos permanentes de validación
+  (`unknown-shape`, falta de `DeviceId`/`AlertId`/`IsClosed`) van directos
+  a `error` con `last_error` de motivo, y los transitorios (base de datos,
+  inesperados) hacen `attempts + 1` y vuelven a `pending` salvo que
+  alcancen `WORKER_MAX_ATTEMPTS` (defecto `5`), en cuyo caso también se
+  aparcan en `error`. `last_error` es auditable por SQL (código corto, sin
+  payload); no se define infraestructura de logs nueva (el ciclo devuelve
+  `{claimed, done, errored}`). → R2–R4, R8, R11
 - **Bucle de sondeo espejo del de recuperación de #3**: primer ciclo al
-  arrancar, luego cada `WORKER_POLL_INTERVAL_MS` (propuesta: `5000`, ver pregunta 1) con reloj inyectable para tests,
-  parada limpia esperando el ciclo activo; `main.ts` lo compone y lo cierra
-  junto al resto. Lote `WORKER_BATCH_SIZE` (propuesta: `100`, ver pregunta
-  2). Las tres variables van a `CONFIG_ENV_VARS`, `.env.example` y la
-  tabla de [[../../docs/conventions|conventions]] (regla de AGENTS.md §4;
-  lo hace el implementer). → R11
+  arrancar (siempre habilitado: solo depende de `DATABASE_URL`;
+  `WORKER_ENABLED`, por defecto `true`, permite apagarlo), luego cada
+  `WORKER_POLL_INTERVAL_MS` (por defecto `5000`, ver decisión 1) con reloj
+  inyectable para tests, parada limpia esperando el ciclo activo; `main.ts`
+  lo compone y lo cierra junto al resto. Lote `WORKER_BATCH_SIZE` (por
+  defecto `100`, ver decisión 2). Las cuatro variables van a
+  `CONFIG_ENV_VARS`, `.env.example` y la tabla de
+  [[../../docs/conventions|conventions]] (regla de AGENTS.md §4;
+  lo hace el implementer). → R1, R11
+- **Puertos exportables para reutilización de #7**: normalizador e
+  `IncidentLifecycle` viven en `domain/` para que #7 los consuma al
+  conciliar (alertas REST → mismas incidencias). Si #7 encola filas con
+  `source = 'api'` de forma REST en vez de PascalCase, necesitará un
+  adaptador de forma para el clasificador: trabajo futuro de #7, no de
+  esta spec. → R13
 - **Estrategia de test**: unitarios con puertos falsos y fixtures JSON
   fijas (parser, clasificación, reglas de incidencia, reintentos, bucle
   con reloj falso); integración contra Postgres de Compose con base
@@ -84,15 +105,16 @@ tags: [harness, spec]
   `SKIP LOCKED`, upserts), parser tolerante de fechas y bucle de sondeo.
   **infrastructure**. → R1, R3–R5, R8, R10–R12
 - `apps/api/src/incidents/domain/` — puerto `IncidentLifecycle`
-  (`openFromAlert`, `closeFromAlert`) e `IncidentEventKind`
-  (`opened`|`closed`|`reopened`). **domain**. → R6, R7
+  (`openFromAlert`, `closeFromAlert`) y `IncidentEventKind`
+  (`opened`|`closed`). **domain**. → R6, R7
 - `apps/api/src/incidents/application/` — caso de uso que aplica las
   reglas de transición sobre el puerto. **application**. → R6, R7, R9
 - `apps/api/src/incidents/infrastructure/` — adaptador Drizzle (find-or-create
   por `alert_id` con el índice parcial, eventos condicionales).
   **infrastructure**. → R6, R7
 - `apps/api/src/config/config.ts`, `.env.example`, `docs/conventions.md` —
-  sección de worker (`WORKER_POLL_INTERVAL_MS`, `WORKER_BATCH_SIZE`,
+  sección de worker (`WORKER_ENABLED` por defecto `true`,
+  `WORKER_POLL_INTERVAL_MS`, `WORKER_BATCH_SIZE`,
   `WORKER_MAX_ATTEMPTS`) siguiendo el patrón de la sección de ingesta de
   #3. Configuración. → R1, R8, R11
 - `apps/api/src/main.ts` — composición y arranque/parada del bucle (espejo
@@ -124,5 +146,5 @@ tags: [harness, spec]
   sondeo (la fila vuelve a `pending` y se reclama en el siguiente ciclo);
   evita timers por fila y estados intermedios.
 - **`status = 'resolved'` automático al cerrar la alerta**: la resolución
-  es operativa y pertenece a #10 (ver [[../../docs/tive/api#Actualizar el estado de resolución|Referencia Tive — Actualizar el estado]]); el worker
+  es operativa y pertenece a #10 (decisión humana H1; ver [[../../docs/tive/api#Actualizar el estado de resolución|Referencia Tive — Actualizar el estado]]); el worker
   solo marca `closed_at`.
