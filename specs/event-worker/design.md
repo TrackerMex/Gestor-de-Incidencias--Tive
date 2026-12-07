@@ -98,9 +98,10 @@ tags: [harness, spec]
   `NormalizedAlert`), puertos (`RawEventClaim`, `ReadingStore`,
   `AlertStore`) y errores con código (`WorkerError` con `reason`, sin
   payload). **domain**. → R1–R5, R8, R12
-- `apps/api/src/processing/application/` — casos de uso `claim-batch` y
-  `process-event` (clasificar → normalizar → upsert → marcar). **application**.
-  → R1–R5, R8, R9
+- `apps/api/src/processing/application/` — casos de uso `claim-batch`,
+  `process-event` y `run-worker-cycle` (reclamar → clasificar → normalizar →
+  upsert → marcar; el ciclo compone a los anteriores y cuenta
+  `{claimed, done, errored}`). **application**. → R1–R5, R8, R9, R11
 - `apps/api/src/processing/infrastructure/` — adaptador Drizzle (claim con
   `SKIP LOCKED`, upserts), parser tolerante de fechas y bucle de sondeo.
   **infrastructure**. → R1, R3–R5, R8, R10–R12

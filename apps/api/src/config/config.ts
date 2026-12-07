@@ -13,6 +13,10 @@ export const CONFIG_ENV_VARS = [
   'TIVE_API_BASE_URL',
   'TIVE_API_TIMEOUT_MS',
   'TIVE_TOKEN_REFRESH_MARGIN_S',
+  'WORKER_ENABLED',
+  'WORKER_POLL_INTERVAL_MS',
+  'WORKER_BATCH_SIZE',
+  'WORKER_MAX_ATTEMPTS',
 ] as const;
 
 export interface IngestionConfig {
@@ -30,11 +34,23 @@ export interface IngestionConfig {
   readonly recoveryIntervalMs: number;
 }
 
+export interface WorkerConfig {
+  /** Maestro del bucle del worker; `false` lo deja apagado (R11 de #6). */
+  readonly enabled: boolean;
+  /** Milisegundos entre el fin de un ciclo y el inicio del siguiente. */
+  readonly pollIntervalMs: number;
+  /** Filas máximas por ciclo, en orden FIFO (R1 de #6). */
+  readonly batchSize: number;
+  /** Reintentos de un fallo transitorio antes de aparcar en `error` (R8 de #6). */
+  readonly maxAttempts: number;
+}
+
 export interface Config {
   readonly databaseUrl: string;
   readonly port: number;
   readonly healthDbTimeoutMs: number;
   readonly ingestion: IngestionConfig;
+  readonly worker: WorkerConfig;
 }
 
 /** Configuración inválida. El mensaje nombra la variable, nunca su valor. */
@@ -51,6 +67,14 @@ function integerInRange(name: string, raw: string | undefined, fallback: number,
     throw new ConfigError(`${name} debe ser un entero entre ${min} y ${max}`);
   }
   return value;
+}
+
+function booleanFlag(name: string, raw: string | undefined, fallback: boolean): boolean {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const value = raw.trim().toLowerCase();
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0') return false;
+  throw new ConfigError(`${name} debe ser true o false`);
 }
 
 /** Lee y valida la configuración desde variables de entorno (R9). */
@@ -81,6 +105,12 @@ export function loadConfig(env: Env): Config {
         1,
         3_600_000,
       ),
+    },
+    worker: {
+      enabled: booleanFlag('WORKER_ENABLED', env.WORKER_ENABLED, true),
+      pollIntervalMs: integerInRange('WORKER_POLL_INTERVAL_MS', env.WORKER_POLL_INTERVAL_MS, 5000, 1, 3_600_000),
+      batchSize: integerInRange('WORKER_BATCH_SIZE', env.WORKER_BATCH_SIZE, 100, 1, 10_000),
+      maxAttempts: integerInRange('WORKER_MAX_ATTEMPTS', env.WORKER_MAX_ATTEMPTS, 5, 1, 100),
     },
   };
 }

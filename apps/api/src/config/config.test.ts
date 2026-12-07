@@ -31,6 +31,12 @@ describe('R9: configuración solo desde variables de entorno', () => {
         dbTimeoutMs: 2000,
         recoveryIntervalMs: 5000,
       },
+      worker: {
+        enabled: true,
+        pollIntervalMs: 5000,
+        batchSize: 100,
+        maxAttempts: 5,
+      },
     });
   });
 
@@ -44,6 +50,12 @@ describe('R9: configuración solo desde variables de entorno', () => {
         spoolDir: undefined,
         dbTimeoutMs: 2000,
         recoveryIntervalMs: 5000,
+      },
+      worker: {
+        enabled: true,
+        pollIntervalMs: 5000,
+        batchSize: 100,
+        maxAttempts: 5,
       },
     });
   });
