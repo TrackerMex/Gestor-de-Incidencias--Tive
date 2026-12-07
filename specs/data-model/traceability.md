@@ -13,8 +13,8 @@ tags: [harness, spec]
 | R3 | `apps/api/src/db/db-migrate.integration.test.ts::R3: reejecutar db:migrate no cambia el esquema y sale 0` | `998ae8b` feat(db): drizzle toolchain, migrate runner and empty tables (R1,R2,R3,R13,R14) |
 | R4 | `apps/api/src/db/db-raw-queue.integration.test.ts::R4: tive_events_raw con receipt_id único y ciclo de cola` | `4ce7c19` feat(db): raw events queue table (R4,R5) |
 | R5 | `apps/api/src/db/db-raw-queue.integration.test.ts::R5: payload con campos desconocidos se guarda íntegro` | `4ce7c19` feat(db): raw events queue table (R4,R5) |
-| R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
+| R6 | `apps/api/src/db/db-telemetry.integration.test.ts::R6: readings únicas por (device_id, entry_time)` | `39544ce` feat(db): readings and alerts tables (R6,R7) |
+| R7 | `apps/api/src/db/db-telemetry.integration.test.ts::R7: alerts únicas por (alert_id, is_closed)` | `39544ce` feat(db): readings and alerts tables (R6,R7) |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |

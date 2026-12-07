@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -94,21 +95,62 @@ export const alerts = pgTable(
 );
 
 // Incidencias operativas (ver R8).
-export const incidents = pgTable('incidents', {
-  id: uuid('id').primaryKey().defaultRandom(),
-});
+export const incidents = pgTable(
+  'incidents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    status: text('status').notNull().default('open'),
+    deviceId: text('device_id').notNull(),
+    shipmentId: text('shipment_id'),
+    alertId: text('alert_id'),
+    openedAt: timestamp('opened_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    closedAt: timestamp('closed_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    check('incidents_status_check', sql`${t.status} IN ('open', 'in_progress', 'resolved')`),
+    uniqueIndex('incidents_alert_id_unique').on(t.alertId).where(sql`${t.alertId} IS NOT NULL`),
+  ],
+);
 
 // Eventos de la vida de una incidencia (ver R8).
-export const incidentEvents = pgTable('incident_events', {
-  id: bigserial('id', { mode: 'number' }).primaryKey(),
-});
+export const incidentEvents = pgTable(
+  'incident_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    incidentId: uuid('incident_id')
+      .notNull()
+      .references(() => incidents.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }),
+    detail: jsonb('detail'),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'restrict' }),
+  },
+  () => [],
+);
 
 // Usuarios del tablero (ver R9).
-export const users = pgTable('users', {
-  id: uuid('id').primaryKey().defaultRandom(),
-});
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    role: text('role').notNull().default('monitorista'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    check('users_role_check', sql`${t.role} IN ('admin', 'monitorista')`),
+    uniqueIndex('users_email_lower_unique').on(sql`lower(${t.email})`),
+  ],
+);
 
 // Cursores de conciliación (ver R10).
 export const syncCheckpoints = pgTable('sync_checkpoints', {
-  key: bigserial('key', { mode: 'number' }).primaryKey(),
+  key: text('key').primaryKey(),
+  cursorAt: timestamp('cursor_at', { withTimezone: true, mode: 'date' }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  note: text('note'),
 });
