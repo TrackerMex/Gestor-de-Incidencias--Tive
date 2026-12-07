@@ -1,11 +1,14 @@
 import {
   bigserial,
+  boolean,
   check,
   integer,
   jsonb,
+  numeric,
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -39,14 +42,56 @@ export const tiveEventsRaw = pgTable(
 );
 
 // Lecturas de telemetría normalizadas (ver R6).
-export const readings = pgTable('readings', {
-  id: bigserial('id', { mode: 'number' }).primaryKey(),
-});
+export const readings = pgTable(
+  'readings',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    deviceId: text('device_id').notNull(),
+    entryTime: timestamp('entry_time', { withTimezone: true, mode: 'date' }).notNull(),
+    shipmentId: text('shipment_id'),
+    source: text('source').notNull().default('webhook'),
+    temperatureCelsius: numeric('temperature_celsius'),
+    temperatureFahrenheit: numeric('temperature_fahrenheit'),
+    humidityPercent: numeric('humidity_percent'),
+    pressurePsi: numeric('pressure_psi'),
+    lightLux: numeric('light_lux'),
+    batteryPercent: numeric('battery_percent'),
+    isCharging: boolean('is_charging'),
+    latitude: numeric('latitude'),
+    longitude: numeric('longitude'),
+    locationAddress: text('location_address'),
+    locationMethod: text('location_method'),
+    raw: jsonb('raw')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+  },
+  (t) => [
+    check('readings_source_check', sql`${t.source} IN ('webhook', 'api')`),
+    unique('readings_device_entry_unique').on(t.deviceId, t.entryTime),
+  ],
+);
 
 // Alertas normalizadas (ver R7).
-export const alerts = pgTable('alerts', {
-  id: bigserial('id', { mode: 'number' }).primaryKey(),
-});
+export const alerts = pgTable(
+  'alerts',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    alertId: text('alert_id').notNull(),
+    isClosed: boolean('is_closed').notNull(),
+    deviceId: text('device_id').notNull(),
+    shipmentId: text('shipment_id'),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }),
+    source: text('source').notNull().default('webhook'),
+    alertType: text('alert_type'),
+    raw: jsonb('raw')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+  },
+  (t) => [
+    check('alerts_source_check', sql`${t.source} IN ('webhook', 'api')`),
+    unique('alerts_id_closed_unique').on(t.alertId, t.isClosed),
+  ],
+);
 
 // Incidencias operativas (ver R8).
 export const incidents = pgTable('incidents', {
