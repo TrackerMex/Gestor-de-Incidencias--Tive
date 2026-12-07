@@ -1,0 +1,166 @@
+import {
+  bigserial,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+
+// Esquema Drizzle de #2 (tablas, columnas, constraints e índices). Cada
+// commit de la feature extiende estas definiciones y regenera la migración
+// con `drizzle-kit generate`; nunca se edita el SQL a mano.
+
+// Cola cruda de eventos de Tive (ver R4/R5).
+export const tiveEventsRaw = pgTable(
+  'tive_events_raw',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    receiptId: uuid('receipt_id').notNull().unique(),
+    receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    source: text('source').notNull().default('webhook'),
+    status: text('status').notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    payload: jsonb('payload').notNull(),
+  },
+  (t) => [
+    check('tive_events_raw_source_check', sql`${t.source} IN ('webhook', 'api')`),
+    check(
+      'tive_events_raw_status_check',
+      sql`${t.status} IN ('pending', 'processing', 'done', 'error')`,
+    ),
+    index('tive_events_raw_status_received_idx').on(t.status, t.receivedAt),
+  ],
+);
+
+// Lecturas de telemetría normalizadas (ver R6).
+export const readings = pgTable(
+  'readings',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    deviceId: text('device_id').notNull(),
+    entryTime: timestamp('entry_time', { withTimezone: true, mode: 'date' }).notNull(),
+    shipmentId: text('shipment_id'),
+    source: text('source').notNull().default('webhook'),
+    temperatureCelsius: numeric('temperature_celsius'),
+    temperatureFahrenheit: numeric('temperature_fahrenheit'),
+    humidityPercent: numeric('humidity_percent'),
+    pressurePsi: numeric('pressure_psi'),
+    lightLux: numeric('light_lux'),
+    batteryPercent: numeric('battery_percent'),
+    isCharging: boolean('is_charging'),
+    latitude: numeric('latitude'),
+    longitude: numeric('longitude'),
+    locationAddress: text('location_address'),
+    locationMethod: text('location_method'),
+    raw: jsonb('raw')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+  },
+  (t) => [
+    check('readings_source_check', sql`${t.source} IN ('webhook', 'api')`),
+    unique('readings_device_entry_unique').on(t.deviceId, t.entryTime),
+    index('readings_device_id_idx').on(t.deviceId),
+    index('readings_shipment_id_idx').on(t.shipmentId),
+    index('readings_entry_time_idx').on(t.entryTime),
+  ],
+);
+
+// Alertas normalizadas (ver R7).
+export const alerts = pgTable(
+  'alerts',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    alertId: text('alert_id').notNull(),
+    isClosed: boolean('is_closed').notNull(),
+    deviceId: text('device_id').notNull(),
+    shipmentId: text('shipment_id'),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }),
+    source: text('source').notNull().default('webhook'),
+    alertType: text('alert_type'),
+    raw: jsonb('raw')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+  },
+  (t) => [
+    check('alerts_source_check', sql`${t.source} IN ('webhook', 'api')`),
+    unique('alerts_id_closed_unique').on(t.alertId, t.isClosed),
+    index('alerts_device_id_idx').on(t.deviceId),
+    index('alerts_shipment_id_idx').on(t.shipmentId),
+    index('alerts_occurred_at_idx').on(t.occurredAt),
+  ],
+);
+
+// Incidencias operativas (ver R8).
+export const incidents = pgTable(
+  'incidents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    status: text('status').notNull().default('open'),
+    deviceId: text('device_id').notNull(),
+    shipmentId: text('shipment_id'),
+    alertId: text('alert_id'),
+    openedAt: timestamp('opened_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    closedAt: timestamp('closed_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    check('incidents_status_check', sql`${t.status} IN ('open', 'in_progress', 'resolved')`),
+    uniqueIndex('incidents_alert_id_unique').on(t.alertId).where(sql`${t.alertId} IS NOT NULL`),
+    index('incidents_shipment_id_idx').on(t.shipmentId),
+    index('incidents_status_idx').on(t.status),
+  ],
+);
+
+// Eventos de la vida de una incidencia (ver R8).
+export const incidentEvents = pgTable(
+  'incident_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    incidentId: uuid('incident_id')
+      .notNull()
+      .references(() => incidents.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }),
+    detail: jsonb('detail'),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'restrict' }),
+  },
+  (t) => [index('incident_events_incident_occurred_idx').on(t.incidentId, t.occurredAt)],
+);
+
+// Usuarios del tablero (ver R9).
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    role: text('role').notNull().default('monitorista'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    check('users_role_check', sql`${t.role} IN ('admin', 'monitorista')`),
+    uniqueIndex('users_email_lower_unique').on(sql`lower(${t.email})`),
+  ],
+);
+
+// Cursores de conciliación (ver R10).
+export const syncCheckpoints = pgTable('sync_checkpoints', {
+  key: text('key').primaryKey(),
+  cursorAt: timestamp('cursor_at', { withTimezone: true, mode: 'date' }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  note: text('note'),
+});
