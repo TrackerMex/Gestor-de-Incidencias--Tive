@@ -26,7 +26,7 @@ const sign = (timestamp: string, raw: string): string => {
 const post = (body: Uint8Array | string | null, headers: Record<string, string>): Request =>
   new Request('http://localhost/', { method: 'POST', headers, body });
 
-const ALLOWED_KEYS = ['receiptId', 'category', 'httpStatus'].sort();
+const ALLOWED_KEYS = ['receipt_id', 'category', 'httpStatus'].sort();
 
 const assertClosedFields = (logs: IngestionLogEntry[]): void => {
   for (const entry of logs) {
@@ -104,7 +104,7 @@ describe('R10: ni respuestas ni logs exponen payload, firma, secretos o errores 
     }) as typeof process.stdout.write;
     try {
       const log = createStdoutIngestionLogger();
-      log.log({ receiptId: 'r-1', category: 'stored', httpStatus: 200 });
+      log.log({ receipt_id: 'r-1', category: 'stored', httpStatus: 200 });
       log.log({ category: 'disabled', httpStatus: 503 });
     } finally {
       process.stdout.write = original;
@@ -112,7 +112,8 @@ describe('R10: ni respuestas ni logs exponen payload, firma, secretos o errores 
     assert.equal(written.length, 2);
     const first = JSON.parse(written[0] ?? '') as Record<string, unknown>;
     const second = JSON.parse(written[1] ?? '') as Record<string, unknown>;
-    assert.deepEqual(first, { receiptId: 'r-1', category: 'stored', httpStatus: 200 });
+    // La lista cerrada de R10 exige la clave literal `receipt_id`.
+    assert.deepEqual(first, { receipt_id: 'r-1', category: 'stored', httpStatus: 200 });
     assert.deepEqual(second, { category: 'disabled', httpStatus: 503 });
   });
 });
@@ -140,7 +141,7 @@ describe('R9: fallo real de ambos destinos traduce a BothDestinationsFailedError
         }),
         BothDestinationsFailedError,
       );
-      assert.deepEqual(logs, [{ receiptId: 'r9-real-fail', category: 'both_failed', httpStatus: 500 }]);
+      assert.deepEqual(logs, [{ receipt_id: 'r9-real-fail', category: 'both_failed', httpStatus: 500 }]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

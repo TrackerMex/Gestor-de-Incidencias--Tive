@@ -44,16 +44,16 @@ export async function saveReception(
 ): Promise<SaveOutcome> {
   try {
     await withTimeout(deps.store.save(delivery), deps.dbTimeoutMs);
-    deps.log.log({ receiptId: delivery.receiptId, category: 'stored', httpStatus: 200 });
+    deps.log.log({ receipt_id: delivery.receiptId, category: 'stored', httpStatus: 200 });
     return 'stored';
   } catch {
     try {
       await deps.spool.save(delivery);
     } catch {
-      deps.log.log({ receiptId: delivery.receiptId, category: 'both_failed', httpStatus: 500 });
+      deps.log.log({ receipt_id: delivery.receiptId, category: 'both_failed', httpStatus: 500 });
       throw new BothDestinationsFailedError('ningún destino confirmó la recepción');
     }
-    deps.log.log({ receiptId: delivery.receiptId, category: 'spooled', httpStatus: 200 });
+    deps.log.log({ receipt_id: delivery.receiptId, category: 'spooled', httpStatus: 200 });
     return 'spooled';
   }
 }

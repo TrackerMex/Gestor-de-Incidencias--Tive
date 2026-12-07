@@ -76,7 +76,7 @@ describe('R7: reinyección con spool y store reales', () => {
     assert.equal(row['source'], 'webhook');
     assert.deepEqual(row['payload'], { EntityName: 'probe' });
     assert.deepEqual(await readdir(spoolDir), []);
-    assert.deepEqual(logs, [{ receiptId, category: 'recovered' }]);
+    assert.deepEqual(logs, [{ receipt_id: receiptId, category: 'recovered' }]);
   });
 
   test('sin Postgres el respaldo se conserva y tras volver se recupera', async () => {

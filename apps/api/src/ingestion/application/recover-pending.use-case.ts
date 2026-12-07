@@ -34,10 +34,10 @@ export async function recoverPendingOnce(deps: RecoverPendingDeps): Promise<Reco
     try {
       await deps.store.save(delivery);
       await deps.spool.remove(delivery.receiptId);
-      deps.log.log({ receiptId: delivery.receiptId, category: 'recovered' });
+      deps.log.log({ receipt_id: delivery.receiptId, category: 'recovered' });
       recovered += 1;
     } catch {
-      deps.log.log({ receiptId: delivery.receiptId, category: 'recovery_failed' });
+      deps.log.log({ receipt_id: delivery.receiptId, category: 'recovery_failed' });
       kept += 1;
     }
   }

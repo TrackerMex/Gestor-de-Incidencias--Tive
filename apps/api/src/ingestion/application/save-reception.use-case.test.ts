@@ -80,7 +80,7 @@ describe('R4: el caso de uso confirma después de guardar en el primario', () =>
     assert.equal(fakes.storeCalls.length, 1);
     assert.equal(fakes.spoolCalls.length, 0);
     assert.deepEqual(fakes.logs, [
-      { receiptId: 'd1111111-1111-1111-1111-111111111111', category: 'stored', httpStatus: 200 },
+      { receipt_id: 'd1111111-1111-1111-1111-111111111111', category: 'stored', httpStatus: 200 },
     ]);
   });
 
@@ -101,7 +101,7 @@ describe('R6: el caso de uso respalda en disco si el primario falla o agota el p
     assert.equal(fakes.spoolCalls.length, 1);
     assert.deepEqual(fakes.spoolCalls[0], input);
     assert.deepEqual(fakes.logs, [
-      { receiptId: input.receiptId, category: 'spooled', httpStatus: 200 },
+      { receipt_id: input.receiptId, category: 'spooled', httpStatus: 200 },
     ]);
   });
 
@@ -122,7 +122,7 @@ describe('R9: el caso de uso traduce el fallo de ambos destinos', () => {
     await assert.rejects(saveReception(delivery(), fakes.deps), BothDestinationsFailedError);
     assert.deepEqual(fakes.logs, [
       {
-        receiptId: 'd1111111-1111-1111-1111-111111111111',
+        receipt_id: 'd1111111-1111-1111-1111-111111111111',
         category: 'both_failed',
         httpStatus: 500,
       },

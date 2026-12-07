@@ -58,7 +58,7 @@ describe('R7: recuperar pendientes conserva receipt_id y retira tras confirmar',
     const report = await recoverPendingOnce(deps);
     assert.deepEqual(report, { recovered: 1, kept: 0, corrupt: 0 });
     assert.deepEqual(fakes.removed, ['r-1']);
-    assert.deepEqual(fakes.logs, [{ receiptId: 'r-1', category: 'recovered' }]);
+    assert.deepEqual(fakes.logs, [{ receipt_id: 'r-1', category: 'recovered' }]);
   });
 
   test('si el primario falla, el respaldo se conserva y se registra', async () => {
@@ -66,7 +66,7 @@ describe('R7: recuperar pendientes conserva receipt_id y retira tras confirmar',
     const report = await recoverPendingOnce(deps);
     assert.deepEqual(report, { recovered: 0, kept: 1, corrupt: 0 });
     assert.deepEqual(fakes.removed, []);
-    assert.deepEqual(fakes.logs, [{ receiptId: 'r-2', category: 'recovery_failed' }]);
+    assert.deepEqual(fakes.logs, [{ receipt_id: 'r-2', category: 'recovery_failed' }]);
   });
 
   test('un duplicado ya confirmado también retira el respaldo', async () => {
@@ -86,7 +86,7 @@ describe('R7: recuperar pendientes conserva receipt_id y retira tras confirmar',
     assert.deepEqual(report, { recovered: 1, kept: 0, corrupt: 1 });
     assert.deepEqual(fakes.removed, ['r-4']);
     assert.deepEqual(fakes.logs, [
-      { receiptId: 'r-4', category: 'recovered' },
+      { receipt_id: 'r-4', category: 'recovered' },
       { category: 'spool_corrupt' },
     ]);
   });

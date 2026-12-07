@@ -177,7 +177,7 @@ describe('R4: firma válida y objeto JSON → 200 después de confirmar', () => 
     assert.deepEqual(saved.rawBody, new TextEncoder().encode(body));
     assert.equal(fakes.spoolCalls.length, 0);
     assert.deepEqual(fakes.logs, [
-      { receiptId: saved.receiptId, category: 'stored', httpStatus: 200 },
+      { receipt_id: saved.receiptId, category: 'stored', httpStatus: 200 },
     ]);
   });
 

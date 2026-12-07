@@ -1,6 +1,6 @@
 /**
  * Lista cerrada de categorías para logs y única información permitida
- * (R10): `receiptId` cuando existe, categoría controlada y código HTTP.
+ * (R10): `receipt_id` cuando existe, categoría controlada y código HTTP.
  * Ni payload, ni firma, ni secretos, ni excepciones internas.
  */
 export type IngestionCategory =
@@ -16,7 +16,7 @@ export type IngestionCategory =
   | 'spool_corrupt';
 
 export interface IngestionLogEntry {
-  readonly receiptId?: string;
+  readonly receipt_id?: string;
   readonly category: IngestionCategory;
   readonly httpStatus?: number;
 }
