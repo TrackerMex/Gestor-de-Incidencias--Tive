@@ -15,7 +15,7 @@ tags: [harness, spec]
 | R5 | pendiente | pendiente |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R8 | `apps/api/src/config/auth-config.test.ts::R8: loadAuthConfig lee la configuración de sesión` + `::R8: loadSeedAdminConfig lee las credenciales del admin inicial` | `46aa731` feat(auth): auth and seed config (R8) |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |
