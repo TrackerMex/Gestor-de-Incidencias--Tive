@@ -9,8 +9,8 @@ tags: [harness, spec]
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
 | R1 | `apps/api/src/config/tive-config.test.ts::R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido` | `50569d0` feat(tive-api): Tive config loader (R1) |
-| R2 | pendiente | pendiente |
-| R3 | pendiente | pendiente |
+| R2 | `apps/api/src/tive-api/infrastructure/tive-token-provider.test.ts::R2: POST /authenticate con client_credentials y parseo de expires_in` | `964cf28` feat(tive-api): token lifecycle with single-flight (R2,R3) |
+| R3 | `apps/api/src/tive-api/infrastructure/tive-token-provider.test.ts::R3: un solo token compartido, single-flight y renovación preventiva` | `964cf28` feat(tive-api): token lifecycle with single-flight (R2,R3) |
 | R4 | pendiente | pendiente |
 | R5 | pendiente | pendiente |
 | R6 | pendiente | pendiente |
