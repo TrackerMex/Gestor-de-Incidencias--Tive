@@ -15,10 +15,10 @@ tags: [harness, spec]
 - [ ] (2) Incorporar el paquete, sus scripts, el proxy de todo `/api`, historial y fallback de SPA. Integrar la instalación de Chromium en la verificación completa de `init.sh` y preparar su entorno de CI.
 - [ ] (3) Refactorizar la composición del cliente y repetir build, typecheck y tests.
 
-## R2 — Lectura pública y proyección mínima
+## R2 — Lectura pública de los datos locales del webhook
 
-- [ ] (1) Test rojo con las cuatro rutas sin sesión y filas con marcadores sensibles. Probar la sesión válida de ambos roles mediante un contexto controlado y verificar el cambio de proyección, incluidos tipo de alerta, identificadores, direcciones y precisión. Usar un cliente Tive que falla si se invoca.
-- [ ] (2) Montar las rutas de acceso público y las dos proyecciones según el estado de sesión, con frontera para integración de #9.
+- [ ] (1) Test rojo con las cuatro rutas sin sesión. Para listados, detalle y telemetría, contrastar las mismas respuestas con sesión válida de ambos roles. Comprobar IDs, alertas, dirección y coordenadas exactas sin login y ausencia de credenciales o auditoría. Usar un cliente Tive que falla si se invoca.
+- [ ] (2) Montar un contrato local único de lectura pública y dejar las operaciones que usan la API de Tive tras la frontera de #9.
 - [ ] (3) Refactorizar la selección de campos con pruebas verdes y conservar la frontera con #9.
 
 ## R3 — Filtro, orden y cursor de incidencias
@@ -29,13 +29,13 @@ tags: [harness, spec]
 
 ## R4 — Detalle de la incidencia
 
-- [ ] (1) Test rojo de detalle para UUID local existente, con estados operativos y fechas UTC normalizadas, cierre null o no nulo, tipo de alerta y una condición cerrada cuya incidencia sigue en `open`.
-- [ ] (2) Consultar la incidencia y exponer el objeto público.
-- [ ] (3) Reutilizar la proyección de lista y volver a ejecutar ambos contratos.
+- [ ] (1) Test rojo de detalle para UUID local existente, con estados operativos y fechas UTC normalizadas, cierre null o no nulo, tipo, cada fase de alerta sin sesión, IDs públicos y una condición cerrada cuya incidencia sigue en `open`. Cubrir también ausencia de alerta.
+- [ ] (2) Consultar la incidencia y las fases asociadas, y exponer el detalle público.
+- [ ] (3) Reutilizar el resumen público de lista en el detalle y volver a ejecutar ambos contratos.
 
-## R5 — Telemetría acotada y ubicación aproximada
+## R5 — Telemetría acotada y ubicación exacta
 
-- [ ] (1) Test rojo con dispositivos distintos, envíos iguales o distintos con ambos IDs presentes, null en un solo lado y null en ambos, fechas en ambos extremos, rango por defecto, más de 1000 lecturas, null, cero y coordenadas inválidas. Comparar la precisión y la dirección de una lectura con y sin sesión. Incluir un caso donde la ubicación válida más reciente caiga fuera de los 1000 puntos presentados.
+- [ ] (1) Test rojo con dispositivos distintos, envíos iguales o distintos con ambos IDs presentes, null en un solo lado y null en ambos, fechas en ambos extremos, rango por defecto, más de 1000 lecturas, null, cero y coordenadas inválidas. Afirmar que una coordenada con más de dos decimales y su dirección se devuelven intactas sin sesión y con sesión. Incluir un caso donde la ubicación válida más reciente caiga fuera de los 1000 puntos presentados.
 - [ ] (2) Resolver el ámbito desde la incidencia, consultar el rango y mapear puntos y ubicación.
 - [ ] (3) Refactorizar la conversión numérica y confirmar la consistencia del rango y la precisión de la ubicación.
 
@@ -47,14 +47,14 @@ tags: [harness, spec]
 
 ## R7 — Lista y filtro navegable
 
-- [ ] (1) Test rojo de Playwright al cambiar filtro, cargar otra página, volver con historial y recibir una respuesta tardía. Afirmar que «Abierta · condición cerrada» aparece y permanece en el filtro de abiertas.
-- [ ] (2) Conectar el listado a parámetros de URL y proteger la aplicación de respuestas frente a cambios de ruta.
+- [ ] (1) Test rojo de Playwright al cambiar filtro, cargar otra página, volver con historial y recibir una respuesta tardía. Afirmar que «Abierta · condición cerrada» aparece y permanece en el filtro de abiertas. Verificar IDs sin sesión y la fecha de apertura en `America/Mexico_City` con una fecha UTC que cae el día anterior en México.
+- [ ] (2) Conectar el listado a parámetros de URL, aplicar el formateador de hora de México y proteger la aplicación de respuestas frente a cambios de ruta.
 - [ ] (3) Refactorizar navegación y estados derivados con tests verdes.
 
 ## R8 — Mapa y gráficas del detalle
 
-- [ ] (1) Test rojo de detalle con coordenadas disponibles y ausentes, temperatura en °C, series adicionales, cero, huecos, aviso de truncado y texto exacto de fecha UTC en el tooltip y resumen. Verificar los campos operativos del detalle con sesión, la atribución visible y la simulación de teselas sin red externa.
-- [ ] (2) Montar Leaflet con teselas de OpenStreetMap y atribución visible, y uPlot con selector y formato UTC.
+- [ ] (1) Test rojo de detalle con coordenadas disponibles y ausentes, temperatura en °C, series adicionales, cero, huecos, aviso de truncado y hora de México en fechas del detalle, eje temporal, tooltip y resumen. Probar con el navegador en otra zona y un instante que cambia de fecha al pasarlo a México. Verificar IDs y fases de alerta sin sesión, marcador exacto, dirección pública, atribución visible y teselas simuladas sin red externa.
+- [ ] (2) Montar Leaflet con teselas de OpenStreetMap y atribución visible, y uPlot con selector y formateador `America/Mexico_City` para la presentación de instantes UTC.
 - [ ] (3) Refactorizar los adaptadores visuales y comprobar el desmontaje al salir del detalle.
 
 ## R9 — Señales SSE de cambios confirmados
