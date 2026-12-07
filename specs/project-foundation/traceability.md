@@ -11,11 +11,11 @@ tags: [harness, spec]
 | R1 | `tests/workspace-install.integration.test.ts::R1: pnpm install --frozen-lockfile instala el workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
 | R2 | `tests/toolchain.test.ts::R2: toolchain fijada en el package.json raíz` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
 | R3 | pendiente | pendiente |
-| R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
-| R6 | pendiente | pendiente |
+| R4 | `apps/api/src/app.test.ts::R4: GET /health con la base arriba responde 200`; `apps/api/src/health/application/check-health.use-case.test.ts::R4: la base responde → la salud reporta la base arriba` | `7714d76` feat(health): GET /health use case and Hono route with timeout, layered module |
+| R5 | `apps/api/src/app.test.ts::R5: GET /health con la base caída responde 503 sin filtrar detalles`; `apps/api/src/health/application/check-health.use-case.test.ts::R5: la base no es alcanzable o la consulta falla → base caída` | `7714d76` feat(health): GET /health use case and Hono route with timeout, layered module |
+| R6 | `apps/api/src/app.test.ts::R6: GET /health responde 503 antes de HEALTH_DB_TIMEOUT_MS + 1000 ms`; `apps/api/src/health/application/check-health.use-case.test.ts::R6: la consulta no termina en el timeout → base caída` | `7714d76` feat(health): GET /health use case and Hono route with timeout, layered module |
 | R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R8 | `apps/api/src/architecture.test.ts::R8: domain y application no importan hono, pg ni infrastructure` | `7714d76` feat(health): GET /health use case and Hono route with timeout, layered module |
 | R9 | pendiente | pendiente |
 | R10 | `tests/test-scripts.test.ts::R10: pnpm test ejecuta node:test sobre los tests unitarios del workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
 | R11 | `tests/test-scripts.test.ts::R11: pnpm typecheck ejecuta tsc --noEmit estricto en todo el workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
