@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 | --- | --- | --- |
-| R1 | pendiente | pendiente |
+| R1 | `apps/web/tests/r1-spa.spec.ts::R1: SPA estática con lista y detalle` (Playwright Chromium: carga directa del detalle y regreso) | C3 feat(web): scaffold SPA y suite de navegador R1 |
 | R2 | `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R2: lectura pública sin sesión con la misma proyección que con sesión` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
 | R3 | `apps/api/src/dashboard/application/dashboard-cursor.test.ts::R3: cursor opaco sobre (opened_at DESC, id DESC) con filtro efectivo` + `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R3: filtro, orden y cursor de incidencias` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
 | R4 | `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R4: detalle de la incidencia` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
