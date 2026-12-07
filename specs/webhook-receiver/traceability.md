@@ -11,7 +11,7 @@ tags: [harness, spec]
 | R1 | `apps/api/src/ingestion/infrastructure/tive-signature.test.ts::R1: la firma es válida si y solo si v1 = Base64(HMAC-SHA256(secret, t + "." + rawBody))` | `9dc3346` feat(ingestion): verify Tive HMAC signature (R1) |
 | R2 | `apps/api/src/ingestion/infrastructure/ingestion.routes.test.ts::R2: firma inválida o ausente con secreto configurado → 401 sin escribir` | `13b39a7` feat(ingestion): webhook route, config and save orchestration (R2,R3,R5) |
 | R3 | `apps/api/src/config/config.test.ts::R3: sección opcional de ingesta (sin secreto la API arranca con el webhook cerrado)` + `apps/api/src/main.boot.test.ts::R3: la API arranca sin secreto con la ingesta deshabilitada` | `13b39a7` feat(ingestion): webhook route, config and save orchestration (R2,R3,R5) |
-| R4 | pendiente | pendiente |
+| R4 | `apps/api/src/ingestion/application/save-reception.use-case.test.ts::R4: el caso de uso confirma después de guardar en el primario` + `apps/api/src/ingestion/infrastructure/drizzle-receipt-store.integration.test.ts::R4: el adaptador persiste en tive_events_raw tras confirmar` (+ `R4: firma válida y objeto JSON → 200 después de confirmar` en `ingestion.routes.test.ts`, commit `13b39a7`) | `13b39a7` + `f43fecf` feat(ingestion): persist receipts in Postgres (R4) |
 | R5 | `apps/api/src/ingestion/infrastructure/ingestion.routes.test.ts::R5: cuerpo inválido con firma válida → 400 sin escribir` (+ parseo en `request-body.test.ts`, ver R11) | `13b39a7` feat(ingestion): webhook route, config and save orchestration (R2,R3,R5) |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
