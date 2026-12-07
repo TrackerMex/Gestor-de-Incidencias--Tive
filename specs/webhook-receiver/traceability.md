@@ -14,8 +14,8 @@ tags: [harness, spec]
 | R4 | `apps/api/src/ingestion/application/save-reception.use-case.test.ts::R4: el caso de uso confirma después de guardar en el primario` + `apps/api/src/ingestion/infrastructure/drizzle-receipt-store.integration.test.ts::R4: el adaptador persiste en tive_events_raw tras confirmar` (+ `R4: firma válida y objeto JSON → 200 después de confirmar` en `ingestion.routes.test.ts`, commit `13b39a7`) | `13b39a7` + `f43fecf` feat(ingestion): persist receipts in Postgres (R4) |
 | R5 | `apps/api/src/ingestion/infrastructure/ingestion.routes.test.ts::R5: cuerpo inválido con firma válida → 400 sin escribir` (+ parseo en `request-body.test.ts`, ver R11) | `13b39a7` feat(ingestion): webhook route, config and save orchestration (R2,R3,R5) |
 | R6 | `apps/api/src/ingestion/infrastructure/file-spool.test.ts::R6: el respaldo guarda receipt_id, received_at y bytes durables` (+ derivación al respaldo en `save-reception.use-case.test.ts`, commit `13b39a7`) | `13b39a7` + `f2584fe` feat(ingestion): durable disk spool (R6) |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R7 | `apps/api/src/ingestion/application/recover-pending.use-case.test.ts::R7: recuperar pendientes conserva receipt_id y retira tras confirmar` + `apps/api/src/ingestion/infrastructure/recovery-loop.test.ts::R7: el ciclo intenta al arrancar y tras cada intervalo` + `apps/api/src/ingestion/infrastructure/recover-pending.integration.test.ts::R7: reinyección con spool y store reales` | `ab70dba` feat(ingestion): recovery loop and idempotent reinsert (R7,R8) |
+| R8 | `apps/api/src/ingestion/infrastructure/recover-pending.integration.test.ts::R8: reintentos y recepciones distintas no duplican` | `ab70dba` feat(ingestion): recovery loop and idempotent reinsert (R7,R8) |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
 | R11 | `apps/api/src/ingestion/infrastructure/request-body.test.ts::R11: el cuerpo HTTP está limitado a 1 MiB` (+ `R5: el cuerpo debe ser un objeto JSON UTF-8 válido (parseo)`) | `e407491` feat(ingestion): bounded body reader and JSON object check (R11) |
