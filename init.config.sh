@@ -11,11 +11,12 @@ REQUIRED_TOOLS=("node" "pnpm" "docker" "graphify")
 REQUIRED_ENV_VARS=("DATABASE_URL")
 
 # Comandos del stack. Vacío = saltar con aviso.
-# TEST_CMD levanta Postgres (docker compose, credenciales de .env) y ejecuta
-# los tests unitarios y los de integración. Build y lint quedan fuera de
-# alcance por ahora (Node 26 ejecuta TypeScript directamente).
+# TEST_CMD levanta Postgres (docker compose, credenciales de .env), instala
+# Chromium para la suite web de #11 y ejecuta los tests unitarios (incluido
+# Playwright sobre el build de apps/web) y los de integración. Build y lint
+# quedan fuera de alcance por ahora (Node 26 ejecuta TypeScript directamente).
 INSTALL_CMD="pnpm install --frozen-lockfile"
 BUILD_CMD=""
-TEST_CMD="docker compose up -d --wait && pnpm test && pnpm test:integration"
+TEST_CMD="docker compose up -d --wait && pnpm --filter @tive/web exec playwright install chromium && pnpm test && pnpm test:integration"
 LINT_CMD=""
 TYPECHECK_CMD="pnpm typecheck"
