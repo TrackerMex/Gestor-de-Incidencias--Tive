@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 6/15 (`feature_list.json`)
-**Pendientes**: 8 · **in_progress**: 1 (#11 `web-dashboard`) · **spec_ready**: 0
+**Pendientes**: 6 · **in_progress**: 1 (#11 `web-dashboard`) · **spec_ready**: 2 (#12 `alert-catalog`, #10 `alert-status-sync`)
 **En producción**: no
 
 ---
@@ -72,9 +72,9 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 7 | `reconciliation` | TIV-6 | P2 | pending | Recupera por API lo que el webhook no entregó |
 | 8 | `gap-detection` | TIV-7 | P3 | pending | Dispara la conciliación ante caídas o silencios |
 | 9 | `auth-roles` | TIV-8 | P2 | ✅ done | Login solo para acciones con la API; roles admin y monitorista |
-| 10 | `alert-status-sync` | TIV-9 | P3 | pending | Devuelve a Tive el estado de las alertas; observaciones solo en nuestro sistema |
+| 10 | `alert-status-sync` | TIV-9 | P3 | spec_ready | Devuelve a Tive el estado de las alertas; observaciones solo en nuestro sistema |
 | 11 | `web-dashboard` | TIV-10 | P2 | in_progress | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
-| 12 | `alert-catalog` | TIV-12 | P2 | pending | Catálogo editable de severidad y protocolo por tipo de alerta |
+| 12 | `alert-catalog` | TIV-12 | P2 | spec_ready | Catálogo editable de severidad y protocolo por tipo de alerta |
 | 13 | `audible-alerts` | TIV-13 | P2 | pending | Aviso por voz y sonido al llegar una incidencia, con bitácora |
 | 14 | `dashboard-filters` | TIV-14 | P3 | pending | Filtros, búsqueda, KPIs y exportación a Excel |
 | 15 | `analytics` | TIV-15 | P3 | pending | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
@@ -149,7 +149,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: implementar #11 `web-dashboard` (maqueta de referencia en `docs/design/maqueta.md`) → specs de #10 y #12–#15. #4 espera los accesos de Tive.
+**Sigue**: implementar #11 `web-dashboard` → #12 `alert-catalog` → #10 `alert-status-sync` (usa los pasos del catálogo) → specs de #13–#15, #7 y #8. #4 espera los accesos de Tive.
 
 ---
 
