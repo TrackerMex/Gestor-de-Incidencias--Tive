@@ -9,7 +9,7 @@ tags: [harness, spec]
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
 | R1 | pendiente | pendiente |
-| R2 | pendiente | pendiente |
+| R2 | `apps/api/src/auth/infrastructure/hmac-session-service.test.ts::R2: la sesión firmada se verifica en tiempo constante` + `apps/api/src/auth/infrastructure/scrypt-password-hasher.test.ts::R2: scrypt verifica contraseñas con comparación en tiempo constante` | `d3ac437` feat(auth): scrypt hasher and HMAC session service (R2) |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
 | R5 | `apps/api/src/auth/application/permissions.test.ts::R5: matriz de permisos admin / monitorista (H1, H2)` | `8bf711f` feat(auth): domain types, errors and permissions matrix (R5,R10) |
