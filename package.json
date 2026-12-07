@@ -1,0 +1,27 @@
+{
+  "name": "tive-gestor-de-incidencias",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "test": "pnpm -r test && node --test 'tests/**/!(*.integration).test.ts'",
+    "test:integration": "pnpm -r test:integration && node --test --test-concurrency=1 'tests/**/*.integration.test.ts'",
+    "typecheck": "pnpm -r typecheck && tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

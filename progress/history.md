@@ -31,3 +31,14 @@ Formato de cada entrada de `history.md` (una por sesión cerrada):
 ---
 
 _El historial comenzará aquí cuando se complete la primera sesión._
+
+## Sesión 2026-12-07 — project-foundation (id: 1)
+
+- **Feature:** base del monorepo (pnpm workspaces, Hono con Clean Architecture, Postgres 18 en Docker, `GET /health`, tests y typecheck en `init.sh`). Issue TIV-11.
+- **Spec:** [[specs/project-foundation/requirements|spec]] (R1–R13, aprobada por humano el 2026-12-07 con las recomendaciones de las preguntas abiertas).
+- **Acciones:** spec_author escribió la spec → aprobación humana → implementer (TDD, 6 commits de requisitos) → reviewer aprobó con 5 observaciones no bloqueantes → OpenCode (herdr) corrigió el test de R13 que alargaba `pnpm test` en 60 s y los restos de plantilla de `docs/conventions.md` → Antigravity (herdr) aprobó el arreglo.
+- **Resultado:** `./init.sh` en verde; `pnpm test` 46/46 en unos 4 s, `pnpm test:integration` 8/8 sin saltados, typecheck sin errores. Reportes: `progress/impl_project-foundation.md`, `progress/review_project-foundation.md`, `progress/impl_project-foundation-fix.md`, `progress/review_project-foundation-fix.md`.
+- **Commits:** `76001f6` (spec aprobada), `26b2090` (R1,R2,R10,R11), `7714d76` (R4,R5,R6,R8), `e4f70d7` (R3), `af5cea1` (R7,R13), `2c8b942` (R9), `3007edf` (R12), `4cc4b1d` (traza y reporte), `fee7361` (fix R13), `6f99d93` (docs conventions). Merge local a `main`.
+- **Deuda anotada:** `app.ts` participa en la composición junto a `main.ts` (observación 3, documentado en `docs/architecture.md`).
+- **Estado final:** done
+

@@ -31,23 +31,32 @@ las capas externas.
 
 ## Estructura de módulo en Node 26 + pnpm 12 · Hono · Drizzle ORM · PostgreSQL · Svelte 5 + Vite + Tailwind
 
-<!-- Rellenar con la convención de carpetas/archivos real de este proyecto,
-     análoga a la de la sección "Estructura de módulo" del framework elegido.
-     Ejemplo de estructura genérica esperada por capa: -->
+Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*`). Cada app es un paquete; la API vive
+en `apps/api`. TypeScript lo ejecuta Node 26 directamente (sin build): imports relativos
+con extensión `.ts`, `import type` para tipos y solo sintaxis borrable
+(`erasableSyntaxOnly`: nada de `enum`, `namespace` ni parameter properties).
 
 ```
-<module>/
-├── domain/
-│   ├── entities/
-│   └── repositories/       ← interfaces, sin implementación
-├── application/
-│   ├── dto/
-│   └── use-cases/
-└── infrastructure/
-    ├── entities/           ← modelos del ORM/DB concreto
-    ├── repositories/       ← implementación de las interfaces de domain
-    └── controller/ o handlers/
+apps/api/src/
+├── main.ts                     ← raíz de composición: config → adaptadores → casos de uso → app → serve
+├── app.ts                      ← createApp(deps): monta las rutas Hono de cada módulo
+├── config/
+│   └── config.ts               ← lee y valida process.env (borde del sistema)
+├── architecture.test.ts        ← R8: domain/application sin hono, pg ni infrastructure
+└── <module>/                   (ej. health/)
+    ├── domain/
+    │   ├── <concepto>.ts                 ← tipos y entidades puras
+    │   └── <puerto>.ts                   ← interfaces (puertos), sin implementación
+    ├── application/
+    │   └── <accion>.use-case.ts          ← caso de uso; recibe los puertos por constructor
+    └── infrastructure/
+        ├── <tecnologia>-<puerto>.ts      ← adaptador que implementa un puerto (pg, Drizzle…)
+        └── <module>.routes.ts            ← rutas Hono: traducen resultado del caso de uso a HTTP
 ```
+
+Sin contenedor de inyección: las dependencias se pasan por constructor y se cablean a
+mano en `main.ts`. Las rutas se prueban con `createApp(...).request()` y puertos falsos.
+`architecture.test.ts` hace cumplir automáticamente la regla de dependencia.
 
 ---
 

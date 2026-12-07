@@ -3,7 +3,7 @@
     "id": 1,
     "name": "project-foundation",
     "issue": "TIV-11",
-    "status": "pending",
+    "status": "done",
     "priority": "P1",
     "description": "Base del monorepo: pnpm workspaces (Node 26, pnpm 12 fijados con packageManager/devEngines), apps/api con Hono y estructura Clean Architecture, Postgres 18 en Docker Compose, runner de tests (node:test), typecheck con TypeScript, .env.example y comandos reales en init.config.sh.",
     "acceptance_criteria": [

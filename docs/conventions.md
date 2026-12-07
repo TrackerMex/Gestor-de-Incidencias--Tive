@@ -11,14 +11,18 @@
 
 ## Nombres de archivos
 
-<!-- Tabla tipo-de-archivo → patrón → ejemplo, análoga a la convención NestJS
-     original: domain entity, repository interface, ORM entity, DTO, use case,
-     controller, mapper, module, guard, etc. Adaptar a los tipos de archivo
-     reales de Node 26 + pnpm 12 · Hono · Drizzle ORM · PostgreSQL · Svelte 5 + Vite + Tailwind. -->
+Archivos en kebab-case; el sufijo indica el rol.
 
 | Tipo | Patrón | Ejemplo |
 |---|---|---|
-| — | — | — |
+| Tipo / entidad de dominio | `domain/<concepto>.ts` | `health/domain/database-status.ts` |
+| Puerto (interfaz) | `domain/<nombre-del-puerto>.ts` | `health/domain/database-health-probe.ts` |
+| Caso de uso | `application/<accion>.use-case.ts` (clase `PascalCase`) | `health/application/check-health.use-case.ts` → `CheckHealth` |
+| Adaptador de un puerto | `infrastructure/<tecnologia>-<puerto>.ts` | `health/infrastructure/postgres-database-health-probe.ts` |
+| Rutas HTTP (Hono) | `infrastructure/<module>.routes.ts` | `health/infrastructure/health.routes.ts` |
+| Test unitario | `<archivo>.test.ts` junto al código | `check-health.use-case.test.ts` |
+| Test de integración (Postgres real) | `<archivo>.integration.test.ts` | `postgres-database-health-probe.integration.test.ts` |
+| Test de tooling del repo | `tests/<tema>.test.ts` en la raíz | `tests/toolchain.test.ts` |
 
 ---
 
@@ -61,7 +65,9 @@ describe('R1: <resumen del requisito>', () => { ... })
 ```
 
 Runner: `node:test` (incluido en Node 26, sin dependencias). Archivos `*.test.ts` junto al
-código que prueban. Cada `describe`/`test` empieza con el R-id que cubre:
+código que prueban. `pnpm test` ejecuta los unitarios de todo el workspace (sin base de
+datos); `pnpm test:integration` ejecuta los `*.integration.test.ts` contra el Postgres de
+`docker compose` y falla (nunca se salta) si la base no es alcanzable. Cada `describe`/`test` empieza con el R-id que cubre:
 
 ```ts
 import { describe, test } from 'node:test';
@@ -91,7 +97,16 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 
 | Variable | Para qué | Introducida en |
 |---|---|---|
-| — | Se agregan aquí en el mismo cierre de la feature que las introduce | — |
+| `POSTGRES_USER` | Usuario del Postgres local de `docker-compose.yml` | #1 project-foundation |
+| `POSTGRES_PASSWORD` | Contraseña del Postgres local de `docker-compose.yml` | #1 project-foundation |
+| `POSTGRES_DB` | Base de datos que crea el Postgres local de `docker-compose.yml` | #1 project-foundation |
+| `DATABASE_URL` | Cadena de conexión de la API a Postgres (obligatoria; sin ella la API no arranca) | #1 project-foundation |
+| `PORT` | Puerto HTTP de la API (por defecto `3000`) | #1 project-foundation |
+| `HEALTH_DB_TIMEOUT_MS` | Límite en ms de la comprobación de la base en `GET /health` (por defecto `2000`) | #1 project-foundation |
+
+Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
+solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y
+`pnpm test:integration` cargan el `.env` de la raíz con `node --env-file-if-exists`.
 
 Ninguna variable lleva valores reales en el repo: solo `.env.example`. Los secretos de Tive
 (`secretKey` del webhook, `client_secret` de la API) nunca se pegan en chats ni en commits.

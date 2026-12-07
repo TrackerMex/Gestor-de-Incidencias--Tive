@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 0/11 (`feature_list.json`)
-**Pendientes**: 11 (siguiente: #1 `project-foundation`, falta escribir y aprobar su spec)
+**Features completadas**: 1/11 (`feature_list.json`)
+**Pendientes**: 10 (siguiente: specs de #2 `data-model`, #3 `webhook-receiver` y #5 `tive-api-client`)
 **En producción**: no
 
 ---
@@ -63,7 +63,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 
 | # | Feature | Issue | Prioridad | Estado | Qué entrega |
 |---|---|---|---|---|---|
-| 1 | `project-foundation` | TIV-11 | P1 | pending | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
+| 1 | `project-foundation` | TIV-11 | P1 | ✅ done | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
 | 2 | `data-model` | TIV-2 | P1 | pending | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | pending | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
@@ -105,8 +105,11 @@ Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder 
 
 ## Estado actual
 
-Harness SDD y graphify instalados. Aún no hay código de la aplicación: el spike previo se descartó
-para empezar con specs aprobadas y TDD. Todas las features están en `pending`.
+#1 `project-foundation` terminada (2026-12-07): monorepo pnpm (Node 26, pnpm 12), `apps/api` con Hono y
+Clean Architecture, `GET /health` (200/503 con timeout `HEALTH_DB_TIMEOUT_MS`), Postgres 18 en Docker
+Compose y `./init.sh` en verde con install, `pnpm test`, `pnpm test:integration` y typecheck reales.
+El resto de features están en `pending`. La referencia de Tive (`docs/tive/`) se está escribiendo en la
+rama `docs/tive-reference`.
 
 ---
 
@@ -115,8 +118,9 @@ para empezar con specs aprobadas y TDD. Todas las features están en `pending`.
 **2026-12-07** — Se revisó la documentación del webhook y la API de Tive, se definió el stack y la
 estrategia (webhook + API con conciliación), se instaló el entorno local (gh, Node 26, pnpm 12, uv,
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
-al Tablero IA.
-**Sigue**: `spec_author` escribe la spec de #1 `project-foundation` → aprobación humana → implementer.
+al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
+agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
+**Sigue**: integrar `docs/tive/` → specs de #2, #3 y #5 en paralelo → aprobación humana.
 
 ---
 
