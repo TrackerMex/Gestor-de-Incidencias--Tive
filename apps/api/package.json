@@ -6,15 +6,18 @@
     "start": "node --env-file-if-exists=../../.env src/main.ts",
     "test": "node --test 'src/**/!(*.integration).test.ts'",
     "test:integration": "node --env-file-if-exists=../../.env --test --test-concurrency=1 'src/**/*.integration.test.ts'",
+    "db:migrate": "node --env-file-if-exists=../../.env src/db/migrate.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
     "typescript": "7.0.2"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
+    "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
     "pg": "8.23.1"
   }
