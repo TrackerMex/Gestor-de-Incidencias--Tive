@@ -1,6 +1,6 @@
 ---
 feature: "alert-catalog"
-status: draft        # draft | approved
+status: draft
 tags: [harness, spec]
 ---
 

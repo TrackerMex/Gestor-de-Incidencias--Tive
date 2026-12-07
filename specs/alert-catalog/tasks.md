@@ -1,6 +1,6 @@
 ---
 feature: "alert-catalog"
-status: draft        # draft | approved
+status: draft
 tags: [harness, spec]
 ---
 
@@ -15,15 +15,15 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R2 — Seed idempotente inicial del catálogo desde categorías de `docs/tive/`
+## R2 — Seed idempotente inicial del catálogo con valores de la maqueta
 
-- [ ] (1) Escribir test de integración que falla para R2 (inserta iniciales, no sobrescribe ediciones al re-ejecutar)
+- [ ] (1) Escribir test de integración que falla para R2 (Crítica 5 min, Relevante 10 min, Ordinaria 30 min; no sobrescribe ediciones al re-ejecutar)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R3 — Valor por defecto para `AlertType` desconocido y marca pendiente para `admin`
+## R3 — Materialización automática para `AlertType` desconocido (`Relevante`, 10 min, `is_default_pending = true`)
 
-- [ ] (1) Escribir test que falla para R3 (devuelve default con `isDefaultPending = true` y lo limpia al editar)
+- [ ] (1) Escribir test unitario y de integración que falla para R3 (inserta con `ON CONFLICT DO NOTHING` y `is_default_pending = true`; se limpia al editar)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -39,7 +39,7 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R6 — API de escritura exclusiva para `admin` (`POST`/`PUT /api/alert-catalog`)
+## R6 — API de escritura exclusiva para `admin` con permiso `catalog:manage` (`POST`/`PUT /api/alert-catalog`)
 
 - [ ] (1) Escribir test HTTP y de integración que falla para R6 (`admin` 200/201, `monitorista` 403, anónimo 401, inválido 400)
 - [ ] (2) Implementación mínima que lo pasa
@@ -51,9 +51,9 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R8 — UI pública en `apps/web/`: severidad en cola/detalle y protocolo sugerido
+## R8 — UI pública en `apps/web/`: severidad en cola/detalle y checklist visual de protocolo
 
-- [ ] (1) Escribir test Playwright que falla para R8 (severidad, marca pendiente, pasos de protocolo, meta y hora de México)
+- [ ] (1) Escribir test Playwright que falla para R8 (severidad, marca pendiente, checklist visual sin persistencia, meta y hora de México)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -63,7 +63,7 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R10 — Arquitectura Clean Architecture, permisos e higiene de secretos
+## R10 — Arquitectura Clean Architecture, permiso `catalog:manage` e higiene de secretos
 
 - [ ] (1) Escribir test que falla para R10 (presencia de `alert-catalog/{domain,application,infrastructure}`, `architecture.test.ts` y ausencia de secretos)
 - [ ] (2) Implementación mínima que lo pasa
