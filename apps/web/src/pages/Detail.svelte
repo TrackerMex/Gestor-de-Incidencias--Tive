@@ -5,7 +5,7 @@
   import 'uplot/dist/uPlot.min.css';
   import { ApiError, getIncident, getTelemetry } from '../lib/api.ts';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
-  import { statusLabel, type IncidentDetail, type Telemetry } from '../lib/types.ts';
+  import { severityLabel, statusLabel, type IncidentDetail, type Telemetry } from '../lib/types.ts';
 
   interface Props {
     id: string;
@@ -31,6 +31,7 @@
   let view: State = $state({ kind: 'loading' });
   let requestId = 0;
   let sensor: Sensor = $state('temperatureCelsius');
+  let checkedSteps: boolean[] = $state([]);
   let seen = $state({ id: '', token: -1 });
 
   let mapEl: HTMLElement | null = $state(null);
@@ -58,6 +59,7 @@
       }
       if (current !== requestId) return;
       view = { kind: 'ready', detail, telemetry };
+      checkedSteps = detail.protocolSteps.map(() => false);
     } catch (error) {
       if (current !== requestId) return;
       if (error instanceof ApiError && error.code === 'not_found') view = { kind: 'notfound' };
@@ -192,6 +194,20 @@
     {#if d !== null}
       <h2 class="mono">{d.id}</h2>
       <p>{statusLabel(d)} · {MX_LABEL}</p>
+      {#if d.severity !== null}
+        <p>Severidad: {severityLabel(d.severity)}{#if d.catalogPending} · Pendiente de revisión{/if}</p>
+      {/if}
+      {#if d.protocolSteps.length > 0}
+        <h3>Protocolo sugerido</h3>
+        {#if d.responseTargetMinutes !== null}<p>Meta de atención: {d.responseTargetMinutes} min</p>{/if}
+        <ul>
+          {#each d.protocolSteps as step, i}
+            <li>
+              <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
+            </li>
+          {/each}
+        </ul>
+      {/if}
       <dl>
         <div><dt>Estado</dt><dd>{d.status}</dd></div>
         <div><dt>Apertura</dt><dd class="mono" title={d.openedAt}>{formatMxDateTime(d.openedAt)}</dd></div>
