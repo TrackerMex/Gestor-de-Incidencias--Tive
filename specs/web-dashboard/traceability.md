@@ -14,11 +14,11 @@ tags: [harness, spec]
 | R4 | `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R4: detalle de la incidencia` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
 | R5 | `apps/api/src/dashboard/application/telemetry-window.test.ts::R5: ventana de telemetría por defecto y validación de rango explícito` + `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R5: telemetría acotada y ubicación exacta` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
 | R6 | `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R6: validación y errores con solo {code}` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R7 | `apps/web/tests/r7-list.spec.ts::R7: lista y filtro navegable` (Playwright: condición cerrada, URL, historial, respuesta tardía, fecha MX día anterior) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
+| R8 | `apps/web/tests/r8-detail.spec.ts::R8: mapa y gráficas del detalle` (Playwright: OSM con atribución offline, marcador exacto, uPlot con selector/nulos/ceros/tooltip MX, sin ubicación, fallo de teselas, otra zona horaria) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
 | R9 | `apps/api/src/dashboard/infrastructure/dashboard-events.integration.test.ts::R9: migración de notificaciones y señales SSE de cambios confirmados` | C2 feat(dashboard): migración notify, canal pg y SSE (R9) |
 | R10 | pendiente | pendiente |
-| R11 | pendiente | pendiente |
-| R12 | pendiente | pendiente |
+| R11 | `apps/web/tests/r11-states.spec.ts::R11: carga, vacío, error y reintento` (Playwright: Cargando…, Sin incidencias, Incidencia no encontrada, Sin datos, Reintentar, desactualizado) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
+| R12 | `apps/web/tests/r12-keyboard.spec.ts::R12: teclado y ancho móvil` (Playwright: solo teclado a 360 px sin scroll horizontal, texto alternativo) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
 
 Trazabilidad pendiente de implementación para la enmienda del 2026-12-07. El implementer reemplaza cada fila con el test que nombra su R-id y el commit que lo satisface. El reviewer valida las filas antes de cerrar la feature. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.

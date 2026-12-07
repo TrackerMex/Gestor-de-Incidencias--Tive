@@ -141,10 +141,20 @@ export async function startWeb(distDir: string, port: number, apiTarget: string)
           res.end();
           return;
         }
-        for await (const chunk of upstream.body as unknown as AsyncIterable<Uint8Array>) {
-          res.write(chunk);
+        try {
+          for await (const chunk of upstream.body as unknown as AsyncIterable<Uint8Array>) {
+            res.write(chunk);
+          }
+          res.end();
+        } catch {
+          // El upstream se perdió a mitad de stream (p. ej. SSE): se cierra para
+          // que el cliente vuelva a conectar (R9/R10).
+          try {
+            res.end();
+          } catch {
+            // Cliente ya desconectado.
+          }
         }
-        res.end();
         return;
       }
       const filePath = join(distDir, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));

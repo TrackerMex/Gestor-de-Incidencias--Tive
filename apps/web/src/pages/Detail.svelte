@@ -231,7 +231,7 @@
           {#if t.location.address !== null}· {t.location.address}{/if}
           · <span title={t.location.entryTime}>{formatMxDateTime(t.location.entryTime)}</span>
         </p>
-        <div bind:this={mapEl} style="height: 240px;" role="img" aria-label="Mapa de la ubicación"></div>
+        <div bind:this={mapEl} style="height: 240px;" role="img" aria-label="Mapa de la ubicación" data-lat={t.location.latitude} data-lng={t.location.longitude}></div>
       {/if}
 
       {#if t.points.length === 0}

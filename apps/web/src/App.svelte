@@ -7,7 +7,7 @@
   import List from './pages/List.svelte';
   import Detail from './pages/Detail.svelte';
 
-  let path = $state(window.location.pathname);
+  let href = $state(window.location.href);
   let reloadToken = $state(0);
   let streamStatus: StreamStatus = $state('conectado');
   let email = $state('');
@@ -16,11 +16,11 @@
 
   function navigate(to: string): void {
     history.pushState({}, '', to);
-    path = window.location.pathname;
+    href = window.location.href;
   }
 
   function filterFromUrl(): string {
-    const status = new URLSearchParams(window.location.search).get('status') ?? '';
+    const status = new URL(href).searchParams.get('status') ?? '';
     return status === 'open' || status === 'in_progress' || status === 'resolved' ? status : '';
   }
 
@@ -28,7 +28,7 @@
 
   onMount(() => {
     const onPop = (): void => {
-      path = window.location.pathname;
+      href = window.location.href;
     };
     window.addEventListener('popstate', onPop);
     void refreshSession();
@@ -48,7 +48,7 @@
   });
 
   function detailId(): string | null {
-    const match = /^\/incidents\/([^/]+)$/.exec(path);
+    const match = /^\/incidents\/([^/]+)$/.exec(new URL(href).pathname);
     return match?.[1] ?? null;
   }
 
