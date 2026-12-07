@@ -21,4 +21,4 @@ tags: [harness, spec]
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
 
-El implementer reemplaza cada fila con el test que nombra su R-id y el commit que lo satisface. El reviewer valida las filas antes de cerrar la feature. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.
+Trazabilidad pendiente de implementación para la enmienda del 2026-12-07. El implementer reemplaza cada fila con el test que nombra su R-id y el commit que lo satisface. El reviewer valida las filas antes de cerrar la feature. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.
