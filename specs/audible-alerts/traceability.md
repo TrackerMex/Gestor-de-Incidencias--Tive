@@ -20,5 +20,7 @@ tags: [harness, spec]
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
+| R13 | pendiente | pendiente |
+| R14 | pendiente | pendiente |
 
 Actualizar cada fila tras el commit que cumple el requisito. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.

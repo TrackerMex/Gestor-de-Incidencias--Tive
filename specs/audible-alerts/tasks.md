@@ -16,7 +16,7 @@ tags: [harness, spec]
 
 ## R2 — Registrar solo nuevas incidencias
 
-- [ ] (1) Test rojo de integración con altas confirmadas, rollback, reenvío, corrección tardía, cambio de estado, cierre primero y dos transacciones concurrentes con distinto orden de inicio y confirmación.
+- [ ] (1) Test rojo de integración con altas confirmadas, rollback, reenvío, corrección tardía, cambio de estado, cierre primero y dos transacciones concurrentes con distinto orden de inicio y confirmación. Medir la espera y latencia de escritura en una ráfaga simulada de altas por webhook y conciliación, con y sin el trigger.
 - [ ] (2) Añadir la migración y la consulta incremental del registro de altas.
 - [ ] (3) Refactorizar el cursor y comprobar que las invalidaciones de telemetría no crean altas.
 
@@ -30,7 +30,7 @@ tags: [harness, spec]
 
 - [ ] (1) Test rojo para sonido y texto emitido con severidad, tipo y dispositivo, valor por defecto de #12, tipo ausente y resolución del catálogo indisponible.
 - [ ] (2) Consultar el catálogo resuelto y construir el texto accesible y la locución.
-- [ ] (3) Refactorizar la composición sin inferir severidad de otros campos.
+- [ ] (3) Refactorizar la composición y probar que un campo de severidad en el payload no cambia el valor devuelto por el catálogo de #12.
 
 ## R5 — Selector y persistencia
 
@@ -79,3 +79,15 @@ tags: [harness, spec]
 - [ ] (1) Test rojo de integración en el harness con síntesis y sonido falsos, reloj controlado y red externa deshabilitada.
 - [ ] (2) Conectar dobles de prueba y suites del workspace, incluida la prueba de navegador de #11.
 - [ ] (3) Repetir la suite sin voces ni dispositivo de audio del sistema y ejecutar el harness completo en la fase de implementación.
+
+## R13 — Simulaciones con clasificación compartida
+
+- [ ] (1) Test rojo con una simulación confirmada y una clasificación indeterminada según el contrato común de #13, #14 y #15, aplicando la política aprobada.
+- [ ] (2) Clasificar antes de admitir audio y distinguir el tratamiento acordado sin inventar una marca del proveedor.
+- [ ] (3) Refactorizar el filtro con tests verdes y verificar el cursor ante reconexión.
+
+## R14 — Altas recuperadas e historial sin audio
+
+- [ ] (1) Test rojo con alta recuperada por #7, alta por webhook completada más tarde por #7, recuperación durante un corte de SSE y reenvío del mismo cursor. Verificar la política aprobada y que la entrada informativa quede separada de los avisos emitidos.
+- [ ] (2) Proyectar procedencia de creación y añadir la entrada local sin audio cuando corresponda.
+- [ ] (3) Refactorizar la deduplicación del aviso y de la bitácora y verificar la hora de México.
