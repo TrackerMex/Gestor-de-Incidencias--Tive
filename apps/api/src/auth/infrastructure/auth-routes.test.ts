@@ -148,6 +148,14 @@ describe('R2: POST /api/auth/login emite sesión firmada', () => {
     const missing = await app.request('/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'mon@example.com' }) });
     assert.equal(missing.status, 400);
   });
+
+  test('con cookieSecure (producción) la cookie añade Secure', async () => {
+    const { deps } = makeDeps([monitorUser()], true);
+    const app = new Hono().route('/', createAuthRoutes(deps));
+    const res = await loginAs(app, 'mon@example.com', 'mon-12345678');
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('set-cookie') ?? '', /Secure/);
+  });
 });
 
 describe('R3: logout limpia la cookie y /me refleja la sesión', () => {
