@@ -11,11 +11,11 @@ tags: [harness, spec]
 | R1 | `apps/api/src/config/tive-config.test.ts::R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido` | `50569d0` feat(tive-api): Tive config loader (R1) |
 | R2 | `apps/api/src/tive-api/infrastructure/tive-token-provider.test.ts::R2: POST /authenticate con client_credentials y parseo de expires_in` | `964cf28` feat(tive-api): token lifecycle with single-flight (R2,R3) |
 | R3 | `apps/api/src/tive-api/infrastructure/tive-token-provider.test.ts::R3: un solo token compartido, single-flight y renovación preventiva` | `964cf28` feat(tive-api): token lifecycle with single-flight (R2,R3) |
-| R4 | pendiente | pendiente |
+| R4 | `apps/api/src/tive-api/infrastructure/tive-request.test.ts::R4: 401 invalida, renueva y reintenta una sola vez` | `ae099e6` feat(tive-api): rate limiting and retry policy (R4,R7,R8) |
 | R5 | pendiente | pendiente |
 | R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R7 | `apps/api/src/tive-api/infrastructure/tive-rate-limiter.test.ts::R7: límite preventivo de 100 req/min por método + plantilla + cuenta` + `apps/api/src/tive-api/infrastructure/tive-request.test.ts::R7: 429 espera Retry-After y reintenta hasta 3 veces` | `ae099e6` feat(tive-api): rate limiting and retry policy (R4,R7,R8) |
+| R8 | `apps/api/src/tive-api/infrastructure/tive-request.test.ts::R8: 4xx no reintenta; 5xx/red/timeout reintenta 3 veces con backoff` | `ae099e6` feat(tive-api): rate limiting and retry policy (R4,R7,R8) |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |
