@@ -33,7 +33,7 @@
     "id": 3,
     "name": "webhook-receiver",
     "issue": "TIV-3",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P1",
     "description": "POST /webhooks/tive: verifica x-tive-signature (HMAC-SHA256 base64 de 't.rawBody'), guarda el payload crudo en tive_events_raw y responde 200 solo tras guardar. Si Postgres no responde, respaldo en disco con reinyección; 500 si no se pudo guardar en ningún lado.",
     "acceptance_criteria": [
@@ -63,7 +63,7 @@
     "id": 5,
     "name": "tive-api-client",
     "issue": "TIV-5",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Cliente de https://api.tive.com/public/v3: token client_credentials cacheado y renovado antes de vencer o ante 401, header x-tive-account-id, paginación (pageSize máx 50 siguiendo next), respeto del límite de 100 req/min (429 + Retry-After), 4xx sin reintento y 5xx con espera.",
     "acceptance_criteria": [

@@ -8,14 +8,14 @@
 ## Sesión en curso
 
 ```
-feature: webhook-receiver
-id: 3
-issue: TIV-3
+feature: tive-api-client
+id: 5
+issue: TIV-5
 inicio: 2026-12-07
-rama: TIV-3-webhook-receiver (worktree .worktrees/impl-webhook-receiver)
+rama: TIV-5-tive-api-client (worktree .worktrees/impl-tive-api-client)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R11 → progress/impl_webhook-receiver.md
-  - reviewer: Codex (herdr w2:p1), sin commits → progress/review_webhook-receiver.md
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 → progress/impl_tive-api-client.md
+  - reviewer: Antigravity (herdr w2:p4) → progress/review_tive-api-client.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —

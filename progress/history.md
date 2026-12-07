@@ -51,3 +51,13 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main (unitarios y de integración, ninguno saltado; typecheck limpio). Reportes: `progress/impl_data-model.md`, `progress/review_data-model.md`.
 - **Commits:** `998ae8b`..`d48d2d6` (R1–R14), merge `f43f018`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — webhook-receiver (id: 3)
+
+- **Feature:** receptor `POST /webhooks/tive`: firma HMAC, guardado en `tive_events_raw` antes del 200, respaldo en disco con reinyección idempotente por `receipt_id`, 401/400/413/500/503. Issue TIV-3.
+- **Spec:** [[specs/webhook-receiver/requirements|spec]] (R1–R11, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode (TDD) → reviewer Codex: RECHAZADO (permisos del spool, Base64 no canónico, clave de log, test de solicitudes idénticas) → correcciones → re-revisión: RECHAZADO (spool por defecto en tmpdir) → `INGESTION_SPOOL_DIR` obligatorio con la ingesta habilitada → revisión final: APROBADO. El leader aceptó el historial TDD (C4) con el mismo criterio que #1 y #2.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_webhook-receiver.md`, `progress/impl_webhook-receiver-fix.md`, `progress/review_webhook-receiver.md`, `progress/review_webhook-receiver-fix.md`, `progress/review_webhook-receiver-final.md`.
+- **Commits:** `9dc3346`..`981b5bd`, merge `2f26ab5`.
+- **Nota:** el `.env` local no define `TIVE_WEBHOOK_SECRET`, así que la ingesta queda deshabilitada (503) hasta configurarlo junto con `INGESTION_SPOOL_DIR`.
+- **Estado final:** done
