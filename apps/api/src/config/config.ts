@@ -17,6 +17,10 @@ export const CONFIG_ENV_VARS = [
   'WORKER_POLL_INTERVAL_MS',
   'WORKER_BATCH_SIZE',
   'WORKER_MAX_ATTEMPTS',
+  'AUTH_SESSION_SECRET',
+  'AUTH_SESSION_TTL_HOURS',
+  'ADMIN_EMAIL',
+  'ADMIN_PASSWORD',
 ] as const;
 
 export interface IngestionConfig {
@@ -132,6 +136,43 @@ function requiredSecret(name: string, raw: string | undefined): string {
     throw new ConfigError(`${name} es obligatoria y no está definida`);
   }
   return value;
+}
+
+export interface AuthConfig {
+  /** Secreto HMAC de la cookie de sesión; ausente deshabilita /api/auth/* con 503 (R8 de #9). */
+  readonly sessionSecret: string | undefined;
+  /** TTL de la sesión en horas (por defecto 12). */
+  readonly sessionTtlHours: number;
+}
+
+/** Lee la configuración de sesión sin tocar `loadConfig` (R8 de #9). */
+export function loadAuthConfig(env: Env): AuthConfig {
+  const raw = env.AUTH_SESSION_SECRET?.trim() || undefined;
+  if (raw !== undefined && raw.length < 32) {
+    throw new ConfigError('AUTH_SESSION_SECRET debe tener al menos 32 caracteres');
+  }
+  return {
+    sessionSecret: raw,
+    sessionTtlHours: integerInRange('AUTH_SESSION_TTL_HOURS', env.AUTH_SESSION_TTL_HOURS, 12, 1, 720),
+  };
+}
+
+export interface SeedAdminConfig {
+  readonly adminEmail: string;
+  readonly adminPassword: string;
+}
+
+/** Lee las credenciales del admin inicial (R12 de #9). No toca `loadConfig`. */
+export function loadSeedAdminConfig(env: Env): SeedAdminConfig {
+  const adminEmail = env.ADMIN_EMAIL?.trim() ?? '';
+  if (adminEmail === '') {
+    throw new ConfigError('ADMIN_EMAIL es obligatoria y no está definida');
+  }
+  const adminPassword = env.ADMIN_PASSWORD ?? '';
+  if (adminPassword.length < 8) {
+    throw new ConfigError('ADMIN_PASSWORD es obligatoria y debe tener al menos 8 caracteres');
+  }
+  return { adminEmail, adminPassword };
 }
 
 /** Lee y valida la configuración del cliente de Tive (R1 de #5). No toca `loadConfig`. */

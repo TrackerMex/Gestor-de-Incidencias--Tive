@@ -164,3 +164,22 @@ export const syncCheckpoints = pgTable('sync_checkpoints', {
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   note: text('note'),
 });
+
+// Auditoría de acciones administrativas (ver R6 de #9): la escribe #9,
+// la reutiliza #7 para la conciliación manual.
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    action: text('action').notNull(),
+    targetId: text('target_id'),
+    detail: jsonb('detail'),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('audit_log_actor_occurred_idx').on(t.actorUserId, t.occurredAt)],
+);
