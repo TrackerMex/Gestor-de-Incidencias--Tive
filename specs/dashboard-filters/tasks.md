@@ -11,13 +11,13 @@ tags: [harness, spec]
 
 ## R1 — Filtros combinables, búsqueda y vistas en `GET /api/dashboard/incidents`
 
-- [ ] (1) Escribir test HTTP y de integración que falla para R1 (combinación de filtros, `q`, `view`, `mine` 401 sin sesión, cursor ligado al filtro)
+- [ ] (1) Escribir test HTTP y de integración que falla para R1 (combinación de filtros, `q`, `view`, `mine` por último `attended`/`resolved` y 401 sin sesión, cursor ligado al filtro)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
 ## R2 — KPIs públicos en `GET /api/dashboard/kpis` coherentes con filtros
 
-- [ ] (1) Escribir test de integración que falla para R2 (abiertas, críticas/sin atender, relevantes, ordinarias, más antigua vs meta #12, cerradas en turno)
+- [ ] (1) Escribir test de integración que falla para R2 (`openCount` incluyendo `in_progress`, críticas/sin atender, relevantes, ordinarias, más antigua vs meta #12, `resolvedInShiftCount`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -27,9 +27,9 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R4 — Exportación `.xlsx` protegida por sesión (`monitorista`/`admin`)
+## R4 — Exportación `.xlsx` en `GET /api/incidents/export` protegida por sesión (`monitorista`/`admin`)
 
-- [ ] (1) Escribir test HTTP que falla para R4 (`200` `.xlsx` con fechas en hora de México para `monitorista`/`admin`, `401` anónimo, `403` sin permiso)
+- [ ] (1) Escribir test HTTP que falla para R4 (`200` `.xlsx` con las 13 columnas y fechas en hora de México para `monitorista`/`admin`, `401` anónimo, `403` sin permiso)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -45,15 +45,15 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R7 — Consultas SQL agregadas e índices en `incidents`
+## R7 — Consultas SQL agregadas e índices compartidos en `incidents`
 
-- [ ] (1) Escribir test de integración que falla para R7 (migración con índices en `pg_indexes` y paginación estable con filtros)
+- [ ] (1) Escribir test de integración que falla para R7 (migración con `CREATE INDEX IF NOT EXISTS` en `pg_indexes` y paginación estable con filtros)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
 ## R8 — Botón «Exportar Excel» y visibilidad condicional en `apps/web/`
 
-- [ ] (1) Escribir test Playwright que falla para R8 (descarga con sesión, oculto/bloqueado sin sesión, sin observaciones públicas)
+- [ ] (1) Escribir test Playwright que falla para R8 (descarga con sesión desde `/api/incidents/export`, oculto/bloqueado sin sesión, sin observaciones públicas)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
