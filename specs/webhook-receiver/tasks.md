@@ -9,8 +9,8 @@ tags: [harness, spec]
 > Ejecutar tras la aprobación humana de [[requirements]]. Según
 > [[../../docs/specs|specs]] y [[../../docs/conventions|conventions]], usar
 > `node:test`, empezar cada nombre de test con su R-id y actualizar
-> [[traceability]] tras el commit correspondiente. Acordar el contrato de
-> `tive_events_raw` con #2 antes de probar persistencia real.
+> [[traceability]] tras el commit correspondiente. Usar el contrato de
+> `tive_events_raw` de #2 en las pruebas de persistencia real.
 
 ## R1 — Verificar la firma sobre los bytes recibidos
 
@@ -26,38 +26,38 @@ tags: [harness, spec]
 
 ## R3 — Mantener cerrado el receptor sin secreto
 
-- [ ] (1) Test rojo sin secreto. Esperar `503` en el webhook, cero escrituras y el resultado de salud de la feature #1 según su puerto.
-- [ ] (2) Cablear la configuración y la respuesta de la ruta deshabilitada.
+- [ ] (1) Test rojo con `TIVE_WEBHOOK_SECRET` ausente o vacío y `DATABASE_URL` configurada. Confirmar que la API arranca. Esperar `503` en el webhook, cero escrituras y el resultado de salud de la feature #1 según su puerto.
+- [ ] (2) Cablear la sección opcional de `loadConfig`, registrar sus cuatro variables en `CONFIG_ENV_VARS` y documentarlas en `.env.example` y `docs/conventions.md`. Montar la ruta con respuesta `503` si falta el secreto.
 - [ ] (3) Refactorizar la composición con tests verdes.
 
 ## R4 — Confirmar después del commit de Postgres
 
-- [ ] (1) Test rojo con confirmación controlada del puerto y test de integración sobre `tive_events_raw`. Afirmar ausencia de respuesta antes de confirmar, `200` después y equivalencia del JSON con campos desconocidos, null y fechas sin convertir. Cubrir muestras de los tres flujos y un número que evidencie pérdida de precisión si se reserializa.
+- [ ] (1) Test rojo con confirmación controlada del puerto y test de integración sobre `tive_events_raw`. Afirmar ausencia de respuesta antes de confirmar, `200` después y que la fila contiene `receipt_id`, `received_at` de la recepción, `source = 'webhook'` y un JSON equivalente con campos desconocidos, null y fechas sin convertir. Cubrir muestras de los tres flujos y un número que evidencie pérdida de precisión si se reserializa.
 - [ ] (2) Conectar el caso de uso al adaptador primario sobre el contrato de #2.
 - [ ] (3) Refactorizar la traducción HTTP y el acceso a datos con tests verdes.
 
-## R5 — Rechazar un cuerpo firmado que no sea JSON UTF-8 válido
+## R5 — Exigir un objeto JSON UTF-8 válido
 
-- [ ] (1) Test rojo con firma válida para JSON truncado y para bytes UTF-8 inválidos. Esperar `400` y cero escrituras.
-- [ ] (2) Validar codificación y sintaxis después de la firma.
+- [ ] (1) Test rojo con firma válida para JSON truncado, bytes UTF-8 inválidos, arrays, escalares y null de raíz. Esperar `400` y cero escrituras.
+- [ ] (2) Validar codificación, sintaxis y tipo de raíz después de la firma.
 - [ ] (3) Refactorizar la validación con tests verdes.
 
 ## R6 — Respaldar en disco ante fallo o plazo agotado
 
-- [ ] (1) Test rojo con error y con escritura primaria sin respuesta. Verificar que la respuesta espera la publicación durable y que el archivo recuperable contiene el ID y los bytes originales.
-- [ ] (2) Añadir plazo al intento primario, respaldo durable y confirmación tras guardarlo.
+- [ ] (1) Test rojo con error y falta de confirmación. Usar reloj inyectado para comprobar que el plazo total de conexión y consulta usa `INGESTION_DB_TIMEOUT_MS` (por defecto `2000`). Verificar que la respuesta espera la publicación durable en `INGESTION_SPOOL_DIR` con `receipt_id`, `received_at` y los bytes originales.
+- [ ] (2) Crear el pool propio con los timeouts, aplicar un único plazo al intento primario y confirmar después de guardar el respaldo durable.
 - [ ] (3) Refactorizar la ruta de fallback y el adaptador de archivos con tests verdes.
 
 ## R7 — Recuperar pendientes al arrancar y al restablecer Postgres
 
-- [ ] (1) Test rojo con respaldo real, reinicio y un intento fallido. Verificar que la entrada permanece y que un ciclo posterior escribe la fila y retira el pendiente tras confirmar.
-- [ ] (2) Añadir el caso de uso de recuperación y su ciclo en la composición.
+- [ ] (1) Test rojo con respaldo real, reinicio y un intento fallido. Con reloj inyectado, verificar el intento inicial y el siguiente tras `INGESTION_RECOVERY_INTERVAL_MS` (por defecto `5000`). Verificar que el ciclo exitoso conserva `receipt_id` y `received_at`, escribe `source = 'webhook'` y retira el pendiente solo tras confirmar.
+- [ ] (2) Añadir el caso de uso y su ciclo en la composición. Detener el ciclo y cerrar el pool de ingesta en el shutdown.
 - [ ] (3) Refactorizar la programación y el cierre con tests verdes.
 
 ## R8 — Reintentar la escritura local sin duplicar filas
 
 - [ ] (1) Test rojo para commit incierto y para interrupción antes de retirar el archivo. Reinyectar con el mismo ID y esperar una fila. Enviar dos solicitudes válidas idénticas y una con fecha anterior para probar que se admiten como recepciones distintas.
-- [ ] (2) Reutilizar el ID por recepción en el respaldo y la escritura idempotente de Postgres.
+- [ ] (2) Generar el UUID al recibir cada entrega válida, reutilizar `receipt_id` en la reinyección y escribir con `ON CONFLICT (receipt_id) DO NOTHING` en ambos recorridos.
 - [ ] (3) Refactorizar la persistencia compartida con tests verdes.
 
 ## R9 — Responder 500 cuando fallan ambos destinos
@@ -68,6 +68,12 @@ tags: [harness, spec]
 
 ## R10 — Evitar filtraciones en logs y respuestas
 
-- [ ] (1) Test rojo capturando logs y respuestas de éxito, rechazo, respaldo y reinyección fallida. Inyectar marcadores en payload, firma, secreto y excepciones de los adaptadores. Verificar que ninguno aparece.
-- [ ] (2) Limitar salidas a códigos, mensajes fijos y metadatos permitidos.
+- [ ] (1) Test rojo capturando logs y respuestas de éxito, rechazo, respaldo y reinyección fallida. Inyectar marcadores en payload, firma, secreto y excepciones de los adaptadores. Verificar que ninguno aparece y que los logs se limitan a `receipt_id` si existe, categoría controlada y código HTTP si corresponde.
+- [ ] (2) Limitar las respuestas a códigos y cuerpos vacíos o mensajes fijos. Aplicar la lista cerrada de campos en logs.
 - [ ] (3) Refactorizar el registro con tests verdes y ejecutar la regresión de la feature #1 y las comprobaciones del harness.
+
+## R11 — Limitar el cuerpo HTTP a 1 MiB
+
+- [ ] (1) Test rojo con un objeto firmado de 1 048 576 bytes y otro de 1 048 577 bytes. Repetir el caso de exceso sin `Content-Length`. Esperar `200` para el objeto en el límite con Postgres disponible y `413` sin escrituras para los casos de exceso.
+- [ ] (2) Limitar la lectura antes de verificar la firma y traducir el exceso a `413`.
+- [ ] (3) Refactorizar la lectura acotada con tests verdes.
