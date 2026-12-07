@@ -39,3 +39,11 @@ Actualizada en el mismo cierre: R1, R6, R8 y R10 referencian los tests nuevos y 
 ✅ Todo verde. Listo para trabajar.
 ```
 Suites en verde con `fail 0` y `skipped 0` (unitarias e integración de `apps/api` y raíz, incluido `GET /health` de #1 y el gate de arquitectura). Sin `tive_test_*` restantes en Postgres.
+
+## Re-revisión: INGESTION_SPOOL_DIR obligatorio con ingesta habilitada (R6)
+- **Causa.** La re-revisión (checklist C3 de `review_webhook-receiver-fix.md`) rechaza que `config.ts` usara `tmpdir()/tive-ingestion-spool` por defecto: la decisión 7 de la spec exige un directorio privado en un volumen persistente, y `tmpdir()` no garantiza ni privacidad ni persistencia.
+- **Arreglo decidido por el leader.** Si `TIVE_WEBHOOK_SECRET` está configurado (ingesta habilitada) e `INGESTION_SPOOL_DIR` falta o está vacío, `loadConfig` lanza `ConfigError` nombrando `INGESTION_SPOOL_DIR` sin imprimir valores; no hay ningún valor por defecto bajo `tmpdir()`. Sin secreto no se exige y R3 (503) se mantiene. `loadConfig` y `/health` no cambian en lo demás.
+- **Implementación.** `spoolDir: string | undefined` en `IngestionConfig`; `main.ts` solo arranca la recuperación con directorio configurado (sin él no hay nada que drenar) y usa un spool que rechaza escrituras (inaccesible con la ruta deshabilitada). `.env.example` y `docs/conventions.md` indican que es obligatoria con ingesta habilitada, en volumen persistente y privado.
+- **Tests (rojo primero).** `config.test.ts`: con secreto y sin directorio (ausente/vacío/espacios) → `ConfigError` con el nombre y sin el secreto; sin secreto → `spoolDir undefined`. `main.boot.test.ts`: con secreto y sin directorio la API no arranca (exit ≠ 0, nombra la variable, sin valores). Rojos antes (los deepEqual con defecto tmpdir y el arranque indebido), verdes después.
+- **Commits.** `7f210ed` fix(ingestion): require INGESTION_SPOOL_DIR when ingestion is enabled (R6).
+- **Trazabilidad.** Fila R6 ampliada con los nuevos tests.
