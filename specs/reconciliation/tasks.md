@@ -9,15 +9,15 @@ tags: [harness, spec]
 > Disciplina TDD. Cada tarea corresponde a un requisito de [[requirements]] y
 > tiene siempre los mismos 3 sub-items, en este orden.
 
-## R1 — Exclusión mutua con advisory lock de Postgres
+## R1 — Exclusión mutua con advisory lock de Postgres y `ReconciliationTrigger`
 
-- [ ] (1) Escribir test de integración que falla para R1 (`pg_try_advisory_lock` impide dos rondas simultáneas y libera al terminar)
+- [ ] (1) Escribir test de integración que falla para R1 (`pg_try_advisory_lock` impide dos rondas simultáneas, devuelve `'busy'` y libera al terminar)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R2 — Recuperación de envíos activos y ventana `(checkpoint − 30 min)`
+## R2 — Recuperación de envíos activos (o envío puntual) y ventana `(checkpoint − 30 min)`
 
-- [ ] (1) Escribir test unitario que falla para R2 (transporte falso de #5, envíos activos, ventana con solape de 30 min)
+- [ ] (1) Escribir test unitario que falla para R2 (transporte falso de #5, envíos activos y alcance puntual, ventana con solape de 30 min)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -27,33 +27,33 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R4 — Normalización REST, `source = 'api'` y cero duplicados con webhook
+## R4 — Normalización REST, `source = 'api'` en lecturas/alertas, cero duplicados y cruce con #4
 
-- [ ] (1) Escribir test de integración que falla para R4 (mismo evento por webhook y API no duplica `readings`/`alerts`/`incidents`, `is_closed` desde `reasons`)
+- [ ] (1) Escribir test de integración que falla para R4 (mismo evento por webhook y API no duplica `readings`/`alerts`/`incidents`, `is_closed` desde `reasons`, registro de discrepancia de IDs)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R5 — Conteo de recuperados y avance condicional del checkpoint ante errores parciales
+## R5 — Conteo de recuperados, checkpoint por envío y tope de fallos consecutivos
 
-- [ ] (1) Escribir test unitario y de integración que falla para R5 (conteo exacto de insertados; fallo parcial no avanza checkpoint)
+- [ ] (1) Escribir test unitario y de integración que falla para R5 (envíos sanos avanzan aunque uno falle; tope `RECONCILIATION_MAX_SHIPMENT_FAILURES` aparta envío fallido)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R6 — Bucle automático cada 15 min y `loadReconciliationConfig`
+## R6 — Bucle automático cada 15 min (sin ronda inmediata al arrancar) y `loadReconciliationConfig`
 
 - [ ] (1) Escribir test unitario que falla para R6 (`RECONCILIATION_*`, `CONFIG_ENV_VARS`, `.env.example`, bucle con reloj falso y parada limpia)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R7 — Disparo manual `POST /api/reconciliation/run` y `GET /api/reconciliation/status` (`admin` + `audit_log`)
+## R7 — Disparo manual asíncrono `POST /api/reconciliation/run` (`202`) y `GET /api/reconciliation/status` (`admin` + `audit_log`)
 
-- [ ] (1) Escribir test HTTP y de integración que falla para R7 (`admin` 200 y `audit_log`, `409` en curso, `401` anónimo, `403` `monitorista`)
+- [ ] (1) Escribir test HTTP y de integración que falla para R7 (`admin` `202` inmediato + `audit_log`, `status` con `incidentsAffected` y `parkedShipments`, `409` en curso, `401` anónimo, `403` `monitorista`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
 ## R8 — UI «Administración → Conciliación» en `apps/web/`
 
-- [ ] (1) Escribir test Playwright que falla para R8 (métricas en hora de México, «Conciliar ahora», oculto para no-admin)
+- [ ] (1) Escribir test Playwright que falla para R8 (métricas en hora de México, «Conciliar ahora» con `202` y sondeo, oculto para no-admin)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
