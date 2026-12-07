@@ -22,7 +22,7 @@ tags: [harness, spec]
 | R12 | pendiente | pendiente |
 | R13 | pendiente | pendiente |
 | R14 | pendiente | pendiente |
-| R15 | pendiente | pendiente |
+| R15 | `apps/api/src/incidents/infrastructure/incident-sync-schema.integration.test.ts::R15: tablas incident_action_receipts e incident_tive_outbox versionadas` | C1 feat(incidents): recibos y outbox con migración versionada (R15) |
 | R16 | pendiente | pendiente |
 
 El implementer actualiza esta tabla tras cada commit. El reviewer verifica que cada test nombre su R-id y que no queden filas pendientes. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.

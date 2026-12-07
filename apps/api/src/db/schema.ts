@@ -186,6 +186,79 @@ export const alertCatalog = pgTable(
   ],
 );
 
+// Recibos idempotentes de acciones humanas (ver R4/R6 de #10): una fila por
+// (incidencia, actor, clave). Guarda el resultado original para reenvíos y el
+// estado de sincronización cuando no hay trabajo ejecutable.
+export const incidentActionReceipts = pgTable(
+  'incident_action_receipts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    incidentId: uuid('incident_id')
+      .notNull()
+      .references(() => incidents.id, { onDelete: 'cascade' }),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    action: text('action').notNull(),
+    contentHash: text('content_hash').notNull(),
+    expectedStatus: text('expected_status'),
+    resultStatus: integer('result_status'),
+    resultBody: jsonb('result_body'),
+    syncStatus: text('sync_status'),
+    syncReason: text('sync_reason'),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique('incident_action_receipts_actor_key_unique').on(t.incidentId, t.actorUserId, t.idempotencyKey),
+    index('incident_action_receipts_incident_occurred_idx').on(t.incidentId, t.occurredAt),
+  ],
+);
+
+// Outbox durable hacia Tive (ver R9–R11 de #10): un trabajo por recibo como
+// máximo, objetivo restringido a 1|2, reintentos con backoff y reclamación
+// recuperable. `superseded` retira objetivos anteriores sin borrar historial.
+export const incidentTiveOutbox = pgTable(
+  'incident_tive_outbox',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    receiptId: uuid('receipt_id')
+      .notNull()
+      .unique()
+      .references(() => incidentActionReceipts.id, { onDelete: 'cascade' }),
+    incidentId: uuid('incident_id')
+      .notNull()
+      .references(() => incidents.id, { onDelete: 'cascade' }),
+    shipmentId: text('shipment_id').notNull(),
+    alertId: text('alert_id').notNull(),
+    targetStatus: integer('target_status').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    state: text('state').notNull().default('pending'),
+    claimedBy: text('claimed_by'),
+    claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
+    lastErrorCode: text('last_error_code'),
+    syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'date' }),
+    requeuedFromJobId: uuid('requeued_from_job_id'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check('incident_tive_outbox_target_check', sql`${t.targetStatus} IN (1, 2)`),
+    check(
+      'incident_tive_outbox_state_check',
+      sql`${t.state} IN ('pending', 'retrying', 'synced', 'failed', 'superseded')`,
+    ),
+    index('incident_tive_outbox_eligible_idx').on(t.state, t.nextAttemptAt),
+    index('incident_tive_outbox_incident_created_idx').on(t.incidentId, t.createdAt),
+  ],
+);
+
 // Cursores de conciliación (ver R10).
 export const syncCheckpoints = pgTable('sync_checkpoints', {
   key: text('key').primaryKey(),
