@@ -20,8 +20,8 @@ plan:
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
-implementer: en curso
-reviewer: pendiente
+implementer: done (progress/impl_event-worker.md en la rama)
+reviewer: en curso (Antigravity)
 ```
 
 ---

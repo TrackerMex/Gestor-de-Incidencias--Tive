@@ -139,10 +139,11 @@
     "issue": "TIV-9",
     "status": "pending",
     "priority": "P3",
-    "description": "Al cambiar el estado de una incidencia, actualizar la alerta en Tive (PUT /shipments/{id}/alerts/{alertId}/status: NotStarted=0, InProgress=1, Resolved=2) y opcionalmente añadir el comentario.",
+    "description": "Al cambiar el estado de una incidencia, actualizar la alerta en Tive (PUT /shipments/{id}/alerts/{alertId}/status: NotStarted=0, InProgress=1, Resolved=2). Observaciones del monitorista guardadas SOLO en nuestro sistema (incident_events), sin comentar en Tive (decisión humana 2026-12-07).",
     "acceptance_criteria": [
       "Resolver una incidencia marca la alerta como Resolved en Tive",
-      "Si la API falla se reintenta sin bloquear al usuario"
+      "Si la API falla se reintenta sin bloquear al usuario",
+      "El monitorista puede añadir observaciones a la incidencia; quedan en incident_events con autor y hora"
     ],
     "files_affected": ["apps/api/src/incidents/", "apps/api/src/tive-api/"]
   },
@@ -159,5 +160,73 @@
       "Se actualiza en vivo sin recargar"
     ],
     "files_affected": ["apps/web/"]
+  },
+  {
+    "id": 12,
+    "name": "alert-catalog",
+    "issue": "TIV-12",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Catálogo editable por el admin de severidad y protocolo sugerido por tipo de alerta (AlertType/AlertTypeId), con valores iniciales propuestos. Tive no envía severidad; si la feature #4 muestra que llega en un campo personalizado, se usa esa. Sustituye la severidad fija del prototipo.",
+    "acceptance_criteria": [
+      "Cada tipo de alerta tiene severidad y protocolo, con valores iniciales",
+      "Solo el admin edita el catálogo y la edición queda en audit_log",
+      "La incidencia muestra su severidad y el protocolo sugerido"
+    ],
+    "files_affected": [
+      "apps/api/src/alert-catalog/",
+      "apps/api/drizzle/",
+      "apps/web/"
+    ]
+  },
+  {
+    "id": 13,
+    "name": "audible-alerts",
+    "issue": "TIV-13",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Cuando llega una incidencia nueva por el canal en vivo (SSE), el tablero la anuncia por voz (síntesis del navegador) y con un sonido, mencionando el tipo de alerta, el dispositivo y la severidad, con un botón para silenciar y una bitácora de avisos. Funciona en el tablero público.",
+    "acceptance_criteria": [
+      "Una incidencia nueva se anuncia por voz y sonido sin recargar",
+      "Se puede silenciar y la preferencia se recuerda",
+      "La bitácora lista los avisos emitidos"
+    ],
+    "files_affected": [
+      "apps/web/"
+    ]
+  },
+  {
+    "id": 14,
+    "name": "dashboard-filters",
+    "issue": "TIV-14",
+    "status": "pending",
+    "priority": "P3",
+    "description": "Filtros (estado, tipo, severidad, dispositivo, rango de fechas), búsqueda, KPIs (abiertas, atendidas, tiempo de atención) y exportación a Excel (.xlsx). Exportar requiere sesión (monitorista o admin) y queda auditado. Fechas en hora de México.",
+    "acceptance_criteria": [
+      "Filtros y búsqueda combinables en la lista",
+      "KPIs visibles y coherentes con los filtros",
+      "Monitorista y admin exportan a Excel lo filtrado; la exportación queda auditada"
+    ],
+    "files_affected": [
+      "apps/api/src/incidents/",
+      "apps/web/"
+    ]
+  },
+  {
+    "id": 15,
+    "name": "analytics",
+    "issue": "TIV-15",
+    "status": "pending",
+    "priority": "P3",
+    "description": "Analítica de incidencias: por tipo, evolución por hora (hora de México), por severidad, top 10 de dispositivos, dispositivos reincidentes y tasa de atención. Pública, porque usa datos del webhook (decisión humana 2026-12-07).",
+    "acceptance_criteria": [
+      "Gráficas por tipo, hora, severidad, top 10 y reincidentes",
+      "Rango de fechas configurable y horas en zona de México",
+      "Tasa de atención a partir de los cambios de estado de #10"
+    ],
+    "files_affected": [
+      "apps/api/src/analytics/",
+      "apps/web/"
+    ]
   }
 ]

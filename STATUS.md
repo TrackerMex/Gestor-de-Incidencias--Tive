@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 4/11 (`feature_list.json`)
-**Pendientes**: 4 · **in_progress**: 1 (#6 `event-worker`) · **spec_ready**: 2 (#9 `auth-roles`, #11 `web-dashboard`)
+**Features completadas**: 4/15 (`feature_list.json`)
+**Pendientes**: 8 · **in_progress**: 1 (#6 `event-worker`) · **spec_ready**: 2 (#9 `auth-roles`, #11 `web-dashboard`)
 **En producción**: no
 
 ---
@@ -72,8 +72,12 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 7 | `reconciliation` | TIV-6 | P2 | pending | Recupera por API lo que el webhook no entregó |
 | 8 | `gap-detection` | TIV-7 | P3 | pending | Dispara la conciliación ante caídas o silencios |
 | 9 | `auth-roles` | TIV-8 | P2 | spec_ready | Login solo para acciones con la API; roles admin y monitorista |
-| 10 | `alert-status-sync` | TIV-9 | P3 | pending | Devuelve a Tive el estado de las alertas |
+| 10 | `alert-status-sync` | TIV-9 | P3 | pending | Devuelve a Tive el estado de las alertas; observaciones solo en nuestro sistema |
 | 11 | `web-dashboard` | TIV-10 | P2 | spec_ready | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
+| 12 | `alert-catalog` | TIV-12 | P2 | pending | Catálogo editable de severidad y protocolo por tipo de alerta |
+| 13 | `audible-alerts` | TIV-13 | P2 | pending | Aviso por voz y sonido al llegar una incidencia, con bitácora |
+| 14 | `dashboard-filters` | TIV-14 | P3 | pending | Filtros, búsqueda, KPIs y exportación a Excel |
+| 15 | `analytics` | TIV-15 | P3 | pending | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -93,6 +97,23 @@ Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder 
 | Acceso | Tablero público; login solo para acciones que usan la API de Tive |
 | Roles | admin y monitorista |
 | Proceso | Harness SDD + graphify |
+
+## Decisiones de producto (2026-12-07)
+
+Ver también `progress/analisis_prototipo.md` (prototipo previo sobre Wialon).
+
+| Tema | Decisión |
+|---|---|
+| Prototipo | Este gestor sustituye y mejora el prototipo; no se integra Wialon |
+| Tablero público | Todo lo que llega por webhook se ve sin sesión; lo que usa la API de Tive exige sesión (enmienda pendiente de #11) |
+| Roles | Monitorista: estado, observaciones, consulta en vivo y exportar. Admin: además, conciliación manual y usuarios |
+| Cierre del sensor | Solo fija `closed_at`; la incidencia la resuelve una persona («Abierta · condición cerrada») |
+| Comentarios | Solo en nuestro sistema; no se comenta en Tive |
+| Severidad | Catálogo editable por el admin (#12); se usaría la de Tive si la #4 muestra que existe |
+| Voz | Aviso por voz y sonido al llegar una incidencia (#13) |
+| Hora | El tablero muestra la hora de México |
+| Excel | Lo exportan monitorista y admin (#14) |
+| Auditoría y mapas | Tabla `audit_log`; teselas de OpenStreetMap con atribución |
 
 ## Pendiente de decidir
 
