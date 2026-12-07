@@ -5,6 +5,26 @@
 
 ---
 
+## Sesión en curso
+
+```
+feature: project-foundation
+id: 1
+issue: TIV-11
+inicio: 2026-12-07
+rama: TIV-11-project-foundation
+plan:
+  - implementer: TDD de R1–R13 según specs/project-foundation/tasks.md → progress/impl_project-foundation.md
+  - reviewer: validar contra CHECKPOINTS.md y ./init.sh → progress/review_project-foundation.md
+estado: in_progress
+bloqueos: —
+spec_author: done (spec aprobada 2026-12-07)
+implementer: en curso
+reviewer: pendiente
+```
+
+---
+
 ## Plantilla (sesión sin iniciar)
 
 ```

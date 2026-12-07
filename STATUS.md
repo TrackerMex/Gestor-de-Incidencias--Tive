@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 0/11 (`feature_list.json`)
-**Pendientes**: 11 (siguiente: #1 `project-foundation`, falta escribir y aprobar su spec)
+**Pendientes**: 10 · **in_progress**: 1 (#1 `project-foundation`, spec aprobada el 2026-12-07, en implementación)
 **En producción**: no
 
 ---
@@ -63,7 +63,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 
 | # | Feature | Issue | Prioridad | Estado | Qué entrega |
 |---|---|---|---|---|---|
-| 1 | `project-foundation` | TIV-11 | P1 | pending | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
+| 1 | `project-foundation` | TIV-11 | P1 | in_progress | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
 | 2 | `data-model` | TIV-2 | P1 | pending | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | pending | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
@@ -106,7 +106,9 @@ Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder 
 ## Estado actual
 
 Harness SDD y graphify instalados. Aún no hay código de la aplicación: el spike previo se descartó
-para empezar con specs aprobadas y TDD. Todas las features están en `pending`.
+para empezar con specs aprobadas y TDD. #1 `project-foundation` tiene spec aprobada
+(`specs/project-foundation/requirements.md`, R1–R13, 2026-12-07) y está en implementación (TDD) en la
+rama `TIV-11-project-foundation`; el resto de features están en `pending`.
 
 ---
 
@@ -116,7 +118,7 @@ para empezar con specs aprobadas y TDD. Todas las features están en `pending`.
 estrategia (webhook + API con conciliación), se instaló el entorno local (gh, Node 26, pnpm 12, uv,
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA.
-**Sigue**: `spec_author` escribe la spec de #1 `project-foundation` → aprobación humana → implementer.
+**Sigue**: implementer de #1 `project-foundation` → reviewer → cierre.
 
 ---
 
