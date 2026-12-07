@@ -22,9 +22,9 @@ tags: [harness, spec]
 
 ## R3 — Ronda temprana al arrancar
 
-- [ ] (1) Test rojo con arranque tras caída, puerto temporalmente ocupado o indisponible y posterior aceptación; comprobar también el arranque planificado según la decisión aprobada.
-- [ ] (2) Añadir el candidato de arranque en la primera evaluación y consumirlo al aceptar.
-- [ ] (3) Refactorizar su ciclo de vida y verificar que no espera el disparo periódico.
+- [ ] (1) Test rojo con arranque tras caída, reloj fake y programador de #7 a la espera de su primer intervalo. Verificar un solo disparo `full` con motivo `startup`, incluidos `busy` o `unavailable` iniciales y posterior aceptación. Cubrir el cierre ordenado según la decisión aprobada.
+- [ ] (2) Crear el candidato en el detector de #8 y consumirlo al recibir `accepted` del puerto, antes de que termine la ronda.
+- [ ] (3) Refactorizar el ciclo de vida y verificar que ni el detector ni el programador emiten una segunda ronda inmediata de arranque.
 
 ## R4 — Silencio global con envíos activos
 
@@ -34,15 +34,15 @@ tags: [harness, spec]
 
 ## R5 — Hueco por dispositivo y envío
 
-- [ ] (1) Test rojo con reloj fake, transmisión y margen, múltiples dispositivos por envío, cambio de asociación, filas con IDs de otro envío o nulos, lecturas fuera de orden e intervalo ausente.
-- [ ] (2) Seleccionar las últimas lecturas del contexto activo y generar candidatos puntuales.
+- [ ] (1) Test rojo con reloj fake, transmisión y margen, múltiples dispositivos por envío, cambio de asociación, filas con IDs de otro envío o nulos, lecturas fuera de orden e intervalo ausente. Comprobar que el puerto recibe exactamente `{ shipmentId }` para el envío elegido.
+- [ ] (2) Seleccionar las últimas lecturas del contexto activo y transmitir el alcance puntual al adaptador de #7.
 - [ ] (3) Refactorizar el agrupamiento y repetir con una medición recuperada por REST.
 
 ## R6 — Admisión excluyente de #7
 
-- [ ] (1) Test rojo con puente simulado para aceptación, ocupado, indisponible y carrera entre ronda temprana, periódica y manual. Verificar que arranca a lo sumo una ronda.
-- [ ] (2) Cablear `ReconciliationTrigger` al árbitro compartido, con alcance y motivo.
-- [ ] (3) Refactorizar la traducción del acuse y comprobar que una negativa temporal conserva la elegibilidad.
+- [ ] (1) Test rojo con puerto simulado y resultado de ronda retenido para afirmar el acuse inmediato. En integración, competir por el candado compartido entre la ronda temprana, la periódica y la manual. Verificar una sola admisión y que `busy` no encola ni llama a Tive ni modifica checkpoints.
+- [ ] (2) Cablear `ReconciliationTrigger` al árbitro interno de #7 con alcance y motivo. La aceptación permite continuar al detector mientras la ronda sigue en segundo plano.
+- [ ] (3) Refactorizar la traducción del acuse y comprobar que `busy` y `unavailable` conservan la elegibilidad, y que el candado se libera cuando concluye o falla la ronda.
 
 ## R7 — Antirrebote y rearme
 
