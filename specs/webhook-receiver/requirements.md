@@ -1,6 +1,6 @@
 ---
 feature: "webhook-receiver"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -53,4 +53,4 @@ La API recibe entregas de Tive y confirma cada recepción después de guardarla.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__) ← usar YYYY-MM-DD
+- [x] Aprobado por humano (fecha: 2026-12-07) ← usar YYYY-MM-DD
