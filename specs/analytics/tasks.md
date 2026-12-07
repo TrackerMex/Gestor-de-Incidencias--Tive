@@ -9,21 +9,21 @@ tags: [harness, spec]
 > Disciplina TDD. Cada tarea corresponde a un requisito de [[requirements]] y
 > tiene siempre los mismos 3 sub-items, en este orden.
 
-## R1 — Endpoint público `GET /api/analytics` y periodos en `America/Mexico_City`
+## R1 — Endpoint público `GET /api/analytics`, periodos fijos y rango libre en `America/Mexico_City`
 
-- [ ] (1) Escribir test HTTP y de integración que falla para R1 (`today`/`7d`/`30d` en hora de México, `400` inválido, sin sesión ni datos privados)
+- [ ] (1) Escribir test HTTP y de integración que falla para R1 (`today`/`7d`/`30d` y rango libre `from`/`to` máx. 90 días en hora de México, `400` inválido, sin sesión ni datos privados)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R2 — KPIs del periodo y tiempo/tasa de atención desde #10
+## R2 — KPIs del periodo, tiempo de atención y tasa con vencidas sin atender
 
-- [ ] (1) Escribir test de integración que falla para R2 (cálculo desde `attended`/`resolved`, meta de #12 y `null` cuando #10 no tiene datos)
+- [ ] (1) Escribir test de integración que falla para R2 (cálculo desde `attended`/`resolved`, incidencias `open` vencidas fuera de meta, `repeatDeviceCount` distinto, y `null` sin datos)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R3 — Distribución por tipo de alerta y por severidad (#12)
+## R3 — Distribución por tipo de alerta y por severidad (regla única de #12)
 
-- [ ] (1) Escribir test de integración que falla para R3 (`byType` ordenado y `bySeverity` para `critica`/`relevante`/`ordinaria` con default)
+- [ ] (1) Escribir test de integración que falla para R3 (`byType` ordenado y `bySeverity` usando la regla única de #12)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -39,21 +39,21 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R6 — Exclusión de simulaciones o pruebas de Tive
+## R6 — Exclusión de simulaciones con regla compartida
 
 - [ ] (1) Escribir test de integración que falla para R6 (filas marcadas como simulación excluidas de KPIs, series y rankings)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R7 — Consultas SQL agregadas e índices en `incidents`
+## R7 — Consultas SQL agregadas reutilizando índices de #14
 
-- [ ] (1) Escribir test de integración que falla para R7 (migración con índices `incidents(opened_at)` e `incidents(device_id, opened_at)` en `pg_indexes`)
+- [ ] (1) Escribir test de integración que falla para R7 (consultas agregadas sobre índices de #14 / `IF NOT EXISTS`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
 ## R8 — Vista pública «Analítica» en `apps/web/`
 
-- [ ] (1) Escribir test Playwright que falla para R8 (selector de periodo, KPIs, «sin datos», gráficas en hora de México y estados vacío/error)
+- [ ] (1) Escribir test Playwright que falla para R8 (selector de periodo y rango libre, KPIs, «sin datos», gráficas en hora de México y estados vacío/error)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -65,6 +65,6 @@ tags: [harness, spec]
 
 ## R10 — Arquitectura Clean Architecture en `apps/api/src/analytics/`
 
-- [ ] (1) Escribir test que falla para R10 (presencia de `analytics/{domain,application,infrastructure}`, `architecture.test.ts` e higiene)
+- [ ] (1) Escribir test que falla para R10 (capas limpias en `analytics/`, `architecture.test.ts` e higiene)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
