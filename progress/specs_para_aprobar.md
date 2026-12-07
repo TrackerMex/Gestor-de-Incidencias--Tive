@@ -1,181 +1,158 @@
-# Specs para aprobar — revisión previa (2026-12-07)
+# Specs para aprobar — documento final (2026-12-07)
 
-> Documento para que el humano apruebe rápido cuatro specs en borrador.
-> Solo lectura: no se ha tocado ninguna spec ni se ha hecho commit.
-> Revisadas: #13 audible-alerts, #14 dashboard-filters, #15 analytics, #7 reconciliation.
-> #8 gap-detection: **todavía no existe** `specs/gap-detection/requirements.md` en su worktree → no se revisa.
+> Cinco specs en borrador, ya corregidas tras la primera revisión: #13, #14, #15, #7 y #8.
+> Este documento solo resume. No se ha tocado ninguna spec ni se ha hecho commit.
+> Las preguntas llevan **numeración global (1–21)**. Puede contestar «acepto todas las recomendaciones», «acepto todas menos la 6 y la 19», o responderlas por número.
 
-## Resumen rápido
+## Estado de un vistazo
 
-| Spec | Formato del gate | Bloqueantes | Menores | ¿Lista para aprobar? |
-| --- | --- | --- | --- | --- |
-| #13 Avisos por voz (audible-alerts) | OK | 1 | 4 | Casi: basta con responder la pregunta 1 |
-| #14 Filtros, KPIs y Excel (dashboard-filters) | OK | 3 | 5 | No: hay que corregir antes |
-| #15 Analítica (analytics) | OK | 2 | 4 | No: dos definiciones por cerrar |
-| #7 Conciliación (reconciliation) | OK | 2 | 4 | No: dos huecos de diseño |
+| Spec | Preguntas | Estado |
+| --- | --- | --- |
+| #13 Avisos por voz y sonido | 1–6 | ✅ Lista para aprobar |
+| #14 Filtros, KPIs y Excel | 7–11 | ✅ Lista para aprobar |
+| #15 Analítica pública | 12–15 | ✅ Lista para aprobar |
+| #7 Conciliación con Tive | 16–18 | ✅ Lista para aprobar |
+| #8 Detección de huecos | 19–21 | ⛔ Con 1 bloqueante: falta decidir de dónde sale la lista de envíos activos (ver al final) |
 
-**Formato del gate (las 4 specs):** la línea 3 es `status: draft` en los cuatro archivos; la casilla es exactamente `- [ ] Aprobado por humano (fecha: ____-__-__)`; los requisitos usan `- **Rn**:`; `traceability.md` tiene una fila `pendiente` por cada requisito (#13: R1–R12, #14: R1–R10, #15: R1–R10, #7: R1–R9). Ningún fallo de formato.
+**Formato del gate:** correcto en las cinco specs. La línea 3 es `status: draft`, la casilla de aprobación tiene el formato exigido, los requisitos van numerados como `- **Rn**:` y la trazabilidad tiene una fila «pendiente» por requisito (#13: 14, #14: 10, #15: 10, #7: 9, #8: 12).
+
+**Bloqueantes de la revisión anterior:** los 8 están resueltos.
+
+| Spec | Bloqueante anterior | Cómo quedó |
+| --- | --- | --- |
+| #13 | El modo inicial callaba las ordinarias | La recomendación ahora es «Todas» |
+| #14 | La ruta del Excel chocaba con otra | Movida a `/api/incidents/export`, que exige sesión |
+| #14 | No se sabía qué columnas tenía el Excel | Lista fija de 13 columnas |
+| #14 | «Mías» no estaba definido | Son las incidencias cuyo último Atender o Resolver hizo el usuario |
+| #15 | No había rango de fechas libre | Añadido «Desde/Hasta» de hasta 90 días |
+| #15 | La tasa de atención podía engañar | Las incidencias sin atender con la meta vencida cuentan como fuera de meta |
+| #7 | No cubría el cruce de IDs entre la API y el webhook | Dependencia de #4 declarada; se registran las discrepancias |
+| #7 | Un envío con fallo congelaba toda la conciliación | Avance independiente por envío; tras 5 fallos seguidos, el envío se aparta y se avisa |
 
 ---
 
-## #13 — Avisos por voz y sonido (audible-alerts)
+## #13 — Avisos por voz y sonido (audible-alerts) · ✅ Lista para aprobar
 
-### Qué hará
+**Qué hará**
 
-- Cuando entra una incidencia **nueva** (no cuando cambia de estado ni cuando cierra el sensor), el tablero suena un pitido y dice en voz alta: «Nueva incidencia [severidad]. [tipo]. Dispositivo [dispositivo]».
-- Funciona en el tablero público, sin iniciar sesión. Nunca consulta a Tive.
-- Un selector en la cabecera permite elegir: «Todas», «Críticas y relevantes», «Solo críticas» o «Silenciada». El navegador recuerda la elección.
+- Cuando entra una incidencia **nueva**, el tablero hace un pitido y dice: «Nueva incidencia [severidad]. [tipo]. Dispositivo [dispositivo]». Los cambios de estado y el cierre del sensor no se anuncian.
+- Funciona en el tablero público, sin sesión, y nunca consulta a Tive.
+- Un selector en la cabecera ofrece Todas, Críticas y relevantes, Solo críticas y Silenciada. El navegador recuerda la opción elegida.
 - Por las reglas de los navegadores, el audio no suena hasta que alguien pulsa «Activar audio» en esa pestaña.
-- Una bitácora en la pantalla lista los avisos que realmente sonaron, con hora de México.
+- Una bitácora en pantalla lista los avisos que sonaron, con hora de México. Las simulaciones y las incidencias recuperadas tarde por la conciliación se tratan aparte (preguntas 5 y 6).
 
-### Preguntas para el humano (con la recomendación del autor)
+**Preguntas para el humano**
 
-1. **¿Qué opción del selector viene marcada la primera vez?** Recomendación del autor: «Críticas y relevantes».
-   ⚠️ Ojo: con esa opción las incidencias **ordinarias no suenan** por defecto, y usted decidió que «la voz anuncia cada incidencia nueva». Si quiere respetar esa decisión al pie de la letra, elija **«Todas»**. (Ver hallazgo B1.)
-2. **Si el tablero pierde la conexión un rato, al volver ¿se anuncian las incidencias que llegaron mientras tanto?** Recomendación: no anunciarlas (sí aparecen en la lista), para evitar una avalancha de voces; solo se anuncian las que lleguen desde la reconexión.
-3. **Si el navegador no tiene voz de español de México, ¿se usa otra voz en español (por ejemplo, de España)?** Recomendación: sí; y si no hay ninguna voz en español, solo pitido + aviso en pantalla.
-4. **¿La bitácora sobrevive si se recarga la página?** Recomendación: guardar hasta 100 avisos mientras la pestaña siga abierta; se borran al cerrarla. Al recargar no se repite el audio.
-
-### Hallazgos
-
-**Bloqueante**
-
-- **B1. La recomendación de la pregunta 1 choca con una decisión suya.** «La voz anuncia cada incidencia nueva» frente a un modo inicial que calla las ordinarias.
-  *Corrección:* que el autor cambie la recomendación a «Todas», o que añada en «Decisiones tomadas» que el humano acepta explícitamente que, por defecto, las ordinarias no suenen.
-
-**Menores**
-
-- **m1. Simulaciones.** #14 y #15 ocultan las incidencias de simulación, pero #13 no dice nada: el tablero anunciaría en voz alta una simulación. *Corrección:* añadir que las simulaciones no se anuncian (o se anuncian como «Simulación»), usando la misma regla de detección que #14/#15.
-- **m2. Avalancha tras una conciliación.** La conciliación (#7) puede crear de golpe muchas incidencias antiguas (la primera vez revisa las últimas 24 h). #13 las anunciaría todas, una por una, porque son «nuevas» en el sistema. *Corrección:* decidir si las incidencias recuperadas por conciliación se anuncian, se agrupan en un único aviso («Se recuperaron N incidencias») o solo se muestran.
-- **m3. Cuello de botella técnico.** Para numerar las llegadas sin saltos, el diseño hace que cada incidencia nueva espere su turno a nivel de base de datos. Con ráfagas (webhook + conciliación a la vez) puede frenar la creación de incidencias. Además no se da nombre a la tabla nueva. *Corrección:* nombrar la tabla y añadir una prueba de rendimiento con ráfaga simulada, o justificar por qué el volumen esperado lo permite.
-- **m4. Texto muy técnico.** Requisitos y diseño son densos (cursores, transacciones, callbacks). No es un error, pero dificulta la aprobación; este resumen intenta compensarlo.
+1. **¿Qué opción del selector viene marcada la primera vez?** Recomendación: **«Todas»**, para que se anuncie cada incidencia nueva. El audio sigue apagado hasta pulsar «Activar audio».
+2. **Si el tablero pierde la conexión un rato, al volver ¿se anuncian las incidencias que llegaron mientras tanto?** Recomendación: no se anuncian por voz. Sí aparecen en la lista y quedan anotadas en la bitácora, para evitar una avalancha de voces.
+3. **Si el navegador no tiene voz de español de México, ¿vale otra voz en español?** Recomendación: sí. Si no hay ninguna voz en español, solo suena el pitido y aparece el aviso en pantalla.
+4. **¿La bitácora sobrevive si se recarga la página?** Recomendación: sí, hasta 100 entradas mientras la pestaña siga abierta, sin repetir el audio. Se borra al cerrar la pestaña.
+5. **Las simulaciones de Tive, ¿se anuncian?** Recomendación: no suenan, pero se ven en el tablero. La forma de reconocerlas es la misma que en #14 y #15 (preguntas 11 y 12).
+6. **Las incidencias que recupera la conciliación (#7) con retraso, ¿se anuncian por voz?** Recomendación: no suenan. Aparecen en la lista y en la bitácora como «Recuperada por conciliación · sin audio».
+   *Nota:* si quiere que la voz anuncie literalmente **todo** lo nuevo, conteste «no» a esta pregunta. Tenga en cuenta que la primera conciliación puede recuperar muchas incidencias de golpe.
 
 ---
 
-## #14 — Filtros, búsqueda, KPIs y exportar a Excel (dashboard-filters)
+## #14 — Filtros, búsqueda, KPIs y exportar a Excel (dashboard-filters) · ✅ Lista para aprobar
 
-### Qué hará
+**Qué hará**
 
-- La lista de incidencias se puede filtrar combinando estado, tipo, severidad, dispositivo, envío, rango de fechas (hora de México) y una búsqueda libre. Todo es público.
-- Accesos rápidos («chips»): Todas, Críticas, Sin atender, Mías (solo con sesión) y Simulaciones.
-- Una franja de números (KPIs), pública y coherente con los filtros: abiertas, críticas (y cuántas sin atender), relevantes, ordinarias, la más antigua sin atender frente a su meta, y resueltas en el turno.
-- Monitorista y admin pueden descargar en Excel (.xlsx) lo que tienen filtrado, hasta 5 000 filas, con fechas en hora de México. Cada exportación queda en `audit_log`.
+- La lista se filtra combinando estado, tipo, severidad, dispositivo, envío, fechas (hora de México) y una búsqueda libre por dispositivo, envío, ID o dirección. Todo es público.
+- Accesos rápidos: Todas, Críticas, Sin atender, Mías (solo con sesión: las que yo atendí o resolví por última vez) y Simulaciones.
+- Una franja de cifras, pública y coherente con los filtros: abiertas (incluye «En progreso»), críticas (y cuántas sin atender), relevantes, ordinarias, la más antigua sin atender frente a su meta y resueltas por una persona en el turno.
+- Monitorista y admin descargan en Excel lo filtrado, hasta 5 000 filas, con 13 columnas fijas. El Excel **incluye** quién atendió, el resultado, las notas de cierre y la última observación. Esto es posible porque descargar siempre exige sesión. Cada descarga queda en `audit_log`.
 - Los filtros quedan en la dirección de la página, así que se pueden compartir con un enlace.
 
-### Preguntas para el humano (con la recomendación del autor)
+**Preguntas para el humano**
 
-1. **¿Con qué herramienta se genera el Excel?** Recomendación: la librería `exceljs`, protegiendo las celdas para que nadie pueda colar fórmulas peligrosas. (Es una decisión técnica; puede aceptarla sin más.)
-2. **¿Qué es «el turno» en «resueltas en el turno»?** Recomendación: de momento, desde las 00:00 de hoy (hora de México) hasta ahora; si luego se definen turnos de 8 h, se ajusta.
-3. **¿Qué pasa si lo filtrado pasa de 5 000 filas?** Recomendación: descargar las 5 000 más recientes y avisar en pantalla de que se recortó, en vez de fallar.
-4. **¿El Excel incluye observaciones y notas de cierre?** El autor no da una recomendación clara («incluirlas… o mantenerlas omitidas»). Ver hallazgo B2: hace falta una respuesta sí/no.
-
-### Hallazgos
-
-**Bloqueantes**
-
-- **B1. La ruta del Excel choca con otra ya aprobada y rompe una regla.** Propone `GET /api/dashboard/incidents/export`, pero ya existe `GET /api/dashboard/incidents/{id}` (#11): «export» se confundiría con el ID de una incidencia. Además, #9 aprobó que todo lo que cuelga de `/api/dashboard/` es público, y el Excel exige sesión.
-  *Corrección:* mover la exportación a `GET /api/incidents/export` (donde #10 ya pone las acciones con sesión).
-- **B2. No se sabe qué columnas lleva el Excel ni si lleva observaciones.** R4 solo dice «las filas filtradas», y además contiene una frase ambigua («nunca se exportan observaciones, notas ni filas sin sesión») que contradice la pregunta 4. Sin la lista de columnas no se puede comprobar el requisito.
-  *Corrección:* añadir en R4 la lista exacta de columnas y dejar una sola regla sobre observaciones/notas de cierre según su respuesta a la pregunta 4 (la exportación siempre es con sesión, así que incluirlas no rompe ninguna decisión).
-- **B3. «Mías» no está definido.** No dice qué incidencias son «mías»: ¿las que atendí, las que resolví, en las que escribí una observación? No se puede probar.
-  *Corrección:* definirlo, por ejemplo «incidencias cuyo último Atender o Resolver hizo el usuario con sesión», a partir de los eventos de #10.
-
-**Menores**
-
-- **m1. KPIs distintos de los de `feature_list.json`.** La lista de features pide «abiertas, atendidas, tiempo de atención»; la spec sigue la maqueta (abiertas, críticas, relevantes, ordinarias, más antigua, resueltas en el turno) y omite «atendidas» y «tiempo de atención». *Corrección:* que el humano confirme que vale la versión de la maqueta (el tiempo de atención ya está en #15), o que se añadan esos dos KPIs con la misma fórmula que #15.
-- **m2. «Abiertas» es ambiguo.** No dice si cuenta también las «En progreso». Además, `closedInShiftCount` se llama «cerradas» pero mide **resueltas por una persona**, lo que puede confundirse con el cierre del sensor. *Corrección:* definir «abiertas» y renombrar a `resolvedInShiftCount`.
-- **m3. Simulaciones sin regla de detección.** Por defecto oculta las simulaciones de la lista, lo que cambia el comportamiento de la lista ya aprobada en #11, pero no dice cómo se reconoce una simulación (Tive aún no lo ha confirmado, #4). *Corrección:* usar una única regla compartida con #15 y #13, y dejar escrito que mientras #4 no la confirme no se oculta nada.
-- **m4. Severidad calculada por otra vía.** Los KPIs y el filtro por severidad se calculan cruzando con la tabla del catálogo, pero #12 permite que un campo personalizado de Tive cambie la severidad y que los tipos desconocidos cuenten como «Relevante». *Corrección:* usar la misma regla que el resto (ver «Contradicciones entre specs», C1).
-- **m5. Detalles de búsqueda y fechas.** La búsqueda incluye «ubicación», que no está en la tabla de incidencias, y no dice qué fecha usa el rango (¿la de apertura?). *Corrección:* aclarar ambos puntos. Además, los índices nuevos se solapan con #15 (ver C4).
+7. **¿Con qué herramienta se genera el Excel?** Recomendación: la librería `exceljs`, con protección para que nadie pueda colar fórmulas peligrosas. Es una decisión técnica: puede aceptarla sin más.
+8. **¿Qué es «el turno» en «resueltas en el turno»?** Recomendación: de momento, desde las 00:00 de hoy (hora de México) hasta ahora. Si más adelante se definen turnos de 8 h, se ajusta.
+9. **¿Qué pasa si lo filtrado pasa de 5 000 filas?** Recomendación: descargar las 5 000 más recientes y avisar en pantalla de que el archivo se recortó.
+10. **¿Las cifras son las de la maqueta o las de la lista de features?** La lista de features hablaba de «atendidas y tiempo de atención». Recomendación: usar las de la maqueta (descritas arriba), porque el tiempo de atención ya está en Analítica (#15).
+11. **¿Cómo se reconoce una simulación mientras Tive no lo confirme (#4)?** Recomendación: una sola regla para #13, #14 y #15, que se cambia en un único sitio. Hoy no oculta nada real. *Es la misma pregunta que la 12: conteste igual.*
 
 ---
 
-## #15 — Analítica pública (analytics)
+## #15 — Analítica pública (analytics) · ✅ Lista para aprobar
 
-### Qué hará
+**Qué hará**
 
-- Una página pública «Analítica» (sin sesión) con selector de periodo: Hoy, 7 días o 30 días, con los días contados en hora de México.
-- Cuatro cifras: total de incidencias, tiempo medio hasta que una persona atiende, porcentaje atendido dentro de la meta del catálogo, y número de dispositivos reincidentes.
-- Gráficas: incidencias por tipo, por hora (hora de México, sin huecos en los cambios de horario) y por severidad, más el top 10 de dispositivos y los reincidentes (3 o más incidencias del mismo tipo en el periodo).
-- Excluye las simulaciones de todas las cifras.
-- Nunca muestra observaciones, notas ni nombres de operadores: solo números agregados.
+- Página pública «Analítica», sin sesión. Periodos: Hoy, 7 días, 30 días o un rango libre «Desde/Hasta» de hasta 90 días, contado en hora de México.
+- Cuatro cifras:
+  - total de incidencias;
+  - tiempo medio hasta que una persona atiende;
+  - porcentaje atendido dentro de la meta del catálogo (las incidencias sin atender con la meta vencida cuentan como fuera de meta);
+  - número de dispositivos reincidentes.
+- Gráficas por tipo, por hora (sin huecos en los cambios de horario) y por severidad, más el top 10 de dispositivos y los reincidentes.
+- Excluye las simulaciones. Solo muestra números agregados: nunca observaciones, notas ni nombres de operadores.
 
-### Preguntas para el humano (con la recomendación del autor)
+**Preguntas para el humano**
 
-1. **¿Cómo se reconoce una simulación de Tive?** Todavía no se sabe (lo confirmará #4). Recomendación: suponer provisionalmente un campo `IsSimulation` y cambiarlo en un solo sitio cuando #4 lo confirme.
-2. **En 7 y 30 días, ¿la gráfica por hora muestra cada hora seguida o agrupa por hora del día (0–23)?** Recomendación: cada hora seguida (168 puntos en 7 días y 720 en 30).
-3. **¿Desde cuántas repeticiones un dispositivo es «reincidente»?** Recomendación: 3 incidencias del mismo tipo en el periodo, ajustable por configuración.
-
-### Hallazgos
-
-**Bloqueantes**
-
-- **B1. El «rango de fechas configurable» no está cubierto.** El criterio de aceptación pide un rango de fechas configurable, pero la spec solo ofrece tres periodos fijos (Hoy, 7 y 30 días).
-  *Corrección:* añadir un rango libre «desde/hasta» (por ejemplo, de 90 días como máximo), o que el humano acepte por escrito que los tres periodos fijos bastan. Conviene añadirlo como pregunta 4.
-- **B2. La «tasa de atención» puede engañar.** Solo cuenta las incidencias que alguien atendió o resolvió. Las que siguen sin atender, aunque lleven horas, no cuentan: el panel podría mostrar un 100 % con muchas incidencias abandonadas.
-  *Corrección:* definir que una incidencia sin atender cuya meta ya venció cuenta como «fuera de meta» (y que solo quedan fuera las que aún están dentro de plazo). Conviene preguntarlo al humano.
-
-**Menores**
-
-- **m1. Índices duplicados con #14.** Las dos specs crean el mismo índice `incidents(opened_at)` y también `incidents(device_id, opened_at)`. *Corrección:* añadir en #15 «si no existen ya», igual que #14 (ver C4).
-- **m2. Severidad calculada por otra vía** (igual que #14 m4; ver C1).
-- **m3. «Dispositivos reincidentes» ambiguo.** R2 habla de «pares/dispositivos»: si un dispositivo repite dos tipos distintos, ¿cuenta una vez o dos? *Corrección:* fijar que cuenta dispositivos distintos.
-- **m4. Aclaración (no es un error).** La tasa de atención usa acciones humanas (#10), no datos del webhook. Se publica solo como números agregados, sin autores ni notas, así que es compatible con sus decisiones. Conviene dejarlo escrito en «Decisiones tomadas».
+12. **¿Cómo se reconoce una simulación?** Recomendación: la misma regla única de la pregunta 11.
+13. **En 7 y 30 días, ¿la gráfica por hora muestra cada hora seguida?** Recomendación: sí, cada hora seguida (168 puntos en 7 días y 720 en 30).
+14. **¿Desde cuántas repeticiones un dispositivo es «reincidente»?** Recomendación: 3 incidencias del mismo tipo en el periodo. El valor es ajustable y se cuentan dispositivos distintos.
+15. **¿Basta con los periodos fijos o hace falta un rango libre?** Recomendación: los tres periodos fijos más un rango libre «Desde/Hasta» de hasta 90 días.
 
 ---
 
-## #7 — Conciliación con la API de Tive (reconciliation)
+## #7 — Conciliación con la API de Tive (reconciliation) · ✅ Lista para aprobar
 
-### Qué hará
+**Qué hará**
 
-- Cada 15 minutos pregunta a Tive por los envíos activos y recupera las lecturas y alertas que el webhook no llegó a entregar (revisa desde la última vez, con 30 minutos de solape).
-- Cuando un envío termina, hace una última consulta y ya no lo vuelve a revisar.
-- Lo recuperado se guarda sin duplicar lo que ya llegó por webhook y **no cambia el estado** de ninguna incidencia.
-- Nunca pasa de 100 consultas por minuto, porque comparte el mismo cliente de Tive que el resto del sistema.
-- Solo el admin ve el panel «Administración → Conciliación», con las cifras de la última ronda (hora de México) y el botón «Conciliar ahora», que queda registrado en `audit_log`.
+- Cada 15 minutos pregunta a Tive por los envíos activos y recupera las lecturas y alertas que el webhook no entregó, sin duplicar nada y **sin cambiar el estado** de ninguna incidencia.
+- Lleva el avance **por envío**: si un envío falla, los demás siguen avanzando. Tras 5 fallos seguidos, ese envío se aparta y se avisa en el panel.
+- Cuando un envío termina, hace una última consulta y ya no lo vuelve a revisar. Nunca pasa de 100 consultas por minuto.
+- Solo el admin ve «Administración → Conciliación». El botón «Conciliar ahora» responde enseguida, la ronda sigue en segundo plano y la acción queda en `audit_log`.
+- Ofrece a #8 una «puerta» interna para pedir una ronda antes de tiempo. Nunca corren dos rondas a la vez.
+- No se da por terminada hasta que #4 confirme con datos reales cómo casan las alertas de la API con las del webhook.
 
-### Preguntas para el humano (con la recomendación del autor)
+**Preguntas para el humano**
 
-1. **¿Se guarda un único «punto de avance» para todos los envíos o uno por envío?** Recomendación: uno global y, además, una marca por cada envío terminado para no repetir su consulta final. (Ver hallazgo B2: un punto por envío evitaría un problema serio.)
-2. **¿Dónde se guarda el resumen de la última ronda?** Recomendación: en la tabla de checkpoints que ya existe, sin crear otra.
-3. **¿Qué identificador de envío se usa al preguntar a Tive (`shipmentId` o `publicShipmentId`)?** Recomendación: `shipmentId` y, si falta, `publicShipmentId`; se cambia en un solo sitio cuando #4 lo confirme.
-
-### Hallazgos
-
-**Bloqueantes**
-
-- **B1. Un criterio de aceptación queda sin cubrir.** «Confirmado cómo cruzar alertas de la API con las del webhook» se asigna a R4, pero R4 **da por hecho** que el ID es el mismo y deja la confirmación a #4, que sigue pendiente. La feature no podría cerrarse honestamente.
-  *Corrección:* declarar que #7 depende de #4 (no se cierra hasta que #4 lo confirme), o añadir un requisito que detecte y registre cuando una alerta de la API no coincide con ninguna del webhook.
-- **B2. Un solo envío con fallo bloquea toda la conciliación para siempre.** El punto de avance global solo se mueve si **todos** los envíos van bien. Si uno falla siempre (por ejemplo, si fue borrado en Tive), ninguna ronda avanza, la ventana de búsqueda crece sin límite y cada ronda tarda más y gasta más consultas.
-  *Corrección:* llevar el avance por envío (cada envío sano avanza aunque otro falle), o poner un tope: tras N fallos seguidos, apartar ese envío, avisar en el panel y seguir con los demás.
-
-**Menores**
-
-- **m1. «Conciliar ahora» espera a que termine toda la ronda.** Con muchos envíos y el límite de 100 consultas por minuto, la ronda puede tardar minutos y la petición web caducaría. *Corrección:* responder «aceptado» enseguida y que el panel consulte el estado hasta que acabe.
-- **m2. No dice si hay una ronda al arrancar el servidor.** #8 pedirá «conciliación automática al arrancar». *Corrección:* fijarlo en #7 (primera ronda al arrancar, sí o no) para que #8 no lo duplique.
-- **m3. Cifra que se calcula pero no se muestra.** R5 cuenta «incidencias afectadas», pero ni la respuesta (R7) ni el panel (R8) la incluyen. *Corrección:* añadirla o quitarla.
-- **m4. «Origen = api» en incidencias.** R4 habla de guardar incidencias con `source = 'api'`, pero la tabla de incidencias no tiene esa columna (solo lecturas y alertas la tienen). *Corrección:* aclarar que el origen se marca en lecturas y alertas, no en incidencias.
+16. **¿El avance se lleva por envío, con tope de fallos?** Recomendación: sí, un avance por envío y apartar el envío tras 5 fallos seguidos, con aviso visible.
+17. **¿Dónde se guarda el resumen de la última ronda?** Recomendación: en la tabla de puntos de avance que ya existe, sin crear una nueva.
+18. **¿Qué identificador de envío se usa al preguntar a Tive?** Recomendación: `shipmentId` y, si falta, `publicShipmentId`. Se cambia en un solo sitio cuando #4 lo confirme.
 
 ---
 
-## Contradicciones entre specs
+## #8 — Detección de huecos (gap-detection) · ⛔ Con 1 bloqueante
 
-- **C1. La severidad puede salir distinta según la pantalla.** #13 obtiene la severidad con la regla completa del catálogo (#12), que incluye el posible campo personalizado de Tive y el valor por defecto «Relevante» para tipos nuevos. #14 (KPIs y filtro) y #15 (gráfica por severidad) la calculan cruzando directamente con la tabla del catálogo y no tienen en cuenta el campo personalizado. Resultado posible: la voz dice «crítica» y los KPIs la cuentan como relevante.
-  *Propuesta:* una única fuente de severidad en base de datos, propiedad de #12 (una vista o función con la misma regla), que usen #13, #14 y #15.
-- **C2. Simulaciones tratadas de tres maneras.** #15 las excluye con un campo provisional (`IsSimulation`); #14 las oculta de la lista sin decir cómo las reconoce, y con ello cambia la lista ya aprobada en #11; #13 las anunciaría por voz.
-  *Propuesta:* una sola regla compartida, ajustable cuando #4 la confirme, y una frase en cada spec sobre qué hace con ellas.
-- **C3. KPIs de #14 frente a #15.** Son conjuntos distintos y eso está bien (#14 es «ahora mismo», #15 es «periodo»). Pero si #14 añade el «tiempo de atención» que pide `feature_list.json`, debe usar exactamente la fórmula de #15 (primer Atender o Resolver menos la apertura). Además, #14 mide «resueltas en el turno» y #15 no mide resueltas: hay que vigilar que las palabras «abiertas», «atendidas» y «resueltas» signifiquen lo mismo en las dos pantallas.
-- **C4. Índices duplicados.** #14 y #15 crean el mismo índice `incidents(opened_at)` y también `incidents(device_id, opened_at)`. La segunda migración fallaría o duplicaría índices. *Propuesta:* que solo una spec los cree (la primera que se implemente) y la otra diga «si no existen».
-- **C5. Conciliación manual (#7) frente a la reprogramación de #10.** No se contradicen, pero se parecen y las dos son del admin: «Conciliar ahora» (#7) **trae** datos de Tive, y «Reprogramar sincronización» (#10) **reenvía** a Tive un cambio de estado que falló. #7 respeta que la conciliación no toca el estado humano, y #10 deja fuera traer estados de Tive: coherentes.
-  *Propuesta:* nombres y explicaciones distintos en la interfaz para que el admin no los confunda, y confirmar que «conciliación manual» en la decisión del humano se refiere a #7.
-- **C6. Conciliación (#7) frente a voz (#13).** Lo que recupere #7 crea incidencias nuevas, y #13 las anunciará aunque tengan horas (ver #13 m2). Hay que decidirlo en una de las dos specs.
-- **C7. Disparador de #8 frente a #7 (para cuando exista #8).** #8 «dispara la conciliación sin esperar la ronda» y quiere consultar envíos concretos con el dispositivo silencioso. #7 solo ofrece una ronda completa, protegida para que no haya dos a la vez (si ya hay una en marcha, la otra se salta). *Propuesta:* que #7 deje preparada una entrada interna «ejecutar ronda (opcionalmente solo estos envíos) con motivo: automática/manual/hueco», y que #8 la reutilice sin crear un segundo bucle. Además, #7 debe fijar si hace una ronda al arrancar (#7 m2).
-- **C8. Rutas públicas fuera de `/api/dashboard/`.** #9 aprobó «sin sesión: `GET /health` y `GET /api/dashboard/*`». #15 añade `/api/analytics` (pública) y #14 quería meter una ruta privada dentro de `/api/dashboard/` (ver #14 B1). *Propuesta:* mantener la regla «`/api/dashboard/*` siempre público y lo privado fuera», y anotar `/api/analytics` como ruta pública adicional.
+**Qué hará**
 
-## Correcciones que el leader debería mandar antes de pedir la aprobación
+- Al arrancar el servidor pide una conciliación completa, sin esperar los 15 minutos de la ronda normal.
+- Si hay envíos activos y no llega ningún webhook durante un tiempo (15 min propuestos), registra una alarma de silencio y pide una conciliación completa.
+- Si un dispositivo concreto pasa su intervalo de reporte (más un margen) sin enviar datos, pide una conciliación solo de su envío.
+- Muestra en la cabecera, a todo el mundo, el indicador «Webhook Tive en línea · último evento hace N s» y sus variantes: sin eventos recientes, sin envíos activos, esperando eventos y estado no disponible.
+- Nunca habla con Tive directamente: siempre pide la ronda a #7 por la puerta compartida. Si ya hay una ronda en marcha, lo vuelve a intentar más tarde. Además, evita pedir rondas en ráfaga.
 
-1. **#14:** mover el Excel a `GET /api/incidents/export`; añadir en R4 la lista de columnas con una sola regla sobre observaciones y notas; definir «Mías»; aclarar «abiertas» y renombrar `closedInShiftCount` a `resolvedInShiftCount`.
-2. **#15:** añadir un rango libre desde/hasta (o la pregunta 4 para que el humano acepte los tres periodos fijos); redefinir la tasa de atención para que cuente como fuera de meta las incidencias sin atender cuya meta venció; «si no existen» en los índices.
-3. **#7:** declarar la dependencia de #4 para el cruce de IDs (o un requisito de detección de discrepancias); evitar que un envío con fallo congele el avance (avance por envío o tope de reintentos); hacer que «Conciliar ahora» responda enseguida; fijar si hay ronda al arrancar.
-4. **#13:** alinear la recomendación del modo inicial con «la voz anuncia cada incidencia nueva» (proponer «Todas»); decidir qué pasa con las simulaciones y con las incidencias recuperadas por conciliación.
-5. **Transversal (#12/#13/#14/#15):** fijar una única fuente de severidad y una única regla de simulación compartidas, y asignar a una sola spec la creación de los índices de `incidents`.
+**Encaje con #7:** correcto en lo esencial.
+- Las dos specs usan la misma puerta («aceptada», «ocupada», «no disponible») y el mismo candado.
+- #7 no hace ronda al arrancar porque esa ronda la pide #8, así que no se duplica.
+- La consulta de un envío concreto usa el avance por envío de #7.
+
+**Preguntas para el humano**
+
+19. **¿Con qué umbrales se empieza?** Recomendación: 15 min de silencio global, 5 min de margen por dispositivo, una revisión cada 30 s, datos de envíos válidos durante 15 min como máximo y al menos 2 min entre peticiones. Todos los valores son ajustables.
+20. **¿La conciliación de arranque corre también tras un apagado ordenado, no solo tras una caída?** Recomendación: sí, en cada arranque, porque es más seguro.
+21. **Los envíos de prueba «Run Test» de Tive, ¿cuentan como actividad del webhook?** Recomendación: sí, mientras #4 no confirme cómo distinguirlos. Si luego se excluyen, se aplica lo mismo al indicador y a la alarma.
+
+---
+
+## Hallazgos que siguen abiertos
+
+**Bloqueante (1)**
+
+- **#8 — Nadie se encarga de la lista de envíos activos.** Para detectar el silencio y los dispositivos callados, #8 necesita saber qué envíos están activos, qué dispositivos llevan y cada cuánto reportan. Esos datos solo los tiene Tive. Hoy la base local no tiene una tabla de envíos, #8 no quiere llamar a Tive y su diseño dice que esa lista «la implementará el proveedor del contexto de envíos», sin decir quién. Como #8 no actúa cuando no tiene la lista, la alarma de silencio y la consulta por dispositivo **nunca se dispararían**: dos de sus tres criterios de aceptación quedarían sin cumplir.
+  *Corrección para el leader:* asignar un responsable antes de pedir la aprobación. Opción recomendada: que #7, en cada ronda, guarde la lista de envíos activos que ya obtiene de Tive, con la hora de la consulta. Que guarde también el intervalo de reporte de cada dispositivo (Tive lo da como `transmissionInterval`), usando el cliente compartido y respetando el límite de consultas. Hay que reflejarlo en las dos specs, #7 y #8.
+
+**Menores (no impiden aprobar, conviene anotarlos)**
+
+- **Regla de simulaciones con dos redacciones.**
+  - #14 y #15 proponen usar provisionalmente un campo `IsSimulation`.
+  - #13 dice que hasta que #4 lo confirme no se apoyará en ningún campo supuesto, y distingue simulación, real e indeterminada.
+  - En la práctica hoy no cambia nada, porque no se oculta ni se silencia nada real.
+  - *Corrección:* al implementar, unificar la redacción en una sola regla con dueño claro (por ejemplo, el primero de #13, #14 o #15 que se implemente), junto con el criterio de «Run Test» de #8 (pregunta 21).
+- **Severidad calculada en base de datos sin dueño.** #14 y #15 citan una «vista compartida» con la regla de severidad de #12, pero la spec aprobada de #12 no la incluye. *Corrección:* que la cree la primera de #14 o #15 que se implemente, dentro del módulo de #12, y que la otra la reutilice.
+- **#7: puerta de #8 poco detallada.** #7 solo describe la respuesta «ocupada». Las respuestas «aceptada» (en cuanto toma el candado) y «no disponible» están en #8, pero no en #7. *Corrección:* copiar en #7 los tres resultados.
+- **#7: marcar el origen.** #7 debe marcar como «api» el origen de las incidencias que cree; el sistema ya lo admite. #13 lo necesita para la pregunta 6. *Corrección:* una frase en R4 de #7.
+- **#7: envíos apartados sin salida definida.** No se dice cómo vuelve a revisarse un envío apartado (¿automáticamente al cabo de un tiempo, o desde el panel?), ni qué pasa si #8 pide justo ese envío. *Corrección:* definirlo en #7.
+- **#8: el aviso de silencio es discreto.** La «alarma» por silencio es un registro interno más el texto de la cabecera; no hay sonido ni otro aviso a los operadores. *Corrección:* si se quiere algo más visible, decidirlo ahora o dejarlo para una feature posterior.
