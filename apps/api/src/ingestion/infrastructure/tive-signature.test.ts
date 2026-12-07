@@ -33,6 +33,14 @@ describe('R1: la firma es válida si y solo si v1 = Base64(HMAC-SHA256(secret, t
     assert.equal(verifyTiveSignature({ secret: SECRET, header: HEADER, rawBody: tampered }), false);
   });
 
+  test('una representación Base64 no canónica de los mismos bytes no verifica', () => {
+    // '...EVx=' decodifica a los mismos 32 bytes que '...EVw=' (bits de
+    // relleno no nulos), pero no es el Base64 canónico del HMAC.
+    const nonCanonical =
+      't=2026-12-07 12:00:00Z,v1=vCWlI0N/AnNmL48TVCxFLFkgihMMatnvUbgTd723EVx=';
+    assert.equal(verifyTiveSignature({ secret: SECRET, header: nonCanonical, rawBody: BODY }), false);
+  });
+
   test('secreto distinto invalida la firma', () => {
     assert.equal(verifyTiveSignature({ secret: 'otro-secreto', header: HEADER, rawBody: BODY }), false);
   });

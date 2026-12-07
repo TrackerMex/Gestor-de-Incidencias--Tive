@@ -33,6 +33,9 @@ export function verifyTiveSignature({ secret, header, rawBody }: TiveSignatureIn
     return false;
   }
   if (providedBytes.length !== 32) return false;
+  // R1 exige igualdad con el Base64 del HMAC: rechazar representaciones no
+  // canónicas (p. ej. bits de relleno no nulos) aunque decodifiquen igual.
+  if (providedBytes.toString('base64') !== provided) return false;
   const expected = createHmac('sha256', Buffer.from(secret, 'utf8'))
     .update(Buffer.from(`${timestamp}.`))
     .update(rawBody)
