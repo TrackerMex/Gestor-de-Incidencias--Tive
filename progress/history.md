@@ -79,3 +79,13 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_event-worker.md`, `progress/review_event-worker.md`.
 - **Commits:** `1ecd504`..`237457e`, merge `433fa75`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — auth-roles (id: 9)
+
+- **Feature:** login con cookie HttpOnly firmada, roles monitorista y admin según la matriz que decidió el humano, contraseñas con scrypt, tabla `audit_log` (migración 0005) y seed del admin. Issue TIV-8.
+- **Spec:** [[specs/auth-roles/requirements|spec]] (R1–R12, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode (TDD) → reviewer Antigravity: aprobado sin observaciones bloqueantes.
+- **Deuda trasladada a #11:** la cobertura E2E de `/api/dashboard/*` (R1) y las guardias de Playwright en `apps/web/` (R11) se completan cuando #11 cree el front.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_auth-roles.md`, `progress/review_auth-roles.md`.
+- **Commits:** `46aa731`..`a6aaad0`, merge `2201e46`.
+- **Estado final:** done

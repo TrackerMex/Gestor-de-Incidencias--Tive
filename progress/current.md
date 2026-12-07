@@ -8,16 +8,16 @@
 ## Sesión en curso
 
 ```
-feature: auth-roles
-id: 9
-issue: TIV-8
+feature: web-dashboard
+id: 11
+issue: TIV-10
 inicio: 2026-12-07
-rama: TIV-8-auth-roles (worktree .worktrees/impl-auth-roles)
+rama: TIV-10-web-dashboard (worktree .worktrees/impl-web-dashboard)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 → progress/impl_auth-roles.md
-  - reviewer: Antigravity (herdr w2:p4) → progress/review_auth-roles.md
-  - spec #11 enmendada y aprobada por el humano (2026-12-07)
-  - siguiente: #11 web-dashboard
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 (spec enmendada) → progress/impl_web-dashboard.md
+  - referencia visual: docs/design/maqueta.md (maqueta de diseño del cliente)
+  - también cubre la deuda de #9: E2E de /api/dashboard/* (R1 de auth-roles) y guardias de Playwright (R11 de auth-roles)
+  - reviewer: Antigravity (herdr w2:p4) → progress/review_web-dashboard.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
