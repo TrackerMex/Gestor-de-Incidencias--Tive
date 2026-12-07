@@ -21,7 +21,6 @@ const streamRequest = (bytes: Uint8Array, withLength: boolean): Request => {
     method: 'POST',
     headers,
     body: stream,
-    // @ts-expect-error duplex es obligatorio en undici para cuerpos con stream
     duplex: 'half',
   });
 };
@@ -53,7 +52,6 @@ describe('R11: el cuerpo HTTP está limitado a 1 MiB', () => {
       body: new ReadableStream<Uint8Array>({
         start: (controller) => controller.error(new Error('reset')),
       }),
-      // @ts-expect-error duplex es obligatorio en undici para cuerpos con stream
       duplex: 'half',
     });
     const result = await readCappedBody(broken, LIMIT);

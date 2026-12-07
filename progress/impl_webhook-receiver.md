@@ -51,10 +51,18 @@ Spec aprobada: `specs/webhook-receiver/requirements.md` (`status: approved`, cas
 - Sin contradicciones en la spec que bloqueen: C8 (árbol `db/` en `architecture.md`) y C5/C7 de archivos ya los hizo el leader.
 
 ## Verificación de la entrega
-`./init.sh` en el worktree (se ejecuta al final; salida pendiente de pegar tras la corrida).
-- `pnpm test`: apps/api 72/72, raíz 24/24, `fail 0`, `skipped 0` (incluye boot test R3 y arquitectura R8 de #1).
-- `pnpm test:integration`: apps/api 52/52, raíz 4/4, `fail 0`, `skipped 0` (migra scratch DBs y las borra).
-- `pnpm typecheck` estricto verde (sin `erasableSyntaxOnly` basta: sin parameter properties).
+`./init.sh` en el worktree: exit 0 (10 s).
+```
+✅ Dependencias instaladas
+✅ Feature 'webhook-receiver' supera los gates para in_progress
+✅ STATUS.md sincronizado con feature_list.json
+⚠️  BUILD_CMD vacío en init.config.sh — se salta build
+✅ Tests pasados (10 s)
+⚠️  LINT_CMD vacío en init.config.sh — se salta lint
+✅ Typecheck sin errores
+✅ Todo verde. Listo para trabajar.
+```
+Suites: apps/api unit 72/72, raíz unit 24/24, apps/api integración 52/52, raíz integración 4/4; `fail 0`, `skipped 0` en todas. Typecheck estricto verde (tras corregir tipos solo-DOM en tests: `BodyInit`/`HeadersInit` → tipos explícitos, `duplex` ya tipado, `app.request()` unión `Response|Promise<Response>`).
 `graphify update .` ejecutado (sin `graphify-out/graph.json` previo: no hubo consultas previas; el grafo quedó actualizado e ignorado por git).
 
 ## Notas para el reviewer

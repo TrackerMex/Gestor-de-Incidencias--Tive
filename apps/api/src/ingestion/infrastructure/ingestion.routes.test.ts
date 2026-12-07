@@ -17,7 +17,7 @@ const sign = (secret: string, timestamp: string, raw: string): string => {
   return `t=${timestamp},v1=${v1}`;
 };
 
-const SIGNED = (body: string, secret = SECRET, timestamp = '2026-12-07 12:00:00Z'): HeadersInit => ({
+const SIGNED = (body: string, secret = SECRET, timestamp = '2026-12-07 12:00:00Z'): Record<string, string> => ({
   'content-type': 'application/json',
   'x-tive-signature': sign(secret, timestamp, body),
 });
@@ -82,7 +82,7 @@ const makeRouteFakes = (overrides: Partial<IngestionRouteDeps> = {}): RouteFakes
   return fakes;
 };
 
-const post = (body: BodyInit | null, headers: HeadersInit = {}): Request =>
+const post = (body: string | Uint8Array | null, headers: Record<string, string> = {}): Request =>
   // La ruta vive en '/', el prefijo /webhooks/tive lo pone app.route.
   new Request('http://localhost/', { method: 'POST', headers, body });
 
@@ -130,7 +130,7 @@ describe('R3: sin secreto la ingesta está deshabilitada → 503 sin leer ni esc
 
 describe('R5: cuerpo inválido con firma válida → 400 sin escribir', () => {
   test('JSON truncado, UTF-8 inválido, array y null responden 400', async () => {
-    const cases: Array<[string, BodyInit]> = [
+    const cases: Array<[string, string]> = [
       ['truncado', '{"a":'],
       ['array', '[]'],
       ['null', 'null'],
@@ -138,8 +138,7 @@ describe('R5: cuerpo inválido con firma válida → 400 sin escribir', () => {
     ];
     for (const [name, body] of cases) {
       const fakes = makeRouteFakes();
-      const text = typeof body === 'string' ? body : '';
-      const res = await ingestionRoutes(fakes.deps).request(post(body, SIGNED(text)));
+      const res = await ingestionRoutes(fakes.deps).request(post(body, SIGNED(body)));
       assert.equal(res.status, 400, `debió rechazar ${name}`);
       assert.equal(await res.text(), '');
       assert.equal(fakes.storeCalls.length, 0);
@@ -187,12 +186,12 @@ describe('R4: firma válida y objeto JSON → 200 después de confirmar', () => 
     const release = fakes.deferStore();
     const body = '{"a":1}';
     let settled = false;
-    const pending = ingestionRoutes(fakes.deps)
-      .request(post(body, SIGNED(body)))
-      .then((res) => {
-        settled = true;
-        return res;
-      });
+    const pending = Promise.resolve(
+      ingestionRoutes(fakes.deps).request(post(body, SIGNED(body))),
+    ).then((res) => {
+      settled = true;
+      return res;
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(settled, false, 'respondió antes de confirmar');
     assert.equal(fakes.logs.length, 0);

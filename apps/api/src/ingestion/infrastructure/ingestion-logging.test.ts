@@ -23,7 +23,7 @@ const sign = (timestamp: string, raw: string): string => {
   return `t=${timestamp},v1=${v1}`;
 };
 
-const post = (body: BodyInit, headers: HeadersInit): Request =>
+const post = (body: Uint8Array | string | null, headers: Record<string, string>): Request =>
   new Request('http://localhost/', { method: 'POST', headers, body });
 
 const ALLOWED_KEYS = ['receiptId', 'category', 'httpStatus'].sort();
