@@ -19,7 +19,7 @@ tags: [harness, spec]
 | R9 | `apps/api/src/config/config.test.ts::R9: configuración solo desde variables de entorno` | `2c8b942` feat(api): environment config and composition root for the API server |
 | R10 | `tests/test-scripts.test.ts::R10: pnpm test ejecuta node:test sobre los tests unitarios del workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
 | R11 | `tests/test-scripts.test.ts::R11: pnpm typecheck ejecuta tsc --noEmit estricto en todo el workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
-| R12 | pendiente | pendiente |
+| R12 | `tests/init-config.test.ts::R12: init.config.sh define install, test y typecheck reales`; verificación: `./init.sh` sin avisos "vacío — se salta" para install/test/typecheck | `3007edf` feat(foundation): real install, test and typecheck commands in init.config.sh |
 | R13 | `tests/integration-scripts.test.ts::R13: pnpm test:integration ejecuta los *.integration.test.ts contra Postgres` | `af5cea1` feat(health): Postgres health probe adapter and test:integration suite |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
