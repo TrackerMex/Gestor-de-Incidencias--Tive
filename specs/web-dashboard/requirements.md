@@ -1,6 +1,6 @@
 ---
 feature: "web-dashboard"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -58,4 +58,4 @@ El tablero muestra el estado operativo de `incidents`, el tipo de alerta de `ale
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__) ← usar YYYY-MM-DD
+- [x] Aprobado por humano (fecha: 2026-12-07) ← usar YYYY-MM-DD
