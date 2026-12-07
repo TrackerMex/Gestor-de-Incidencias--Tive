@@ -1,0 +1,402 @@
+import type { TiveClientConfig } from '../../config/config.ts';
+import type { TiveApiClient } from '../domain/tive-api-client.ts';
+import type {
+  Account,
+  AlertDetail,
+  AlertResolutionStatus,
+  Device,
+  DeviceAlertsParams,
+  DeviceLocation,
+  DeviceStatus,
+  ListShipmentsParams,
+  Shipment,
+  ShipmentStatus,
+  ShipmentStatusOptions,
+  TimeRange,
+  TiveAlert,
+  TrackerDataParams,
+  TrackerDataPoint,
+} from '../domain/tive-types.ts';
+import type { FetchFn, TiveClock } from './tive-transport.ts';
+import { defaultFetch, systemClock } from './tive-transport.ts';
+import { TiveTokenProvider } from './tive-token-provider.ts';
+import { TiveRateLimiter } from './tive-rate-limiter.ts';
+import { performTiveRequest } from './tive-request.ts';
+import { TiveApiError } from '../domain/tive-errors.ts';
+
+/* Mapeo tolerante: lo ausente o null es undefined, lo desconocido se ignora. */
+const asString = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : undefined;
+
+const asNumber = (value: unknown): number | undefined => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return undefined;
+};
+
+const asBoolean = (value: unknown): boolean | undefined =>
+  typeof value === 'boolean' ? value : undefined;
+
+const asStringArray = (value: unknown): readonly string[] | undefined =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : undefined;
+
+const asUnknown = (value: unknown): unknown => (value === undefined ? undefined : value);
+
+type JsonRecord = Record<string, unknown>;
+
+const recordOf = (value: unknown): JsonRecord | undefined =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as JsonRecord) : undefined;
+
+/** `YYYY-MM-DDTHH:mm:ssZ` sin milisegundos (`docs/tive/api.md` § Fechas de la API). */
+export const formatTiveDate = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+/** Identificadores opacos codificados por segmento (decisión 1 de la spec). */
+export const encodeTiveId = (id: string): string => encodeURIComponent(id);
+
+const mapLocation = (value: unknown): DeviceLocation | undefined => {
+  const record = recordOf(value);
+  if (record === undefined) return undefined;
+  return {
+    name: asString(record['name']),
+    latitude: asNumber(record['latitude']),
+    longitude: asNumber(record['longitude']),
+    address: asString(record['address'] ?? record['formattedAddress']),
+    method: asString(record['method'] ?? record['locationMethod']),
+  };
+};
+
+const mapAlertDetail = (value: unknown): AlertDetail => {
+  const record = recordOf(value) ?? {};
+  const reasons = record['reasons'];
+  return {
+    type: asString(record['type']),
+    value: asUnknown(record['value']),
+    dateTime: asString(record['dateTime']),
+    reasons: Array.isArray(reasons) ? reasons.filter((item): item is string => typeof item === 'string') : undefined,
+    location: mapLocation(record['location']),
+  };
+};
+
+const mapAlert = (value: unknown): TiveAlert => {
+  const record = recordOf(value) ?? {};
+  const details = record['details'];
+  return {
+    alertId: asString(record['alertId'] ?? record['id']),
+    deviceId: asString(record['deviceId']),
+    shipmentId: asString(record['shipmentId']),
+    type: asString(record['type']),
+    value: asUnknown(record['value']),
+    dateTime: asString(record['dateTime']),
+    details: Array.isArray(details) ? details.map(mapAlertDetail) : undefined,
+  };
+};
+
+const mapShipment = (value: unknown): Shipment => {
+  const record = recordOf(value) ?? {};
+  return {
+    shipmentId: asString(record['shipmentId']),
+    publicShipmentId: asString(record['publicShipmentId']),
+    description: asString(record['description']),
+    deviceIds: asStringArray(record['deviceIds']),
+    autoComplete: asBoolean(record['autoComplete']),
+    autoCompleteHoursDelay: asNumber(record['autoCompleteHoursDelay']),
+    sharedUrl: asString(record['sharedUrl']),
+    isShared: asBoolean(record['isShared']),
+    isStarted: asBoolean(record['isStarted']),
+    isDeparted: asBoolean(record['isDeparted']),
+    isCompleted: asBoolean(record['isCompleted']),
+    legs: asUnknown(record['shipmentLegs'] ?? record['legs']),
+    customFields: asUnknown(record['customFields']),
+  };
+};
+
+const mapShipmentStatus = (value: unknown): ShipmentStatus => {
+  const record = recordOf(value) ?? {};
+  return {
+    lastUpdatedAt: asString(record['lastUpdatedAt']),
+    totalDistanceKm: asNumber(record['totalDistanceKm'] ?? record['routeDistanceLeftInKm']),
+    traveledDistanceKm: asNumber(record['traveledDistanceKm']),
+    remainingDistanceKm: asNumber(record['remainingDistanceKm'] ?? record['routeDistanceLeftInKm']),
+    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature']),
+    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
+    pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
+    lightLux: asNumber(record['lightLux'] ?? record['light']),
+  };
+};
+
+const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
+  const record = recordOf(value) ?? {};
+  return {
+    deviceId: asString(record['deviceId']),
+    entryTime: asString(record['entryTime'] ?? record['dateTime']),
+    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature']),
+    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
+    pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
+    lightLux: asNumber(record['lightLux'] ?? record['light']),
+    batteryPercent: asNumber(record['batteryPercent']),
+    latitude: asNumber(record['latitude']),
+    longitude: asNumber(record['longitude']),
+  };
+};
+
+const mapDevice = (value: unknown): Device => {
+  const record = recordOf(value) ?? {};
+  return {
+    deviceId: asString(record['deviceId']),
+    deviceName: asString(record['deviceName']),
+    accountId: asNumber(record['accountId']),
+    batteryPercent: asNumber(record['batteryPercent']),
+    description: asString(record['description']),
+  };
+};
+
+const mapDeviceStatus = (value: unknown): DeviceStatus => {
+  const record = recordOf(value) ?? {};
+  return {
+    deviceId: asString(record['deviceId']),
+    currentLocation: mapLocation(record['currentLocation']),
+    isAttachedToShipment: asBoolean(record['isAttachedToShipment']),
+    shipmentId: asString(record['shipmentId']),
+    lastUpdatedAt: asString(record['lastUpdatedAt']),
+    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature']),
+    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
+    pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
+    lightLux: asNumber(record['lightLux'] ?? record['light']),
+    batteryPercent: asNumber(record['batteryPercent']),
+  };
+};
+
+const mapAccount = (value: unknown): Account => {
+  const record = recordOf(value) ?? {};
+  return {
+    accountId: asNumber(record['accountId'] ?? record['id']),
+    name: asString(record['name']),
+  };
+};
+
+export interface HttpTiveApiClientDeps {
+  readonly config: TiveClientConfig;
+  readonly fetchFn?: FetchFn;
+  readonly clock?: TiveClock;
+}
+
+type QueryValue = string | readonly string[] | undefined;
+
+const timeParam = (date: Date | undefined): string | undefined =>
+  date === undefined ? undefined : formatTiveDate(date);
+
+const boolParam = (value: boolean | undefined): string | undefined =>
+  value === undefined ? undefined : String(value);
+
+/**
+ * `TiveApiClient` sobre `fetch` nativo (R5–R10). Una instancia por proceso
+ * (decisión 6: la crea `main.ts` cuando lleguen #7 y #10).
+ */
+export class HttpTiveApiClient implements TiveApiClient {
+  private readonly baseUrl: string;
+  private readonly accountId: number;
+  private readonly timeoutMs: number;
+  private readonly provider: TiveTokenProvider;
+  private readonly limiter: TiveRateLimiter;
+  private readonly fetchFn: FetchFn;
+  private readonly clock: TiveClock;
+
+  constructor(deps: HttpTiveApiClientDeps) {
+    this.baseUrl = deps.config.baseUrl;
+    this.accountId = deps.config.accountId;
+    this.timeoutMs = deps.config.timeoutMs;
+    this.fetchFn = deps.fetchFn ?? defaultFetch;
+    this.clock = deps.clock ?? systemClock;
+    this.provider = new TiveTokenProvider({
+      baseUrl: deps.config.baseUrl,
+      clientId: deps.config.clientId,
+      clientSecret: deps.config.clientSecret,
+      refreshMarginS: deps.config.tokenRefreshMarginS,
+      fetchFn: this.fetchFn,
+      clock: this.clock,
+    });
+    this.limiter = new TiveRateLimiter(this.clock);
+  }
+
+  private call(
+    method: 'GET' | 'PUT',
+    routeTemplate: string,
+    path: string,
+    query: Readonly<Record<string, QueryValue>> = {},
+    opts: { account?: boolean; body?: string; absoluteUrl?: string } = {},
+  ): Promise<Response> {
+    const url = new URL(opts.absoluteUrl ?? this.baseUrl + path);
+    if (opts.absoluteUrl === undefined) {
+      for (const [key, value] of Object.entries(query)) {
+        if (value === undefined) continue;
+        if (typeof value === 'string') {
+          url.searchParams.append(key, value);
+        } else {
+          for (const item of value) url.searchParams.append(key, item);
+        }
+      }
+    }
+    const headers: Record<string, string> = {};
+    if (opts.body !== undefined) headers['content-type'] = 'application/json';
+    return performTiveRequest(
+      {
+        provider: this.provider,
+        limiter: this.limiter,
+        fetchFn: this.fetchFn,
+        clock: this.clock,
+        accountId: opts.account === false ? null : this.accountId,
+        timeoutMs: this.timeoutMs,
+        retryAfterCapMs: 60_000,
+      },
+      { method, routeTemplate, url: url.toString(), body: opts.body, headers },
+    );
+  }
+
+  private async callJson(
+    method: 'GET' | 'PUT',
+    routeTemplate: string,
+    path: string,
+    query: Readonly<Record<string, QueryValue>> = {},
+    opts: { account?: boolean; body?: string; absoluteUrl?: string } = {},
+  ): Promise<unknown> {
+    const res = await this.call(method, routeTemplate, path, query, opts);
+    if (res.status === 204) return undefined;
+    const text = await res.text();
+    if (text === '') return undefined;
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      throw new TiveApiError(`tive request failed: ${method} ${routeTemplate} (invalid JSON)`, res.status);
+    }
+  }
+
+  private rewriteNext(next: string): string {
+    const base = new URL(this.baseUrl);
+    const url = new URL(next, this.baseUrl);
+    if (url.origin !== base.origin) {
+      url.protocol = base.protocol;
+      url.host = base.host;
+    }
+    return url.toString();
+  }
+
+  private pagedUrl(path: string, query: Readonly<Record<string, QueryValue>>): string {
+    const url = new URL(this.baseUrl + path);
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined) continue;
+      if (typeof value === 'string') {
+        url.searchParams.append(key, value);
+      } else {
+        for (const item of value) url.searchParams.append(key, item);
+      }
+    }
+    const requested = Number(url.searchParams.get('PageSize') ?? '50');
+    url.searchParams.set('PageSize', String(Math.min(Number.isFinite(requested) ? requested : 50, 50)));
+    return url.toString();
+  }
+
+  private async getPaged<T>(
+    routeTemplate: string,
+    path: string,
+    query: Readonly<Record<string, QueryValue>>,
+    map: (item: unknown) => T,
+    account = true,
+  ): Promise<T[]> {
+    const items: T[] = [];
+    const seen = new Set<string>();
+    let next: string | null = this.pagedUrl(path, query);
+    while (next !== null) {
+      const current = this.rewriteNext(next);
+      if (seen.has(current)) {
+        throw new TiveApiError(`tive request failed: GET ${routeTemplate} (pagination loop)`);
+      }
+      seen.add(current);
+      const body = await this.callJson('GET', routeTemplate, '', {}, { account, absoluteUrl: current });
+      const data = (recordOf(body) ?? {})['data'];
+      if (Array.isArray(data)) {
+        for (const item of data) items.push(map(item));
+      }
+      const rawNext = (recordOf(body) ?? {})['next'];
+      next = typeof rawNext === 'string' && rawNext !== '' ? rawNext : null;
+    }
+    return items;
+  }
+
+  async listAccounts(): Promise<Account[]> {
+    return this.getPaged('/Accounts', '/Accounts', {}, mapAccount, false);
+  }
+
+  async listShipments(params: ListShipmentsParams = {}): Promise<Shipment[]> {
+    return this.getPaged('/Shipments', '/Shipments', {
+      States: params.states === undefined ? undefined : [...params.states],
+      Start: timeParam(params.start),
+      End: timeParam(params.end),
+      ShipmentIds: params.shipmentIds === undefined ? undefined : [...params.shipmentIds].join(','),
+    }, mapShipment);
+  }
+
+  async getShipment(shipmentId: string): Promise<Shipment> {
+    const body = await this.callJson('GET', '/Shipments/{shipmentId}', `/Shipments/${encodeTiveId(shipmentId)}`);
+    return mapShipment(body);
+  }
+
+  async getShipmentStatus(shipmentId: string, options: ShipmentStatusOptions = {}): Promise<ShipmentStatus> {
+    const body = await this.callJson('GET', '/Shipments/{shipmentId}/status', `/Shipments/${encodeTiveId(shipmentId)}/status`, {
+      loadTemperatureCalculations: boolParam(options.loadTemperatureCalculations),
+      degreeMinutesMinTemp: options.degreeMinutesMinTemp === undefined ? undefined : String(options.degreeMinutesMinTemp),
+      degreeMinutesMaxTemp: options.degreeMinutesMaxTemp === undefined ? undefined : String(options.degreeMinutesMaxTemp),
+    });
+    return mapShipmentStatus(body);
+  }
+
+  async getShipmentTrackerData(shipmentId: string, params: TrackerDataParams = {}): Promise<TrackerDataPoint[]> {
+    return this.getPaged('/Shipments/{shipmentId}/trackerData', `/Shipments/${encodeTiveId(shipmentId)}/trackerData`, {
+      Start: timeParam(params.start),
+      End: timeParam(params.end),
+      FilterByProcessingTime: boolParam(params.filterByProcessingTime),
+    }, mapTrackerPoint);
+  }
+
+  async getShipmentAlerts(shipmentId: string, params: TimeRange = {}): Promise<TiveAlert[]> {
+    return this.getPaged('/Shipments/{shipmentId}/alerts', `/Shipments/${encodeTiveId(shipmentId)}/alerts`, {
+      Start: timeParam(params.start),
+      End: timeParam(params.end),
+    }, mapAlert);
+  }
+
+  async listDevices(): Promise<Device[]> {
+    return this.getPaged('/Devices', '/Devices', {}, mapDevice);
+  }
+
+  async getDevice(deviceId: string): Promise<Device> {
+    const body = await this.callJson('GET', '/Devices/{deviceId}', `/Devices/${encodeTiveId(deviceId)}`);
+    return mapDevice(body);
+  }
+
+  async getDeviceStatus(deviceId: string): Promise<DeviceStatus> {
+    const body = await this.callJson('GET', '/Devices/{deviceId}/status', `/Devices/${encodeTiveId(deviceId)}/status`);
+    return mapDeviceStatus(body);
+  }
+
+  async getDeviceAlerts(deviceId: string, params: DeviceAlertsParams): Promise<TiveAlert[]> {
+    return this.getPaged('/Devices/{deviceId}/alerts', `/Devices/${encodeTiveId(deviceId)}/alerts`, {
+      Start: formatTiveDate(params.start),
+      End: timeParam(params.end),
+    }, mapAlert);
+  }
+
+  async updateAlertStatus(shipmentId: string, alertId: string, status: AlertResolutionStatus): Promise<void> {
+    if (!Number.isInteger(status) || status < 0 || status > 2) {
+      throw new TiveApiError(`tive request failed: PUT /Shipments/{shipmentId}/alerts/{alertId}/status (invalid status)`);
+    }
+    await this.call(
+      'PUT',
+      '/Shipments/{shipmentId}/alerts/{alertId}/status',
+      `/Shipments/${encodeTiveId(shipmentId)}/alerts/${encodeTiveId(alertId)}/status`,
+      {},
+      { body: JSON.stringify({ status }) },
+    );
+  }
+}

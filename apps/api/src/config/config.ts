@@ -7,6 +7,12 @@ export const CONFIG_ENV_VARS = [
   'INGESTION_SPOOL_DIR',
   'INGESTION_DB_TIMEOUT_MS',
   'INGESTION_RECOVERY_INTERVAL_MS',
+  'TIVE_CLIENT_ID',
+  'TIVE_CLIENT_SECRET',
+  'TIVE_ACCOUNT_ID',
+  'TIVE_API_BASE_URL',
+  'TIVE_API_TIMEOUT_MS',
+  'TIVE_TOKEN_REFRESH_MARGIN_S',
 ] as const;
 
 export interface IngestionConfig {
@@ -76,5 +82,50 @@ export function loadConfig(env: Env): Config {
         3_600_000,
       ),
     },
+  };
+}
+
+export interface TiveClientConfig {
+  readonly clientId: string;
+  readonly clientSecret: string;
+  /** Cuenta de Tive (`x-tive-account-id`), entero positivo int32. */
+  readonly accountId: number;
+  readonly baseUrl: string;
+  readonly timeoutMs: number;
+  /** Segundos antes del vencimiento en que se renueva el token. */
+  readonly tokenRefreshMarginS: number;
+}
+
+function requiredSecret(name: string, raw: string | undefined): string {
+  const value = raw?.trim() ?? '';
+  if (value === '') {
+    throw new ConfigError(`${name} es obligatoria y no está definida`);
+  }
+  return value;
+}
+
+/** Lee y valida la configuración del cliente de Tive (R1 de #5). No toca `loadConfig`. */
+export function loadTiveConfig(env: Env): TiveClientConfig {
+  const clientId = requiredSecret('TIVE_CLIENT_ID', env.TIVE_CLIENT_ID);
+  const clientSecret = requiredSecret('TIVE_CLIENT_SECRET', env.TIVE_CLIENT_SECRET);
+  const accountRaw = env.TIVE_ACCOUNT_ID?.trim() ?? '';
+  const accountId = accountRaw === '' ? NaN : Number(accountRaw);
+  if (!Number.isInteger(accountId) || accountId < 1 || accountId > 2_147_483_647) {
+    throw new ConfigError('TIVE_ACCOUNT_ID es obligatoria y debe ser un entero positivo (int32)');
+  }
+  const baseUrl = (env.TIVE_API_BASE_URL?.trim() || 'https://api.tive.com/public/v3').replace(/\/+$/, '');
+  try {
+    const parsed = new URL(baseUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('protocolo');
+  } catch {
+    throw new ConfigError('TIVE_API_BASE_URL debe ser una URL http(s) válida');
+  }
+  return {
+    clientId,
+    clientSecret,
+    accountId,
+    baseUrl,
+    timeoutMs: integerInRange('TIVE_API_TIMEOUT_MS', env.TIVE_API_TIMEOUT_MS, 10000, 1, 600_000),
+    tokenRefreshMarginS: integerInRange('TIVE_TOKEN_REFRESH_MARGIN_S', env.TIVE_TOKEN_REFRESH_MARGIN_S, 60, 0, 3600),
   };
 }

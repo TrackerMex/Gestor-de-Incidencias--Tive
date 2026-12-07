@@ -107,6 +107,12 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `INGESTION_SPOOL_DIR` | Directorio privado fuera del repo para el respaldo en disco; obligatorio con la ingesta habilitada, en un volumen persistente y privado | #3 webhook-receiver |
 | `INGESTION_DB_TIMEOUT_MS` | Plazo único en ms de la escritura primaria (por defecto `2000`) | #3 webhook-receiver |
 | `INGESTION_RECOVERY_INTERVAL_MS` | Intervalo en ms entre ciclos de recuperación (por defecto `5000`) | #3 webhook-receiver |
+| `TIVE_CLIENT_ID` | ID de cliente OAuth2 de Tive (obligatorio para el cliente REST) | #5 tive-api-client |
+| `TIVE_CLIENT_SECRET` | Secreto de cliente OAuth2 de Tive (obligatorio; nunca se registra ni se incluye en errores) | #5 tive-api-client |
+| `TIVE_ACCOUNT_ID` | Cuenta de Tive (`x-tive-account-id`), entero positivo (obligatoria) | #5 tive-api-client |
+| `TIVE_API_BASE_URL` | Base de la API de Tive (por defecto `https://api.tive.com/public/v3`) | #5 tive-api-client |
+| `TIVE_API_TIMEOUT_MS` | Plazo de cada petición HTTP en ms (por defecto `10000`) | #5 tive-api-client |
+| `TIVE_TOKEN_REFRESH_MARGIN_S` | Margen en segundos para renovar el token antes de vencer (por defecto `60`) | #5 tive-api-client |
 
 Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
 solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y
