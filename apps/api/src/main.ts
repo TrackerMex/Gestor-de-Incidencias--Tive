@@ -9,6 +9,7 @@ import { createDbClient } from './db/client.ts';
 import { DrizzleReceiptStore } from './ingestion/infrastructure/drizzle-receipt-store.ts';
 import { FileSpoolStore } from './ingestion/infrastructure/file-spool.ts';
 import { createStdoutIngestionLogger } from './ingestion/infrastructure/ingestion-logger.ts';
+import { runRecoveryLoop } from './ingestion/infrastructure/recovery-loop.ts';
 
 let config: Config;
 try {
@@ -33,6 +34,34 @@ const ingestionPool = new Pool({
   max: 5,
 });
 const ingestionLog = createStdoutIngestionLogger();
+const receiptStore = new DrizzleReceiptStore(createDbClient(ingestionPool));
+const spoolStore = new FileSpoolStore(config.ingestion.spoolDir);
+
+// Reinyección al arrancar y cada intervalo desde el fin del ciclo anterior (R7 de #3).
+let recoveryStopped = false;
+let stopRecoverySleep: (() => void) | undefined;
+const recoveryTimer = {
+  sleep: (ms: number): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        stopRecoverySleep = undefined;
+        resolve();
+      }, ms);
+      stopRecoverySleep = () => {
+        clearTimeout(timer);
+        stopRecoverySleep = undefined;
+        resolve();
+      };
+    }),
+};
+const recoveryDone = runRecoveryLoop({
+  store: receiptStore,
+  spool: spoolStore,
+  log: ingestionLog,
+  intervalMs: config.ingestion.recoveryIntervalMs,
+  timer: recoveryTimer,
+  shouldStop: () => recoveryStopped,
+});
 
 const server = serve(
   {
@@ -42,8 +71,8 @@ const server = serve(
         secret: config.ingestion.webhookSecret,
         maxBodyBytes: 1_048_576,
         ports: {
-          store: new DrizzleReceiptStore(createDbClient(ingestionPool)),
-          spool: new FileSpoolStore(config.ingestion.spoolDir),
+          store: receiptStore,
+          spool: spoolStore,
           log: ingestionLog,
           dbTimeoutMs: config.ingestion.dbTimeoutMs,
         },
@@ -57,12 +86,19 @@ const server = serve(
 );
 
 const shutdown = (): void => {
+  recoveryStopped = true;
+  stopRecoverySleep?.();
   server.close(() => {
-    void ingestionPool
-      .end()
+    // Se espera el ciclo activo; el pool de ingesta se cierra con el resto.
+    void recoveryDone
       .catch(() => {})
       .finally(() => {
-        void probe.close().finally(() => process.exit(0));
+        void ingestionPool
+          .end()
+          .catch(() => {})
+          .finally(() => {
+            void probe.close().finally(() => process.exit(0));
+          });
       });
   });
 };

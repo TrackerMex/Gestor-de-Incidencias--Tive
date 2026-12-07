@@ -13,7 +13,7 @@ tags: [harness, spec]
 | R3 | `apps/api/src/config/config.test.ts::R3: sección opcional de ingesta (sin secreto la API arranca con el webhook cerrado)` + `apps/api/src/main.boot.test.ts::R3: la API arranca sin secreto con la ingesta deshabilitada` | `13b39a7` feat(ingestion): webhook route, config and save orchestration (R2,R3,R5) |
 | R4 | `apps/api/src/ingestion/application/save-reception.use-case.test.ts::R4: el caso de uso confirma después de guardar en el primario` + `apps/api/src/ingestion/infrastructure/drizzle-receipt-store.integration.test.ts::R4: el adaptador persiste en tive_events_raw tras confirmar` (+ `R4: firma válida y objeto JSON → 200 después de confirmar` en `ingestion.routes.test.ts`, commit `13b39a7`) | `13b39a7` + `f43fecf` feat(ingestion): persist receipts in Postgres (R4) |
 | R5 | `apps/api/src/ingestion/infrastructure/ingestion.routes.test.ts::R5: cuerpo inválido con firma válida → 400 sin escribir` (+ parseo en `request-body.test.ts`, ver R11) | `13b39a7` feat(ingestion): webhook route, config and save orchestration (R2,R3,R5) |
-| R6 | pendiente | pendiente |
+| R6 | `apps/api/src/ingestion/infrastructure/file-spool.test.ts::R6: el respaldo guarda receipt_id, received_at y bytes durables` (+ derivación al respaldo en `save-reception.use-case.test.ts`, commit `13b39a7`) | `13b39a7` + `f2584fe` feat(ingestion): durable disk spool (R6) |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
