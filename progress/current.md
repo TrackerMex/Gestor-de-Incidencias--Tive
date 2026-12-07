@@ -16,7 +16,7 @@ rama: TIV-8-auth-roles (worktree .worktrees/impl-auth-roles)
 plan:
   - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 → progress/impl_auth-roles.md
   - reviewer: Antigravity (herdr w2:p4) → progress/review_auth-roles.md
-  - en paralelo: Codex enmienda la spec #11 (rama spec/web-dashboard-amend), que necesita una nueva aprobación humana
+  - spec #11 enmendada y aprobada por el humano (2026-12-07)
   - siguiente: #11 web-dashboard
 estado: in_progress
 modo: supervisor automático

@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 5/15 (`feature_list.json`)
-**Pendientes**: 8 · **in_progress**: 1 (#9 `auth-roles`) · **spec_ready**: 1 (#11 `web-dashboard`, enmienda en curso)
+**Pendientes**: 8 · **in_progress**: 1 (#9 `auth-roles`) · **spec_ready**: 1 (#11 `web-dashboard`, enmienda aprobada)
 **En producción**: no
 
 ---
