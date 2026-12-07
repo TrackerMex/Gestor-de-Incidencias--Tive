@@ -11,8 +11,9 @@ tags: [harness, spec]
 > Ver [[design]] para las decisiones técnicas y [[../../docs/architecture|architecture]]
 > para las reglas de arquitectura que la implementación debe respetar.
 > Las referencias de Tive viven en [[../../docs/tive/webhook|webhook]] y
-> [[../../docs/tive/api|api]]: lo que esas referencias marcan como duda va a
-> § Preguntas abiertas, no a los requisitos.
+> [[../../docs/tive/api|api]]: lo que esas referencias marcan como duda queda
+> aislado tras interfaces o parsers tolerantes (ver § Decisiones tomadas),
+> no en los requisitos.
 
 Criterios de aceptación de `feature_list.json` → requisitos:
 
@@ -59,13 +60,20 @@ Consumidores futuros que condicionan el modelo (sin implementarse aquí):
 > [[../../docs/tive/webhook|webhook]] § Entrega, orden y reintentos).
 
 - **R4**: THE SYSTEM SHALL crear `tive_events_raw` con `id` bigserial clave
-  primaria, `received_at` timestamptz con defecto `now()`, `source` texto
-  (`webhook` o `api`, ver #7), `status` texto con defecto `pending` que solo
+  primaria (orden interno de la cola), `receipt_id` uuid `NOT NULL UNIQUE`
+  sin valor por defecto (lo genera la API con `crypto.randomUUID()`; es la
+  clave de idempotencia de la reinyección de #3: reescribir la misma
+  recepción usa `INSERT ... ON CONFLICT (receipt_id) DO NOTHING`),
+  `received_at` timestamptz con defecto `now()` (respaldo: #3 escribe
+  explícitamente la hora original en ambas rutas, normal y reinyectada),
+  `source` texto `NOT NULL` con defecto `'webhook'` que solo acepta
+  `webhook` o `api` (ver #7), `status` texto con defecto `pending` que solo
   acepta `pending`, `processing`, `done` o `error`, `attempts` entero con
   defecto 0, `last_error` texto anulable y `payload` jsonb `NOT NULL`.
-  Verificable insertando una fila mínima (solo `payload`) y comprobando los
-  defectos, y recorriendo el ciclo `pending → processing → done` y el
-  reencolado `error → pending` (necesario para la reinyección de #3).
+  Verificable insertando una fila mínima (`receipt_id` + `payload`) y
+  comprobando los defectos, con una doble inserción del mismo `receipt_id`
+  (una sola fila), y recorriendo el ciclo `pending → processing → done` y
+  el reencolado `error → pending` (reintentos del worker de #6).
 - **R5**: WHEN se inserta en `tive_events_raw` un payload con campos
   desconocidos o anidados no previstos en la referencia (ver
   [[../../docs/tive/webhook|webhook]] §§ Campos de tracker y shipment,
@@ -79,47 +87,61 @@ Consumidores futuros que condicionan el modelo (sin implementarse aquí):
   NULL`, `entry_time` timestamptz `NOT NULL` (milisegundos Unix de
   `EntryTimeEpoch` según [[../../docs/tive/webhook|webhook]] § Fechas),
   restricción única sobre (`device_id`, `entry_time`), `shipment_id` texto
-  anulable (sin FK: no hay tabla de envíos en esta feature, ver pregunta
-  3), `source` texto `NOT NULL` (`webhook` o `api`, ver #7), columnas
+  anulable (sin FK: no hay tabla de envíos en esta feature, ver
+  § Decisiones tomadas, punto 3), `source` texto `NOT NULL` (`webhook` o
+  `api`, ver #7), columnas
   telemétricas anulables (`temperature_celsius`, `temperature_fahrenheit`,
   `humidity_percent`, `pressure_psi`, `light_lux`, `battery_percent`,
   `is_charging`, `latitude`, `longitude`, `location_address`,
   `location_method`) y `raw` jsonb `NOT NULL` con defecto `'{}'`. WHEN se
   inserta dos veces la misma (`device_id`, `entry_time`) con `INSERT ...
-  ON CONFLICT DO NOTHING` (o `DO UPDATE`), THEN THE SYSTEM SHALL conservar
-  una sola fila. Verificable con un test de integración de doble inserción.
+  ON CONFLICT DO NOTHING`, THEN THE SYSTEM SHALL conservar una sola fila y
+  la segunda inserción SHALL devolver 0 filas afectadas. Verificable con un
+  test de integración de doble inserción.
 - **R7**: THE SYSTEM SHALL crear `alerts` con `alert_id` texto `NOT NULL`,
   `is_closed` booleano `NOT NULL` y restricción única sobre (`alert_id`,
   `is_closed`); además `device_id` texto `NOT NULL`, `shipment_id` texto
   anulable, `occurred_at` timestamptz anulable, `source` texto `NOT NULL`
   (`webhook` o `api`), `alert_type` texto anulable y `raw` jsonb `NOT NULL`
   con defecto `'{}'`. Nota sobre el criterio "alertas únicas por
-  alert_id": la referencia confirma que apertura y cierre comparten
-  `AlertId` y se distinguen por `IsClosed` (ver
+  alert_id" de `feature_list.json` (pendiente de corrección por el leader
+  para que no contradiga esta spec): la referencia confirma que apertura y
+  cierre comparten `AlertId` y se distinguen por `IsClosed` (ver
   [[../../docs/tive/webhook|webhook]] §§ Flujos y suscripción, Campos de
   alert), y #6 deduplica por `AlertId+IsClosed`; por eso la unicidad incluye
-  `is_closed`. WHEN llega dos veces la misma fase (mismo `alert_id` e
-  `is_closed`), THEN una sola fila; WHEN llegan apertura y cierre (mismo
-  `alert_id`, distinto `is_closed`), THEN dos filas. Verificable con tests
-  de integración.
+  `is_closed`. Nota para #7: la REST no expone un booleano `IsClosed`, sino
+  `reasons` con `Created`, `Latest` y `Closed` (ver
+  [[../../docs/tive/api|api]] § Consultar alertas); #7 deriva `is_closed` de
+  si `reasons` contiene `Closed` y, si no puede derivarlo, añade columnas con
+  su propia migración. WHEN llega dos veces la misma fase con `INSERT ...
+  ON CONFLICT DO NOTHING` (mismo `alert_id` e `is_closed`), THEN una sola
+  fila y 0 filas afectadas; WHEN llegan apertura y cierre (mismo `alert_id`,
+  distinto `is_closed`), THEN dos filas. Verificable con tests de
+  integración.
 - **R8**: THE SYSTEM SHALL crear `incidents` (`id` uuid clave primaria con
   defecto `gen_random_uuid()`, `status` texto con defecto `open` que solo
-  acepta `open`, `in_progress` o `resolved`, `device_id`, `shipment_id` y
-  `alert_id` texto, `opened_at` timestamptz con defecto `now()`,
-  `closed_at` timestamptz anulable) e `incident_events` (`id` bigserial
-  clave primaria, `incident_id` FK a `incidents` con `ON DELETE CASCADE`,
-  `kind` texto, `occurred_at` timestamptz, `detail` jsonb anulable,
+  acepta `open`, `in_progress` o `resolved`, `device_id` texto `NOT NULL`,
+  `shipment_id` y `alert_id` texto anulables, `opened_at` timestamptz con
+  defecto `now()`, `closed_at` timestamptz anulable) con un índice único
+  parcial sobre (`alert_id`) `WHERE alert_id IS NOT NULL` (una incidencia
+  por alerta: procesar la misma alerta dos veces no duplica la incidencia,
+  ver #6) e `incident_events` (`id` bigserial clave primaria,
+  `incident_id` FK a `incidents` con `ON DELETE CASCADE`, `kind` texto
+  `NOT NULL`, `occurred_at` timestamptz anulable, `detail` jsonb anulable,
   `actor_user_id` FK a `users` anulable con `ON DELETE RESTRICT` para no
   reescribir la auditoría de #9). IF se borra una incidencia, THEN se
   borran sus eventos. Verificable con tests de integración (inserción,
-  borrado en cascada, borrado de usuario referenciado rechazado).
-- **R9**: THE SYSTEM SHALL crear `users` con `email` texto único `NOT
-  NULL`, `password_hash` texto `NOT NULL`, `role` texto `NOT NULL` con
-  defecto `monitorista` que solo acepta `admin` o `monitorista` (ver #9),
-  `created_at` timestamptz con defecto `now()` y `last_login_at`
-  timestamptz anulable. IF se inserta un rol distinto, THEN la base lo
-  rechaza. Verificable con tests de integración (rol válido, rol inválido,
-  email duplicado).
+  doble apertura sobre la misma alerta con `ON CONFLICT DO NOTHING`, borrado
+  en cascada, borrado de usuario referenciado rechazado).
+- **R9**: THE SYSTEM SHALL crear `users` con `id` uuid clave primaria con
+  defecto `gen_random_uuid()`, `email` texto `NOT NULL` con índice único
+  sobre `lower(email)` (comparación insensible a mayúsculas sin la extensión
+  `citext`, ver #9), `password_hash` texto `NOT NULL`, `role` texto
+  `NOT NULL` con defecto `monitorista` que solo acepta `admin` o
+  `monitorista` (ver #9), `created_at` timestamptz con defecto `now()` y
+  `last_login_at` timestamptz anulable. IF se inserta un rol distinto, THEN
+  la base lo rechaza. Verificable con tests de integración (rol válido, rol
+  inválido, email duplicado con distinta capitalización).
 - **R10**: THE SYSTEM SHALL crear `sync_checkpoints` con `key` texto clave
   primaria (el formato de la clave lo define #7, p. ej. por envío),
   `cursor_at` timestamptz `NOT NULL` (punto desde el que #7 recupera con
@@ -130,11 +152,13 @@ Consumidores futuros que condicionan el modelo (sin implementarse aquí):
   `readings(device_id)`, `readings(shipment_id)`, `readings(entry_time)`,
   `alerts(device_id)`, `alerts(shipment_id)`, `alerts(occurred_at)`,
   `incidents(shipment_id)`, `incidents(status)`,
-  `incident_events(incident_id, occurred_at)` y
-  `tive_events_raw(status, received_at)`, más un índice GIN sobre
-  `tive_events_raw(payload)` (además de las unicidades de R6 y R7, que ya
-  indexan). Verificable con un test de integración que consulta
-  `pg_indexes`.
+  `incident_events(incident_id, occurred_at)`,
+  `tive_events_raw(status, received_at)` y `users(lower(email))`, más el
+  índice único parcial de R8 sobre `incidents(alert_id)` (además de las
+  unicidades de R4, R6 y R7, que ya indexan). Sin índice GIN sobre
+  `tive_events_raw(payload)`: no tiene consumidor y penaliza el camino de
+  escritura de #3; lo añadirá quien lo necesite. Verificable con un test de
+  integración que consulta `pg_indexes`.
 - **R12**: THE SYSTEM SHALL declarar en timestamptz todas las columnas de
   fecha del modelo (`received_at`, `entry_time`, `occurred_at`,
   `opened_at`, `closed_at`, `created_at`, `last_login_at`, `cursor_at`,
@@ -153,10 +177,13 @@ Consumidores futuros que condicionan el modelo (sin implementarse aquí):
   migración deriva la base scratch del propio `DATABASE_URL`, para no
   romper el test de R9 de #1 que compara variables leídas con
   `.env.example`). Verificable con un test unitario que lee el manifiesto.
-- **R14**: THE SYSTEM SHALL ubicar el esquema Drizzle y el cliente de
-  conexión fuera de `domain/` y `application/` (p. ej. `apps/api/src/db/`,
-  lado infraestructura), de modo que el test de arquitectura de #1 (R8)
-  siga pasando sin cambios. Verificable con un test unitario sobre rutas.
+- **R14**: THE SYSTEM SHALL ubicar el esquema Drizzle en
+  `apps/api/src/db/schema.ts` y el cliente de conexión en
+  `apps/api/src/db/client.ts` (lado infraestructura, importable solo desde
+  `infrastructure/` y la raíz de composición), de modo que el test de
+  arquitectura de #1 (R8) siga pasando sin cambios. Verificable con un test
+  de presencia que exige ambos archivos y comprueba que ningún archivo bajo
+  `domain/` o `application/` los importa.
 
 ## Fuera de alcance
 
@@ -173,59 +200,70 @@ Consumidores futuros que condicionan el modelo (sin implementarse aquí):
   (#9; aquí solo columnas `users`).
 - `PUT` de estado de alerta en Tive y comentarios (#10).
 - Tablas maestras de envíos o dispositivos, semillas (seeds), purga o
-  retención de `tive_events_raw` (futura feature; ver pregunta 9).
+  retención de `tive_events_raw` (futura feature; sin purga en #2 por
+  decisión 11).
 - Cambios en `health/`, `config/`, `docker-compose.yml` o el front (#11).
 - Auto-migrar al arrancar la API: la migración es un comando explícito
-  (ver pregunta 8).
+  (decisión 9).
 
-## Preguntas abiertas
+## Decisiones tomadas (2026-12-07)
 
-> Cada pregunta lleva la propuesta por defecto. El humano confirma o cambia
-> al aprobar; lo confirmado pasa a "Decisiones tomadas" (estilo #1).
+> El humano aprobó aplicar la revisión cruzada de #2/#3/#5 con las propuestas
+> por defecto de su § 4. Cada punto resuelve una pregunta de la spec
+> original; las dudas que solo #4 puede confirmar quedan aisladas tras la
+> interfaz o el parser indicados.
 
-1. **Unicidad de alertas: ¿(`alert_id`, `is_closed`) o solo `alert_id`?**
-   Propuesta por defecto: (`alert_id`, `is_closed`) (R7). La referencia
-   confirma correlación apertura/cierre por `AlertId` dentro del webhook
-   (ver [[../../docs/tive/webhook|webhook]] § Flujos y suscripción) y #6
-   deduplica por `AlertId+IsClosed`; con solo `alert_id` el cierre
-   sobrescribiría la apertura y se perdería historia en la propia tabla.
-2. **PKs: ¿uuid o bigserial por tabla?** Propuesta por defecto: `incidents`
-   y `users` con uuid (`gen_random_uuid()`, aptos para URLs y referencias
-   externas), resto bigserial. Alternativa: todo bigserial, más simple pero
-   con IDs secuenciales expuestos.
-3. **¿Tabla propia de envíos (`shipments`)?** Propuesta por defecto: no en
-   #2; `shipment_id` queda como texto sin FK en readings/alerts/incidents.
-   Si #7 o #11 necesitan estado local del envío, esa feature añade la tabla
-   y su migración.
-4. **Columnas telemétricas exactas de `readings`.** Propuesta por defecto:
-   la lista de R6, derivada de [[../../docs/tive/webhook|webhook]] §§
-   Campos de tracker y shipment y [[../../docs/tive/api|api]] § Trackers.
-   Al aprobar se puede recortar o ampliar; lo no mapeado queda en `raw`.
-5. **¿Qué fecha del webhook es `occurred_at`?** Propuesta por defecto:
-   `RealDate`, con fallback a `AlertDate` y en última instancia a la hora
-   de recepción; #6 implementa la cadena y #4 la confirma con payloads
-   reales (ver [[../../docs/tive/webhook|webhook]] § Fechas y § Dudas).
-6. **¿Equivale `Alert.AlertId` del webhook al `alertId` de la REST?**
-   Propuesta por defecto: tratarlos como el mismo ID hasta que #4 lo
-   confirme (ver [[../../docs/tive/api|api]] § Dudas y
-   [[../../docs/tive/webhook|webhook]] § Dudas). Si difieren, #7 añade
-   `api_alert_id` a `alerts` con su migración; no se inventa ningún formato
-   en esta spec.
-7. **Base scratch para el test de migración (R1).** Propuesta por defecto:
-   derivar `<base>_test` del propio `DATABASE_URL` (sin variable nueva),
-   crearla, migrar, verificar y borrarla; el rol de Compose es superusuario
-   y puede crear BDs. Alternativa: `TEST_DATABASE_URL` en `.env.example`
-   (obliga a documentarla y toca el test de R9 de #1).
-8. **¿Auto-migrar al arrancar la API?** Propuesta por defecto: no; la
-   migración es un comando explícito (`db:migrate`) que se ejecuta en
-   despliegue y en tests. Auto-migrar en `main.ts` añade escrituras
-   sorpresa al arranque.
-9. **Retención de `tive_events_raw`.** Propuesta por defecto: sin borrado
-   en #2 (la cola cruda es también registro de auditoría); una futura
-   feature define purga/archivado cuando haya datos de volumen.
-10. **Email case-insensitive: ¿`citext` o texto + `lower()`?** Propuesta
-    por defecto: texto único y comparación con `lower()` en aplicación
-    (#9), para no añadir la extensión `citext` a la imagen de Postgres.
+1. **Identificador de recepción (`receipt_id`).** `tive_events_raw` lleva
+   `receipt_id` uuid `NOT NULL UNIQUE`, generado por la API, con
+   `ON CONFLICT (receipt_id) DO NOTHING` en la reinyección de #3 (R4). Se
+   mantiene `id` bigserial como PK interna para el orden de la cola.
+2. **Unicidad de alertas.** (`alert_id`, `is_closed`) (R7); el criterio
+   "alertas únicas por alert_id" de `feature_list.json` lo corrige el
+   leader. #7 deriva `is_closed` de si `reasons` contiene `Closed`; si no
+   puede, añade columnas con su migración (duda aislada tras la interfaz
+   de #7).
+3. **PKs.** `incidents` y `users` con uuid (`gen_random_uuid()`), resto
+   bigserial; `users.id` queda recogido en R9.
+4. **Sin tabla de envíos.** `shipment_id` queda como texto sin FK en
+   readings/alerts/incidents; la crea con su migración la feature que la
+   necesite (#7 o #11).
+5. **Columnas telemétricas de `readings`.** Vale la lista de R6; lo no
+   mapeado queda en `raw`. La forma exacta de los payloads (contenedor, vía
+   aérea, nulabilidades solo observadas como null) la confirma #4; #3
+   guarda el JSON sin interpretarlo y #6 usa un parser tolerante, así que
+   la duda no bloquea el esquema.
+6. **`occurred_at`.** `RealDate`, con fallback a `AlertDate` y en última
+   instancia a la hora de recepción; #6 implementa la cadena y #4 la
+   confirma con payloads reales. Duda aislada tras el parser tolerante
+   de #6.
+7. **Equivalencia `Alert.AlertId` (webhook) ↔ `alertId` (REST).** Se
+   tratan como el mismo ID hasta que #4 lo confirme; #5 acepta IDs opacos
+   con `encodeURIComponent`. Si difieren, #7 añade `api_alert_id` a
+   `alerts` con su migración (duda aislada tras la interfaz opaca de #5 y
+   una migración posterior; nada inventado en esta spec).
+8. **Base scratch del test de migración.** Derivar `<base>_test` del propio
+   `DATABASE_URL`, sin variable nueva.
+9. **Sin auto-migración al arrancar.** La migración es el comando explícito
+   `db:migrate` (R13).
+10. **Retención de `tive_events_raw`.** Sin purga en #2; la define una
+    futura feature con datos de volumen.
+11. **Email case-insensitive.** Texto + índice único sobre `lower(email)`
+    (R9, R11); la comparación con `lower()` vive en #9. Sin `citext`.
+12. **`source` en la cola cruda.** `NOT NULL DEFAULT 'webhook'` con CHECK
+    (`webhook`, `api`); #3 escribe `'webhook'`. Que #7 use o no la cola
+    cruda se decide en #7.
+13. **`received_at` en la reinyección.** #3 guarda la hora original en el
+    respaldo y la escribe explícitamente en ambas rutas; el defecto
+    `now()` de R4 es solo respaldo.
+14. **Reencolado `error → pending`.** Atribuido a los reintentos del worker
+    de #6, no a la reinyección de #3 (que no toca `status`).
+15. **Precisión de fechas REST.** Se guarda en ms; si la REST da segundos
+    (ver [[../../docs/tive/api|api]] § Fechas de la API), #7 normaliza
+    antes del upsert o se ajusta la clave por migración. Lo confirma #4
+    (duda aislada tras la normalización de #7).
+16. **Una incidencia por alerta.** Índice único parcial
+    `incidents(alert_id) WHERE alert_id IS NOT NULL` (R8, R11); se puede
+    aplazar a una migración de #6 si el humano lo prefiere al aprobar.
 
 ## Aprobación
 

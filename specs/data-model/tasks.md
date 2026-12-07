@@ -30,9 +30,9 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R4 — `tive_events_raw` con ciclo de cola pending → processing → done/error
+## R4 — `tive_events_raw` con `receipt_id` único y ciclo pending → processing → done/error
 
-- [ ] (1) Escribir test que falla para R4
+- [ ] (1) Escribir test que falla para R4 (sin `receipt_id`, sin defecto `webhook`, doble `receipt_id` duplica)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -42,7 +42,7 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R6 — `readings` únicas por (device_id, entry_time), upsert idempotente
+## R6 — `readings` únicas por (device_id, entry_time), doble INSERT deja 1 fila y 0 afectadas
 
 - [ ] (1) Escribir test que falla para R6
 - [ ] (2) Implementación mínima que lo pasa
@@ -50,19 +50,19 @@ tags: [harness, spec]
 
 ## R7 — `alerts` únicas por (alert_id, is_closed), apertura y cierre conviven
 
-- [ ] (1) Escribir test que falla para R7
+- [ ] (1) Escribir test que falla para R7 (misma fase duplica, `is_closed` sin derivar de `reasons`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R8 — Incidencias, eventos en cascada y auditoría con FK a users
+## R8 — Incidencias (una por alerta, índice parcial), eventos en cascada, nulabilidades fijadas
 
-- [ ] (1) Escribir test que falla para R8
+- [ ] (1) Escribir test que falla para R8 (segunda incidencia con el mismo `alert_id`, `device_id` nulo aceptado)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R9 — `users` con roles admin|monitorista, email único
+## R9 — `users` con id uuid, roles admin|monitorista, email único por lower()
 
-- [ ] (1) Escribir test que falla para R9
+- [ ] (1) Escribir test que falla para R9 (sin PK uuid, email duplicado con distinta capitalización aceptado)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
@@ -72,7 +72,7 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R11 — Índices por device_id, shipment_id y fecha (+ GIN en payload)
+## R11 — Índices por device_id, shipment_id y fecha (+ parcial de incidencias, sin GIN)
 
 - [ ] (1) Escribir test que falla para R11
 - [ ] (2) Implementación mínima que lo pasa
@@ -90,8 +90,8 @@ tags: [harness, spec]
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R14 — Esquema y cliente fuera de domain/ y application/
+## R14 — Esquema y cliente fijos en `apps/api/src/db/`, test de presencia
 
-- [ ] (1) Escribir test que falla para R14
+- [ ] (1) Escribir test que falla para R14 (falta `schema.ts` o `client.ts`, o `domain/` los importa)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
