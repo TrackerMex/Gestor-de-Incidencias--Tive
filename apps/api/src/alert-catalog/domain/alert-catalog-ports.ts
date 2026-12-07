@@ -1,5 +1,7 @@
 import type { AlertCatalogEntry, NewAlertCatalogEntry } from './alert-catalog-types.ts';
 
+export type { AlertCatalogEntry, NewAlertCatalogEntry };
+
 /** Lectura y persistencia del catálogo (la implementa `infrastructure`). */
 export interface AlertCatalogRepository {
   list(): Promise<AlertCatalogEntry[]>;
