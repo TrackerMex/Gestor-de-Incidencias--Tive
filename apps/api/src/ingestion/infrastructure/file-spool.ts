@@ -1,4 +1,4 @@
-import { mkdir, open, readdir, rename, unlink } from 'node:fs/promises';
+import { chmod, mkdir, open, readdir, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { ReceivedDelivery } from '../domain/received-delivery.ts';
 import { SpoolUnavailableError, type SpooledDelivery, type SpoolStore } from '../domain/spool-store.ts';
@@ -30,9 +30,13 @@ export class FileSpoolStore implements SpoolStore {
     const finalPath = path.join(this.dir, `${delivery.receiptId}.json`);
     const tmpPath = `${finalPath}.${process.pid}.tmp`;
     try {
-      await mkdir(this.dir, { recursive: true });
-      const handle = await open(tmpPath, 'w');
+      // Directorio privado (0700) sin depender del umask: el modo de mkdir lo
+      // recorta el umask, así que se fija después con chmod aunque ya existiera.
+      await mkdir(this.dir, { recursive: true, mode: 0o700 });
+      await chmod(this.dir, 0o700);
+      const handle = await open(tmpPath, 'w', 0o600);
       try {
+        await handle.chmod(0o600);
         await handle.writeFile(JSON.stringify(record));
         await handle.sync();
       } finally {

@@ -1,6 +1,6 @@
 import { describe, test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -72,5 +72,43 @@ describe('R6: el respaldo guarda receipt_id, received_at y bytes durables', () =
     await writeFile(filePath, 'x');
     const blocked = new FileSpoolStore(path.join(filePath, 'dentro'));
     await assert.rejects(blocked.save(deliveryOf('{}')), SpoolUnavailableError);
+  });
+});
+
+describe('R6/R7: el adaptador crea el directorio privado sin depender del umask', () => {
+  test('crea el directorio con 0700 y los archivos con 0600 aunque el umask sea permisivo', async () => {
+    const previous = process.umask(0o022);
+    const parent = await mkdtemp(path.join(tmpdir(), 'tive-spool-perm-'));
+    try {
+      const fresh = path.join(parent, 'creado-por-adaptador');
+      await new FileSpoolStore(fresh).save(deliveryOf('{"a":1}'));
+      assert.equal((await stat(fresh)).mode & 0o777, 0o700);
+      const names = await readdir(fresh);
+      assert.equal(names.length, 1);
+      assert.equal((await stat(path.join(fresh, names[0] as string))).mode & 0o777, 0o600);
+    } finally {
+      await rm(parent, { recursive: true, force: true });
+      process.umask(previous);
+    }
+  });
+
+  test('un directorio preexistente con permisos laxos queda en 0700', async () => {
+    const previous = process.umask(0o022);
+    const parent = await mkdtemp(path.join(tmpdir(), 'tive-spool-perm-'));
+    try {
+      await chmod(parent, 0o755);
+      assert.equal((await stat(parent)).mode & 0o777, 0o755);
+      await new FileSpoolStore(parent).save(deliveryOf('{}'));
+      assert.equal((await stat(parent)).mode & 0o777, 0o700);
+    } finally {
+      await rm(parent, { recursive: true, force: true });
+      process.umask(previous);
+    }
+  });
+
+  test('el archivo temporal no sobrevive a la publicación', async () => {
+    const sub = path.join(dir, 'con-tmp');
+    await new FileSpoolStore(sub).save(deliveryOf('{}'));
+    assert.equal((await readdir(sub)).filter((n) => n.endsWith('.tmp')).length, 0);
   });
 });

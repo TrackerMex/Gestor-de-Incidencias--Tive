@@ -53,6 +53,11 @@ export function loadConfig(env: Env): Config {
     throw new ConfigError('DATABASE_URL es obligatoria y no está definida');
   }
   const webhookSecret = env.TIVE_WEBHOOK_SECRET?.trim() || undefined;
+  // Respaldo por defecto: la spec solo exige DATABASE_URL como obligatoria y la
+  // sección de ingesta es opcional, así que hay un valor de desarrollo. No es
+  // persistente entre reinicios: en producción INGESTION_SPOOL_DIR debe apuntar
+  // a un volumen persistente (ver .env.example). El adaptador crea y mantiene
+  // el directorio efectivo con 0700 sin depender del umask.
   const spoolDir = env.INGESTION_SPOOL_DIR?.trim() || path.join(tmpdir(), 'tive-ingestion-spool');
   return {
     databaseUrl,
