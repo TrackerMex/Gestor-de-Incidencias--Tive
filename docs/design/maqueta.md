@@ -14,6 +14,9 @@ Las specs mandan. Si la maqueta y una spec aprobada no coinciden, gana la spec.
 | Modo muro, para la pantalla de la sala | `VideoWall.dc.html` | #11 y #15 |
 | Cierre guiado: resolver la incidencia | `CierreGuiado.dc.html` | #10 |
 | Guardia móvil | `Movil.dc.html` | #11 (diseño adaptable) |
+| Analítica (pública): KPIs, por tipo, evolución por hora, severidad, tasa de atención, top 10 y reincidentes | `Analitica.dc.html` | #15 (severidad: #12; tasa de atención: #10) |
+| Administración (solo admin): usuarios y roles, catálogo de severidad, auditoría y conciliación manual | `Admin.dc.html` | #9 (usuarios y auditoría), #12 (catálogo), #7 (conciliación) |
+| Iniciar sesión, con sus estados de error, sesión expirada y enviando | `Login.dc.html` | #9 / #11 |
 
 ## Cómo se alineó con las decisiones de producto (2026-12-07)
 
