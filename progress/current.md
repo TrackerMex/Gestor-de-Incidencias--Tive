@@ -8,17 +8,16 @@
 ## Sesión en curso
 
 ```
-feature: data-model
-id: 2
-issue: TIV-2
+feature: webhook-receiver
+id: 3
+issue: TIV-3
 inicio: 2026-12-07
-rama: TIV-2-data-model (worktree .worktrees/impl-data-model)
+rama: TIV-3-webhook-receiver (worktree .worktrees/impl-webhook-receiver)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R14 → progress/impl_data-model.md
-  - reviewer: Antigravity (herdr w2:p4) → progress/review_data-model.md
-  - en paralelo: Codex (herdr w2:p1) explora la #4 → progress/explore_webhook-live-test.md
+  - implementer: Codex (herdr w2:p1), TDD de R1–R11, SIN commits (los hace el leader) → progress/impl_webhook-receiver.md
+  - reviewer: OpenCode (herdr w2:p3) → progress/review_webhook-receiver.md
 estado: in_progress
-modo: supervisor automático (cierre y merge local autorizados por el humano)
+modo: supervisor automático
 bloqueos: —
 implementer: en curso
 reviewer: pendiente

@@ -42,3 +42,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Deuda anotada:** `app.ts` participa en la composición junto a `main.ts` (observación 3, documentado en `docs/architecture.md`).
 - **Estado final:** done
 
+
+## Sesión 2026-12-07 — data-model (id: 2)
+
+- **Feature:** esquema Postgres con Drizzle ORM y migraciones versionadas (tive_events_raw con receipt_id único, readings, alerts, incidents, users, sync_checkpoints). Issue TIV-2.
+- **Spec:** [[specs/data-model/requirements|spec]] (R1–R14, aprobada el 2026-12-07 tras la revisión cruzada `progress/spec_crosscheck_2_3_5.md`).
+- **Acciones:** spec_author (OpenCode) → revisión cruzada → aprobación humana → implementer OpenCode (TDD, worktree propio) → reviewer Antigravity: aprobado sin observaciones bloqueantes. Supervisor automático del leader.
+- **Resultado:** `./init.sh` en verde en main (unitarios y de integración, ninguno saltado; typecheck limpio). Reportes: `progress/impl_data-model.md`, `progress/review_data-model.md`.
+- **Commits:** `998ae8b`..`d48d2d6` (R1–R14), merge `f43f018`.
+- **Estado final:** done

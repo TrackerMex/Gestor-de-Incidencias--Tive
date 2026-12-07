@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 1/11 (`feature_list.json`)
-**Pendientes**: 7 · **in_progress**: 1 (#2 `data-model`) · **spec_ready**: 2 (#3 `webhook-receiver`, #5 `tive-api-client`)
+**Features completadas**: 2/11 (`feature_list.json`)
+**Pendientes**: 7 · **in_progress**: 1 (#3 `webhook-receiver`) · **spec_ready**: 1 (#5 `tive-api-client`)
 **En producción**: no
 
 ---
@@ -64,8 +64,8 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | # | Feature | Issue | Prioridad | Estado | Qué entrega |
 |---|---|---|---|---|---|
 | 1 | `project-foundation` | TIV-11 | P1 | ✅ done | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
-| 2 | `data-model` | TIV-2 | P1 | in_progress | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
-| 3 | `webhook-receiver` | TIV-3 | P1 | spec_ready | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
+| 2 | `data-model` | TIV-2 | P1 | ✅ done | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
+| 3 | `webhook-receiver` | TIV-3 | P1 | in_progress | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | spec_ready | Cliente de la API: token, paginación, límite 100 req/min |
 | 6 | `event-worker` | TIV-4 | P2 | pending | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
@@ -108,7 +108,8 @@ Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder 
 #1 `project-foundation` terminada (2026-12-07): monorepo pnpm (Node 26, pnpm 12), `apps/api` con Hono y
 Clean Architecture, `GET /health` (200/503 con timeout `HEALTH_DB_TIMEOUT_MS`), Postgres 18 en Docker
 Compose y `./init.sh` en verde con install, `pnpm test`, `pnpm test:integration` y typecheck reales.
-La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
+#2 `data-model` terminada (2026-12-07): esquema Drizzle con 7 tablas y migraciones versionadas en
+`apps/api/src/db/`, `receipt_id` único en `tive_events_raw`. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
 #5 `tive-api-client`. El resto de features están en `pending`.
 
@@ -121,7 +122,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: implementar #2 `data-model` (base de #3) → #3 `webhook-receiver` → #5 `tive-api-client`; #3 y #5 tocan `config.ts`, `.env.example` y `conventions.md`, así que van en secuencia.
+**Sigue**: #3 `webhook-receiver` → #5 `tive-api-client`; #3 y #5 tocan `config.ts`, `.env.example` y `conventions.md`, así que van en secuencia.
 
 ---
 
