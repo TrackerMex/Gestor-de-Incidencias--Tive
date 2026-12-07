@@ -23,11 +23,11 @@
     "description": "Esquema en Postgres con Drizzle ORM y migraciones versionadas: tive_events_raw (payload jsonb, funciona como cola), readings, alerts, incidents, incident_events, users (admin | monitorista) y sync_checkpoints.",
     "acceptance_criteria": [
       "Migraciones versionadas crean todas las tablas desde una base vacía",
-      "Lecturas únicas por (device_id, entry_time) y alertas únicas por alert_id",
+      "Lecturas únicas por (device_id, entry_time) y alertas únicas por (alert_id, is_closed)",
       "Índices por device_id, shipment_id y fecha",
       "Escrituras idempotentes con INSERT ... ON CONFLICT"
     ],
-    "files_affected": ["apps/api/src/*/infrastructure/", "apps/api/drizzle/"]
+    "files_affected": ["apps/api/src/db/", "apps/api/drizzle/", "docs/architecture.md"]
   },
   {
     "id": 3,

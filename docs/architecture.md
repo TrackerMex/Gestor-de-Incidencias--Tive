@@ -43,6 +43,8 @@ apps/api/src/
 ├── config/
 │   └── config.ts               ← lee y valida process.env (borde del sistema)
 ├── architecture.test.ts        ← R8: domain/application sin hono, pg ni infrastructure
+├── db/                         ← infraestructura compartida (#2): esquema Drizzle, cliente y migraciones;
+│                                 solo lo importan los `infrastructure/` y la raíz de composición
 └── <module>/                   (ej. health/)
     ├── domain/
     │   ├── <concepto>.ts                 ← tipos y entidades puras
@@ -53,6 +55,10 @@ apps/api/src/
         ├── <tecnologia>-<puerto>.ts      ← adaptador que implementa un puerto (pg, Drizzle…)
         └── <module>.routes.ts            ← rutas Hono: traducen resultado del caso de uso a HTTP
 ```
+
+Variante admitida: un módulo que solo ofrece un puerto a otros (sin casos de uso propios,
+p. ej. `tive-api/` de #5) puede omitir `application/`; sus consumidores (#7, #10) dependen
+del puerto de su `domain/`.
 
 Sin contenedor de inyección: las dependencias se pasan por constructor y se cablean a
 mano en `main.ts`. Las rutas se prueban con `createApp(...).request()` y puertos falsos.
