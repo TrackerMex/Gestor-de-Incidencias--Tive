@@ -12,7 +12,7 @@
 | #14 Filtros, KPIs y Excel | 7–11 | ✅ Lista para aprobar |
 | #15 Analítica pública | 12–15 | ✅ Lista para aprobar |
 | #7 Conciliación con Tive | 16–18 | ✅ Lista para aprobar |
-| #8 Detección de huecos | 19–21 | ⛔ Con 1 bloqueante: falta decidir de dónde sale la lista de envíos activos (ver al final) |
+| #8 Detección de huecos | 19–21 | ✅ Lista para aprobar (el bloqueante quedó resuelto: #7 guarda los envíos activos y el intervalo de reporte, y #8 los lee) |
 
 **Formato del gate:** correcto en las cinco specs. La línea 3 es `status: draft`, la casilla de aprobación tiene el formato exigido, los requisitos van numerados como `- **Rn**:` y la trazabilidad tiene una fila «pendiente» por requisito (#13: 14, #14: 10, #15: 10, #7: 9, #8: 12).
 
@@ -156,3 +156,8 @@
 - **#7: marcar el origen.** #7 debe marcar como «api» el origen de las incidencias que cree; el sistema ya lo admite. #13 lo necesita para la pregunta 6. *Corrección:* una frase en R4 de #7.
 - **#7: envíos apartados sin salida definida.** No se dice cómo vuelve a revisarse un envío apartado (¿automáticamente al cabo de un tiempo, o desde el panel?), ni qué pasa si #8 pide justo ese envío. *Corrección:* definirlo en #7.
 - **#8: el aviso de silencio es discreto.** La «alarma» por silencio es un registro interno más el texto de la cabecera; no hay sonido ni otro aviso a los operadores. *Corrección:* si se quiere algo más visible, decidirlo ahora o dejarlo para una feature posterior.
+
+
+## Actualización del leader (2026-12-07)
+
+El bloqueante de #8 quedó resuelto. #7 (ahora con 10 requisitos) guarda en cada ronda la lista de envíos activos y el intervalo de reporte de cada dispositivo. #8 los lee mediante un puerto, sin consultar Tive por su cuenta, y define qué pasa antes de la primera ronda. Las cinco specs están listas para la aprobación humana.
