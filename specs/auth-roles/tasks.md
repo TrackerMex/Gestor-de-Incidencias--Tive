@@ -11,60 +11,72 @@ tags: [harness, spec]
 
 ## R1 — Lecturas públicas del tablero sin sesión
 
-- [ ] (1) Escribir test que falla para R1 (acceso público sin cookie ni con cookie expirada)
+- [ ] (1) Escribir test que falla para R1 (`GET /health` y rutas públicas de `/api/dashboard/*` sin cookie ni con cookie expirada)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R2 — Inicio de sesión (`POST /auth/login`) y `lower(email)`
+## R2 — Inicio de sesión (`POST /api/auth/login`) y `lower(email)`
 
-- [ ] (1) Escribir test que falla para R2 (login válido con `scrypt`, actualización `last_login_at`, cookie `HttpOnly`, 401 genérico)
+- [ ] (1) Escribir test que falla para R2 (login válido con `scrypt`, `last_login_at`, cookie `HttpOnly` + `Secure` en prod, 401 genérico)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R3 — Cierre de sesión (`POST /auth/logout`) y consulta (`GET /auth/me`)
+## R3 — Cierre de sesión (`POST /api/auth/logout`) y consulta (`GET /api/auth/me`)
 
-- [ ] (1) Escribir test que falla para R3 (logout limpia cookie, `/auth/me` 200 con sesión y 401 sin ella)
+- [ ] (1) Escribir test que falla para R3 (logout limpia cookie, `/api/auth/me` 200 con sesión y 401 sin ella)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R4 — Protección obligatoria (401) en acciones hacia la API de Tive
+## R4 — Protección obligatoria (`401`) y relectura de usuario vigente
 
-- [ ] (1) Escribir test que falla para R4 (`requireAuth` rechaza con 401 antes de ejecutar caso de uso)
+- [ ] (1) Escribir test que falla para R4 (`requireAuth` rechaza con 401, relee `users` por `sub` y refleja cambios de rol o borrado)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R5 — Autorización por roles (`admin` y `monitorista`)
+## R5 — Autorización por roles según matriz aprobada (H2)
 
-- [ ] (1) Escribir test que falla para R5 (`requirePermission` devuelve 403 si el rol no tiene el permiso)
+- [ ] (1) Escribir test que falla para R5 (`requirePermission` con `tive:alert:write`, `tive:read`, `tive:sync:run`, `users:manage` para `monitorista` y `admin`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R6 — Registro de auditoría (`actorUserId`) por acción
+## R6 — Auditoría persistente en `audit_log` (H3) y contexto `AuthActor`
 
-- [ ] (1) Escribir test que falla para R6 (propagación de `actorUserId` y registro estructurado)
+- [ ] (1) Escribir test que falla para R6 (persistencia en `audit_log` tras `CreateUser`/`ChangeUserRole` y propagación de `actorUserId`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R7 — Gestión de usuarios por `admin` (`GET/POST /auth/users`, `PATCH .../role`)
+## R7 — Gestión de usuarios por `admin` (`GET/POST /api/auth/users`, `PATCH .../role`)
 
 - [ ] (1) Escribir test que falla para R7 (CRUD de usuarios por `admin`, 409 email duplicado, 403 para `monitorista`)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R8 — Configuración `loadAuthConfig` y comando `auth:seed-admin`
+## R8 — Configuración `loadAuthConfig` / `loadSeedAdminConfig` y degradación `503`
 
-- [ ] (1) Escribir test que falla para R8 (`AUTH_SESSION_SECRET`, `AUTH_SESSION_TTL_HOURS`, `CONFIG_ENV_VARS`, `.env.example`, `seed-admin`)
+- [ ] (1) Escribir test que falla para R8 (`AUTH_SESSION_SECRET`, `AUTH_SESSION_TTL_HOURS`, `ADMIN_*`, `CONFIG_ENV_VARS`, `.env.example`, `503` sin secreto)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R9 — Higiene de secretos en respuestas, errores y logs
+## R9 — Higiene de secretos en respuestas, errores y `audit_log`
 
-- [ ] (1) Escribir test que falla para R9 (ningún error, respuesta o log contiene `password`, `password_hash` ni `AUTH_SESSION_SECRET`)
+- [ ] (1) Escribir test que falla para R9 (ningún error, respuesta o fila de `audit_log` contiene `password`, `password_hash` ni secretos)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
-## R10 — Arquitectura Clean Architecture en `apps/api/src/auth/`
+## R10 — Arquitectura Clean Architecture en `apps/api/src/auth/` y migración `audit_log`
 
-- [ ] (1) Escribir test que falla para R10 (presencia de `domain/`/`application/`/`infrastructure/`, aislamiento en `architecture.test.ts`)
+- [ ] (1) Escribir test que falla para R10 (presencia de `domain/`/`application/`/`infrastructure/`, `audit_log` en esquema/migraciones, `architecture.test.ts`)
+- [ ] (2) Implementación mínima que lo pasa
+- [ ] (3) Refactor con tests verdes
+
+## R11 — Login, indicador de sesión y guardias en `apps/web/` (tras #11)
+
+- [ ] (1) Escribir test Playwright que falla para R11 (login UI, indicador de sesión, `401` → login y `403` → aviso)
+- [ ] (2) Implementación mínima que lo pasa
+- [ ] (3) Refactor con tests verdes
+
+## R12 — Comando CLI `auth:seed-admin` idempotente
+
+- [ ] (1) Escribir test de integración que falla para R12 (`auth:seed-admin` crea/actualiza `admin` y falla sin variables válidas)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
