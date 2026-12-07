@@ -113,6 +113,10 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `TIVE_API_BASE_URL` | Base de la API de Tive (por defecto `https://api.tive.com/public/v3`) | #5 tive-api-client |
 | `TIVE_API_TIMEOUT_MS` | Plazo de cada petición HTTP en ms (por defecto `10000`) | #5 tive-api-client |
 | `TIVE_TOKEN_REFRESH_MARGIN_S` | Margen en segundos para renovar el token antes de vencer (por defecto `60`) | #5 tive-api-client |
+| `WORKER_ENABLED` | Maestro del bucle del worker; en `false` no arranca (por defecto `true`) | #6 event-worker |
+| `WORKER_POLL_INTERVAL_MS` | Milisegundos entre el fin de un ciclo y el inicio del siguiente (por defecto `5000`) | #6 event-worker |
+| `WORKER_BATCH_SIZE` | Filas máximas por ciclo, en orden FIFO (por defecto `100`) | #6 event-worker |
+| `WORKER_MAX_ATTEMPTS` | Reintentos de un fallo transitorio antes de aparcar en `error` (por defecto `5`) | #6 event-worker |
 
 Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
 solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y
