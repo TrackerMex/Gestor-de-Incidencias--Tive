@@ -23,5 +23,6 @@ tags: [harness, spec]
 | R13 | pendiente | pendiente |
 | R14 | pendiente | pendiente |
 | R15 | pendiente | pendiente |
+| R16 | pendiente | pendiente |
 
 El implementer actualiza esta tabla tras cada commit. El reviewer verifica que cada test nombre su R-id y que no queden filas pendientes. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.

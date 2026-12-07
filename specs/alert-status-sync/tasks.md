@@ -10,7 +10,7 @@ tags: [harness, spec]
 
 ## R1 — Frontera de sesión y permisos
 
-- [ ] (1) Test rojo con sesión ausente, inválida y expirada, permiso denegado, auth deshabilitada y ambos roles autorizados. Verificar que los rechazos no mutan ni llaman a Tive y que la lectura pública sigue disponible.
+- [ ] (1) Test rojo con sesión ausente, inválida y expirada, permiso denegado, auth deshabilitada y ambos roles autorizados. Verificar que los rechazos no mutan ni llaman a Tive y que la lectura pública sigue disponible. Comprobar que carece de observaciones, notas, autores y estados de sincronización, incluso cuando la sesión caduca.
 - [ ] (2) Cablear el contexto y las guardias de #9 en las rutas operativas.
 - [ ] (3) Refactorizar la composición y verificar la separación de rutas públicas y operativas.
 
@@ -22,14 +22,14 @@ tags: [harness, spec]
 
 ## R3 — Resolución guiada
 
-- [ ] (1) Test rojo de formulario y servidor para los cuatro resultados, resultado desconocido y notas ausentes o en blanco. Confirmar una resolución válida desde `in_progress`, objetivo `2` y fecha humana independiente de `closed_at`.
-- [ ] (2) Incorporar los campos obligatorios y persistir la resolución válida. Aplicar la política de transición directa que apruebe el humano.
+- [ ] (1) Test rojo de formulario y servidor para los cuatro resultados, resultado desconocido y notas ausentes o en blanco. Confirmar una resolución válida desde `in_progress` y otra desde `open`, objetivo `2` y fecha humana independiente de `closed_at`. Verificar que la resolución directa no crea un evento de atención ni un trabajo con objetivo `1`.
+- [ ] (2) Incorporar los campos obligatorios y persistir la resolución válida. Admitir la transición directa con la misma validación y persistencia.
 - [ ] (3) Refactorizar validación y mensajes con las pruebas en verde.
 
 ## R4 — Commit local y acuse asíncrono
 
-- [ ] (1) Test rojo de integración con un PUT que aún no responde y un fallo inducido en cada escritura local. El éxito responde `202` con pendiente; el fallo revierte todos los efectos.
-- [ ] (2) Guardar transición, evento, auditoría, recibo y outbox mediante una transacción.
+- [ ] (1) Test rojo de integración con un PUT que aún no responde y un fallo inducido en cada escritura local. Con destino válido, el éxito responde `202` con pendiente. Sin destino ejecutable responde `200` con la acción confirmada y el estado de R8. El fallo revierte todos los efectos.
+- [ ] (2) Guardar transición, evento, auditoría y recibo mediante una transacción. Incluir el outbox solo cuando exista destino válido.
 - [ ] (3) Refactorizar el límite transaccional y verificar que no incluye la llamada remota.
 
 ## R5 — Observaciones locales
@@ -46,14 +46,14 @@ tags: [harness, spec]
 
 ## R7 — Auditoría y actor
 
-- [ ] (1) Test rojo para comparar evento y auditoría de cada acción. Verificar mismo actor, incidencia y hora, ausencia de notas o secretos en auditoría y cero duplicados tras reenvío.
+- [ ] (1) Test rojo para comparar evento y auditoría de cada acción, incluida la reprogramación. Verificar mismo actor, incidencia y hora, ausencia de notas o secretos en auditoría y cero duplicados tras reenvío.
 - [ ] (2) Escribir en las tablas existentes con el actor validado y una misma transacción.
 - [ ] (3) Refactorizar la proyección de auditoría sin exponer los textos de operación.
 
 ## R8 — Destino remoto faltante o ambiguo
 
-- [ ] (1) Test rojo con cada ID ausente y un vínculo sin confirmar. Verificar motivo visible, ausencia de PUT y la política local aprobada en la pregunta 2.
-- [ ] (2) Resolver el destino mediante el adaptador de vínculo y exponer el resultado operativo.
+- [ ] (1) Test rojo con cada ID ausente y un vínculo sin confirmar. Verificar que la transición, el evento, la auditoría y el recibo se confirman localmente, que se devuelve `not_applicable` o `blocked` con el motivo correspondiente y que no se genera un PUT. Comprobar que se puede añadir una observación en ambos casos.
+- [ ] (2) Resolver el destino mediante el adaptador de vínculo y persistir el resultado de sincronización junto con la transición local.
 - [ ] (3) Refactorizar selección y validación sin inferir IDs a partir de otros campos.
 
 ## R9 — PUT mediante el cliente compartido
@@ -76,14 +76,14 @@ tags: [harness, spec]
 
 ## R12 — Estado local y remoto en pantalla
 
-- [ ] (1) Test rojo de navegador con PUT bloqueado, reintento, éxito y fallo. Verificar que el estado local cambia tras el commit, que SSE refresca la proyección y que el motivo está saneado.
+- [ ] (1) Test rojo de navegador con PUT en espera, reintento, éxito, fallo, sincronización no aplicable y bloqueo por vínculo. Verificar que el detalle de sincronización exige sesión. Verificar que el estado local cambia tras el commit, que SSE refresca la proyección y que el motivo está saneado.
 - [ ] (2) Exponer el detalle operativo y conectar la proyección con el canal de #11.
 - [ ] (3) Refactorizar los estados de vista y conservar la lectura pública de #11.
 
 ## R13 — Checklist dependiente de #12
 
-- [ ] (1) Test rojo con catálogo simulado, pasos en orden, referencia vigente y catálogo ausente. Ejercitar la regla de completitud aprobada en la pregunta 3.
-- [ ] (2) Consumir el contrato de #12, mostrar el checklist y guardar la evidencia de la resolución.
+- [ ] (1) Test rojo con catálogo simulado, pasos en orden, referencia vigente y catálogo ausente. Resolver con un checklist incompleto y verificar que se guarda la referencia del protocolo y el estado de cada paso, incluidos los no marcados.
+- [ ] (2) Consumir los pasos guardados por #12, mostrar el checklist y persistir su estado en el evento de resolución.
 - [ ] (3) Refactorizar la integración y verificar que la ausencia del catálogo no introduce pasos inventados.
 
 ## R14 — Integración del cierre guiado en la SPA
@@ -97,3 +97,9 @@ tags: [harness, spec]
 - [ ] (1) Test rojo de integración al migrar desde #2 y #9 con incidencias, eventos y auditoría sembrados. Verificar claves e índices, integridad de datos y reejecución.
 - [ ] (2) Generar y aplicar la migración versionada de #10.
 - [ ] (3) Refactorizar las pruebas de migración y ejecutar el harness completo.
+
+## R16 — Reprogramación administrativa de un fallo definitivo
+
+- [ ] (1) Test rojo con admin y monitorista, fallo vigente y obsoleto, operación aún pendiente o bloqueada, vínculo sin corregir, dos administradores concurrentes y reenvío con la misma clave. Afirmar que solo un comando válido crea un nuevo trabajo y que persisten auditoría, evento y fallo anterior sin cambiar el cierre humano.
+- [ ] (2) Añadir el comando protegido y el control separado en la vista operativa. Encolar el mismo objetivo vigente con su propia identidad y conservar el historial.
+- [ ] (3) Refactorizar la autorización, el control de concurrencia y la presentación de «Pendiente de sincronizar».
