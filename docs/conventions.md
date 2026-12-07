@@ -24,9 +24,6 @@ Archivos en kebab-case; el sufijo indica el rol.
 | Test de integración (Postgres real) | `<archivo>.integration.test.ts` | `postgres-database-health-probe.integration.test.ts` |
 | Test de tooling del repo | `tests/<tema>.test.ts` en la raíz | `tests/toolchain.test.ts` |
 
----|---|---|
-| — | — | — |
-
 ---
 
 ## Tokens de inyección / resolución de dependencias
