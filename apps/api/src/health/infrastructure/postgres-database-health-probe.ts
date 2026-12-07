@@ -13,6 +13,14 @@ export class PostgresDatabaseHealthProbe implements DatabaseHealthProbe {
   readonly #pool: Pool;
 
   constructor(options: PostgresDatabaseHealthProbeOptions) {
+    // Fallar rápido: con URL vacía pg usaría las credenciales por defecto
+    // (sin password) y, si hay un Postgres alcanzable, el fallo de
+    // autenticación deja un socket vivo que `Pool.end()` no destruye y
+    // cuelga el proceso ~60 s (R13). En producción `loadConfig` ya rechaza
+    // la URL vacía; aquí evitamos abrir el pool para no dejar handles vivos.
+    if (!options.connectionString || options.connectionString.trim() === '') {
+      throw new Error('PostgresDatabaseHealthProbe: connectionString es obligatoria y no puede estar vacía');
+    }
     this.#pool = new Pool({
       connectionString: options.connectionString,
       max: 2,

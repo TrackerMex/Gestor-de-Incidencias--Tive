@@ -45,8 +45,13 @@ describe('R13: pnpm test:integration ejecuta los *.integration.test.ts contra Po
   });
 
   test('sin DATABASE_URL el test de integración falla en lugar de saltarse', () => {
+    const started = performance.now();
     const result = runProbeIntegrationTest({});
+    const elapsedMs = performance.now() - started;
     assert.notEqual(result.status, 0, result.stdout);
     assert.match(result.stdout, /(?:ℹ|#) skipped 0/);
+    // Sin handles vivos: el hijo debe terminar pronto en lugar de colgarse
+    // (~60 s antes del fix, cuando la sonda abría un pool con URL vacía).
+    assert.ok(elapsedMs < 30_000, `el hijo tardó ${Math.round(elapsedMs)} ms; posible handle vivo`);
   });
 });
