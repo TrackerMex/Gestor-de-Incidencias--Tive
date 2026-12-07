@@ -5,6 +5,14 @@ import type { DbClient } from '../../db/client.ts';
 import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
 import type { AlertPhase, IncidentDetail, Telemetry } from '../domain/dashboard-types.ts';
 import { encodeCursor } from '../application/dashboard-cursor.ts';
+import type { AlertCatalogRepository, SeverityOverrideReader } from '../../alert-catalog/domain/alert-catalog-ports.ts';
+import { ResolveAlertCatalogEntry } from '../../alert-catalog/application/resolve-alert-catalog.use-case.ts';
+import type { ResolvedAlertCatalog } from '../../alert-catalog/domain/alert-catalog-types.ts';
+
+export interface DashboardCatalogDeps {
+  readonly repository: AlertCatalogRepository;
+  readonly overrides: SeverityOverrideReader;
+}
 
 const toIso = (value: Date): string => value.toISOString();
 
@@ -21,12 +29,18 @@ const pickAlertType = (phases: Array<{ isClosed: boolean; alertType: string | nu
   return closed?.alertType ?? null;
 };
 
-/** Lectura local de la proyección del webhook sobre Postgres (R2–R5). */
+/** Lectura local de la proyección del webhook sobre Postgres (R2–R5 de #11), enriquecida con el catálogo (R5 de #12). */
 export class DrizzleDashboardRepository implements DashboardReader {
   private readonly db: DbClient;
+  private readonly catalog: DashboardCatalogDeps;
 
-  constructor(db: DbClient) {
+  constructor(db: DbClient, catalog: DashboardCatalogDeps) {
     this.db = db;
+    this.catalog = catalog;
+  }
+
+  private resolveCatalog(alertType: string | null, raw: unknown): Promise<ResolvedAlertCatalog> {
+    return new ResolveAlertCatalogEntry(this.catalog.repository, this.catalog.overrides).execute({ alertType, raw });
   }
 
   async listIncidents(input: {
@@ -62,25 +76,40 @@ export class DrizzleDashboardRepository implements DashboardReader {
       alertIds.length === 0
         ? []
         : await this.db
-            .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType })
+            .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
             .from(alerts)
             .where(inArray(alerts.alertId, alertIds));
-    const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null }>>();
+    const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
     for (const row of alertRows) {
       const list = byAlert.get(row.alertId) ?? [];
-      list.push({ isClosed: row.isClosed, alertType: row.alertType });
+      list.push({ isClosed: row.isClosed, alertType: row.alertType, raw: row.raw });
       byAlert.set(row.alertId, list);
     }
-    const items = page.map((row) => ({
-      id: row.id,
-      status: row.status as IncidentDetail['status'],
-      openedAt: toIso(row.openedAt),
-      closedAt: row.closedAt === null ? null : toIso(row.closedAt),
-      alertType: row.alertId === null ? null : pickAlertType(byAlert.get(row.alertId) ?? []),
-      deviceId: row.deviceId,
-      shipmentId: row.shipmentId,
-      alertId: row.alertId,
-    }));
+    const rawOf = (alertId: string | null): unknown => {
+      if (alertId === null) return null;
+      const phases = byAlert.get(alertId) ?? [];
+      return phases.find((p) => !p.isClosed)?.raw ?? phases[0]?.raw ?? null;
+    };
+    const items = await Promise.all(
+      page.map(async (row) => {
+        const alertType = row.alertId === null ? null : pickAlertType(byAlert.get(row.alertId) ?? []);
+        const resolved = await this.resolveCatalog(alertType, rawOf(row.alertId));
+        return {
+          id: row.id,
+          status: row.status as IncidentDetail['status'],
+          openedAt: toIso(row.openedAt),
+          closedAt: row.closedAt === null ? null : toIso(row.closedAt),
+          alertType,
+          deviceId: row.deviceId,
+          shipmentId: row.shipmentId,
+          alertId: row.alertId,
+          severity: resolved.severity,
+          protocolSteps: [...resolved.protocolSteps],
+          responseTargetMinutes: resolved.responseTargetMinutes,
+          catalogPending: resolved.catalogPending,
+        };
+      }),
+    );
     if (rows.length <= input.limit) return { items, nextCursor: null };
     const last = page[page.length - 1];
     if (last === undefined) return { items, nextCursor: null };
@@ -95,9 +124,10 @@ export class DrizzleDashboardRepository implements DashboardReader {
     const row = rows[0];
     if (row === undefined) return null;
     let phases: AlertPhase[] = [];
+    let phasesRaw: unknown = null;
     if (row.alertId !== null) {
       const alertRows = await this.db
-        .select({ alertType: alerts.alertType, isClosed: alerts.isClosed, occurredAt: alerts.occurredAt })
+        .select({ alertType: alerts.alertType, isClosed: alerts.isClosed, occurredAt: alerts.occurredAt, raw: alerts.raw })
         .from(alerts)
         .where(eq(alerts.alertId, row.alertId))
         .orderBy(alerts.isClosed, alerts.occurredAt);
@@ -106,17 +136,24 @@ export class DrizzleDashboardRepository implements DashboardReader {
         isClosed: a.isClosed,
         occurredAt: a.occurredAt === null ? null : toIso(a.occurredAt),
       }));
+      phasesRaw = alertRows.find((a) => !a.isClosed)?.raw ?? alertRows[0]?.raw ?? null;
     }
+    const alertType = row.alertId === null ? null : pickAlertType(phases);
+    const resolved = await this.resolveCatalog(alertType, phasesRaw);
     return {
       id: row.id,
       status: row.status as IncidentDetail['status'],
       openedAt: toIso(row.openedAt),
       closedAt: row.closedAt === null ? null : toIso(row.closedAt),
-      alertType: row.alertId === null ? null : pickAlertType(phases),
+      alertType,
       deviceId: row.deviceId,
       shipmentId: row.shipmentId,
       alertId: row.alertId,
       alerts: phases,
+      severity: resolved.severity,
+      protocolSteps: [...resolved.protocolSteps],
+      responseTargetMinutes: resolved.responseTargetMinutes,
+      catalogPending: resolved.catalogPending,
     };
   }
 

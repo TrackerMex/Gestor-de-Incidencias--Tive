@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
 import { ListAlertCatalog } from './list-alert-catalog.use-case.ts';
-import { initialCatalogEntries } from '../infrastructure/seed-catalog.ts';
+import { initialCatalogEntries } from '../domain/alert-catalog-initial.ts';
 
 /** R5: la lectura pública lista el catálogo ordenado. */
 describe('R5: ListAlertCatalog devuelve las entradas ordenadas por alert_type', () => {

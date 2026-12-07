@@ -14,6 +14,8 @@ import {
 } from '../../db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
+import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { createAlwaysUnavailableFeed } from './pg-change-feed.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -104,7 +106,7 @@ const insertReading = async (input: {
 };
 
 const app = (): Hono =>
-  createDashboardRoutes({ reader: new DrizzleDashboardRepository(db), feed: createAlwaysUnavailableFeed() });
+  createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed: createAlwaysUnavailableFeed() });
 
 describe('R2: lectura pública sin sesión con la misma proyección que con sesión', () => {
   test('lista, detalle y telemetría idénticos sin cookie o con sesión de ambos roles', async () => {
@@ -232,7 +234,7 @@ describe('R4: detalle de la incidencia', () => {
     const res = await server.request('/incidents/77777777-7777-4777-8777-777777777777');
     assert.equal(res.status, 200);
     const body = (await res.json()) as Record<string, unknown>;
-    assert.deepEqual(Object.keys(body).sort(), ['alertId', 'alertType', 'alerts', 'closedAt', 'deviceId', 'id', 'openedAt', 'shipmentId', 'status']);
+    assert.deepEqual(Object.keys(body).sort(), ['alertId', 'alertType', 'alerts', 'catalogPending', 'closedAt', 'deviceId', 'id', 'openedAt', 'protocolSteps', 'responseTargetMinutes', 'severity', 'shipmentId', 'status']);
     assert.equal(body['status'], 'open');
     assert.equal(body['alertType'], 'TEMP_HIGH');
     assert.deepEqual(body['alerts'], [

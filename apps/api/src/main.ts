@@ -22,6 +22,8 @@ import { DrizzleAuditLogger } from './auth/infrastructure/drizzle-audit-logger.t
 import { DrizzleUserRepository } from './auth/infrastructure/drizzle-user-repository.ts';
 import { HmacSessionService } from './auth/infrastructure/hmac-session-service.ts';
 import { ScryptPasswordHasher } from './auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleAlertCatalogRepository } from './alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from './alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { DrizzleDashboardRepository } from './dashboard/infrastructure/drizzle-dashboard-repository.ts';
 import { PgChangeFeed } from './dashboard/infrastructure/pg-change-feed.ts';
 
@@ -146,10 +148,14 @@ const authDeps =
         cookieSecure: process.env.NODE_ENV === 'production',
       };
 
-// Tablero de lectura (R2 de #11): pool propio y escucha compartida por proceso.
-// Sin lector las rutas responden 503 sin tumbar el resto (app.ts monta el stub).
+// Tablero de lectura (R2 de #11) enriquecido con el catálogo (R5 de #12):
+// pool propio y escucha compartida por proceso.
 const dashboardPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
-const dashboardReader = new DrizzleDashboardRepository(createDbClient(dashboardPool));
+const dashboardDb = createDbClient(dashboardPool);
+const dashboardReader = new DrizzleDashboardRepository(dashboardDb, {
+  repository: new DrizzleAlertCatalogRepository(dashboardDb),
+  overrides: new RawCustomFieldSeverityReader(),
+});
 const dashboardFeed = new PgChangeFeed(config.databaseUrl);
 dashboardFeed.start();
 
@@ -169,6 +175,12 @@ const server = serve(
       },
       auth: authDeps,
       dashboard: { reader: dashboardReader, feed: dashboardFeed },
+      alertCatalog: {
+        catalog: new DrizzleAlertCatalogRepository(dashboardDb),
+        audit: new DrizzleAuditLogger(authDb),
+        sessions: authDeps?.sessions,
+        users: authDeps?.users,
+      },
     }).fetch,
     port: config.port,
   },

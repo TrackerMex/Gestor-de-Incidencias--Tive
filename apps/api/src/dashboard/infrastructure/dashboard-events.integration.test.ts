@@ -10,6 +10,8 @@ import {
 } from '../../db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
+import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { createAlwaysUnavailableFeed, PgChangeFeed } from './pg-change-feed.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -92,7 +94,7 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
     feed.start();
     try {
       await waitFor(() => feed.available, 'canal disponible');
-      const server = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db), feed });
+      const server = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed });
       const res = await server.request('/events');
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /text\/event-stream/);
@@ -147,7 +149,7 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
   });
 
   test('canal indisponible responde 503 y la pérdida cierra el stream liberando la suscripción', async () => {
-    const down = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db), feed: createAlwaysUnavailableFeed() });
+    const down = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed: createAlwaysUnavailableFeed() });
     const unavailable = await down.request('/events');
     assert.equal(unavailable.status, 503);
     assert.deepEqual(await unavailable.json(), { code: 'unavailable' });
@@ -163,7 +165,7 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
       },
       close: () => Promise.resolve(),
     };
-    const server = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db), feed: flaky });
+    const server = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed: flaky });
     const res = await server.request('/events');
     assert.equal(res.status, 200);
     assert.ok(res.body !== null);

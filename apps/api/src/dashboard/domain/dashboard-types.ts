@@ -1,4 +1,5 @@
 /** Tipos públicos del tablero (proyección local del webhook, R2–R5). Sin secretos. */
+import type { AlertSeverity } from '../../alert-catalog/domain/alert-catalog-types.ts';
 
 export type IncidentStatus = 'open' | 'in_progress' | 'resolved';
 
@@ -14,6 +15,11 @@ export interface IncidentSummary {
   readonly deviceId: string;
   readonly shipmentId: string | null;
   readonly alertId: string | null;
+  /** Severidad resuelta del catálogo (#12, R5); null sin alerta asociada. */
+  readonly severity: AlertSeverity | null;
+  readonly protocolSteps: readonly string[];
+  readonly responseTargetMinutes: number | null;
+  readonly catalogPending: boolean;
 }
 
 export interface AlertPhase {

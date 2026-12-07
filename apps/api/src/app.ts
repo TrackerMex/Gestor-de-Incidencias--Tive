@@ -3,6 +3,7 @@ import type { CheckHealth } from './health/application/check-health.use-case.ts'
 import { healthRoutes } from './health/infrastructure/health.routes.ts';
 import { ingestionRoutes, type IngestionRouteDeps } from './ingestion/infrastructure/ingestion.routes.ts';
 import { createAuthRoutes, type AuthRouteDeps } from './auth/infrastructure/auth.routes.ts';
+import { createAlertCatalogRoutes, type AlertCatalogRouteDeps } from './alert-catalog/infrastructure/alert-catalog.routes.ts';
 import { createDashboardRoutes, type DashboardRouteDeps } from './dashboard/infrastructure/dashboard.routes.ts';
 
 export interface AppDependencies {
@@ -13,6 +14,8 @@ export interface AppDependencies {
   readonly auth?: AuthRouteDeps | undefined;
   /** Rutas públicas de lectura del tablero (#11). Sin lector responden 503. */
   readonly dashboard?: DashboardRouteDeps | undefined;
+  /** Catálogo de severidad (#12): lectura pública; escritura solo admin. */
+  readonly alertCatalog?: AlertCatalogRouteDeps | undefined;
 }
 
 /** Construye la app HTTP con los casos de uso ya cableados (sin red ni base). */
@@ -33,5 +36,12 @@ export function createApp(deps: AppDependencies): Hono {
       new Hono().all('/*', (c) => c.json({ code: 'unavailable' }, 503)),
     );
   }
-  return withAuth.route('/api/dashboard', createDashboardRoutes(deps.dashboard));
+  const withDashboard = withAuth.route('/api/dashboard', createDashboardRoutes(deps.dashboard));
+  if (deps.alertCatalog === undefined) {
+    return withDashboard.route(
+      '/api/alert-catalog',
+      new Hono().all('/*', (c) => c.json({ error: 'auth_unavailable' }, 503)),
+    );
+  }
+  return withDashboard.route('/api/alert-catalog', createAlertCatalogRoutes(deps.alertCatalog));
 }
