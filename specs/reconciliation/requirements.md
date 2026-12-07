@@ -12,7 +12,7 @@ tags: [harness, spec]
 > para las reglas de arquitectura, [[../../docs/tive/api|Tive REST API]] para el contrato remoto,
 > [[../tive-api-client/requirements|tive-api-client]] (#5) /
 > [[../event-worker/requirements|event-worker]] (#6) para cliente y upserts, y
-> [[../gap-detection/requirements|gap-detection]] (#8) para el puerto compartido `ReconciliationTrigger`.
+> [[../gap-detection/requirements|gap-detection]] (#8) para el disparo compartido `ReconciliationTrigger` y el contexto local de envíos activos.
 
 Criterios de aceptación de `feature_list.json` → requisitos:
 
@@ -20,9 +20,10 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 |---|---|
 | Recupera eventos que el webhook no entregó (probado con el receptor apagado) | R2, R3, R4 |
 | Métrica de eventos recuperados por ronda | R5, R7, R8 |
-| Nunca supera el límite de la API | R2, R6 |
+| Nunca supera el límite de la API | R2, R6, R10 |
 | Confirmado cómo cruzar alertas de la API con las del webhook | R4 (depende de confirmación real en #4) |
 | (Candado, errores parciales por envío, trigger compartido con #8, UI admin y arquitectura) | R1, R5, R6, R9 |
+| #8 dispone de envíos activos e intervalos de reporte en almacenamiento local | R10 |
 
 ## Requisitos funcionales
 
@@ -45,7 +46,11 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 
 ### Compatibilidad, higiene y arquitectura
 
-- **R9**: THE SYSTEM SHALL organizar `apps/api/src/reconciliation/` según [[../../docs/architecture|architecture]]: tipos, errores y puertos (`ReconciliationLock`, `CheckpointStore`, `ReconciliationStatusStore`, `ReconciliationTrigger`) en `domain/` sin imports de `hono`, `pg`, `drizzle` ni `infrastructure/`; casos de uso (`RunReconciliationRound`, `GetReconciliationStatus`) en `application/` reutilizando `TiveApiClient` (#5), `ReadingStore`/`AlertStore` (#6), `IncidentLifecycle` (#6) y `AuditLogger` (#9); y adaptadores (`PostgresReconciliationLock`, `DrizzleCheckpointStore`, `reconciliation.routes.ts`, `reconciliation-loop.ts`) en `infrastructure/`, cumpliendo `apps/api/src/architecture.test.ts`, manteniendo en verde #3 y #6, y sin exponer secretos de Tive en respuestas, logs ni `audit_log`.
+- **R9**: THE SYSTEM SHALL organizar `apps/api/src/reconciliation/` según [[../../docs/architecture|architecture]]: tipos, errores y puertos (`ReconciliationLock`, `CheckpointStore`, `ReconciliationStatusStore`, `ReconciliationTrigger` y el almacén del contexto de R10) en `domain/` sin imports de `hono`, `pg`, `drizzle` ni `infrastructure/`; casos de uso (`RunReconciliationRound`, `GetReconciliationStatus`) en `application/` reutilizando `TiveApiClient` (#5), `ReadingStore`/`AlertStore` (#6), `IncidentLifecycle` (#6) y `AuditLogger` (#9); y adaptadores (`PostgresReconciliationLock`, `DrizzleCheckpointStore`, `reconciliation.routes.ts`, `reconciliation-loop.ts`) en `infrastructure/`, cumpliendo `apps/api/src/architecture.test.ts`, manteniendo en verde #3 y #6, y sin exponer secretos de Tive en respuestas, logs ni `audit_log`.
+
+### Contexto de envíos activos para #8
+
+- **R10**: WHEN se admite una ronda completa o puntual, THE SYSTEM SHALL refrescar y guardar en Postgres la instantánea de todos los envíos activos de la cuenta y la hora UTC de la consulta de esa lista. Reutiliza el listado paginado de R2 en rondas completas y realiza el mismo listado en rondas puntuales, que siguen recuperando mediciones y alertas solo del envío solicitado. Para cada envío activo guarda su ID opaco, su inicio cuando se conoce y los dispositivos asociados, con la referencia temporal de asociación y el intervalo de reporte de cada uno. Consulta `transmissionInterval` de `GET /Devices/{deviceId}` por el cliente compartido de #5, con un máximo de una consulta lógica por dispositivo distinto y ronda, bajo su límite de 100 solicitudes por 60 s por método, plantilla y cuenta, incluidos los reintentos. Una consulta individual fallida o sin intervalo deja ese dato desconocido y permite publicar una lista de envíos completa. Si falla el listado o queda incompleto, conserva la última instantánea completa y su hora original. Una lista completa vacía se guarda como tal. Antes de la primera publicación, el lector devuelve ausencia de instantánea. Verificable con transporte falso, reloj e integración con Postgres. [Tive — Envíos](../../docs/tive/api.md#envíos) · [Tive — Trackers](../../docs/tive/api.md#trackers) · [Tive — Transmisión y medición](https://developers.tive.com/docs/transmission-and-measurement) · [Cliente #5](../tive-api-client/requirements.md)
 
 ## Fuera de alcance
 

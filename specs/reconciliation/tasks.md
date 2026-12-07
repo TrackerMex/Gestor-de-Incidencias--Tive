@@ -62,3 +62,9 @@ tags: [harness, spec]
 - [ ] (1) Escribir test que falla para R9 (capas limpias en `reconciliation/`, `architecture.test.ts` y ausencia de secretos)
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
+
+## R10 — Instantánea persistida de envíos activos e intervalos de reporte
+
+- [ ] (1) Escribir pruebas rojas con Postgres, reloj y transporte falso de #5. Cubrir ausencia inicial, lista vacía, lista multipágina compartida con R2, ronda puntual sin ampliar la recuperación, deduplicación de dispositivos, intervalo omitido o inválido, error de una consulta individual, y fallo de paginación que conserva la fila y hora previas. Comprobar que todas las llamadas pasan por el limitador de #5.
+- [ ] (2) Crear la migración, refrescar la proyección en cada ronda admitida, guardar la hora y las asociaciones y conectar el lector local para #8.
+- [ ] (3) Refactorizar el mapeo y verificar publicación atómica, conservación de la referencia de asociación, reinicio al confirmar una desvinculación y regresión del alcance de checkpoints.
