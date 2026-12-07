@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 1/11 (`feature_list.json`)
-**Pendientes**: 7 · **spec_ready**: 3 (#2 `data-model`, #3 `webhook-receiver`, #5 `tive-api-client`)
+**Pendientes**: 7 · **in_progress**: 1 (#2 `data-model`) · **spec_ready**: 2 (#3 `webhook-receiver`, #5 `tive-api-client`)
 **En producción**: no
 
 ---
@@ -64,7 +64,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | # | Feature | Issue | Prioridad | Estado | Qué entrega |
 |---|---|---|---|---|---|
 | 1 | `project-foundation` | TIV-11 | P1 | ✅ done | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
-| 2 | `data-model` | TIV-2 | P1 | spec_ready | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
+| 2 | `data-model` | TIV-2 | P1 | in_progress | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | spec_ready | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | spec_ready | Cliente de la API: token, paginación, límite 100 req/min |

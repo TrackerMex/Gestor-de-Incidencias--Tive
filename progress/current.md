@@ -5,6 +5,27 @@
 
 ---
 
+## Sesión en curso
+
+```
+feature: data-model
+id: 2
+issue: TIV-2
+inicio: 2026-12-07
+rama: TIV-2-data-model (worktree .worktrees/impl-data-model)
+plan:
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R14 → progress/impl_data-model.md
+  - reviewer: Antigravity (herdr w2:p4) → progress/review_data-model.md
+  - en paralelo: Codex (herdr w2:p1) explora la #4 → progress/explore_webhook-live-test.md
+estado: in_progress
+modo: supervisor automático (cierre y merge local autorizados por el humano)
+bloqueos: —
+implementer: en curso
+reviewer: pendiente
+```
+
+---
+
 ## Plantilla (sesión sin iniciar)
 
 ```

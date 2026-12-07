@@ -18,7 +18,7 @@
     "id": 2,
     "name": "data-model",
     "issue": "TIV-2",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P1",
     "description": "Esquema en Postgres con Drizzle ORM y migraciones versionadas: tive_events_raw (payload jsonb, funciona como cola), readings, alerts, incidents, incident_events, users (admin | monitorista) y sync_checkpoints.",
     "acceptance_criteria": [
