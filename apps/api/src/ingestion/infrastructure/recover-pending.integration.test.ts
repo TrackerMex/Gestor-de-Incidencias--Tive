@@ -141,25 +141,19 @@ describe('R8: reintentos y recepciones distintas no duplican', () => {
         dbTimeoutMs: 2000,
       },
     });
-    const body = '{"EntityName":"probe"}';
+    // Mismo cuerpo y misma firma dos veces: Tive reintenta ante 5xx y cada
+    // recepción HTTP es una entrega distinta (R8, decisión 3 de la spec).
+    const body = '{"EntityName":"identical-probe"}';
     const headers = {
       'content-type': 'application/json',
       'x-tive-signature': sign('2026-12-07 12:00:00Z', body),
     };
     const first = await route.request(new Request('http://localhost/', { method: 'POST', headers, body }));
-    // Una entrega posterior con el mismo cuerpo pero fuera de orden también vale.
-    const older = '{"EntityName":"probe","EntryTimeEpoch":1700000000000}';
-    const second = await route.request(
-      new Request('http://localhost/', {
-        method: 'POST',
-        headers: { ...headers, 'x-tive-signature': sign('2026-12-07 12:00:00Z', older) },
-        body: older,
-      }),
-    );
+    const second = await route.request(new Request('http://localhost/', { method: 'POST', headers, body }));
     assert.equal(first.status, 200);
     assert.equal(second.status, 200);
     const { rows } = await pool.query<{ receipt_id: string }>(
-      `SELECT receipt_id FROM tive_events_raw WHERE payload ->> 'EntityName' = 'probe' ORDER BY id DESC LIMIT 2`,
+      `SELECT receipt_id FROM tive_events_raw WHERE payload ->> 'EntityName' = 'identical-probe' ORDER BY id`,
     );
     assert.equal(rows.length, 2);
     assert.notEqual(rows[0]?.receipt_id, rows[1]?.receipt_id);
