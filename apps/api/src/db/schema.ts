@@ -157,6 +157,35 @@ export const users = pgTable(
   ],
 );
 
+// Catálogo de severidad y protocolos por tipo de alerta (ver R1 de #12):
+// lo edita solo `admin` (permiso `catalog:manage`), lo lee todo el mundo.
+export const alertCatalog = pgTable(
+  'alert_catalog',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    alertType: text('alert_type').notNull().unique(),
+    alertTypeId: integer('alert_type_id'),
+    label: text('label').notNull(),
+    severity: text('severity').notNull(),
+    protocolSteps: jsonb('protocol_steps')
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    responseTargetMinutes: integer('response_target_minutes').notNull(),
+    isDefaultPending: boolean('is_default_pending').notNull().default(false),
+    updatedByUserId: uuid('updated_by_user_id').references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check('alert_catalog_severity_check', sql`${t.severity} IN ('critica', 'relevante', 'ordinaria')`),
+    check('alert_catalog_target_check', sql`${t.responseTargetMinutes} > 0`),
+  ],
+);
+
 // Cursores de conciliación (ver R10).
 export const syncCheckpoints = pgTable('sync_checkpoints', {
   key: text('key').primaryKey(),
