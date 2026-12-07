@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | pendiente | pendiente |
+| R1 | `apps/api/src/config/tive-config.test.ts::R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido` | `50569d0` feat(tive-api): Tive config loader (R1) |
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
