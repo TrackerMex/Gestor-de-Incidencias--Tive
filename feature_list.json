@@ -1,0 +1,163 @@
+[
+  {
+    "id": 1,
+    "name": "project-foundation",
+    "issue": "TIV-11",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Base del monorepo: pnpm workspaces (Node 26, pnpm 12 fijados con packageManager/devEngines), apps/api con Hono y estructura Clean Architecture, Postgres 18 en Docker Compose, runner de tests (node:test), typecheck con TypeScript, .env.example y comandos reales en init.config.sh.",
+    "acceptance_criteria": [
+      "pnpm install instala todo el workspace sin errores",
+      "docker compose levanta Postgres y queda healthy",
+      "GET /health responde 200 con la base arriba y 503 con la base caída",
+      "./init.sh termina en verde con install, test y typecheck reales"
+    ],
+    "files_affected": ["package.json", "pnpm-workspace.yaml", "docker-compose.yml", ".env.example", "init.config.sh", "apps/api/"]
+  },
+  {
+    "id": 2,
+    "name": "data-model",
+    "issue": "TIV-2",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Esquema en Postgres con Drizzle ORM y migraciones versionadas: tive_events_raw (payload jsonb, funciona como cola), readings, alerts, incidents, incident_events, users (admin | monitorista) y sync_checkpoints.",
+    "acceptance_criteria": [
+      "Migraciones versionadas crean todas las tablas desde una base vacía",
+      "Lecturas únicas por (device_id, entry_time) y alertas únicas por alert_id",
+      "Índices por device_id, shipment_id y fecha",
+      "Escrituras idempotentes con INSERT ... ON CONFLICT"
+    ],
+    "files_affected": ["apps/api/src/*/infrastructure/", "apps/api/drizzle/"]
+  },
+  {
+    "id": 3,
+    "name": "webhook-receiver",
+    "issue": "TIV-3",
+    "status": "pending",
+    "priority": "P1",
+    "description": "POST /webhooks/tive: verifica x-tive-signature (HMAC-SHA256 base64 de 't.rawBody'), guarda el payload crudo en tive_events_raw y responde 200 solo tras guardar. Si Postgres no responde, respaldo en disco con reinyección; 500 si no se pudo guardar en ningún lado.",
+    "acceptance_criteria": [
+      "Firma válida → 200 y evento guardado",
+      "Firma inválida o ausente (con secreto configurado) → 401 y nada guardado",
+      "Postgres caído → 200, evento en disco y reinyectado al volver",
+      "Sin almacenamiento disponible → 500",
+      "Los logs nunca incluyen payload, firma ni secretos"
+    ],
+    "files_affected": ["apps/api/src/ingestion/"]
+  },
+  {
+    "id": 4,
+    "name": "webhook-live-test",
+    "issue": "TIV-1",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Prueba con Tive real: exponer el receptor por HTTPS público, configurar el webhook y su secretKey en la plataforma, recibir los 3 flujos (tracker, envío, alerta) y documentar payloads reales anonimizados en docs/payloads/.",
+    "acceptance_criteria": [
+      "Run Test de la plataforma de Tive devuelve 200",
+      "Llegan y se guardan eventos reales de los 3 flujos con firma válida",
+      "Payloads reales anonimizados documentados en docs/payloads/"
+    ],
+    "files_affected": ["docs/payloads/"]
+  },
+  {
+    "id": 5,
+    "name": "tive-api-client",
+    "issue": "TIV-5",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Cliente de https://api.tive.com/public/v3: token client_credentials cacheado y renovado antes de vencer o ante 401, header x-tive-account-id, paginación (pageSize máx 50 siguiendo next), respeto del límite de 100 req/min (429 + Retry-After), 4xx sin reintento y 5xx con espera.",
+    "acceptance_criteria": [
+      "Un solo token compartido y renovado automáticamente",
+      "Recorre todas las páginas de un listado",
+      "Ante 429 espera Retry-After y reintenta",
+      "Credenciales solo desde variables de entorno"
+    ],
+    "files_affected": ["apps/api/src/tive-api/"]
+  },
+  {
+    "id": 6,
+    "name": "event-worker",
+    "issue": "TIV-4",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Worker que toma eventos pendientes de tive_events_raw (FOR UPDATE SKIP LOCKED), normaliza a readings y alerts con upsert y abre o actualiza incidencias. Dedupe: lecturas por device_id+entry_time; alertas por AlertId+IsClosed. Fechas en formatos mezclados.",
+    "acceptance_criteria": [
+      "Procesar el mismo evento dos veces no duplica nada",
+      "Eventos fuera de orden quedan correctos",
+      "Una alerta nueva abre incidencia y su cierre la marca",
+      "Campos desconocidos se ignoran y faltantes quedan en null"
+    ],
+    "files_affected": ["apps/api/src/processing/", "apps/api/src/incidents/"]
+  },
+  {
+    "id": 7,
+    "name": "reconciliation",
+    "issue": "TIV-6",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Conciliación periódica con la API: envíos activos → tracker data y alertas desde (checkpoint − 30 min) → upsert con source=api; cuenta lo recuperado; mueve el checkpoint solo si la ronda terminó bien; consulta final al completarse un envío. Sin pasar de 100 req/min por endpoint.",
+    "acceptance_criteria": [
+      "Recupera eventos que el webhook no entregó (probado con el receptor apagado)",
+      "Métrica de eventos recuperados por ronda",
+      "Nunca supera el límite de la API",
+      "Confirmado cómo cruzar alertas de la API con las del webhook"
+    ],
+    "files_affected": ["apps/api/src/reconciliation/"]
+  },
+  {
+    "id": 8,
+    "name": "gap-detection",
+    "issue": "TIV-7",
+    "status": "pending",
+    "priority": "P3",
+    "description": "Dispara la conciliación sin esperar la ronda: al arrancar tras una caída, si no llegan webhooks en X minutos con envíos activos, y para envíos cuyo dispositivo pasó su intervalo de reporte sin datos.",
+    "acceptance_criteria": [
+      "Conciliación automática al arrancar",
+      "Alarma y conciliación si no llegan webhooks en X minutos",
+      "Consulta puntual de envíos con dispositivo silencioso"
+    ],
+    "files_affected": ["apps/api/src/reconciliation/"]
+  },
+  {
+    "id": 9,
+    "name": "auth-roles",
+    "issue": "TIV-8",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Tablero de monitoreo público; inicio de sesión solo para acciones que usan la API de Tive. Roles admin y monitorista (permisos por definir).",
+    "acceptance_criteria": [
+      "Ver el tablero no requiere sesión",
+      "Toda acción que llama a la API de Tive exige sesión en front y backend",
+      "Roles admin y monitorista con permisos definidos",
+      "Cada acción registra quién la hizo"
+    ],
+    "files_affected": ["apps/api/src/auth/", "apps/web/"]
+  },
+  {
+    "id": 10,
+    "name": "alert-status-sync",
+    "issue": "TIV-9",
+    "status": "pending",
+    "priority": "P3",
+    "description": "Al cambiar el estado de una incidencia, actualizar la alerta en Tive (PUT /shipments/{id}/alerts/{alertId}/status: NotStarted=0, InProgress=1, Resolved=2) y opcionalmente añadir el comentario.",
+    "acceptance_criteria": [
+      "Resolver una incidencia marca la alerta como Resolved en Tive",
+      "Si la API falla se reintenta sin bloquear al usuario"
+    ],
+    "files_affected": ["apps/api/src/incidents/", "apps/api/src/tive-api/"]
+  },
+  {
+    "id": 11,
+    "name": "web-dashboard",
+    "issue": "TIV-10",
+    "status": "pending",
+    "priority": "P2",
+    "description": "SPA con Svelte 5 + Vite + TypeScript + Tailwind: lista de incidencias, detalle con mapa (Leaflet) y gráficas de sensores (uPlot), actualización en vivo por SSE.",
+    "acceptance_criteria": [
+      "Lista de incidencias filtrable por estado",
+      "Detalle con mapa y gráfica de temperatura",
+      "Se actualiza en vivo sin recargar"
+    ],
+    "files_affected": ["apps/web/"]
+  }
+]

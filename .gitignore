@@ -1,0 +1,24 @@
+# Obsidian local config (this repo is Obsidian-vault-compatible; see docs/obsidian.md)
+.obsidian/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Node / pnpm
+node_modules/
+dist/
+coverage/
+*.log
+
+# Secretos: solo se versiona la plantilla
+.env
+.env.*
+!.env.example
+
+# Datos locales (respaldo del receptor, volúmenes)
+data/
+
+# graphify: el grafo se regenera solo con los git hooks (graphify hook install)
+graphify-out/
+*.graphify-bak

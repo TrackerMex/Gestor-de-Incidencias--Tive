@@ -1,0 +1,127 @@
+# Tive · Gestor de Incidencias — Status
+
+**Última actualización**: 2026-12-07
+**Features completadas**: 0/11 (`feature_list.json`)
+**Pendientes**: 11 (siguiente: #1 `project-foundation`, falta escribir y aprobar su spec)
+**En producción**: no
+
+---
+
+## Qué es este proyecto
+
+Gestor de incidencias para los trackers de [Tive](https://developers.tive.com/docs). Recibe en tiempo real
+las lecturas y alertas de los dispositivos por **webhook**, las guarda en Postgres y las convierte en
+**incidencias** que el equipo de monitoreo atiende desde un tablero web. La **API REST** de Tive se usa para
+recuperar lo que el webhook no entregue, traer contexto y devolver el estado de las alertas a Tive.
+
+---
+
+## Cómo arrancar
+
+```bash
+./init.sh                 # verifica entorno, harness, install, tests y typecheck
+./init.sh --harness-only  # solo coherencia del harness (lo corre el hook al abrir Claude Code)
+```
+
+Requisitos locales: Node 26 y pnpm 12 (`pnpm runtime set node lts --global`), Docker y
+graphify (`uv tool install graphifyy`). Los comandos del stack se agregan con la feature #1.
+
+---
+
+## Cómo trabajamos (Harness SDD)
+
+```
+pending ──► spec_ready ──► in_progress ──► done
+          spec_author +    implementer     reviewer
+          aprobación       (TDD por R-id)  (CHECKPOINTS C1–C7)
+          humana
+```
+
+- Ninguna feature se implementa sin `specs/<feature>/requirements.md` aprobada por un humano.
+- Una sola feature `in_progress` a la vez.
+- Cada test nombra su requisito (`R1: ...`) y `traceability.md` liga requisito → test → commit.
+- Commits: `feat(<scope>): <desc> (R1,R2)`.
+- **graphify** mantiene un grafo del código en `graphify-out/` (se regenera con los git hooks);
+  los agentes lo consultan antes de leer archivos.
+
+### Sincronización con el Tablero IA
+
+Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA (campo `issue` en
+`feature_list.json`). Equivalencia de estados:
+
+| Harness | Tablero IA |
+|---|---|
+| `pending` | Backlog |
+| `spec_ready` (spec aprobada) | Por hacer |
+| `in_progress` | En curso |
+| implementer terminó, reviewer revisando | En revisión |
+| `done` | Hecho |
+
+---
+
+## Planeación (roadmap)
+
+| # | Feature | Issue | Prioridad | Estado | Qué entrega |
+|---|---|---|---|---|---|
+| 1 | `project-foundation` | TIV-11 | P1 | pending | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
+| 2 | `data-model` | TIV-2 | P1 | pending | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
+| 3 | `webhook-receiver` | TIV-3 | P1 | pending | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
+| 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
+| 5 | `tive-api-client` | TIV-5 | P2 | pending | Cliente de la API: token, paginación, límite 100 req/min |
+| 6 | `event-worker` | TIV-4 | P2 | pending | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
+| 7 | `reconciliation` | TIV-6 | P2 | pending | Recupera por API lo que el webhook no entregó |
+| 8 | `gap-detection` | TIV-7 | P3 | pending | Dispara la conciliación ante caídas o silencios |
+| 9 | `auth-roles` | TIV-8 | P2 | pending | Login solo para acciones con la API; roles admin y monitorista |
+| 10 | `alert-status-sync` | TIV-9 | P3 | pending | Devuelve a Tive el estado de las alertas |
+| 11 | `web-dashboard` | TIV-10 | P2 | pending | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
+
+Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
+**9–11** que el equipo opere las incidencias.
+
+---
+
+## Decisiones tomadas
+
+| Tema | Decisión |
+|---|---|
+| Ingesta | Webhook como fuente principal + API para contexto, conciliación y escritura |
+| Backend | Node 26 LTS + Hono + Drizzle ORM (código portable, sin APIs exclusivas de Node) |
+| Base de datos | PostgreSQL 18; `tive_events_raw` funciona como cola (sin servicio de colas aparte) |
+| Front | Svelte 5 + Vite + TypeScript + Tailwind CSS; Leaflet y uPlot |
+| Paquetes | pnpm 12 para todo (descartados Bun y pnpr por ahora) |
+| Despliegue | VPS propio, proxy HTTPS (Caddy o Nginx), receptor como proceso aparte |
+| Acceso | Tablero público; login solo para acciones que usan la API de Tive |
+| Roles | admin y monitorista |
+| Proceso | Harness SDD + graphify |
+
+## Pendiente de decidir
+
+- [ ] Permisos exactos de cada rol (admin vs monitorista) → necesario para la spec de `auth-roles`.
+- [ ] VPS: sistema operativo, si tiene Docker, dominio o subdominio para la URL del webhook → necesario para `webhook-live-test`.
+- [ ] Feature de despliegue en el VPS (aún no está en `feature_list.json`).
+- [ ] Credenciales de Tive: acceso admin para crear el webhook, su `secretKey` y credenciales de API.
+
+---
+
+## Estado actual
+
+Harness SDD y graphify instalados. Aún no hay código de la aplicación: el spike previo se descartó
+para empezar con specs aprobadas y TDD. Todas las features están en `pending`.
+
+---
+
+## Última sesión
+
+**2026-12-07** — Se revisó la documentación del webhook y la API de Tive, se definió el stack y la
+estrategia (webhook + API con conciliación), se instaló el entorno local (gh, Node 26, pnpm 12, uv,
+graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
+al Tablero IA.
+**Sigue**: `spec_author` escribe la spec de #1 `project-foundation` → aprobación humana → implementer.
+
+---
+
+## Stack
+
+Backend: Node 26 + Hono + Drizzle ORM · Base de datos: PostgreSQL 18 · Front: Svelte 5 + Vite +
+TypeScript + Tailwind · Paquetes: pnpm 12 (workspaces) · Infra: Docker Compose, VPS propio ·
+Herramientas: Harness SDD, graphify.

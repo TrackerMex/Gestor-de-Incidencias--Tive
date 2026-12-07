@@ -1,0 +1,113 @@
+# Conventions — Tive · Gestor de Incidencias
+
+> Reglas de estilo, nombres y patrones que todo el código de este proyecto
+> debe seguir. Cuando tengas duda sobre cómo hacer algo, busca aquí primero.
+>
+> **Rellenar en la primera sesión del proyecto.** Este archivo es un esqueleto
+> a completar con las convenciones reales de `Node 26 + pnpm 12 · Hono · Drizzle ORM · PostgreSQL · Svelte 5 + Vite + Tailwind` — no lo dejes vacío
+> más de una sesión de trabajo.
+
+---
+
+## Nombres de archivos
+
+<!-- Tabla tipo-de-archivo → patrón → ejemplo, análoga a la convención NestJS
+     original: domain entity, repository interface, ORM entity, DTO, use case,
+     controller, mapper, module, guard, etc. Adaptar a los tipos de archivo
+     reales de Node 26 + pnpm 12 · Hono · Drizzle ORM · PostgreSQL · Svelte 5 + Vite + Tailwind. -->
+
+| Tipo | Patrón | Ejemplo |
+|---|---|---|
+| — | — | — |
+
+---
+
+## Tokens de inyección / resolución de dependencias
+
+<!-- Si el stack usa inyección de dependencias con tokens string (como NestJS),
+     documentar aquí la regla de que el token en el registro y el token en el
+     punto de inyección deben ser byte-idénticos. -->
+
+---
+
+## DTOs / validación de entrada
+
+<!-- Librería de validación usada, patrón de DTOs de creación vs actualización. -->
+
+---
+
+## Manejo de errores
+
+<!-- Tabla situación → tipo de excepción/error → código HTTP o equivalente. -->
+
+| Situación | Excepción/Error | Código |
+|---|---|---|
+| Recurso no encontrado | — | 404 |
+| Conflicto | — | 409 |
+| Sin autenticación | — | 401 |
+| Sin permisos | — | 403 |
+| Datos inválidos | — | 400 |
+
+---
+
+## Tests
+
+<!-- Framework de test, convención de nombres de archivo, cómo se nombra un
+     test que cubre un requisito (ver docs/verification.md para la disciplina
+     TDD completa): -->
+
+```
+describe('R1: <resumen del requisito>', () => { ... })
+```
+
+Runner: `node:test` (incluido en Node 26, sin dependencias). Archivos `*.test.ts` junto al
+código que prueban. Cada `describe`/`test` empieza con el R-id que cubre:
+
+```ts
+import { describe, test } from 'node:test';
+describe('R2: rechaza firmas inválidas', () => { test('...', () => { /* ... */ }); });
+```
+
+---
+
+## Commits
+
+Conventional commits, en inglés:
+
+```
+feat(<scope>): <descripción> (R1,R2)
+fix(<scope>): <descripción> (R3)
+refactor(<scope>): <descripción>
+```
+
+El `<scope>` es el nombre de la feature o módulo. Los R-ids referencian los
+requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
+
+---
+
+## Variables de entorno
+
+<!-- Lista de variables requeridas por el proyecto, sin valores reales. -->
+
+| Variable | Para qué | Introducida en |
+|---|---|---|
+| — | Se agregan aquí en el mismo cierre de la feature que las introduce | — |
+
+Ninguna variable lleva valores reales en el repo: solo `.env.example`. Los secretos de Tive
+(`secretKey` del webhook, `client_secret` de la API) nunca se pegan en chats ni en commits.
+
+---
+
+## Gestor de paquetes
+
+pnpm 12 para todo (`pnpm add`, `pnpm -r`, `pnpm -C <app>`). Nunca `npm` ni `yarn`. Los scripts de
+instalación de dependencias están bloqueados por defecto: se autorizan uno a uno con
+`pnpm approve-builds <paquete>` (queda en `allowBuilds` de `pnpm-workspace.yaml`).
+
+---
+
+## Tablero IA (issues TIV)
+
+Cada feature de `feature_list.json` tiene su issue en el Tablero IA (campo `issue`). Al cambiar de
+estado una feature, se mueve su issue (ver tabla en `STATUS.md`) y se registra un comentario. Las
+ramas se nombran `<issue>-<feature>` (ej. `TIV-11-project-foundation`).
