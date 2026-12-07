@@ -20,7 +20,7 @@ tags: [harness, spec]
 | R10 | `apps/api/src/db/db-ops.integration.test.ts::R10: sync_checkpoints clave-valor con cursor` | `d7172a9` feat(db): incidents, users and checkpoints (R8,R9,R10) |
 | R11 | `apps/api/src/db/db-audit.integration.test.ts::R11: índices por device_id, shipment_id y fecha` | `55fda70` feat(db): query indexes and timestamptz audit (R11,R12) |
 | R12 | `apps/api/src/db/db-audit.integration.test.ts::R12: todas las fechas en timestamptz` | `55fda70` feat(db): query indexes and timestamptz audit (R11,R12) |
-| R13 | `apps/api/src/db/db-tooling.test.ts::R13: drizzle fijado con versiones exactas y script db:migrate` | `998ae8b` feat(db): drizzle toolchain, migrate runner and empty tables (R1,R2,R3,R13,R14) |
+| R13 | `apps/api/src/db/db-tooling.test.ts::R13: drizzle fijado con versiones exactas y script db:migrate` | `998ae8b` feat(db): drizzle toolchain, migrate runner and empty tables (R1,R2,R3,R13,R14); `fb9f03e` feat(db): allow esbuild builds for drizzle-kit (R13) |
 | R14 | `apps/api/src/db/db-tooling.test.ts::R14: esquema y cliente fijos en apps/api/src/db/` | `998ae8b` feat(db): drizzle toolchain, migrate runner and empty tables (R1,R2,R3,R13,R14) |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
