@@ -1,9 +1,14 @@
 // Raíz de composición: único punto que conoce todas las capas.
+import { Pool } from 'pg';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { ConfigError, loadConfig, type Config } from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
+import { createDbClient } from './db/client.ts';
+import { DrizzleReceiptStore } from './ingestion/infrastructure/drizzle-receipt-store.ts';
+import { FileSpoolStore } from './ingestion/infrastructure/file-spool.ts';
+import { createStdoutIngestionLogger } from './ingestion/infrastructure/ingestion-logger.ts';
 
 let config: Config;
 try {
@@ -20,13 +25,45 @@ const probe = new PostgresDatabaseHealthProbe({
 });
 const checkHealth = new CheckHealth(probe, { timeoutMs: config.healthDbTimeoutMs });
 
-const server = serve({ fetch: createApp({ checkHealth }).fetch, port: config.port }, (info) => {
-  process.stdout.write(`API escuchando en el puerto ${info.port}\n`);
+// Pool propio de la ingesta: el plazo único cubre espera de conexión y consulta (R6 de #3).
+const ingestionPool = new Pool({
+  connectionString: config.databaseUrl,
+  connectionTimeoutMillis: config.ingestion.dbTimeoutMs,
+  statement_timeout: config.ingestion.dbTimeoutMs,
+  max: 5,
 });
+const ingestionLog = createStdoutIngestionLogger();
+
+const server = serve(
+  {
+    fetch: createApp({
+      checkHealth,
+      ingestion: {
+        secret: config.ingestion.webhookSecret,
+        maxBodyBytes: 1_048_576,
+        ports: {
+          store: new DrizzleReceiptStore(createDbClient(ingestionPool)),
+          spool: new FileSpoolStore(config.ingestion.spoolDir),
+          log: ingestionLog,
+          dbTimeoutMs: config.ingestion.dbTimeoutMs,
+        },
+      },
+    }).fetch,
+    port: config.port,
+  },
+  (info) => {
+    process.stdout.write(`API escuchando en el puerto ${info.port}\n`);
+  },
+);
 
 const shutdown = (): void => {
   server.close(() => {
-    void probe.close().finally(() => process.exit(0));
+    void ingestionPool
+      .end()
+      .catch(() => {})
+      .finally(() => {
+        void probe.close().finally(() => process.exit(0));
+      });
   });
 };
 process.once('SIGINT', shutdown);

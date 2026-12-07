@@ -18,7 +18,7 @@ tags: [harness, spec]
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
-| R11 | pendiente | pendiente |
+| R11 | `apps/api/src/ingestion/infrastructure/request-body.test.ts::R11: el cuerpo HTTP está limitado a 1 MiB` (+ `R5: el cuerpo debe ser un objeto JSON UTF-8 válido (parseo)`) | `e407491` feat(ingestion): bounded body reader and JSON object check (R11) |
 
 El implementer actualiza las filas al introducir cada test y su commit
 `feat(<scope>): <desc> (R1,R2)`. El reviewer comprueba que cada R-id

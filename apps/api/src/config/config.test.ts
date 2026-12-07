@@ -2,6 +2,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_ENV_VARS, ConfigError, loadConfig } from './config.ts';
 
@@ -25,6 +27,12 @@ describe('R9: configuración solo desde variables de entorno', () => {
       databaseUrl: DATABASE_URL,
       port: 3000,
       healthDbTimeoutMs: 2000,
+      ingestion: {
+        webhookSecret: undefined,
+        spoolDir: path.join(tmpdir(), 'tive-ingestion-spool'),
+        dbTimeoutMs: 2000,
+        recoveryIntervalMs: 5000,
+      },
     });
   });
 
@@ -33,6 +41,12 @@ describe('R9: configuración solo desde variables de entorno', () => {
       databaseUrl: DATABASE_URL,
       port: 8080,
       healthDbTimeoutMs: 500,
+      ingestion: {
+        webhookSecret: undefined,
+        spoolDir: path.join(tmpdir(), 'tive-ingestion-spool'),
+        dbTimeoutMs: 2000,
+        recoveryIntervalMs: 5000,
+      },
     });
   });
 
@@ -95,6 +109,56 @@ describe('R9: configuración solo desde variables de entorno', () => {
     for (const name of CONFIG_ENV_VARS) {
       assert.ok(declared.has(name), `${name} falta en .env.example`);
       assert.notEqual(declared.get(name), '', `${name} no tiene valor de ejemplo en .env.example`);
+    }
+  });
+});
+
+describe('R3: sección opcional de ingesta (sin secreto la API arranca con el webhook cerrado)', () => {
+  test('sin secreto la ingesta queda deshabilitada pero DATABASE_URL sigue siendo obligatoria', () => {
+    for (const secret of [undefined, '', '   ']) {
+      const env: Record<string, string | undefined> = { DATABASE_URL };
+      if (secret !== undefined) env['TIVE_WEBHOOK_SECRET'] = secret;
+      assert.equal(loadConfig(env).ingestion.webhookSecret, undefined);
+    }
+    assert.throws(() => loadConfig({}), ConfigError);
+  });
+
+  test('secreto y directorio personalizados se respetan', () => {
+    const config = loadConfig({
+      DATABASE_URL,
+      TIVE_WEBHOOK_SECRET: '  s3cret  ',
+      INGESTION_SPOOL_DIR: '/var/lib/tive/spool',
+    });
+    assert.equal(config.ingestion.webhookSecret, 's3cret');
+    assert.equal(config.ingestion.spoolDir, '/var/lib/tive/spool');
+  });
+
+  test('plazos de ingesta con valores y defectos', () => {
+    assert.deepEqual(loadConfig({ DATABASE_URL }).ingestion.dbTimeoutMs, 2000);
+    assert.deepEqual(loadConfig({ DATABASE_URL }).ingestion.recoveryIntervalMs, 5000);
+    const config = loadConfig({
+      DATABASE_URL,
+      INGESTION_DB_TIMEOUT_MS: '1500',
+      INGESTION_RECOVERY_INTERVAL_MS: '10000',
+    });
+    assert.equal(config.ingestion.dbTimeoutMs, 1500);
+    assert.equal(config.ingestion.recoveryIntervalMs, 10000);
+  });
+
+  test('plazos de ingesta inválidos lanzan ConfigError sin incluir el valor', () => {
+    const cases: Array<[string, Record<string, string>]> = [
+      ['INGESTION_DB_TIMEOUT_MS', { DATABASE_URL, INGESTION_DB_TIMEOUT_MS: 'pronto' }],
+      ['INGESTION_DB_TIMEOUT_MS', { DATABASE_URL, INGESTION_DB_TIMEOUT_MS: '9999999' }],
+      ['INGESTION_RECOVERY_INTERVAL_MS', { DATABASE_URL, INGESTION_RECOVERY_INTERVAL_MS: '-5' }],
+    ];
+    for (const [name, env] of cases) {
+      assert.throws(() => loadConfig(env), (error: unknown) => {
+        assert.ok(error instanceof ConfigError);
+        assert.match(error.message, new RegExp(name));
+        const value = env[name] ?? '';
+        assert.equal(error.message.includes(value) && value !== '', false);
+        return true;
+      });
     }
   });
 });
