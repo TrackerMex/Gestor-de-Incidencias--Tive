@@ -17,7 +17,7 @@ tags: [harness, spec]
 | R7 | `apps/web/tests/r7-list.spec.ts::R7: lista y filtro navegable` (Playwright: condición cerrada, URL, historial, respuesta tardía, fecha MX día anterior) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
 | R8 | `apps/web/tests/r8-detail.spec.ts::R8: mapa y gráficas del detalle` (Playwright: OSM con atribución offline, marcador exacto, uPlot con selector/nulos/ceros/tooltip MX, sin ubicación, fallo de teselas, otra zona horaria) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
 | R9 | `apps/api/src/dashboard/infrastructure/dashboard-events.integration.test.ts::R9: migración de notificaciones y señales SSE de cambios confirmados` | C2 feat(dashboard): migración notify, canal pg y SSE (R9) |
-| R10 | pendiente | pendiente |
+| R10 | `apps/web/tests/r10-live.spec.ts::R10: actualización y recuperación sin recargar` (Playwright: alta visible sin navegar, lectura nueva en detalle, Reconectando y snapshot tras caída) | C5 feat(web): actualización en vivo por SSE (R10) |
 | R11 | `apps/web/tests/r11-states.spec.ts::R11: carga, vacío, error y reintento` (Playwright: Cargando…, Sin incidencias, Incidencia no encontrada, Sin datos, Reintentar, desactualizado) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
 | R12 | `apps/web/tests/r12-keyboard.spec.ts::R12: teclado y ancho móvil` (Playwright: solo teclado a 360 px sin scroll horizontal, texto alternativo) | C4 feat(web): lista, detalle, estados y teclado (R7,R8,R11,R12) |
 
