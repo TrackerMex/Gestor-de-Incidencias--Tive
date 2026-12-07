@@ -1,4 +1,4 @@
-import type { IncidentDetail, IncidentSummary, Telemetry } from './types.ts';
+import type { AlertCatalogEntry, IncidentDetail, IncidentSummary, Telemetry } from './types.ts';
 
 export type DashboardErrorCode = 'invalid_request' | 'not_found' | 'unavailable';
 
@@ -95,4 +95,23 @@ export async function postLogout(): Promise<void> {
 
 export async function getAdminUsers(): Promise<unknown[]> {
   return fetchJson<unknown[]>('/api/auth/users');
+}
+
+export async function getCatalog(): Promise<AlertCatalogEntry[]> {
+  return fetchJson<AlertCatalogEntry[]>('/api/alert-catalog');
+}
+
+export interface UpdateCatalogInput {
+  label: string;
+  severity: string;
+  protocolSteps: string[];
+  responseTargetMinutes: number;
+}
+
+export async function updateCatalogEntry(alertType: string, input: UpdateCatalogInput): Promise<AlertCatalogEntry> {
+  return fetchJson<AlertCatalogEntry>(`/api/alert-catalog/${encodeURIComponent(alertType)}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
 }

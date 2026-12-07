@@ -6,13 +6,14 @@
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
   import List from './pages/List.svelte';
   import Detail from './pages/Detail.svelte';
+  import Admin from './pages/Admin.svelte';
 
   let href = $state(window.location.href);
   let reloadToken = $state(0);
+  let adminTick = $state(0);
   let streamStatus: StreamStatus = $state('conectado');
   let email = $state('');
   let password = $state('');
-  let adminCount: number | null = $state(null);
 
   function navigate(to: string): void {
     history.pushState({}, '', to);
@@ -52,17 +53,27 @@
     return match?.[1] ?? null;
   }
 
+  function isAdminPath(): boolean {
+    const pathname = new URL(href).pathname;
+    return pathname === '/admin' || pathname.startsWith('/admin/');
+  }
+
   async function submitLogin(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     await login(email, password);
   }
 
-  async function probeAdmin(): Promise<void> {
-    adminCount = null;
+  async function openAdmin(): Promise<void> {
+    if (session.user?.role === 'admin') {
+      if (isAdminPath()) adminTick += 1;
+      else navigate('/admin');
+      return;
+    }
+    // Sin rol admin la sonda ejerce la guardia: 401 reabre el login y 403 avisa.
     try {
-      adminCount = (await getAdminUsers()).length;
+      await getAdminUsers();
     } catch {
-      adminCount = null;
+      // Lo gestionan los handlers de sesión (modal o aviso).
     }
   }
 </script>
@@ -75,8 +86,7 @@
   {:else}
     <p class="mono">{session.user.email} · {session.user.role}</p>
     <button onclick={() => void logout()}>Salir</button>
-    <button onclick={() => void probeAdmin()}>Administración</button>
-    {#if adminCount !== null}<p class="mono">Usuarios: {adminCount}</p>{/if}
+    <button onclick={() => void openAdmin()}>Administración</button>
   {/if}
   {#if session.forbiddenNotice}
     <p role="alert">Permisos insuficientes <button onclick={() => { session.forbiddenNotice = false; }}>Cerrar</button></p>
@@ -96,7 +106,9 @@
 {/if}
 
 <main>
-  {#if detailId() !== null}
+  {#if isAdminPath()}
+    <Admin onNavigate={navigate} refreshToken={adminTick} />
+  {:else if detailId() !== null}
     {@const currentId = detailId()}
     {#if currentId !== null}
       <Detail id={currentId} reloadToken={reloadToken} onBack={() => navigate('/')} />

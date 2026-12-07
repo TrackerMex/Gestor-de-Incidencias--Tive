@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getIncidents, type IncidentPage } from '../lib/api.ts';
   import { MX_LABEL, formatMxDate } from '../lib/format-mx.ts';
-  import { statusLabel, type IncidentSummary } from '../lib/types.ts';
+  import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
 
   interface Props {
     filter: string;
@@ -113,6 +113,9 @@
               {item.id}
             </a>
             <span>{statusLabel(item)}</span>
+            {#if item.severity !== null}
+              <span>Severidad: {severityLabel(item.severity)}{#if item.catalogPending} · Pendiente de revisión{/if}</span>
+            {/if}
             <span class="mono">{item.deviceId}</span>
             {#if item.shipmentId !== null}<span class="mono">{item.shipmentId}</span>{/if}
             <span class="mono" title={item.openedAt}>{formatMxDate(item.openedAt)}</span>

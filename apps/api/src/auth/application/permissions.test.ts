@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { ROLE_PERMISSIONS, type Permission, type UserRole } from '../domain/auth-types.ts';
 import { hasPermission } from './permissions.ts';
 
-const ALL: Permission[] = ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage'];
+const ALL: Permission[] = ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage'];
 
 describe('R5: matriz de permisos admin / monitorista (H1, H2)', () => {
-  test('monitorista opera alertas y consulta Tive, sin conciliación ni gestión', () => {
+  test('monitorista opera alertas y consulta Tive, sin conciliación, gestión ni catálogo', () => {
     assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['tive:alert:write', 'tive:read']);
     assert.equal(hasPermission('monitorista', 'tive:alert:write'), true);
     assert.equal(hasPermission('monitorista', 'tive:read'), true);
     assert.equal(hasPermission('monitorista', 'tive:sync:run'), false);
     assert.equal(hasPermission('monitorista', 'users:manage'), false);
+    assert.equal(hasPermission('monitorista', 'catalog:manage'), false);
   });
 
-  test('admin tiene los cuatro permisos', () => {
+  test('admin tiene todos los permisos incluido catalog:manage (R10 de #12)', () => {
     assert.deepEqual([...ROLE_PERMISSIONS.admin].sort(), [...ALL].sort());
     for (const permission of ALL) {
       assert.equal(hasPermission('admin', permission), true, permission);
