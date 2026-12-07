@@ -12,7 +12,7 @@ tags: [harness, spec]
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
+| R5 | `apps/api/src/auth/application/permissions.test.ts::R5: matriz de permisos admin / monitorista (H1, H2)` | `8bf711f` feat(auth): domain types, errors and permissions matrix (R5,R10) |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
 | R8 | `apps/api/src/config/auth-config.test.ts::R8: loadAuthConfig lee la configuración de sesión` + `::R8: loadSeedAdminConfig lee las credenciales del admin inicial` | `46aa731` feat(auth): auth and seed config (R8) |
