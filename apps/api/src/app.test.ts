@@ -5,7 +5,24 @@ import { CheckHealth } from './health/application/check-health.use-case.ts';
 import type { DatabaseHealthProbe } from './health/domain/database-health-probe.ts';
 
 const appWith = (check: DatabaseHealthProbe['check'], timeoutMs = 2000) =>
-  createApp({ checkHealth: new CheckHealth({ check }, { timeoutMs }) });
+  createApp({
+    checkHealth: new CheckHealth({ check }, { timeoutMs }),
+    // Ingesta deshabilitada: los tests de salud no la tocan (la ruta daría 503).
+    ingestion: {
+      secret: undefined,
+      maxBodyBytes: 1_048_576,
+      ports: {
+        store: { save: () => Promise.reject(new Error('ingesta deshabilitada en test')) },
+        spool: {
+          save: () => Promise.reject(new Error('ingesta deshabilitada en test')),
+          list: () => Promise.resolve({ deliveries: [], corrupt: [] }),
+          remove: () => Promise.resolve(),
+        },
+        log: { log: () => {} },
+        dbTimeoutMs: 0,
+      },
+    },
+  });
 
 describe('R4: GET /health con la base arriba responde 200', () => {
   test('200, JSON y cuerpo {"status":"ok","database":"up"}', async () => {

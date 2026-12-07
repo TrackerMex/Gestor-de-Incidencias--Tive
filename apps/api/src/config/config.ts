@@ -1,10 +1,34 @@
 /** Variables de entorno que lee la API (todas deben estar en .env.example). */
-export const CONFIG_ENV_VARS = ['DATABASE_URL', 'PORT', 'HEALTH_DB_TIMEOUT_MS'] as const;
+export const CONFIG_ENV_VARS = [
+  'DATABASE_URL',
+  'PORT',
+  'HEALTH_DB_TIMEOUT_MS',
+  'TIVE_WEBHOOK_SECRET',
+  'INGESTION_SPOOL_DIR',
+  'INGESTION_DB_TIMEOUT_MS',
+  'INGESTION_RECOVERY_INTERVAL_MS',
+] as const;
+
+export interface IngestionConfig {
+  /** Secreto del webhook; ausente deshabilita la ingesta (R3 de #3). */
+  readonly webhookSecret: string | undefined;
+  /**
+   * Directorio privado fuera del repo para el respaldo en disco (R6 de #3).
+   * Obligatorio con la ingesta habilitada (decisión 7: volumen persistente);
+   * ausente con la ingesta deshabilitada, donde no se exige.
+   */
+  readonly spoolDir: string | undefined;
+  /** Plazo único de escritura primaria en ms (R6 de #3). */
+  readonly dbTimeoutMs: number;
+  /** Intervalo entre ciclos de recuperación en ms (R7 de #3). */
+  readonly recoveryIntervalMs: number;
+}
 
 export interface Config {
   readonly databaseUrl: string;
   readonly port: number;
   readonly healthDbTimeoutMs: number;
+  readonly ingestion: IngestionConfig;
 }
 
 /** Configuración inválida. El mensaje nombra la variable, nunca su valor. */
@@ -29,9 +53,28 @@ export function loadConfig(env: Env): Config {
   if (databaseUrl === '') {
     throw new ConfigError('DATABASE_URL es obligatoria y no está definida');
   }
+  const webhookSecret = env.TIVE_WEBHOOK_SECRET?.trim() || undefined;
+  const spoolDir = env.INGESTION_SPOOL_DIR?.trim() || undefined;
+  if (webhookSecret !== undefined && spoolDir === undefined) {
+    throw new ConfigError(
+      'INGESTION_SPOOL_DIR es obligatoria con la ingesta habilitada y debe apuntar a un volumen persistente y privado',
+    );
+  }
   return {
     databaseUrl,
     port: integerInRange('PORT', env.PORT, 3000, 1, 65_535),
     healthDbTimeoutMs: integerInRange('HEALTH_DB_TIMEOUT_MS', env.HEALTH_DB_TIMEOUT_MS, 2000, 1, 600_000),
+    ingestion: {
+      webhookSecret,
+      spoolDir,
+      dbTimeoutMs: integerInRange('INGESTION_DB_TIMEOUT_MS', env.INGESTION_DB_TIMEOUT_MS, 2000, 1, 600_000),
+      recoveryIntervalMs: integerInRange(
+        'INGESTION_RECOVERY_INTERVAL_MS',
+        env.INGESTION_RECOVERY_INTERVAL_MS,
+        5000,
+        1,
+        3_600_000,
+      ),
+    },
   };
 }
