@@ -8,20 +8,21 @@
 ## Sesión en curso
 
 ```
-feature: event-worker
-id: 6
-issue: TIV-4
+feature: auth-roles
+id: 9
+issue: TIV-8
 inicio: 2026-12-07
-rama: TIV-4-event-worker (worktree .worktrees/impl-event-worker)
+rama: TIV-8-auth-roles (worktree .worktrees/impl-auth-roles)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R13 → progress/impl_event-worker.md
-  - reviewer: Antigravity (herdr w2:p4) → progress/review_event-worker.md
-  - siguientes: #9 auth-roles → #11 web-dashboard
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 → progress/impl_auth-roles.md
+  - reviewer: Antigravity (herdr w2:p4) → progress/review_auth-roles.md
+  - en paralelo: Codex enmienda la spec #11 (rama spec/web-dashboard-amend), que necesita una nueva aprobación humana
+  - siguiente: #11 web-dashboard
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
-implementer: done (progress/impl_event-worker.md en la rama)
-reviewer: en curso (Antigravity)
+implementer: en curso
+reviewer: pendiente
 ```
 
 ---

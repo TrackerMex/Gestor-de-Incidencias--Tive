@@ -70,3 +70,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_tive-api-client.md`, `progress/review_tive-api-client.md`.
 - **Commits:** `50569d0`..`b4a07a6`, merge `ba74d68`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — event-worker (id: 6)
+
+- **Feature:** worker que toma eventos de `tive_events_raw` (SKIP LOCKED), normaliza a readings y alerts con upsert, y abre incidencias. El cierre del sensor solo fija `closed_at` (decisión humana H1). Issue TIV-4.
+- **Spec:** [[specs/event-worker/requirements|spec]] (R1–R13, aprobada el 2026-12-07 tras la revisión cruzada `progress/spec_crosscheck_6_9_11.md`).
+- **Acciones:** implementer OpenCode (TDD) → reviewer Antigravity: aprobado sin observaciones; el leader verificó que `setClosedAt` no toca `status`.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_event-worker.md`, `progress/review_event-worker.md`.
+- **Commits:** `1ecd504`..`237457e`, merge `433fa75`.
+- **Estado final:** done

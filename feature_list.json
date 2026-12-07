@@ -78,7 +78,7 @@
     "id": 6,
     "name": "event-worker",
     "issue": "TIV-4",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "Worker que toma eventos pendientes de tive_events_raw (FOR UPDATE SKIP LOCKED), normaliza a readings y alerts con upsert y abre o actualiza incidencias. Dedupe: lecturas por device_id+entry_time; alertas por AlertId+IsClosed. Fechas en formatos mezclados.",
     "acceptance_criteria": [
@@ -122,7 +122,7 @@
     "id": 9,
     "name": "auth-roles",
     "issue": "TIV-8",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Tablero de monitoreo público; inicio de sesión solo para acciones que usan la API de Tive. Roles admin y monitorista (permisos por definir).",
     "acceptance_criteria": [

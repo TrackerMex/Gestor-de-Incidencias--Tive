@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 4/15 (`feature_list.json`)
-**Pendientes**: 8 · **in_progress**: 1 (#6 `event-worker`) · **spec_ready**: 2 (#9 `auth-roles`, #11 `web-dashboard`)
+**Features completadas**: 5/15 (`feature_list.json`)
+**Pendientes**: 8 · **in_progress**: 1 (#9 `auth-roles`) · **spec_ready**: 1 (#11 `web-dashboard`, enmienda en curso)
 **En producción**: no
 
 ---
@@ -68,10 +68,10 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 3 | `webhook-receiver` | TIV-3 | P1 | ✅ done | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
-| 6 | `event-worker` | TIV-4 | P2 | in_progress | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
+| 6 | `event-worker` | TIV-4 | P2 | ✅ done | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | pending | Recupera por API lo que el webhook no entregó |
 | 8 | `gap-detection` | TIV-7 | P3 | pending | Dispara la conciliación ante caídas o silencios |
-| 9 | `auth-roles` | TIV-8 | P2 | spec_ready | Login solo para acciones con la API; roles admin y monitorista |
+| 9 | `auth-roles` | TIV-8 | P2 | in_progress | Login solo para acciones con la API; roles admin y monitorista |
 | 10 | `alert-status-sync` | TIV-9 | P3 | pending | Devuelve a Tive el estado de las alertas; observaciones solo en nuestro sistema |
 | 11 | `web-dashboard` | TIV-10 | P2 | spec_ready | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
 | 12 | `alert-catalog` | TIV-12 | P2 | pending | Catálogo editable de severidad y protocolo por tipo de alerta |
@@ -133,7 +133,9 @@ Compose y `./init.sh` en verde con install, `pnpm test`, `pnpm test:integration`
 `apps/api/src/db/`, `receipt_id` único en `tive_events_raw`. #3 `webhook-receiver` terminada: `POST /webhooks/tive` con firma HMAC
 canónica, guardado antes del `200`, respaldo privado en disco (`INGESTION_SPOOL_DIR`, obligatorio con
 la ingesta habilitada) con reinyección idempotente, `413` por encima de 1 MiB y logs sin datos sensibles. #5 `tive-api-client` terminada: cliente de la API v3
-con token compartido, paginación, límite de 100 req/min, reintentos y PUT de estado de alertas. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
+con token compartido, paginación, límite de 100 req/min, reintentos y PUT de estado de alertas. #6 `event-worker` terminada:
+normaliza los eventos crudos a lecturas y alertas sin duplicar y abre incidencias; el cierre del sensor
+solo marca `closed_at` (decisión H1). La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
 #5 `tive-api-client`. El resto de features están en `pending`.
 
@@ -146,7 +148,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: implementar #6 `event-worker` → #9 `auth-roles` → #11 `web-dashboard` (specs aprobadas el 2026-12-07 con las decisiones de producto H1–H5 de `progress/spec_crosscheck_6_9_11.md`). #4 espera los accesos de Tive.
+**Sigue**: implementar #9 `auth-roles` → #11 `web-dashboard` (tras aprobar su enmienda) → specs de #10 y #12–#15. #4 espera los accesos de Tive.
 
 ---
 
