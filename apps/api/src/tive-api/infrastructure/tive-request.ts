@@ -25,6 +25,7 @@ export interface TiveRequestInput {
   readonly routeTemplate: string;
   readonly url: string;
   readonly body?: string | undefined;
+  readonly headers?: Record<string, string> | undefined;
 }
 
 const MAX_RETRIES = 3;
@@ -65,7 +66,8 @@ export async function performTiveRequest(deps: TiveRequestDeps, input: TiveReque
   let retried401 = false;
   for (let retry = 0; ; retry += 1) {
     await deps.limiter.waitForSlot(key);
-    const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+    const headers: Record<string, string> = { ...input.headers };
+    headers['authorization'] = `Bearer ${token}`;
     if (deps.accountId !== null) headers['x-tive-account-id'] = String(deps.accountId);
     let res: Response;
     try {

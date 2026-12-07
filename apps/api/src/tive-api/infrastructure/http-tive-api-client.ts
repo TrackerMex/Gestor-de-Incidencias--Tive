@@ -250,7 +250,7 @@ export class HttpTiveApiClient implements TiveApiClient {
         timeoutMs: this.timeoutMs,
         retryAfterCapMs: 60_000,
       },
-      { method, routeTemplate, url: url.toString(), body: opts.body },
+      { method, routeTemplate, url: url.toString(), body: opts.body, headers },
     );
   }
 
@@ -387,7 +387,16 @@ export class HttpTiveApiClient implements TiveApiClient {
     }, mapAlert);
   }
 
-  async updateAlertStatus(_shipmentId: string, _alertId: string, _status: AlertResolutionStatus): Promise<void> {
-    return undefined;
+  async updateAlertStatus(shipmentId: string, alertId: string, status: AlertResolutionStatus): Promise<void> {
+    if (!Number.isInteger(status) || status < 0 || status > 2) {
+      throw new TiveApiError(`tive request failed: PUT /Shipments/{shipmentId}/alerts/{alertId}/status (invalid status)`);
+    }
+    await this.call(
+      'PUT',
+      '/Shipments/{shipmentId}/alerts/{alertId}/status',
+      `/Shipments/${encodeTiveId(shipmentId)}/alerts/${encodeTiveId(alertId)}/status`,
+      {},
+      { body: JSON.stringify({ status }) },
+    );
   }
 }

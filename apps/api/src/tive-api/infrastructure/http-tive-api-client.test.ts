@@ -171,3 +171,31 @@ describe('R9: serialización de filtros, fechas y tolerancia de esquema', () => 
     assert.equal(alerts[0]?.type, undefined);
   });
 });
+
+describe('R10: actualización del estado de resolución (PUT …/alerts/{id}/status)', () => {
+  test('0/1/2 envían PUT con JSON y aceptan 200 vacío', async () => {
+    for (const status of [0, 1, 2] as const) {
+      const api = makeApi(() => jsonRes(200, {}));
+      const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+      await client.updateAlertStatus('S/1', 'a b', status);
+      const puts = apiCalls(api.calls).filter((c) => c.method === 'PUT');
+      assert.equal(puts.length, 1);
+      assert.match(puts[0]?.url ?? '', /\/Shipments\/S%2F1\/alerts\/a%20b\/status$/);
+      assert.equal(puts[0]?.headers['content-type'], 'application/json');
+      assert.equal(puts[0]?.headers['x-tive-account-id'], '123');
+      assert.deepEqual(JSON.parse(String(puts[0]?.body)), { status });
+    }
+  });
+
+  test('3 u otros valores se rechazan en local sin petición HTTP', async () => {
+    const api = makeApi(() => jsonRes(200, {}));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    for (const status of [3, -1, 1.5, 99]) {
+      await assert.rejects(
+        client.updateAlertStatus('S1', 'A1', status as 0 | 1 | 2),
+        TiveApiError,
+      );
+    }
+    assert.equal(apiCalls(api.calls).length, 0);
+  });
+});
