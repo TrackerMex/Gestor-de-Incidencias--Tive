@@ -51,4 +51,27 @@ describe('R3: la API arranca sin secreto con la ingesta deshabilitada', () => {
     assert.equal(await res.text(), '');
     assert.deepEqual(await readdir(spoolDir), []);
   });
+
+  test('con secreto pero sin directorio la API no arranca y nombra INGESTION_SPOOL_DIR', async () => {
+    child = spawn(process.execPath, [mainPath], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        PATH: process.env.PATH ?? '',
+        DATABASE_URL: 'postgres://tive:tive@localhost:5432/tive',
+        PORT: String(PORT),
+        TIVE_WEBHOOK_SECRET: 's3cret',
+      },
+      timeout: 15_000,
+    });
+    let output = '';
+    child.stderr?.on('data', (chunk: Buffer) => {
+      output += chunk.toString();
+    });
+    const code: number | null = await new Promise((resolve) => {
+      child?.once('exit', resolve);
+    });
+    assert.notEqual(code, 0);
+    assert.match(output, /INGESTION_SPOOL_DIR/);
+    assert.equal(output.includes('s3cret'), false);
+  });
 });

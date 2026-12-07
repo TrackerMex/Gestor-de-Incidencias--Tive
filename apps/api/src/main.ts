@@ -6,6 +6,8 @@ import { ConfigError, loadConfig, type Config } from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
 import { createDbClient } from './db/client.ts';
+import type { SpoolStore } from './ingestion/domain/spool-store.ts';
+import { SpoolUnavailableError } from './ingestion/domain/spool-store.ts';
 import { DrizzleReceiptStore } from './ingestion/infrastructure/drizzle-receipt-store.ts';
 import { FileSpoolStore } from './ingestion/infrastructure/file-spool.ts';
 import { createStdoutIngestionLogger } from './ingestion/infrastructure/ingestion-logger.ts';
@@ -35,10 +37,22 @@ const ingestionPool = new Pool({
 });
 const ingestionLog = createStdoutIngestionLogger();
 const receiptStore = new DrizzleReceiptStore(createDbClient(ingestionPool));
-const spoolStore = new FileSpoolStore(config.ingestion.spoolDir);
+// Sin directorio no hay dónde respaldar ni qué recuperar: la ruta responde 503
+// y el ciclo no arranca. Con ingesta habilitada el directorio siempre existe
+// porque loadConfig lo exige.
+const spoolStore: SpoolStore =
+  config.ingestion.spoolDir === undefined
+    ? {
+        save: () => Promise.reject(new SpoolUnavailableError('ingesta deshabilitada')),
+        list: () => Promise.resolve({ deliveries: [], corrupt: [] }),
+        remove: () => Promise.resolve(),
+      }
+    : new FileSpoolStore(config.ingestion.spoolDir);
 
 // Reinyección al arrancar y cada intervalo desde el fin del ciclo anterior (R7 de #3).
-let recoveryStopped = false;
+// Sin directorio no hay nada que recuperar y el ciclo ni siquiera arranca.
+const recoveryActive = config.ingestion.spoolDir !== undefined;
+let recoveryStopped = !recoveryActive;
 let stopRecoverySleep: (() => void) | undefined;
 const recoveryTimer = {
   sleep: (ms: number): Promise<void> =>
@@ -54,14 +68,16 @@ const recoveryTimer = {
       };
     }),
 };
-const recoveryDone = runRecoveryLoop({
-  store: receiptStore,
-  spool: spoolStore,
-  log: ingestionLog,
-  intervalMs: config.ingestion.recoveryIntervalMs,
-  timer: recoveryTimer,
-  shouldStop: () => recoveryStopped,
-});
+const recoveryDone = recoveryActive
+  ? runRecoveryLoop({
+      store: receiptStore,
+      spool: spoolStore,
+      log: ingestionLog,
+      intervalMs: config.ingestion.recoveryIntervalMs,
+      timer: recoveryTimer,
+      shouldStop: () => recoveryStopped,
+    })
+  : Promise.resolve();
 
 const server = serve(
   {

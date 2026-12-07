@@ -2,8 +2,6 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_ENV_VARS, ConfigError, loadConfig } from './config.ts';
 
@@ -29,7 +27,7 @@ describe('R9: configuración solo desde variables de entorno', () => {
       healthDbTimeoutMs: 2000,
       ingestion: {
         webhookSecret: undefined,
-        spoolDir: path.join(tmpdir(), 'tive-ingestion-spool'),
+        spoolDir: undefined,
         dbTimeoutMs: 2000,
         recoveryIntervalMs: 5000,
       },
@@ -43,7 +41,7 @@ describe('R9: configuración solo desde variables de entorno', () => {
       healthDbTimeoutMs: 500,
       ingestion: {
         webhookSecret: undefined,
-        spoolDir: path.join(tmpdir(), 'tive-ingestion-spool'),
+        spoolDir: undefined,
         dbTimeoutMs: 2000,
         recoveryIntervalMs: 5000,
       },
@@ -121,6 +119,26 @@ describe('R3: sección opcional de ingesta (sin secreto la API arranca con el we
       assert.equal(loadConfig(env).ingestion.webhookSecret, undefined);
     }
     assert.throws(() => loadConfig({}), ConfigError);
+  });
+
+  test('con secreto pero sin directorio, la carga falla nombrando INGESTION_SPOOL_DIR sin valores', () => {
+    for (const spool of [undefined, '', '   ']) {
+      const env: Record<string, string | undefined> = {
+        DATABASE_URL,
+        TIVE_WEBHOOK_SECRET: 's3cret',
+      };
+      if (spool !== undefined) env['INGESTION_SPOOL_DIR'] = spool;
+      assert.throws(() => loadConfig(env), (error: unknown) => {
+        assert.ok(error instanceof ConfigError);
+        assert.match(error.message, /INGESTION_SPOOL_DIR/);
+        assert.equal(error.message.includes('s3cret'), false);
+        return true;
+      });
+    }
+  });
+
+  test('sin secreto no se exige directorio y la ingesta queda deshabilitada', () => {
+    assert.equal(loadConfig({ DATABASE_URL }).ingestion.spoolDir, undefined);
   });
 
   test('secreto y directorio personalizados se respetan', () => {

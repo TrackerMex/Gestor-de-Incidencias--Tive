@@ -12,8 +12,12 @@ export const CONFIG_ENV_VARS = [
 export interface IngestionConfig {
   /** Secreto del webhook; ausente deshabilita la ingesta (R3 de #3). */
   readonly webhookSecret: string | undefined;
-  /** Directorio privado fuera del repo para el respaldo en disco (R6 de #3). */
-  readonly spoolDir: string;
+  /**
+   * Directorio privado fuera del repo para el respaldo en disco (R6 de #3).
+   * Obligatorio con la ingesta habilitada (decisión 7: volumen persistente);
+   * ausente con la ingesta deshabilitada, donde no se exige.
+   */
+  readonly spoolDir: string | undefined;
   /** Plazo único de escritura primaria en ms (R6 de #3). */
   readonly dbTimeoutMs: number;
   /** Intervalo entre ciclos de recuperación en ms (R7 de #3). */
@@ -31,9 +35,6 @@ export interface Config {
 export class ConfigError extends Error {
   override name = 'ConfigError';
 }
-
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -53,12 +54,12 @@ export function loadConfig(env: Env): Config {
     throw new ConfigError('DATABASE_URL es obligatoria y no está definida');
   }
   const webhookSecret = env.TIVE_WEBHOOK_SECRET?.trim() || undefined;
-  // Respaldo por defecto: la spec solo exige DATABASE_URL como obligatoria y la
-  // sección de ingesta es opcional, así que hay un valor de desarrollo. No es
-  // persistente entre reinicios: en producción INGESTION_SPOOL_DIR debe apuntar
-  // a un volumen persistente (ver .env.example). El adaptador crea y mantiene
-  // el directorio efectivo con 0700 sin depender del umask.
-  const spoolDir = env.INGESTION_SPOOL_DIR?.trim() || path.join(tmpdir(), 'tive-ingestion-spool');
+  const spoolDir = env.INGESTION_SPOOL_DIR?.trim() || undefined;
+  if (webhookSecret !== undefined && spoolDir === undefined) {
+    throw new ConfigError(
+      'INGESTION_SPOOL_DIR es obligatoria con la ingesta habilitada y debe apuntar a un volumen persistente y privado',
+    );
+  }
   return {
     databaseUrl,
     port: integerInRange('PORT', env.PORT, 3000, 1, 65_535),

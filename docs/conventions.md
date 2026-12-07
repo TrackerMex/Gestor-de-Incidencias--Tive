@@ -104,7 +104,7 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `PORT` | Puerto HTTP de la API (por defecto `3000`) | #1 project-foundation |
 | `HEALTH_DB_TIMEOUT_MS` | Límite en ms de la comprobación de la base en `GET /health` (por defecto `2000`) | #1 project-foundation |
 | `TIVE_WEBHOOK_SECRET` | Secreto del webhook de Tive (`x-tive-signature`); ausente deshabilita la ingesta (503) | #3 webhook-receiver |
-| `INGESTION_SPOOL_DIR` | Directorio privado fuera del repo para el respaldo en disco | #3 webhook-receiver |
+| `INGESTION_SPOOL_DIR` | Directorio privado fuera del repo para el respaldo en disco; obligatorio con la ingesta habilitada, en un volumen persistente y privado | #3 webhook-receiver |
 | `INGESTION_DB_TIMEOUT_MS` | Plazo único en ms de la escritura primaria (por defecto `2000`) | #3 webhook-receiver |
 | `INGESTION_RECOVERY_INTERVAL_MS` | Intervalo en ms entre ciclos de recuperación (por defecto `5000`) | #3 webhook-receiver |
 
