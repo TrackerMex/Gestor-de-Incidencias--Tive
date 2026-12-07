@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 4/11 (`feature_list.json`)
-**Pendientes**: 7 (siguiente: specs de #4 `webhook-live-test` y #6 `event-worker`; requieren aprobación humana)
+**Pendientes**: 4 · **in_progress**: 1 (#6 `event-worker`) · **spec_ready**: 2 (#9 `auth-roles`, #11 `web-dashboard`)
 **En producción**: no
 
 ---
@@ -68,12 +68,12 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 3 | `webhook-receiver` | TIV-3 | P1 | ✅ done | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
-| 6 | `event-worker` | TIV-4 | P2 | pending | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
+| 6 | `event-worker` | TIV-4 | P2 | in_progress | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | pending | Recupera por API lo que el webhook no entregó |
 | 8 | `gap-detection` | TIV-7 | P3 | pending | Dispara la conciliación ante caídas o silencios |
-| 9 | `auth-roles` | TIV-8 | P2 | pending | Login solo para acciones con la API; roles admin y monitorista |
+| 9 | `auth-roles` | TIV-8 | P2 | spec_ready | Login solo para acciones con la API; roles admin y monitorista |
 | 10 | `alert-status-sync` | TIV-9 | P3 | pending | Devuelve a Tive el estado de las alertas |
-| 11 | `web-dashboard` | TIV-10 | P2 | pending | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
+| 11 | `web-dashboard` | TIV-10 | P2 | spec_ready | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -125,7 +125,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: specs de la siguiente tanda (#4 prueba con Tive real, #6 worker de eventos) → aprobación humana.
+**Sigue**: implementar #6 `event-worker` → #9 `auth-roles` → #11 `web-dashboard` (specs aprobadas el 2026-12-07 con las decisiones de producto H1–H5 de `progress/spec_crosscheck_6_9_11.md`). #4 espera los accesos de Tive.
 
 ---
 

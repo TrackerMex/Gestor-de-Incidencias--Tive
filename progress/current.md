@@ -5,6 +5,27 @@
 
 ---
 
+## Sesión en curso
+
+```
+feature: event-worker
+id: 6
+issue: TIV-4
+inicio: 2026-12-07
+rama: TIV-4-event-worker (worktree .worktrees/impl-event-worker)
+plan:
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R13 → progress/impl_event-worker.md
+  - reviewer: Antigravity (herdr w2:p4) → progress/review_event-worker.md
+  - siguientes: #9 auth-roles → #11 web-dashboard
+estado: in_progress
+modo: supervisor automático
+bloqueos: —
+implementer: en curso
+reviewer: pendiente
+```
+
+---
+
 ## Plantilla (sesión sin iniciar)
 
 ```
