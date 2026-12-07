@@ -61,3 +61,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Commits:** `9dc3346`..`981b5bd`, merge `2f26ab5`.
 - **Nota:** el `.env` local no define `TIVE_WEBHOOK_SECRET`, así que la ingesta queda deshabilitada (503) hasta configurarlo junto con `INGESTION_SPOOL_DIR`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — tive-api-client (id: 5)
+
+- **Feature:** cliente de la API pública v3 de Tive: `loadTiveConfig`, token `client_credentials` compartido (single-flight) y renovado, `x-tive-account-id`, paginación con `next`, límite de 100 req/min, reintentos en `429`/`5xx`, DTOs tolerantes y PUT de estado de alertas. Issue TIV-5.
+- **Spec:** [[specs/tive-api-client/requirements|spec]] (R1–R12, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode (TDD, transporte HTTP falso) → reviewer Antigravity: aprobado sin observaciones; el leader comprobó que no se envía `revoke_existing_tokens` y que los tests inyectan `fetch`.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_tive-api-client.md`, `progress/review_tive-api-client.md`.
+- **Commits:** `50569d0`..`b4a07a6`, merge `ba74d68`.
+- **Estado final:** done

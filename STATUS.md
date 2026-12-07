@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 3/11 (`feature_list.json`)
-**Pendientes**: 7 · **in_progress**: 1 (#5 `tive-api-client`)
+**Features completadas**: 4/11 (`feature_list.json`)
+**Pendientes**: 7 (siguiente: specs de #4 `webhook-live-test` y #6 `event-worker`; requieren aprobación humana)
 **En producción**: no
 
 ---
@@ -67,7 +67,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 2 | `data-model` | TIV-2 | P1 | ✅ done | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | ✅ done | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
 | 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
-| 5 | `tive-api-client` | TIV-5 | P2 | in_progress | Cliente de la API: token, paginación, límite 100 req/min |
+| 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
 | 6 | `event-worker` | TIV-4 | P2 | pending | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | pending | Recupera por API lo que el webhook no entregó |
 | 8 | `gap-detection` | TIV-7 | P3 | pending | Dispara la conciliación ante caídas o silencios |
@@ -111,7 +111,8 @@ Compose y `./init.sh` en verde con install, `pnpm test`, `pnpm test:integration`
 #2 `data-model` terminada (2026-12-07): esquema Drizzle con 7 tablas y migraciones versionadas en
 `apps/api/src/db/`, `receipt_id` único en `tive_events_raw`. #3 `webhook-receiver` terminada: `POST /webhooks/tive` con firma HMAC
 canónica, guardado antes del `200`, respaldo privado en disco (`INGESTION_SPOOL_DIR`, obligatorio con
-la ingesta habilitada) con reinyección idempotente, `413` por encima de 1 MiB y logs sin datos sensibles. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
+la ingesta habilitada) con reinyección idempotente, `413` por encima de 1 MiB y logs sin datos sensibles. #5 `tive-api-client` terminada: cliente de la API v3
+con token compartido, paginación, límite de 100 req/min, reintentos y PUT de estado de alertas. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
 #5 `tive-api-client`. El resto de features están en `pending`.
 
@@ -124,7 +125,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #3 `webhook-receiver` → #5 `tive-api-client`; #3 y #5 tocan `config.ts`, `.env.example` y `conventions.md`, así que van en secuencia.
+**Sigue**: specs de la siguiente tanda (#4 prueba con Tive real, #6 worker de eventos) → aprobación humana.
 
 ---
 

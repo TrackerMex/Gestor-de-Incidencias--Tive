@@ -5,26 +5,6 @@
 
 ---
 
-## Sesión en curso
-
-```
-feature: tive-api-client
-id: 5
-issue: TIV-5
-inicio: 2026-12-07
-rama: TIV-5-tive-api-client (worktree .worktrees/impl-tive-api-client)
-plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R12 → progress/impl_tive-api-client.md
-  - reviewer: Antigravity (herdr w2:p4) → progress/review_tive-api-client.md
-estado: in_progress
-modo: supervisor automático
-bloqueos: —
-implementer: en curso
-reviewer: pendiente
-```
-
----
-
 ## Plantilla (sesión sin iniciar)
 
 ```
