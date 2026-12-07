@@ -91,7 +91,16 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 
 | Variable | Para qué | Introducida en |
 |---|---|---|
-| — | Se agregan aquí en el mismo cierre de la feature que las introduce | — |
+| `POSTGRES_USER` | Usuario del Postgres local de `docker-compose.yml` | #1 project-foundation |
+| `POSTGRES_PASSWORD` | Contraseña del Postgres local de `docker-compose.yml` | #1 project-foundation |
+| `POSTGRES_DB` | Base de datos que crea el Postgres local de `docker-compose.yml` | #1 project-foundation |
+| `DATABASE_URL` | Cadena de conexión de la API a Postgres (obligatoria; sin ella la API no arranca) | #1 project-foundation |
+| `PORT` | Puerto HTTP de la API (por defecto `3000`) | #1 project-foundation |
+| `HEALTH_DB_TIMEOUT_MS` | Límite en ms de la comprobación de la base en `GET /health` (por defecto `2000`) | #1 project-foundation |
+
+Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
+solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y
+`pnpm test:integration` cargan el `.env` de la raíz con `node --env-file-if-exists`.
 
 Ninguna variable lleva valores reales en el repo: solo `.env.example`. Los secretos de Tive
 (`secretKey` del webhook, `client_secret` de la API) nunca se pegan en chats ni en commits.
