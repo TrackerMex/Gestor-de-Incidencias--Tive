@@ -29,6 +29,13 @@
       "when": 1796672271912,
       "tag": "0003_ops",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796672304321,
+      "tag": "0004_indexes",
+      "breakpoints": true
     }
   ]
 }

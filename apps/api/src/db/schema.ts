@@ -2,6 +2,7 @@ import {
   bigserial,
   boolean,
   check,
+  index,
   integer,
   jsonb,
   numeric,
@@ -39,6 +40,7 @@ export const tiveEventsRaw = pgTable(
       'tive_events_raw_status_check',
       sql`${t.status} IN ('pending', 'processing', 'done', 'error')`,
     ),
+    index('tive_events_raw_status_received_idx').on(t.status, t.receivedAt),
   ],
 );
 
@@ -69,6 +71,9 @@ export const readings = pgTable(
   (t) => [
     check('readings_source_check', sql`${t.source} IN ('webhook', 'api')`),
     unique('readings_device_entry_unique').on(t.deviceId, t.entryTime),
+    index('readings_device_id_idx').on(t.deviceId),
+    index('readings_shipment_id_idx').on(t.shipmentId),
+    index('readings_entry_time_idx').on(t.entryTime),
   ],
 );
 
@@ -91,6 +96,9 @@ export const alerts = pgTable(
   (t) => [
     check('alerts_source_check', sql`${t.source} IN ('webhook', 'api')`),
     unique('alerts_id_closed_unique').on(t.alertId, t.isClosed),
+    index('alerts_device_id_idx').on(t.deviceId),
+    index('alerts_shipment_id_idx').on(t.shipmentId),
+    index('alerts_occurred_at_idx').on(t.occurredAt),
   ],
 );
 
@@ -109,6 +117,8 @@ export const incidents = pgTable(
   (t) => [
     check('incidents_status_check', sql`${t.status} IN ('open', 'in_progress', 'resolved')`),
     uniqueIndex('incidents_alert_id_unique').on(t.alertId).where(sql`${t.alertId} IS NOT NULL`),
+    index('incidents_shipment_id_idx').on(t.shipmentId),
+    index('incidents_status_idx').on(t.status),
   ],
 );
 
@@ -125,7 +135,7 @@ export const incidentEvents = pgTable(
     detail: jsonb('detail'),
     actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'restrict' }),
   },
-  () => [],
+  (t) => [index('incident_events_incident_occurred_idx').on(t.incidentId, t.occurredAt)],
 );
 
 // Usuarios del tablero (ver R9).

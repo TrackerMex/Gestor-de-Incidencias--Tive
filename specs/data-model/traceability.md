@@ -15,9 +15,9 @@ tags: [harness, spec]
 | R5 | `apps/api/src/db/db-raw-queue.integration.test.ts::R5: payload con campos desconocidos se guarda íntegro` | `4ce7c19` feat(db): raw events queue table (R4,R5) |
 | R6 | `apps/api/src/db/db-telemetry.integration.test.ts::R6: readings únicas por (device_id, entry_time)` | `39544ce` feat(db): readings and alerts tables (R6,R7) |
 | R7 | `apps/api/src/db/db-telemetry.integration.test.ts::R7: alerts únicas por (alert_id, is_closed)` | `39544ce` feat(db): readings and alerts tables (R6,R7) |
-| R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
-| R10 | pendiente | pendiente |
+| R8 | `apps/api/src/db/db-ops.integration.test.ts::R8: incidents, eventos en cascada y nulabilidades fijadas` | `d7172a9` feat(db): incidents, users and checkpoints (R8,R9,R10) |
+| R9 | `apps/api/src/db/db-ops.integration.test.ts::R9: users con id uuid, roles y email único por lower()` | `d7172a9` feat(db): incidents, users and checkpoints (R8,R9,R10) |
+| R10 | `apps/api/src/db/db-ops.integration.test.ts::R10: sync_checkpoints clave-valor con cursor` | `d7172a9` feat(db): incidents, users and checkpoints (R8,R9,R10) |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
 | R13 | `apps/api/src/db/db-tooling.test.ts::R13: drizzle fijado con versiones exactas y script db:migrate` | `998ae8b` feat(db): drizzle toolchain, migrate runner and empty tables (R1,R2,R3,R13,R14) |
