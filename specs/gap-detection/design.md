@@ -6,19 +6,19 @@ tags: [harness, spec]
 
 # Diseño — [[gap-detection]]
 
-> Ver [[requirements]] y [[../../docs/architecture|architecture]]. El contrato de admisión sigue los R1, R2, R5, R6 y R7 del borrador de #7.
+> Ver [[requirements]] y [[../../docs/architecture|architecture]]. El contrato de admisión sigue los R1, R2, R5, R6 y R7 del borrador de #7. Su R10 provee el contexto persistido.
 
 ## Puertos y fuentes
 
 | Puerto | Contrato de #8 |
 | --- | --- |
 | `ReconciliationTrigger` | Recibe `scope` como `full` o `{ shipmentId }` con ID opaco y `reason` como `startup`, `webhook_silence` o `device_gap`. Devuelve `accepted` tras adquirir el candado y programar la ronda, `busy` si el candado compartido está ocupado, o `unavailable` si #7 no puede admitirla, por ejemplo cuando está deshabilitado o carece de configuración válida de Tive. Una admisión puntual mantiene el envío solicitado y el checkpoint por envío de #7. |
-| Fuente local de envíos activos | Ofrece una instantánea completa o un resultado desconocido, la hora UTC de observación, IDs opacos de envíos, inicio activo si está disponible y asociaciones de dispositivos con fecha de inicio e intervalo de transmisión si se conocen. La implementará el proveedor del contexto de envíos. Su origen, almacenamiento, paginación y refresco no se fijan aquí. Una instantánea parcial o caducada se considera desconocida. Una lista completa y vacía confirma que no hay envíos activos. |
+| `ActiveShipmentContextReader` | Lee la proyección persistida por #7 para la cuenta configurada. Devuelve ausencia, fallo de lectura o la última lista completa con `observedAt` en UTC. Cada envío lleva su ID opaco, inicio activo si se conoce y asociaciones confirmadas con `deviceId`, `activeSince` y `transmissionIntervalMinutes`. Las asociaciones o campos individuales no confirmados quedan desconocidos. El adaptador de #8 usa la lectura local provista por #7. |
 | Lectura de recepciones | Desde Postgres, obtiene `MAX(received_at)` de `tive_events_raw` con `source = 'webhook'`, independiente de `status` del worker y del reloj de Tive. Respeta la clasificación que se acuerde para entregas sintéticas. #3 conserva la hora original al reinyectar. |
 | Lectura de mediciones | Obtiene el mayor `readings.entry_time` normalizado por los pares de dispositivo y envío de la instantánea, desde el comienzo de la asociación hasta el instante de evaluación. Incluye `source=webhook` y `source=api` porque ambas representan datos de medición. El origen de esta lectura no afecta a la métrica de recepción global. |
 | Reloj y temporizador | UTC para edades de datos y un reloj monotónico para espaciado y programación. Obtener una sola hora de evaluación por ciclo. Devolver edades no negativas cuando hay un desfase de reloj. Dobles de ambos en pruebas. |
 
-La lectura periódica queda en el almacenamiento local. El intervalo de transmisión del dispositivo se recibe del contexto como minutos y se convierte a milisegundos antes de sumar el margen. La frecuencia de toma de muestras del sensor no sustituye su frecuencia de transmisión. Una lectura con envío nulo se queda fuera de la detección por envío para evitar atribuirla a una asociación equivocada. [Tive — Transmission and Measurement](https://developers.tive.com/docs/transmission-and-measurement) · [Modelo de datos](../data-model/requirements.md#tablas-normalizadas)
+La lectura periódica queda en el almacenamiento local. #8 compara `observedAt` con su umbral de antigüedad. Antes de la primera publicación o si la lista deja de ser utilizable, se suspenden las propuestas que dependen de ella. Una lista completa y vacía permite distinguir inactividad de contexto desconocido. Si #7 confirma los envíos pero faltan dispositivos o intervalos de algunos, el silencio global se sigue evaluando. #8 usa `activeSince` de #7 como referencia de asociación y convierte `transmissionIntervalMinutes` a milisegundos antes de sumar el margen. La frecuencia de toma de muestras del sensor no sustituye su frecuencia de transmisión. Una lectura con envío nulo se queda fuera de la detección por envío para evitar atribuirla a una asociación equivocada. [Tive — Transmission and Measurement](https://developers.tive.com/docs/transmission-and-measurement) · [Modelo de datos](../data-model/requirements.md#tablas-normalizadas)
 
 ## Configuración
 
@@ -42,7 +42,7 @@ Los valores son enteros en milisegundos leídos en `apps/api/src/config/config.t
 
 ## Estado público del webhook
 
-`GET /api/dashboard/webhook-status` devuelve un DTO con `status`, `evaluatedAt` (ISO 8601 UTC), `lastWebhookAt` (ISO 8601 UTC o null), `ageSeconds` (entero no negativo o null) y `silenceThresholdSeconds` (duración del umbral). El snapshot procede de la misma evaluación que revisa el silencio. Se sirve sin caché HTTP, autenticación ni dependencia de una llamada a Tive. Si falla la lectura de recepciones o aún no existe una evaluación utilizable, responder `503` con `unknown` y valores de recepción nulos. Un contexto de envíos obsoleto puede dejar `unknown` aunque la marca temporal de recepción sea válida.
+`GET /api/dashboard/webhook-status` devuelve un DTO con `status`, `evaluatedAt` (ISO 8601 UTC), `lastWebhookAt` (ISO 8601 UTC o null), `ageSeconds` (entero no negativo o null) y `silenceThresholdSeconds` (duración del umbral). El snapshot procede de la misma evaluación que revisa el silencio. Se sirve sin caché HTTP, autenticación ni dependencia de una llamada a Tive. Si falla la lectura de recepciones o aún no existe una evaluación utilizable, responder `503` con `unknown` y valores de recepción nulos. Cuando la consulta al webhook tiene éxito pero la lista de #7 todavía no existe o ya no es utilizable, responder `200` con `online` si hay una recepción reciente. En otro caso devolver `200` con `unknown`, conservando la marca y edad si se conocen. Una lista válida y vacía habilita `idle` si no hay recepción reciente.
 
 | Estado | Criterio | Texto visible |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Los valores son enteros en milisegundos leídos en `apps/api/src/config/config.t
 | `silent` | Envío activo confirmado y ventana de silencio global vencida según R4. | «Webhook Tive sin eventos recientes» y edad si existe marca |
 | `idle` | Conteo de envíos activos confirmado en cero y sin recepción reciente. | «Webhook Tive · sin envíos activos» |
 | `waiting` | Hay envíos activos y aún no vence su ventana, sin recepción reciente que permita mostrar `online`. | «Webhook Tive · esperando eventos» |
-| `unknown` | Falló la lectura o faltan datos suficientes para clasificar entre espera, silencio y ausencia de envíos. | «Estado del webhook no disponible» |
+| `unknown` | Falló la lectura de recepciones o, sin evidencia de recepción reciente, falta contexto válido para clasificar entre espera, silencio y ausencia de envíos. | «Estado del webhook no disponible» |
 
 Usar el mismo controlador SSE de #11. Al recibir `ready` o `invalidate`, releer el endpoint. #8 publica la misma señal genérica de invalidación cuando cambia la marca de recepción o el estado del indicador. Así se cubren recepciones que aún no produjeron cambios en `incidents` o `readings`, y las transiciones de reloj sin mensajes. El contador de segundos crece localmente desde la hora de la última instantánea y el tiempo monotónico transcurrido. La vista conserva el último valor como referencia durante la desconexión e indica que el estado está desactualizado, hasta recibir una instantánea válida. [Tablero #11 — SSE](../web-dashboard/design.md)
 
@@ -64,7 +64,7 @@ Exponer mediante el adaptador de métricas del servidor la edad de la última re
 | --- | --- |
 | `apps/api/src/gap-detection/domain/` | Contratos de disparo, contexto y reloj, categorías y resultados de evaluación. |
 | `apps/api/src/gap-detection/application/` | Evaluación de silencio, estado de episodios, selección del disparo e instantánea pública. |
-| `apps/api/src/gap-detection/infrastructure/` | Lecturas Drizzle, conexión con el árbitro de #7, programación, publicación al SSE de #11, estado HTTP público y observabilidad. |
+| `apps/api/src/gap-detection/infrastructure/` | Lecturas Drizzle del webhook y mediciones, adaptación del lector local de #7, conexión con el árbitro de #7, programación, publicación al SSE de #11, estado HTTP público y observabilidad. |
 | `apps/api/src/app.ts`, `apps/api/src/main.ts` | Montaje del endpoint y composición del ciclo junto a las features existentes. |
 | `apps/api/src/config/config.ts`, `.env.example`, `docs/conventions.md` | Carga y documentación de los umbrales al implementar. |
 | `apps/web/` | Indicador en el encabezado de #11, consumo de estado público, SSE y pruebas de visualización. |

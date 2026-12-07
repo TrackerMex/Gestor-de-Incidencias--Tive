@@ -34,7 +34,7 @@ tags: [harness, spec]
 
 ## R5 — Hueco por dispositivo y envío
 
-- [ ] (1) Test rojo con reloj fake, transmisión y margen, múltiples dispositivos por envío, cambio de asociación, filas con IDs de otro envío o nulos, lecturas fuera de orden e intervalo ausente. Comprobar que el puerto recibe exactamente `{ shipmentId }` para el envío elegido.
+- [ ] (1) Test rojo con reloj fake, transmisión y margen, múltiples dispositivos por envío, cambio de asociación, filas con IDs de otro envío o nulos, lecturas fuera de orden y dispositivos con asociaciones o intervalos desconocidos junto a otros elegibles. Comprobar que el puerto recibe exactamente `{ shipmentId }` para el envío elegido.
 - [ ] (2) Seleccionar las últimas lecturas del contexto activo y transmitir el alcance puntual al adaptador de #7.
 - [ ] (3) Refactorizar el agrupamiento y repetir con una medición recuperada por REST.
 
@@ -52,13 +52,13 @@ tags: [harness, spec]
 
 ## R8 — Contexto faltante, parcial o caduco
 
-- [ ] (1) Test rojo con contexto vacío conocido, desconocido, parcial, antiguo y error de lectura. Recuperar el contexto y verificar que solo se admiten candidatos todavía vigentes.
-- [ ] (2) Añadir la validación de frescura y los resultados de supresión.
-- [ ] (3) Refactorizar la separación entre contexto de silencio y elegibilidad de arranque.
+- [ ] (1) Test rojo con el lector local de #7 sin primera instantánea, con lista completa vacía, lista caducada y error de lectura. Verificar que el arranque se admite aunque falte contexto, que una asociación incompleta no impide evaluar el silencio global y que la primera publicación válida habilita la detección en la siguiente evaluación. Cubrir por separado silencio global y hueco por dispositivo, con reloj fake.
+- [ ] (2) Conectar `ActiveShipmentContextReader` a la proyección de #7. Validar la frescura y registrar las causas de supresión.
+- [ ] (3) Refactorizar la separación entre contexto de silencio y elegibilidad de arranque. Verificar que #8 sigue sin cliente de Tive y conserva los episodios pendientes al perder y recuperar datos.
 
 ## R9 — Estado público de recepción
 
-- [ ] (1) Test rojo del GET público sin sesión, estado desconocido, edad y última recepción coherentes con R2 y R4. Verificar que no invoca Tive ni el puerto de disparo.
+- [ ] (1) Test rojo del GET público sin sesión, estado desconocido antes de la primera lista de #7, contraste con lista vacía y recepción reciente, edad y última recepción coherentes con R2 y R4. Verificar que no invoca Tive ni el puerto de disparo.
 - [ ] (2) Montar el endpoint de instantánea local y su proyección pública.
 - [ ] (3) Refactorizar la serialización y revisar que excluya identificadores y datos internos.
 
