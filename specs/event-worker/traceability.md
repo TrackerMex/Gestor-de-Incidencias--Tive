@@ -9,17 +9,17 @@ tags: [harness, spec]
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
 | R1 | `apps/api/src/config/worker-config.test.ts::R1: la configuración del worker expone el tamaño de lote` | `1ecd504` feat(processing): worker config (R1,R8,R11) |
-| R2 | pendiente | pendiente |
+| R2 | `apps/api/src/processing/domain/classification.test.ts::R2: la forma del payload decide lectura, alerta o desconocido` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
+| R5 | `apps/api/src/processing/domain/tolerant-date.test.ts::R5: el parser acepta epoch, ISO con o sin zona y fechas extremas` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
 | R8 | `apps/api/src/config/worker-config.test.ts::R8: la configuración del worker expone el tope de reintentos` | `1ecd504` feat(processing): worker config (R1,R8,R11) |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
 | R11 | `apps/api/src/config/worker-config.test.ts::R11: la configuración del worker expone habilitado e intervalo` | `1ecd504` feat(processing): worker config (R1,R8,R11) |
-| R12 | pendiente | pendiente |
+| R12 | `apps/api/src/processing/domain/normalize.test.ts::R12: desconocidos se ignoran, faltantes son null y raw queda íntegro` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
 | R13 | pendiente | pendiente |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
