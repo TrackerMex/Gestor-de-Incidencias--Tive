@@ -43,6 +43,13 @@
       "when": 1796680260367,
       "tag": "0005_audit-log",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796681864965,
+      "tag": "0006_dashboard-notify",
+      "breakpoints": true
     }
   ]
 }

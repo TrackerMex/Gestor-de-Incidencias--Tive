@@ -16,7 +16,7 @@ tags: [harness, spec]
 | R6 | `apps/api/src/dashboard/infrastructure/dashboard-read.integration.test.ts::R6: validación y errores con solo {code}` | C1 feat(dashboard): lectura pública con paginación, detalle y telemetría (R2,R3,R4,R5,R6) |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
+| R9 | `apps/api/src/dashboard/infrastructure/dashboard-events.integration.test.ts::R9: migración de notificaciones y señales SSE de cambios confirmados` | C2 feat(dashboard): migración notify, canal pg y SSE (R9) |
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
