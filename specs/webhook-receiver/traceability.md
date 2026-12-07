@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 | --- | --- | --- |
-| R1 | pendiente | pendiente |
+| R1 | `apps/api/src/ingestion/infrastructure/tive-signature.test.ts::R1: la firma es válida si y solo si v1 = Base64(HMAC-SHA256(secret, t + "." + rawBody))` | `9dc3346` feat(ingestion): verify Tive HMAC signature (R1) |
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
