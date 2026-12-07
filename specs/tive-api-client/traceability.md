@@ -19,7 +19,7 @@ tags: [harness, spec]
 | R9 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R9: serialización de filtros, fechas y tolerancia de esquema` | `e16700d` feat(tive-api): paged operations and tolerant DTOs (R5,R6,R9) |
 | R10 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R10: actualización del estado de resolución (PUT …/alerts/{id}/status)` | `90cd3a1` feat(tive-api): alert status update and secret hygiene (R10,R11) |
 | R11 | `apps/api/src/tive-api/infrastructure/tive-secret-hygiene.test.ts::R11: ningún error contiene secretos, tokens ni Authorization` | `90cd3a1` feat(tive-api): alert status update and secret hygiene (R10,R11) |
-| R12 | pendiente | pendiente |
+| R12 | `apps/api/src/tive-api/tive-api-module.test.ts::R12: tive-api/ es un módulo sin application/, con domain puro` | `b5d9c54` feat(tive-api): module presence and layering (R12) |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
 Convención de commit: `feat(<scope>): <desc> (R1,R2)`.
