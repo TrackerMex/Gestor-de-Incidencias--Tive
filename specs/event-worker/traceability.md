@@ -10,8 +10,8 @@ tags: [harness, spec]
 |---|---|---|
 | R1 | `apps/api/src/config/worker-config.test.ts::R1: la configuración del worker expone el tamaño de lote` + `apps/api/src/processing/infrastructure/drizzle-event-queue.integration.test.ts::R1: reclamar hasta WORKER_BATCH_SIZE en FIFO con SKIP LOCKED` | `1ecd504` feat(processing): worker config (R1,R8,R11); `5234b1e` feat(processing): claim batch with SKIP LOCKED (R1,R10) |
 | R2 | `apps/api/src/processing/domain/classification.test.ts::R2: la forma del payload decide lectura, alerta o desconocido` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
-| R3 | pendiente | pendiente |
-| R4 | pendiente | pendiente |
+| R3 | `apps/api/src/processing/domain/normalize.test.ts::R3: normaliza lecturas con mapeo, fallbacks e id de dispositivo` + `apps/api/src/processing/infrastructure/drizzle-telemetry.integration.test.ts::R3: upsert de readings con precisión y sin duplicar` | `1c5f64b` + `17fc3b1` feat(processing): normalize and upsert readings/alerts (R3,R4,R12) |
+| R4 | `apps/api/src/processing/domain/normalize.test.ts::R4: normaliza alertas con identidad (alert_id, is_closed)` + `apps/api/src/processing/infrastructure/drizzle-telemetry.integration.test.ts::R4: upsert de alerts por (alert_id, is_closed)` | `1c5f64b` + `17fc3b1` feat(processing): normalize and upsert readings/alerts (R3,R4,R12) |
 | R5 | `apps/api/src/processing/domain/tolerant-date.test.ts::R5: el parser acepta epoch, ISO con o sin zona y fechas extremas` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
@@ -19,7 +19,7 @@ tags: [harness, spec]
 | R9 | pendiente | pendiente |
 | R10 | `apps/api/src/processing/infrastructure/drizzle-event-queue.integration.test.ts::R10: resetear processing a pending al arrancar` | `5234b1e` feat(processing): claim batch with SKIP LOCKED (R1,R10) |
 | R11 | `apps/api/src/config/worker-config.test.ts::R11: la configuración del worker expone habilitado e intervalo` | `1ecd504` feat(processing): worker config (R1,R8,R11) |
-| R12 | `apps/api/src/processing/domain/normalize.test.ts::R12: desconocidos se ignoran, faltantes son null y raw queda íntegro` | `1c5f64b` feat(processing): classify and tolerant date parsing (R2,R5) |
+| R12 | `apps/api/src/processing/domain/normalize.test.ts::R12: desconocidos se ignoran, faltantes son null y raw queda íntegro` + `apps/api/src/processing/infrastructure/drizzle-telemetry.integration.test.ts::R12: raw íntegro en la base y desconocidos fuera de columnas` | `1c5f64b` + `17fc3b1` feat(processing): normalize and upsert readings/alerts (R3,R4,R12) |
 | R13 | pendiente | pendiente |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
