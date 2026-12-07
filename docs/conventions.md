@@ -11,13 +11,20 @@
 
 ## Nombres de archivos
 
-<!-- Tabla tipo-de-archivo → patrón → ejemplo, análoga a la convención NestJS
-     original: domain entity, repository interface, ORM entity, DTO, use case,
-     controller, mapper, module, guard, etc. Adaptar a los tipos de archivo
-     reales de Node 26 + pnpm 12 · Hono · Drizzle ORM · PostgreSQL · Svelte 5 + Vite + Tailwind. -->
+Archivos en kebab-case; el sufijo indica el rol.
 
 | Tipo | Patrón | Ejemplo |
 |---|---|---|
+| Tipo / entidad de dominio | `domain/<concepto>.ts` | `health/domain/database-status.ts` |
+| Puerto (interfaz) | `domain/<nombre-del-puerto>.ts` | `health/domain/database-health-probe.ts` |
+| Caso de uso | `application/<accion>.use-case.ts` (clase `PascalCase`) | `health/application/check-health.use-case.ts` → `CheckHealth` |
+| Adaptador de un puerto | `infrastructure/<tecnologia>-<puerto>.ts` | `health/infrastructure/postgres-database-health-probe.ts` |
+| Rutas HTTP (Hono) | `infrastructure/<module>.routes.ts` | `health/infrastructure/health.routes.ts` |
+| Test unitario | `<archivo>.test.ts` junto al código | `check-health.use-case.test.ts` |
+| Test de integración (Postgres real) | `<archivo>.integration.test.ts` | `postgres-database-health-probe.integration.test.ts` |
+| Test de tooling del repo | `tests/<tema>.test.ts` en la raíz | `tests/toolchain.test.ts` |
+
+---|---|---|
 | — | — | — |
 
 ---
@@ -61,7 +68,9 @@ describe('R1: <resumen del requisito>', () => { ... })
 ```
 
 Runner: `node:test` (incluido en Node 26, sin dependencias). Archivos `*.test.ts` junto al
-código que prueban. Cada `describe`/`test` empieza con el R-id que cubre:
+código que prueban. `pnpm test` ejecuta los unitarios de todo el workspace (sin base de
+datos); `pnpm test:integration` ejecuta los `*.integration.test.ts` contra el Postgres de
+`docker compose` y falla (nunca se salta) si la base no es alcanzable. Cada `describe`/`test` empieza con el R-id que cubre:
 
 ```ts
 import { describe, test } from 'node:test';

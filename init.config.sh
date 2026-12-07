@@ -8,22 +8,14 @@ PROJECT_NAME="Tive · Gestor de Incidencias"
 REQUIRED_TOOLS=("node" "pnpm" "docker" "graphify")
 
 # Variables de entorno críticas, ej: ("DATABASE_URL" "JWT_SECRET")
-REQUIRED_ENV_VARS=()
+REQUIRED_ENV_VARS=("DATABASE_URL")
 
-# Comandos del stack. Vacío = saltar con aviso. Rellenar cuando el proyecto
-# tenga manifest. Ejemplo NestJS/pnpm:
-#   REQUIRED_TOOLS=("node" "pnpm")
-#   INSTALL_CMD="pnpm install"
-#   BUILD_CMD="pnpm run build"
-#   TEST_CMD="pnpm test -- --passWithNoTests"
-#   LINT_CMD="pnpm run lint"
-#   TYPECHECK_CMD="pnpm exec tsc --noEmit"
-# Se llenan en la feature 1 (project-foundation), cuando exista package.json:
-#   INSTALL_CMD="pnpm install --frozen-lockfile"
-#   TEST_CMD="pnpm test"
-#   TYPECHECK_CMD="pnpm typecheck"
-INSTALL_CMD=""
+# Comandos del stack. Vacío = saltar con aviso.
+# TEST_CMD levanta Postgres (docker compose, credenciales de .env) y ejecuta
+# los tests unitarios y los de integración. Build y lint quedan fuera de
+# alcance por ahora (Node 26 ejecuta TypeScript directamente).
+INSTALL_CMD="pnpm install --frozen-lockfile"
 BUILD_CMD=""
-TEST_CMD=""
+TEST_CMD="docker compose up -d --wait && pnpm test && pnpm test:integration"
 LINT_CMD=""
-TYPECHECK_CMD=""
+TYPECHECK_CMD="pnpm typecheck"

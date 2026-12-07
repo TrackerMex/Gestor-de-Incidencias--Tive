@@ -16,7 +16,7 @@ tags: [harness, spec]
 | R6 | `apps/api/src/app.test.ts::R6: GET /health responde 503 antes de HEALTH_DB_TIMEOUT_MS + 1000 ms`; `apps/api/src/health/application/check-health.use-case.test.ts::R6: la consulta no termina en el timeout → base caída` | `7714d76` feat(health): GET /health use case and Hono route with timeout, layered module |
 | R7 | `apps/api/src/health/infrastructure/postgres-database-health-probe.integration.test.ts::R7: el adaptador Postgres reporta el estado real de la base` | `af5cea1` feat(health): Postgres health probe adapter and test:integration suite |
 | R8 | `apps/api/src/architecture.test.ts::R8: domain y application no importan hono, pg ni infrastructure` | `7714d76` feat(health): GET /health use case and Hono route with timeout, layered module |
-| R9 | pendiente | pendiente |
+| R9 | `apps/api/src/config/config.test.ts::R9: configuración solo desde variables de entorno` | `2c8b942` feat(api): environment config and composition root for the API server |
 | R10 | `tests/test-scripts.test.ts::R10: pnpm test ejecuta node:test sobre los tests unitarios del workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
 | R11 | `tests/test-scripts.test.ts::R11: pnpm typecheck ejecuta tsc --noEmit estricto en todo el workspace` | `26b2090` feat(foundation): pnpm workspace with pinned toolchain, test and typecheck scripts |
 | R12 | pendiente | pendiente |
