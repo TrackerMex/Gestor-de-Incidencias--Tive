@@ -330,3 +330,42 @@ export async function postReconciliationRun(): Promise<ReconciliationRunReceipt>
 /** Estado público del webhook para la cabecera (R9 de #8): sin sesión. */
 export const getWebhookStatus = (): Promise<WebhookStatusView> =>
   fetchJson<WebhookStatusView>('/api/dashboard/webhook-status');
+
+/** Analítica pública agregada (`GET /api/analytics`, #15). */
+export interface AnalyticsTypeCount {
+  alertType: string | null;
+  label: string;
+  count: number;
+}
+
+export interface AnalyticsHourBucket {
+  hour: string;
+  label: string;
+  count: number;
+}
+
+export interface AnalyticsDeviceCount {
+  deviceId: string;
+  alertType: string | null;
+  count: number;
+  lastOpenedAt: string;
+}
+
+export interface AnalyticsSummary {
+  period: 'today' | '7d' | '30d' | 'custom';
+  from: string;
+  to: string;
+  totalIncidents: number;
+  meanAttentionMinutes: number | null;
+  attentionRateWithinTarget: number | null;
+  repeatDeviceCount: number;
+  byType: AnalyticsTypeCount[];
+  bySeverity: { critica: number; relevante: number; ordinaria: number };
+  hourly: AnalyticsHourBucket[];
+  topDevices: AnalyticsDeviceCount[];
+  repeatDevices: AnalyticsDeviceCount[];
+}
+
+/** Resumen agregado del periodo (público, sin sesión). */
+export const getAnalytics = (params: URLSearchParams): Promise<AnalyticsSummary> =>
+  fetchJson<AnalyticsSummary>(`/api/analytics?${params.toString()}`);

@@ -35,7 +35,8 @@ import { DrizzleActiveShipmentContextStore } from './reconciliation/infrastructu
 import { PostgresReconciliationLock } from './reconciliation/infrastructure/postgres-reconciliation-lock.ts';
 import { ReconciliationTriggerService } from './reconciliation/infrastructure/reconciliation-trigger.ts';
 import { loadGapConfig } from './config/config.ts';
-import { loadDashboardExportConfig } from './config/config.ts';
+import { loadAnalyticsConfig, loadDashboardExportConfig } from './config/config.ts';
+import { DrizzleAnalyticsRepository } from './analytics/infrastructure/drizzle-analytics-repository.ts';
 import { ExcelExportWorkbook } from './incidents/infrastructure/excel-export-workbook.ts';
 import { GapDetector } from './gap-detection/application/gap-detector.ts';
 import { GetWebhookStatus } from './gap-detection/application/get-webhook-status.use-case.ts';
@@ -418,6 +419,10 @@ const server = serve(
         status: () => gapGetStatus.execute(),
         now: () => new Date(),
         silenceThresholdSeconds: Math.floor(gapConfig.webhookSilenceMs / 1000),
+      },
+      analytics: {
+        repository: new DrizzleAnalyticsRepository(dashboardDb),
+        repeatThreshold: loadAnalyticsConfig(process.env).repeatThreshold,
       },
     }).fetch,
     port: config.port,
