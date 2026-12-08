@@ -57,7 +57,7 @@ test.describe('R8: consola responsive hasta 360px', () => {
     await stubTiles(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
-    await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Ver detalle de AL-R/ })).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/11111111-1111-4111-8111-111111111111`);
     await expect(page.getByRole('button', { name: 'Volver al listado' })).toBeVisible();

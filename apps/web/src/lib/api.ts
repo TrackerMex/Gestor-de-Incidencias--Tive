@@ -175,8 +175,8 @@ export interface IncidentPage {
   nextCursor: string | null;
 }
 
-export const getIncidents = (params: URLSearchParams): Promise<IncidentPage> =>
-  fetchJson<IncidentPage>(`/api/dashboard/incidents?${params.toString()}`);
+export const getIncidents = (params: URLSearchParams, signal?: AbortSignal): Promise<IncidentPage> =>
+  fetchJson<IncidentPage>(`/api/dashboard/incidents?${params.toString()}`, signal === undefined ? undefined : { signal });
 
 export interface DashboardKpis {
   openCount: number;
@@ -195,8 +195,8 @@ export interface DashboardKpis {
 }
 
 /** KPIs coherentes con los filtros activos (R2 de #14). */
-export const getKpis = (params: URLSearchParams): Promise<DashboardKpis> =>
-  fetchJson<DashboardKpis>(`/api/dashboard/kpis?${params.toString()}`);
+export const getKpis = (params: URLSearchParams, signal?: AbortSignal): Promise<DashboardKpis> =>
+  fetchJson<DashboardKpis>(`/api/dashboard/kpis?${params.toString()}`, signal === undefined ? undefined : { signal });
 
 /** Descarga del `.xlsx` con los filtros activos (R8 de #14). */
 export async function downloadExport(params: URLSearchParams): Promise<{ truncated: boolean }> {
@@ -231,11 +231,11 @@ export const getIncidentArrivals = async (after: string | null): Promise<Arrival
   return fetchJson<ArrivalPage>(`/api/dashboard/incident-arrivals${query === '' ? '' : `?${query}`}`);
 };
 
-export const getIncident = (id: string): Promise<IncidentDetail> =>
-  fetchJson<IncidentDetail>(`/api/dashboard/incidents/${id}`);
+export const getIncident = (id: string, signal?: AbortSignal): Promise<IncidentDetail> =>
+  fetchJson<IncidentDetail>(`/api/dashboard/incidents/${id}`, signal === undefined ? undefined : { signal });
 
-export const getTelemetry = (id: string): Promise<Telemetry> =>
-  fetchJson<Telemetry>(`/api/dashboard/incidents/${id}/telemetry`);
+export const getTelemetry = (id: string, signal?: AbortSignal): Promise<Telemetry> =>
+  fetchJson<Telemetry>(`/api/dashboard/incidents/${id}/telemetry`, signal === undefined ? undefined : { signal });
 
 export interface SessionUser {
   id: string;

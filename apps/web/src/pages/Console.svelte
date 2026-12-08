@@ -16,8 +16,10 @@
     onNavigate: (path: string) => void;
     /** `true` en `/history` (filtros completos); `false` en Monitoreo (una fila de chips). */
     history: boolean;
+    presentation?: 'full' | 'history-only' | 'detail-only';
+    onDetailBack?: (() => void) | undefined;
   }
-  let { filter, search, reloadToken, selectedId, onNavigate, history }: Props = $props();
+  let { filter, search, reloadToken, selectedId, onNavigate, history, presentation = 'full', onDetailBack }: Props = $props();
 
   type State =
     | { kind: 'loading'; items: IncidentSummary[] }
@@ -244,15 +246,16 @@
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || session.loginOpen) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || session.loginOpen ||
+        document.querySelector('dialog[open]') !== null) return;
     const selected = selectedItem();
     const action = resolveShortcut(event.key, {
       inField: isEditableTarget(event.target),
       hasSelection: selectedId !== null,
-      canAttend: selected !== null && selected.status === 'open' && session.user !== null,
-      canResolve: selected !== null && selected.status !== 'resolved' && session.user !== null,
+      canAttend: selectedId !== null && (selected === null || selected.status === 'open') && session.user !== null,
+      canResolve: selectedId !== null && selected?.status !== 'resolved' && session.user !== null,
     });
-    if (action === null) return;
+    if (action === null || (presentation === 'detail-only' && action !== 'attend' && action !== 'open-resolve')) return;
     event.preventDefault();
     if (action === 'next') {
       const ids = items.map((item) => item.id);
@@ -277,6 +280,7 @@
 
   // Etiquetas legibles del catálogo (#12) para títulos y filas.
   $effect(() => {
+    if (presentation === 'detail-only') return;
     void getCatalog()
       .then((entries) => {
         catalogLabels = Object.fromEntries(entries.map((e) => [e.alertType, e.label]));
@@ -314,7 +318,7 @@
   $effect(() => {
     // Recarga los conteos al iniciar o cerrar sesión (chip Mías).
     void session.user;
-    void loadCounts();
+    if (presentation !== 'detail-only') void loadCounts();
   });
 
   function typeLabel(alertType: string | null): string {
@@ -324,6 +328,7 @@
 
   // Recarga por filtro, token SSE o primera carga.
   $effect(() => {
+    if (presentation === 'detail-only') return;
     const currentSearch = search;
     const currentFilter = filter;
     const currentToken = reloadToken;
@@ -338,10 +343,11 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-<div class={`console ${selectedId === null ? 'no-selection' : 'has-selection'}`}>
-  <KpiStrip {kpis} error={kpisError} />
+<div class={`console ${selectedId === null ? 'no-selection' : 'has-selection'}`} class:single-pane={presentation !== 'full'}>
+  {#if presentation !== 'detail-only'}<KpiStrip {kpis} error={kpisError} />{/if}
 
   <div class="console-cols">
+    {#if presentation !== 'detail-only'}
     <section aria-label="Cola de incidencias" class="col-queue">
       <section aria-label="Histórico" class="queue-panel">
         <div class="queue-head">
@@ -462,19 +468,26 @@
       </section>
     </section>
 
+    {/if}
+    {#if presentation !== 'history-only'}
     <section aria-label="Detalle" class="col-detail">
       {#if selectedId === null}
         <div class="panel placeholder">
           <p>Selecciona una incidencia de la cola para ver el detalle.</p>
         </div>
       {:else}
-        <Detail id={selectedId} {reloadToken} onBack={() => onNavigate('/')} />
+        {#key selectedId}
+          <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
+        {/key}
       {/if}
     </section>
 
-    <div class="col-context">
-      <ContextPanel incidentId={selectedId} {reloadToken} alertLabels={catalogLabels} />
-    </div>
+    {/if}
+    {#if presentation === 'full'}
+      <div class="col-context">
+        <ContextPanel incidentId={selectedId} {reloadToken} alertLabels={catalogLabels} />
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -496,6 +509,9 @@
     grid-template-columns: minmax(340px, 420px) minmax(0, 1fr) minmax(300px, 400px);
     grid-template-areas: 'cola detalle contexto';
   }
+  .single-pane { padding: 0; }
+  .single-pane .console-cols { display: block; }
+  .single-pane .col-queue { display: flex; }
   .col-queue {
     grid-area: cola;
     min-width: 0;

@@ -131,11 +131,12 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${RESOLVE_ID}`);
     const ops = opsSection(page);
     await expect(ops).toBeVisible();
-    await expect(ops.getByText('Llamar al responsable')).toBeVisible();
-    await ops.getByText('Llamar al responsable').click();
-    await ops.getByLabel('Resultado').selectOption('false_alarm');
-    await ops.getByLabel('Notas de cierre').fill('Cierre de prueba E2E');
-    await ops.getByRole('button', { name: 'Resolver', exact: true }).click();
+    await page.getByRole('button', { name: 'Resolver incidencia' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Resolver incidencia' });
+    await dialog.getByRole('checkbox', { name: 'Llamar al responsable' }).check();
+    await dialog.getByRole('radio', { name: /Falsa alarma/ }).check();
+    await dialog.getByLabel(/Notas de cierre/).fill('Cierre de prueba E2E');
+    await dialog.getByRole('button', { name: 'Confirmar resolución' }).click();
     await expect(ops.getByText('Resuelta').first()).toBeVisible();
     await expect(ops.getByText('Cierre de prueba E2E')).toBeVisible();
     const rows = await queryDb(
@@ -152,9 +153,11 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${VALIDATE_ID}`);
     const ops = opsSection(page);
     await expect(ops).toBeVisible();
-    await ops.getByLabel('Resultado').selectOption('escalated');
-    await ops.getByRole('button', { name: 'Resolver', exact: true }).click();
-    await expect(ops.getByText('Revisa los campos')).toBeVisible();
+    await page.getByRole('button', { name: 'Resolver incidencia' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Resolver incidencia' });
+    await dialog.getByRole('radio', { name: /Escalada/ }).check();
+    await dialog.getByRole('button', { name: 'Confirmar resolución' }).click();
+    await expect(dialog.getByText('Escribe las notas de cierre.')).toBeVisible();
     const rows = await queryDb(dbUrl, `SELECT status FROM incidents WHERE id = '${VALIDATE_ID}'`);
     expect((rows[0] as Record<string, unknown>)['status']).toBe('open');
   });
@@ -166,16 +169,18 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${CONFLICT_ID}`);
     const ops = opsSection(page);
     await expect(ops).toBeVisible();
-    await ops.getByLabel('Resultado').selectOption('escalated');
-    await ops.getByLabel('Notas de cierre').fill('borrador que se conserva');
+    await page.getByRole('button', { name: 'Resolver incidencia' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Resolver incidencia' });
+    await dialog.getByRole('radio', { name: /Escalada/ }).check();
+    await dialog.getByLabel(/Notas de cierre/).fill('borrador que se conserva');
     // Otro actor atiende por API con la misma sesión: la vista queda obsoleta.
     const direct = await page.request.post(`http://127.0.0.1:${WEB_PORT}/api/incidents/${CONFLICT_ID}/attend`, {
       data: { expectedStatus: 'open', idempotencyKey: randomUUID() },
     });
     expect(direct.status()).toBe(202);
-    await ops.getByRole('button', { name: 'Atender' }).click();
-    await expect(ops.getByText(/La incidencia cambió/)).toBeVisible();
-    await expect(ops.getByLabel('Notas de cierre')).toHaveValue('borrador que se conserva');
+    await dialog.getByRole('button', { name: 'Confirmar resolución' }).click();
+    await expect(dialog.getByText(/La incidencia cambió/)).toBeVisible();
+    await expect(dialog.getByLabel(/Notas de cierre/)).toHaveValue('borrador que se conserva');
     await expect(ops.getByText(/En progreso ·/)).toBeVisible();
   });
 

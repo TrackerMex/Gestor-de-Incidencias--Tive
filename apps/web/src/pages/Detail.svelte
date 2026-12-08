@@ -1,12 +1,13 @@
 <script lang="ts">
   import uPlot from 'uplot';
+  import GuidedCloseDialog from '../components/GuidedCloseDialog.svelte';
   import 'uplot/dist/uPlot.min.css';
-  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
+  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, type OperationsSync, type OperationsView } from '../lib/api.ts';
 import { onMount } from 'svelte';
   import { session } from '../lib/auth.svelte.ts';
   import TiveLivePanel from '../components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
-  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type Telemetry } from '../lib/types.ts';
+  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type IncidentSummary, type Telemetry } from '../lib/types.ts';
 
   interface Props {
     id: string;
@@ -42,16 +43,11 @@ import { onMount } from 'svelte';
   let opsRequestId = 0;
   let busy = $state(false);
   let actionError: string | null = $state(null);
-  let outcome = $state('resolved_with_contact');
-  let notes = $state('');
   let obsText = $state('');
-
-  const OUTCOMES = [
-    { value: 'resolved_with_contact', label: 'Resuelta con el responsable' },
-    { value: 'false_alarm', label: 'Falsa alarma' },
-    { value: 'escalated', label: 'Escalada' },
-    { value: 'tracker_failure', label: 'Falla del rastreador' },
-  ] as const;
+  let guidedOpen = $state(false);
+  let guidedIncident = $state<IncidentSummary | null>(null);
+  let resolveButton = $state<HTMLButtonElement>();
+  let detailFocus = $state<HTMLElement>();
 
   const syncLabel = (sync: OperationsSync): string => {
     switch (sync.state) {
@@ -151,29 +147,6 @@ import { onMount } from 'svelte';
     }
   }
 
-  async function resolve(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (busy || ops === null) return;
-    busy = true;
-    actionError = null;
-    try {
-      const steps = (detail()?.protocolSteps ?? []).map((_, i) => ({ id: `step-${i}`, checked: checkedSteps[i] ?? false }));
-      await postResolve(id, {
-        expectedStatus: ops.incident.status,
-        outcome,
-        closingNotes: notes,
-        protocol: steps.length === 0 ? null : { steps },
-        idempotencyKey: crypto.randomUUID(),
-      });
-      notes = '';
-      await refreshAll();
-    } catch (error) {
-      handleActionError(error);
-    } finally {
-      busy = false;
-    }
-  }
-
   async function observe(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (busy) return;
@@ -265,9 +238,7 @@ import { onMount } from 'svelte';
     void load();
   }
 
-  let resolveOutcomeEl: HTMLSelectElement | null = $state(null);
-
-  // Atajos de la consola (R7): `A` atiende y `C` enfoca el resultado del cierre.
+  // Atajos de la consola (R7): `A` atiende y `C` abre el cierre guiado.
   // Si la vista se está recargando (SSE) el primer intento puede fallar;
   // se reintenta en los próximos frames para no perder la pulsación.
   function tryAttend(): boolean {
@@ -287,24 +258,29 @@ import { onMount } from 'svelte';
     requestAnimationFrame(retry);
   }
 
-  function tryFocusResolve(): boolean {
-    if (session.user === null || busy || ops === null) return false;
-    if (ops.incident.status !== 'open' && ops.incident.status !== 'in_progress') return false;
-    if (resolveOutcomeEl === null) return false;
-    resolveOutcomeEl.scrollIntoView({ block: 'center' });
-    resolveOutcomeEl.focus({ preventScroll: true });
-    return document.activeElement === resolveOutcomeEl;
+  function tryOpenResolve(): boolean {
+    const current = detail();
+    const status = ops?.incident.status;
+    if (session.user === null || busy || current === null || resolveButton === undefined ||
+        (status !== 'open' && status !== 'in_progress')) return false;
+    resolveButton.focus({ preventScroll: true });
+    guidedIncident = { ...current, status };
+    guidedOpen = true;
+    return true;
   }
 
+  let resolveFrame = 0;
   function onConsoleResolve(): void {
-    if (tryFocusResolve()) return;
+    if (guidedOpen || session.user === null) return;
+    cancelAnimationFrame(resolveFrame);
+    if (tryOpenResolve()) return;
     let attempts = 0;
     const retry = (): void => {
       attempts += 1;
-      if (tryFocusResolve() || attempts >= 30) return;
-      requestAnimationFrame(retry);
+      if (session.user === null || tryOpenResolve() || attempts >= 30) return;
+      resolveFrame = requestAnimationFrame(retry);
     };
-    requestAnimationFrame(retry);
+    resolveFrame = requestAnimationFrame(retry);
   }
 
   onMount(() => {
@@ -313,6 +289,7 @@ import { onMount } from 'svelte';
     return () => {
       window.removeEventListener('ui-console:attend', onConsoleAttend);
       window.removeEventListener('ui-console:open-resolve', onConsoleResolve);
+      cancelAnimationFrame(resolveFrame);
     };
   });
 
@@ -446,7 +423,7 @@ import { onMount } from 'svelte';
   });
 </script>
 
-<section aria-label="Detalle de la incidencia">
+<section aria-label="Detalle de la incidencia" bind:this={detailFocus} tabindex="-1">
   <button class="ghost back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
@@ -475,7 +452,7 @@ import { onMount } from 'svelte';
         </div>
         <div class="det-actions">
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-            <button type="button" class="ghost resolve-btn" onclick={() => onConsoleResolve()}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
+            <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
           {:else if session.user === null}
             <span class="det-notice">Inicia sesión para atender o resolver.</span>
           {/if}
@@ -565,30 +542,6 @@ import { onMount } from 'svelte';
             {#if ops.incident.status === 'open'}
               <button disabled={busy} onclick={attend}>Atender</button>
             {/if}
-            {#if ops.incident.status === 'open' || ops.incident.status === 'in_progress'}
-              <form onsubmit={resolve}>
-                <h4>Resolver incidencia</h4>
-                <label>Resultado
-                  <select id="resolver-outcome" bind:value={outcome} bind:this={resolveOutcomeEl}>
-                    {#each OUTCOMES as option}
-                      <option value={option.value}>{option.label}</option>
-                    {/each}
-                  </select>
-                </label>
-                {#if d.protocolSteps.length > 0}
-                  <fieldset>
-                    <legend>Protocolo sugerido</legend>
-                    {#each d.protocolSteps as step, i}
-                      <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
-                    {/each}
-                  </fieldset>
-                {:else}
-                  <p>Protocolo no disponible</p>
-                {/if}
-                <label>Notas de cierre <textarea bind:value={notes} rows="3"></textarea></label>
-                <button type="submit" disabled={busy}>Resolver</button>
-              </form>
-            {/if}
             {#if ops.events.length > 0}
               <h4>Bitácora operativa</h4>
               <ul class="timeline">
@@ -643,6 +596,20 @@ import { onMount } from 'svelte';
   {/if}
 {/if}
 </section>
+
+{#if guidedIncident !== null}
+  {@const liveStatus = ops?.incident.id === guidedIncident.id ? ops?.incident.status : undefined}
+  <GuidedCloseDialog
+    open={guidedOpen}
+    incident={{ ...guidedIncident, status: liveStatus === 'open' || liveStatus === 'in_progress' || liveStatus === 'resolved' ? liveStatus : guidedIncident.status }}
+    actor={session.user}
+    initialChecked={checkedSteps}
+    focusFallback={() => detailFocus ?? null}
+    onClose={() => { guidedOpen = false; }}
+    onResolved={() => { void refreshAll(); }}
+    onConflict={refreshAll}
+  />
+{/if}
 
 <style>
   section[aria-label='Detalle de la incidencia'] {

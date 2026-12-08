@@ -170,3 +170,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde. Reportes: `progress/impl_ui-console.md`, `progress/review_ui-console.md`, `progress/leader_visual_ui-console.md`.
 - **Commits:** `7c3198f`..`d54e910`, merge `f825ef4`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — ui-extensions (id: 17)
+
+- **Feature:** Modo muro (`/muro`, KPIs grandes, reloj, mapa de alertas abiertas, columna de críticas y cinta de eventos con simulaciones etiquetadas), Cierre guiado (diálogo desde «Resolver incidencia» y la tecla C, con «Resuelta con el responsable» preseleccionada) y Guardia móvil (≤480 px, Histórico abre en resueltas), según `VideoWall`, `CierreGuiado` y `Movil` de la maqueta. Issue TIV-17.
+- **Spec:** [[specs/ui-extensions/requirements|spec]] (R1–R16 y respuestas del humano, aprobada el 2026-12-08).
+- **Acciones:** implementer Codex (piezas autónomas en paralelo con #16 y luego integración; commits del leader) → reviewer Antigravity con comparación de capturas: aprobado a la primera.
+- **Resultado:** `./init.sh` en verde. Reportes: `progress/impl_ui-extensions.md`, `progress/review_ui-extensions.md`.
+- **Commits:** `af92868`..`3ea81f0`, merge `a37b5c2`.
+- **Estado final:** done
