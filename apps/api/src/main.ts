@@ -1,8 +1,10 @@
 // Raíz de composición: único punto que conoce todas las capas.
-import { Pool } from 'pg';
+import { Pool, Client } from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import * as dbSchema from './db/schema.ts';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
-import { ConfigError, loadAuthConfig, loadConfig, type Config } from './config/config.ts';
+import { ConfigError, loadAuthConfig, loadConfig, loadTiveConfig, type Config, type TiveClientConfig } from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
 import { createDbClient } from './db/client.ts';
@@ -22,7 +24,12 @@ import { DrizzleAuditLogger } from './auth/infrastructure/drizzle-audit-logger.t
 import { DrizzleUserRepository } from './auth/infrastructure/drizzle-user-repository.ts';
 import { HmacSessionService } from './auth/infrastructure/hmac-session-service.ts';
 import { ScryptPasswordHasher } from './auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleOperatorStore } from './incidents/infrastructure/drizzle-operator-store.ts';
+import { DispatchOutboxJob, type DispatchResult } from './incidents/application/dispatch-outbox.use-case.ts';
+import { runOutboxLoop } from './incidents/infrastructure/outbox-consumer.ts';
+import { HttpTiveApiClient } from './tive-api/infrastructure/http-tive-api-client.ts';
 import { DrizzleAlertCatalogRepository } from './alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { ResolveAlertCatalogEntry } from './alert-catalog/application/resolve-alert-catalog.use-case.ts';
 import { RawCustomFieldSeverityReader } from './alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { DrizzleDashboardRepository } from './dashboard/infrastructure/drizzle-dashboard-repository.ts';
 import { PgChangeFeed } from './dashboard/infrastructure/pg-change-feed.ts';
@@ -148,16 +155,75 @@ const authDeps =
         cookieSecure: process.env.NODE_ENV === 'production',
       };
 
-// Tablero de lectura (R2 de #11) enriquecido con el catálogo (R5 de #12):
-// pool propio y escucha compartida por proceso.
+// Pool propio del tablero (lecturas) y de las acciones humanas.
 const dashboardPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
 const dashboardDb = createDbClient(dashboardPool);
+const incidentsPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+const incidentsDb = createDbClient(incidentsPool);
+
+// Sincronización con Tive (R9–R11 de #10): una única instancia del cliente
+// compartida por el consumidor. Sin configuración de Tive el consumidor no
+// arranca, pero las rutas locales siguen disponibles (lecturas de #11 y
+// acciones que confirman localmente sin red).
+let tiveConfig: TiveClientConfig | undefined;
+try {
+  tiveConfig = loadTiveConfig(process.env);
+} catch (error) {
+  if (!(error instanceof ConfigError)) throw error;
+  process.stderr.write(`Sincronización con Tive deshabilitada: ${(error as ConfigError).message}\n`);
+}
+const operatorStore = new DrizzleOperatorStore(incidentsDb);
+const catalogRepository = new DrizzleAlertCatalogRepository(incidentsDb);
+const catalogOverrides = new RawCustomFieldSeverityReader();
 const dashboardReader = new DrizzleDashboardRepository(dashboardDb, {
   repository: new DrizzleAlertCatalogRepository(dashboardDb),
   overrides: new RawCustomFieldSeverityReader(),
 });
 const dashboardFeed = new PgChangeFeed(config.databaseUrl);
 dashboardFeed.start();
+const outboxActive = tiveConfig !== undefined;
+const outboxClient = outboxActive ? new Client({ connectionString: config.databaseUrl }) : null;
+const outboxDb = outboxActive && outboxClient !== null ? drizzle(outboxClient, { schema: dbSchema }) : incidentsDb;
+const outboxWorkerId = `incidents-${process.pid}`;
+let outboxStopped = !outboxActive;
+let stopOutboxSleep: (() => void) | undefined;
+const outboxTimer = {
+  sleep: (ms: number): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        stopOutboxSleep = undefined;
+        resolve();
+      }, ms);
+      stopOutboxSleep = () => {
+        clearTimeout(timer);
+        stopOutboxSleep = undefined;
+        resolve();
+      };
+    }),
+};
+const outboxDone = outboxActive
+  ? (async () => {
+      await outboxClient?.connect().catch(() => {});
+      if (outboxClient === null || tiveConfig === undefined) return;
+      const tive = new HttpTiveApiClient({ config: tiveConfig });
+      const dispatch = (): Promise<DispatchResult> =>
+        new DispatchOutboxJob({
+          store: new DrizzleOperatorStore(outboxDb),
+          tive,
+          now: () => new Date(),
+          workerId: outboxWorkerId,
+          claimTtlMs: 300_000,
+          maxAttempts: 5,
+          backoffsMs: [30_000, 60_000, 120_000, 240_000],
+        }).execute();
+      await runOutboxLoop({
+        dispatch,
+        timer: outboxTimer,
+        intervalMs: config.worker.pollIntervalMs,
+        shouldStop: () => outboxStopped,
+      }).finally(() => outboxClient.end().catch(() => {}));
+    })()
+  : Promise.resolve();
 
 const server = serve(
   {
@@ -181,6 +247,17 @@ const server = serve(
         sessions: authDeps?.sessions,
         users: authDeps?.users,
       },
+      operators:
+        authDeps === undefined
+          ? undefined
+          : {
+              store: operatorStore,
+              operations: operatorStore,
+              catalog: (alertType, raw) =>
+                new ResolveAlertCatalogEntry(catalogRepository, catalogOverrides).execute({ alertType, raw }),
+              sessions: authDeps.sessions,
+              users: authDeps.users,
+            },
     }).fetch,
     port: config.port,
   },
@@ -194,38 +271,50 @@ const shutdown = (): void => {
   stopRecoverySleep?.();
   workerStopped = true;
   stopWorkerSleep?.();
+  outboxStopped = true;
+  stopOutboxSleep?.();
   server.close(() => {
     // Se esperan los ciclos activos; los pools se cierran con el resto.
     void recoveryDone
       .catch(() => {})
       .finally(() => {
         void workerDone.catch(() => {}).finally(() => {
-          void ingestionPool
-            .end()
-            .catch(() => {})
-            .finally(() => {
-              void workerPool
-                .end()
-                .catch(() => {})
-                .finally(() => {
-                  void dashboardFeed
-                    .close()
-                    .catch(() => {})
-                    .finally(() => {
-                      void dashboardPool
-                        .end()
-                        .catch(() => {})
-                        .finally(() => {
-                          void authPool
-                            .end()
-                            .catch(() => {})
-                            .finally(() => {
-                              void probe.close().finally(() => process.exit(0));
-                            });
-                        });
-                    });
-                });
-            });
+          void outboxDone.catch(() => {}).finally(() => {
+            void ingestionPool
+              .end()
+              .catch(() => {})
+              .finally(() => {
+                void workerPool
+                  .end()
+                  .catch(() => {})
+                  .finally(() => {
+                    void dashboardFeed
+                      .close()
+                      .catch(() => {})
+                      .finally(() => {
+                        void dashboardPool
+                          .end()
+                          .catch(() => {})
+                          .finally(() => {
+                            void authPool
+                              .end()
+                              .catch(() => {})
+                              .finally(() => {
+                                void incidentsPool
+                                  .end()
+                                  .catch(() => {})
+                                  .finally(() => {
+                                    if (outboxClient !== null) {
+                                      void outboxClient.end().catch(() => {});
+                                    }
+                                    void probe.close().finally(() => process.exit(0));
+                                  });
+                              });
+                          });
+                      });
+                  });
+              });
+          });
         });
       });
   });

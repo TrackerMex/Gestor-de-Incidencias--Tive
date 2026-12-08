@@ -5,11 +5,13 @@ export type DashboardErrorCode = 'invalid_request' | 'not_found' | 'unavailable'
 export class ApiError extends Error {
   readonly code: DashboardErrorCode | 'http';
   readonly status: number;
+  readonly body: unknown;
 
-  constructor(code: DashboardErrorCode | 'http', status: number) {
+  constructor(code: DashboardErrorCode | 'http', status: number, body: unknown = null) {
     super(code);
     this.code = code;
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -40,18 +42,130 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await apiFetch(path, init);
   if (!res.ok) {
     let code: DashboardErrorCode | 'http' = 'http';
+    let body: unknown = null;
     try {
-      const body = (await res.json()) as { code?: DashboardErrorCode };
-      if (body.code === 'invalid_request' || body.code === 'not_found' || body.code === 'unavailable') {
-        code = body.code;
+      body = (await res.json()) as { code?: DashboardErrorCode };
+      const maybe = (body as { code?: DashboardErrorCode }).code;
+      if (maybe === 'invalid_request' || maybe === 'not_found' || maybe === 'unavailable') {
+        code = maybe;
       }
     } catch {
       // Cuerpo no JSON: se conserva el estado HTTP.
     }
-    throw new ApiError(code, res.status);
+    throw new ApiError(code, res.status, body);
   }
   return (await res.json()) as T;
 }
+
+/** Respuesta de una acción confirmada localmente (R4 de #10). */
+export interface ActionReceipt {
+  operationId: string;
+  incidentId: string;
+  status: string;
+  syncStatus: string;
+  syncReason?: string | null;
+}
+
+function errorCodeFor(status: number, body: unknown): DashboardErrorCode | 'http' {
+  if (status === 400) return 'invalid_request';
+  if (status === 404) return 'not_found';
+  if (status === 503) return 'unavailable';
+  const code = (body as { error?: unknown } | null)?.error;
+  if (code === 'invalid_request' || code === 'not_found' || code === 'unavailable') return code;
+  return 'http';
+}
+
+async function postAction(path: string, payload: Record<string, unknown>): Promise<ActionReceipt> {
+  const res = await apiFetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    // Sin cuerpo JSON.
+  }
+  if (!res.ok) throw new ApiError(errorCodeFor(res.status, body), res.status, body);
+  return body as ActionReceipt;
+}
+
+export interface OperationsActor {
+  id: string;
+  email: string;
+  role: 'admin' | 'monitorista';
+}
+
+export interface OperationsEvent {
+  id: string;
+  kind: string;
+  occurredAt: string;
+  actor: OperationsActor | null;
+  detail: unknown;
+}
+
+export interface OperationsSync {
+  operationId: string | null;
+  targetStatus: 1 | 2 | null;
+  state: 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked';
+  nextAttemptAt: string | null;
+  reasonCode: string | null;
+  failedJobId: string | null;
+}
+
+export interface OperationsView {
+  incident: { id: string; status: string };
+  attendedBy: OperationsActor | null;
+  sync: OperationsSync | null;
+  events: OperationsEvent[];
+  nextCursor: string | null;
+}
+
+/** Detalle operativo con sesión (R1/R12 de #10). */
+export const getOperations = (id: string): Promise<OperationsView> =>
+  fetchJson<OperationsView>(`/api/incidents/${id}/operations`);
+
+export const postAttend = (id: string, input: { expectedStatus: string; idempotencyKey: string }): Promise<ActionReceipt> =>
+  postAction(`/api/incidents/${id}/attend`, { ...input });
+
+export interface ResolveInput {
+  expectedStatus: string;
+  outcome: string;
+  closingNotes: string;
+  protocol: { steps: Array<{ id: string; checked: boolean }> } | null;
+  idempotencyKey: string;
+}
+
+export const postResolve = (id: string, input: ResolveInput): Promise<ActionReceipt> =>
+  postAction(`/api/incidents/${id}/resolve`, { ...input });
+
+export interface ObservationReceipt {
+  operationId: string;
+  eventId: string;
+  text: string;
+  actor: OperationsActor;
+  occurredAt: string;
+}
+
+export const postObservation = async (id: string, input: { text: string; idempotencyKey: string }): Promise<ObservationReceipt> => {
+  const res = await apiFetch(`/api/incidents/${id}/observations`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    // Sin cuerpo JSON.
+  }
+  if (!res.ok) throw new ApiError(errorCodeFor(res.status, body), res.status, body);
+  return body as ObservationReceipt;
+};
+
+export const postRequeue = (id: string, input: { failedOperationId: string; idempotencyKey: string }): Promise<ActionReceipt> =>
+  postAction(`/api/incidents/${id}/sync/requeue`, { ...input });
 
 export interface IncidentPage {
   items: IncidentSummary[];
