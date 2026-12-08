@@ -69,8 +69,28 @@ export interface IncidentArrival {
 
 export interface ArrivalPage {
   readonly items: readonly IncidentArrival[];
-  readonly nextCursor: string;
+  readonly nextCursor: string | null;
   readonly hasMore: boolean;
+}
+
+export interface OldestUnattended {
+  readonly id: string;
+  readonly openedAt: string;
+  readonly elapsedMinutes: number;
+  readonly targetMinutes: number | null;
+  readonly overTarget: boolean;
+}
+
+/** KPIs de la maqueta coherentes con los filtros activos (R2). */
+export interface DashboardKpis {
+  /** Abiertas por personas: `status IN ('open', 'in_progress')`. */
+  readonly openCount: number;
+  readonly criticalCount: number;
+  readonly criticalUnattendedCount: number;
+  readonly relevantCount: number;
+  readonly ordinaryCount: number;
+  readonly oldestUnattended: OldestUnattended | null;
+  readonly resolvedInShiftCount: number;
 }
 
 export interface TelemetryPoint {

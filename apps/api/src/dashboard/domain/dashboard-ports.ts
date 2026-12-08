@@ -1,6 +1,6 @@
-import type { ArrivalPage, IncidentDetail, IncidentFilter, IncidentFilters, IncidentSummary, Telemetry } from './dashboard-types.ts';
+import type { ArrivalPage, DashboardKpis, IncidentDetail, IncidentFilter, IncidentFilters, IncidentSummary, Telemetry } from './dashboard-types.ts';
 
-export type { ArrivalPage };
+export type { ArrivalPage, DashboardKpis };
 
 export interface IncidentPage {
   readonly items: readonly IncidentSummary[];
@@ -20,6 +20,8 @@ export interface DashboardReader {
     cursor: { openedAt: string; id: string } | null;
     filters: IncidentFilters;
   }): Promise<IncidentPage>;
+  /** KPIs agregados en SQL coherentes con los mismos filtros (R2). */
+  getKpis(input: { filters: IncidentFilters; now: Date; shiftStart: Date }): Promise<DashboardKpis>;
   getIncident(id: string): Promise<IncidentDetail | null>;
   /** Altas posteriores a `after` (seq como decimal) en orden de creación; `null` = línea base. */
   listArrivals(after: string | null): Promise<ArrivalPage>;

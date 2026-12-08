@@ -4,6 +4,7 @@ import type { AuthActor } from '../../auth/domain/auth-types.ts';
 import type { SessionService, UserRepository } from '../../auth/domain/auth-ports.ts';
 import { DashboardNotFoundError, DashboardUnauthorizedError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
 import { ListIncidents } from '../application/list-incidents.use-case.ts';
+import { GetDashboardKpis } from '../application/get-dashboard-kpis.use-case.ts';
 import { ListIncidentArrivals } from '../application/list-incident-arrivals.use-case.ts';
 import { GetIncidentDetail } from '../application/get-incident-detail.use-case.ts';
 import { GetIncidentTelemetry } from '../application/get-incident-telemetry.use-case.ts';
@@ -66,6 +67,29 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): Hono {
         actorUserId: actor?.userId ?? null,
       });
       return c.json(page, 200, noStore);
+    } catch (error) {
+      if (error instanceof InvalidDashboardInputError) return c.json({ code: 'invalid_request' }, 400, noStore);
+      if (error instanceof DashboardUnauthorizedError) return c.json({ code: 'unauthorized' }, 401, noStore);
+      return c.json({ code: 'unavailable' }, 503, noStore);
+    }
+  });
+
+  app.get('/kpis', async (c) => {
+    try {
+      const actor = await optionalActor(c, deps);
+      const kpis = await new GetDashboardKpis(deps.reader).execute({
+        status: c.req.query('status'),
+        alertType: c.req.query('alertType'),
+        severity: c.req.query('severity'),
+        deviceId: c.req.query('deviceId'),
+        shipmentId: c.req.query('shipmentId'),
+        from: c.req.query('from'),
+        to: c.req.query('to'),
+        q: c.req.query('q'),
+        view: c.req.query('view'),
+        actorUserId: actor?.userId ?? null,
+      });
+      return c.json(kpis, 200, noStore);
     } catch (error) {
       if (error instanceof InvalidDashboardInputError) return c.json({ code: 'invalid_request' }, 400, noStore);
       if (error instanceof DashboardUnauthorizedError) return c.json({ code: 'unauthorized' }, 401, noStore);
