@@ -1,13 +1,14 @@
 /** Una sola suscripción SSE por instancia de la SPA (R10). Relee por ready e invalidate. */
 
 export type StreamStatus = 'conectado' | 'reconectando';
-export type StreamSignal = 'ready' | 'invalidate';
+export type StreamSignal = 'ready' | 'reconnect' | 'invalidate';
 
 export class DashboardStream {
   private source: EventSource | null = null;
   private readonly onSignal: (signal: StreamSignal) => void;
   private readonly onStatus: (status: StreamStatus) => void;
   private reconnects = 0;
+  private seenReady = false;
 
   constructor(onSignal: (signal: StreamSignal) => void, onStatus: (status: StreamStatus) => void) {
     this.onSignal = onSignal;
@@ -20,7 +21,9 @@ export class DashboardStream {
     this.source = source;
     source.addEventListener('ready', () => {
       this.onStatus('conectado');
-      this.onSignal('ready');
+      // El `ready` tras una reconexión delimita el intervalo no visto (R3 de #13).
+      this.onSignal(this.seenReady ? 'reconnect' : 'ready');
+      this.seenReady = true;
     });
     source.addEventListener('invalidate', () => {
       this.onSignal('invalidate');

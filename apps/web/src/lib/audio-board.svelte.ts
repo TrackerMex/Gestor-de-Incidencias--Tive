@@ -170,9 +170,10 @@ export function initAudioBoard(): void {
   }
 }
 
-/** Señales del SSE de #11: `ready` fija la base, `invalidate` lee páginas. */
-export function audioSignal(kind: 'ready' | 'invalidate'): void {
+/** Señales del SSE de #11: `ready` fija la base, `reconnect` delimita el hueco, `invalidate` lee páginas. */
+export function audioSignal(kind: 'ready' | 'reconnect' | 'invalidate'): void {
   if (kind === 'ready') void consumer?.ready();
+  else if (kind === 'reconnect') void consumer?.reconnect();
   else void consumer?.invalidate();
 }
 
