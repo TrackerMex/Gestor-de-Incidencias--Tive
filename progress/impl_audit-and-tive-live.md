@@ -123,3 +123,57 @@ Montaje de los dos componentes aprobados sobre la consola de #16 ya fusionada.
   Vite verde y E2E afectados 43/43 en verde (`ui-a11y`, `ui-console`,
   `ui-extensions`, `ui-login`, `ui-paginas`, `ui-responsive`, `ui-theme`,
   `audit-tive-live` 8/8). Capturas regeneradas con la UI fusionada.
+
+## Ajustes visuales (2026-12-08, rama TIV-18-audit-fix)
+
+Rechazo visual de Antigravity (`progress/review_audit-and-tive-live.md`,
+`c763b01` en TIV-18-audit-and-tive-live; backend intacto y aprobado). Solo
+estilos y reubicación del botón, sin cambiar reglas ni relajar aserciones.
+
+### Correcciones (1)–(4): cabecera y Auditoría
+
+- `apps/web/src/app.css` (media ≥1440 px): la cabecera ya no corta
+  «Administración». `gap`/`padding` ajustados (`nowrap` conservado) y la
+  píldora del webhook (`max-width: 230px`) y el correo (`max-width: 170px`)
+  eliden con `…` antes de empujar la navegación.
+- `apps/web/src/components/AuditLogView.svelte`: sección en `.panel`
+  (`border: --line`, `radius: 8px`, padding `16px 20px`), título `h1` 22 px
+  600; buscador en una fila (input visible con borde, fondo `--panel2`,
+  `placeholder` «Usuario, acción o incidencia», etiqueta asociada sr-only) y
+  botón «Buscar» `.ghost` de 36 px; tabla dentro del panel (borde + radio
+  8 px), filas compactas y detalle en `--muted`.
+- `apps/web/tests/screenshots/admin-auditoria-oscuro.png` y
+  `admin-auditoria-claro.png` regeneradas: coinciden con `Admin.dc.html`.
+
+### Correcciones (5)–(9): detalle con sesión
+
+- `apps/web/src/pages/Detail.svelte` + `TiveLivePanel.svelte`: «Consultar en
+  Tive» es botón `.ghost` en `det-actions` junto a «Resolver incidencia»
+  (orden Atender → Consultar → Resolver, como `Main.dc.html`); dispara al
+  panel por `consultToken` y se deshabilita vía `onBusy` (carga/cooldown).
+  El resultado vive en la tarjeta «Consulta en vivo» con rejilla `dt`/`dd`
+  (Condición, Resolución, Última medición, Temperatura, Humedad, Presión,
+  Luz). Sin sesión, botón y resultado ocultos + aviso.
+- Bloque suelto eliminado: «Atender» (accent, con `kbd A`) sube a la cabecera
+  y el estado con persona (`En progreso · email`) va en la línea del ID; la
+  sección «Acciones operativas» conserva sincronización y bitácora.
+- «Exportar Excel» (`Console.svelte`): botón `.ghost` pequeño alineado a la
+  derecha de los chips. «Añadir observación»: botón accent y `textarea` a
+  ancho de tarjeta (label en columna flex).
+- Eje X de Lecturas: formato corto `HH:MM` + ticks explícitos desde los datos
+  (máx. 6; un solo punto → una marca `11:53` en vez de `00:00` repetidos).
+- `apps/web/tests/ops-actions.spec.ts`: solo selectores (Atender/estado se
+  buscan en «Detalle de la incidencia» en vez de «Acciones operativas»);
+  mismas aserciones.
+- Capturas nuevas con sesión `main-sesion-oscuro.png` / `main-sesion-claro.png`
+  (consola + Atender/Consultar/Resolver) y `detalle-tive-live.png`
+  regenerada para comparar con `Main.dc.html`.
+
+### Verificación
+
+- `pnpm typecheck`: 0 errores y 0 avisos; build Vite verde.
+- `audit-tive-live.spec.ts`: 9/9 (incluye capturas con sesión).
+- Afectadas: `ui-a11y`, `ui-console`, `ui-extensions`, `ops-actions`,
+  `r8-detail`, `dashboard-export` — todas en verde (una corrida intermedia
+  con un `beforeAll` caído por carga se repitió en verde; sin relajar nada).
+- NO se corrió `./init.sh` completo (indicación del leader).

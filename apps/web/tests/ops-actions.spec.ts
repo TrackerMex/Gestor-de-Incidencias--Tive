@@ -21,6 +21,10 @@ const NOLINK_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const FAILED_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 const opsSection = (page: Page): ReturnType<Page['getByLabel']> => page.getByLabel('Acciones operativas');
+// El botón Atender vive en la cabecera del detalle (junto a Resolver),
+// y el estado con persona en la línea del ID; la sección operativa conserva
+// sincronización y bitácora.
+const detailSection = (page: Page): ReturnType<Page['getByLabel']> => page.getByLabel('Detalle de la incidencia');
 // El formulario de observaciones vive en la tarjeta «Observaciones del
 // operador» (dúo Protocolo/Observaciones de la maqueta), fuera de la
 // sección operativa.
@@ -112,8 +116,8 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${ATTEND_ID}`);
     const ops = opsSection(page);
     await expect(ops).toBeVisible();
-    await ops.getByRole('button', { name: 'Atender', exact: true }).click();
-    await expect(ops.getByText('En progreso · mon@example.com')).toBeVisible();
+    await detailSection(page).getByRole('button', { name: 'Atender', exact: true }).click();
+    await expect(detailSection(page).getByText('En progreso · mon@example.com')).toBeVisible();
     await expect(ops.getByText('Pendiente de sincronizar')).toBeVisible();
     await expect(ops.getByText(/Atendida.*mon@example\.com/)).toBeVisible();
     await expect(ops.getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/).first()).toBeVisible();
@@ -181,7 +185,7 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await dialog.getByRole('button', { name: 'Confirmar resolución' }).click();
     await expect(dialog.getByText(/La incidencia cambió/)).toBeVisible();
     await expect(dialog.getByLabel(/Notas de cierre/)).toHaveValue('borrador que se conserva');
-    await expect(ops.getByText(/En progreso ·/)).toBeVisible();
+    await expect(detailSection(page).getByText(/En progreso ·/)).toBeVisible();
   });
 
   test('R8/R12: sin vínculo muestra No aplicable y permite observar', async ({ page }) => {
@@ -189,7 +193,7 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${NOLINK_ID}`);
     const ops = opsSection(page);
     await expect(ops).toBeVisible();
-    await ops.getByRole('button', { name: 'Atender' }).click();
+    await detailSection(page).getByRole('button', { name: 'Atender' }).click();
     await expect(ops.getByText('No aplicable · Sin alerta de envío vinculada')).toBeVisible();
     await obsCard(page).getByLabel('Observación').fill('nota local sin Tive');
     await obsCard(page).getByRole('button', { name: 'Añadir observación' }).click();

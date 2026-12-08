@@ -403,7 +403,9 @@
         {/if}
 
         {#if session.user !== null}
-          <button onclick={() => void exportExcel()} disabled={exporting}>Exportar Excel</button>
+          <div class="export-row">
+            <button type="button" class="ghost export-btn" onclick={() => void exportExcel()} disabled={exporting}>Exportar Excel</button>
+          </div>
         {/if}
         {#if exportNotice !== null}<p role="status">{exportNotice}</p>{/if}
         {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
@@ -592,6 +594,18 @@
   .views-pills .pill[aria-pressed='false'] {
     background: transparent;
     color: var(--muted);
+  }
+  .export-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+  .export-btn {
+    height: 30px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
   }
   .chip-count {
     font-size: 11px;

@@ -76,12 +76,12 @@
 </script>
 
 {#if canRead && actorId !== null && owner === actorId}
-  <section aria-labelledby="audit-log-title">
-    <h2 id="audit-log-title">Auditoría</h2>
-    <form role="search" onsubmit={search}>
-      <label for="audit-log-search">Usuario, acción o incidencia</label>
-      <input id="audit-log-search" type="search" bind:value={query} maxlength="160" />
-      <button>Buscar</button>
+  <section aria-labelledby="audit-log-title" class="panel audit-panel">
+    <h1 id="audit-log-title" class="audit-title">Auditoría</h1>
+    <form role="search" class="audit-search" onsubmit={search}>
+      <label class="sr" for="audit-log-search">Usuario, acción o incidencia</label>
+      <input id="audit-log-search" type="search" bind:value={query} maxlength="160" placeholder="Usuario, acción o incidencia" />
+      <button type="submit" class="ghost audit-search-btn">Buscar</button>
     </form>
     {#if loading}
       <p role="status">Cargando auditoría…</p>
@@ -126,10 +126,50 @@
 {/if}
 
 <style>
-  form, nav { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-  .audit-table { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; margin-block: .75rem; }
-  th, td { padding: .625rem; text-align: start; overflow-wrap: anywhere; }
-  th { border-bottom: 1px solid var(--line, currentColor); }
+  .audit-panel {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .audit-panel h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .audit-search {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .audit-search input {
+    flex: 1 1 280px;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line2);
+    background: var(--panel2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+  .audit-search-btn {
+    height: 36px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .audit-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; font-size: 13px; text-align: start; overflow-wrap: anywhere; }
+  th { border-bottom: 1px solid var(--line, currentColor); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
   td:last-child { color: var(--muted, inherit); }
 </style>

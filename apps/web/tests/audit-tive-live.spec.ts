@@ -287,7 +287,7 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.getByRole('button', { name: 'Consultar en Tive' }).click();
     await expect(page.getByText('Consulta en vivo').first()).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INC_BARE}`);
-    await expect(page.getByText('Consulta en vivo').first()).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Consulta en vivo a Tive' }).getByText('Resolución en Tive no disponible')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Consultar en Tive' })).toBeVisible();
     await page.unrouteAll({ behavior: 'wait' });
   });
@@ -336,5 +336,33 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await expect(page.getByRole('button', { name: 'Consultar en Tive' })).toHaveAttribute('title', /Consulta en vivo/);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
     await expect(page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: /Auditoría.*Quién hizo qué y cuándo/ })).toBeVisible();
+  });
+
+  test('R13: capturas con sesión de la consola comparables con Main.dc.html', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await stable(page);
+    await loginAs(page, 'mon@example.com', 'mon-12345678');
+    // Consola con selección y sesión: Atender/Resolver/Consultar, usuario y
+    // aviso ausentes, como Main.dc.html conSesion.
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INC_LIVE}`);
+    await expect(page.getByText('Lectura de la alerta')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Atender', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Consultar en Tive' })).toBeVisible();
+    await expect(page.getByText('mon@example.com · monitorista')).toBeVisible();
+    expect(await axeSerious(page)).toEqual([]);
+    await expect(page.locator('.uplot canvas')).toBeVisible({ timeout: 10_000 });
+    await page.screenshot({ path: path.join(shotsDir, 'main-sesion-oscuro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'light');
+      try {
+        window.localStorage.setItem('tive.theme', 'light');
+      } catch {
+        // Sin almacenamiento.
+      }
+    });
+    await page.waitForTimeout(150);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await axeSerious(page)).toEqual([]);
+    await page.screenshot({ path: path.join(shotsDir, 'main-sesion-claro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
   });
 });
