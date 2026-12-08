@@ -60,3 +60,9 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - Omnisource tiene dispositivos y envíos activos con alertas recientes (Test no tiene datos).
 - **Hallazgo:** la alerta REST real trae el tipo y la fecha dentro de `details[].type` / `details[].dateTime` y `trigger.type`, con `accountId`, `isClosed`, `statusChanges[]` y `comments[]`. `TiveAlert` del cliente #5 espera `type` y `dateTime` en la raíz, así que hoy los lee como vacíos. Afecta a la conciliación (#6) y a lo que muestra «Consultar en Tive». Igual que `accountName` vs `name` en `/Accounts`.
 - Cada alerta trae `accountId`: base para la propuesta multi-cuenta.
+
+### Decisión del humano (2026-12-08): solo Omnisource
+
+- Se usará solo la cuenta **Omnisource** (la única con datos). No se hace la propuesta multi-cuenta.
+- En local: `TIVE_READ_ONLY=true`, Account ID de Omnisource en `.env` y conciliación inicial de 7 días (`RECONCILIATION_INITIAL_LOOKBACK_HOURS=168`).
+- Pendiente para la fase 2: el webhook de Tive sigue suscrito a Omnisource, Test y Kensa Logistics; conviene dejarlo solo en Omnisource para no recibir eventos de otras cuentas.
