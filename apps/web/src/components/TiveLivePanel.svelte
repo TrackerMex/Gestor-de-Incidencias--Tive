@@ -86,6 +86,9 @@
     <h3>Consulta en vivo</h3>
     {#if loading}<p role="status">Consultando Tive…</p>{/if}
     {#if error !== null}<p role="alert">{error}</p>{/if}
+    {#if !loading && error === null && response === null}
+      <p class="live-hint">Pulsa «Consultar en Tive» para ver el estado en vivo.</p>
+    {/if}
     {#if response !== null}
       <p class="live-stamp">Consulta en vivo · <time datetime={response.checkedAt}>{formatMxDateTime(response.checkedAt)}</time> · Hora de México</p>
       <dl class="live-dl">
@@ -136,6 +139,11 @@
   .live-card p[role='status'],
   .live-card p[role='alert'] {
     margin: 0;
+  }
+  .live-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
   }
   .live-dl {
     display: grid;

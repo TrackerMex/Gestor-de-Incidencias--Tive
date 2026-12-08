@@ -545,7 +545,7 @@ import { onMount } from 'svelte';
         </section>
       </div>
       {#if session.user !== null}
-        <section aria-label="Acciones operativas">          <h3>Operativa</h3>
+        <section aria-label="Acciones operativas" class="panel ops-card">          <h3>Operativa</h3>
           {#if opsLoading && ops === null}
             <p>Cargando operativa…</p>
           {:else if ops !== null}
@@ -849,6 +849,22 @@ import { onMount } from 'svelte';
     margin: 0;
     font-size: 15px;
     font-weight: 600;
+  }
+  .ops-card {
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ops-card h3,
+  .ops-card h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ops-card p {
+    margin: 0;
   }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
   .card-valor {
