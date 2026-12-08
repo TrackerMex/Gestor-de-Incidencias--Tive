@@ -21,6 +21,11 @@ import {
   createWebhookStatusRoutes,
   type WebhookStatusRouteDeps,
 } from './gap-detection/infrastructure/webhook-status.routes.ts';
+import {
+  createAnalyticsRoutes,
+  createDisabledAnalyticsRoutes,
+  type AnalyticsRouteDeps,
+} from './analytics/infrastructure/analytics.routes.ts';
 
 export interface AppDependencies {
   readonly checkHealth: CheckHealth;
@@ -40,6 +45,8 @@ export interface AppDependencies {
   readonly reconciliation?: ReconciliationRouteDeps | undefined;
   /** Estado público del webhook (#8): sin detector responde 503. */
   readonly gap?: WebhookStatusRouteDeps | undefined;
+  /** Analítica pública agregada (#15): sin repositorio responde 503. */
+  readonly analytics?: AnalyticsRouteDeps | undefined;
 }
 
 /** Construye la app HTTP con los casos de uso ya cableados (sin red ni base). */
@@ -55,16 +62,24 @@ export function createApp(deps: AppDependencies): Hono {
         )
       : app.route('/api/auth', createAuthRoutes(deps.auth));
   if (deps.dashboard === undefined) {
-    return withAuth.route(
+    const withDashStub = withAuth.route(
       '/api/dashboard',
       new Hono().all('/*', (c) => c.json({ code: 'unavailable' }, 503)),
     );
+    return withDashStub.route(
+      '/api/analytics',
+      deps.analytics === undefined ? createDisabledAnalyticsRoutes() : createAnalyticsRoutes(deps.analytics),
+    );
   }
   const withDashboard = withAuth.route('/api/dashboard', createDashboardRoutes(deps.dashboard));
+  const withAnalytics = withDashboard.route(
+    '/api/analytics',
+    deps.analytics === undefined ? createDisabledAnalyticsRoutes() : createAnalyticsRoutes(deps.analytics),
+  );
   const withWebhookStatus =
     deps.gap === undefined
-      ? withDashboard.route('/api/dashboard/webhook-status', createDisabledWebhookStatusRoutes())
-      : withDashboard.route('/api/dashboard/webhook-status', createWebhookStatusRoutes(deps.gap));
+      ? withAnalytics.route('/api/dashboard/webhook-status', createDisabledWebhookStatusRoutes())
+      : withAnalytics.route('/api/dashboard/webhook-status', createWebhookStatusRoutes(deps.gap));
   if (deps.alertCatalog === undefined) {
     return withWebhookStatus.route(
       '/api/alert-catalog',
