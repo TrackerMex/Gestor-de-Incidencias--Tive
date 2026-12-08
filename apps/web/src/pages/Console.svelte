@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
+  import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
   import { audioUi, dismissAudioNotice, enableAudioBoard, setAudioMode } from '../lib/audio-board.svelte.ts';
   import type { AudioMode } from '../lib/audio-modes.ts';
   import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
-  import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
+  import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
   import { session } from '../lib/auth.svelte.ts';
   import AudioLogView from '../components/AudioLogView.svelte';
@@ -50,6 +50,7 @@
 
   let kpis: DashboardKpis | null = $state(null);
   let kpisError: string | null = $state(null);
+  let catalogLabels: Record<string, string> = $state({});
   let exportNotice: string | null = $state(null);
   let exportError: string | null = $state(null);
   let exporting = $state(false);
@@ -274,6 +275,20 @@
     }
   }
 
+  // Etiquetas legibles del catálogo (#12) para títulos y filas.
+  $effect(() => {
+    void getCatalog()
+      .then((entries) => {
+        catalogLabels = Object.fromEntries(entries.map((e) => [e.alertType, e.label]));
+      })
+      .catch(() => {});
+  });
+
+  function typeLabel(alertType: string | null): string {
+    if (alertType === null) return 'Sin tipo';
+    return catalogLabels[alertType] ?? alertType;
+  }
+
   // Recarga por filtro, token SSE o primera carga.
   $effect(() => {
     const currentSearch = search;
@@ -376,8 +391,6 @@
       </section>
 
       <section aria-label="Lista de incidencias">
-        <p class="mono">Apertura en {MX_LABEL}</p>
-
         {#if view.kind === 'loading' && view.items.length === 0}
           <p>Cargando…</p>
         {:else if view.kind === 'error' && view.items.length === 0}
@@ -399,6 +412,7 @@
                   <a
                     href={`/incidents/${item.id}`}
                     class="q-row"
+                    aria-label={item.id}
                     aria-current={selectedId === item.id ? 'page' : undefined}
                     onclick={(e) => { e.preventDefault(); onNavigate(`/incidents/${item.id}`); }}
                   >
@@ -406,11 +420,11 @@
                       {#if item.severity !== null}
                         <span class={`sev sev-${item.severity.toUpperCase()}`}>{severityLabel(item.severity)}</span>
                       {/if}
-                      <span class="mono">{item.id}</span>
-                      <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}>{age.text}</span>
+                      <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
+                      <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{age.text}</span>
                     </span>
-                    <span class="row-title">{item.alertType ?? 'Sin tipo'}</span>
-                    <span class="row-meta mono">{item.deviceId}{#if item.shipmentId !== null} · {item.shipmentId}{/if}</span>
+                    <span class="row-title">{typeLabel(item.alertType)}</span>
+                    <span class="row-meta mono">{item.deviceId}{#if item.shipmentId !== null} · {item.shipmentId}{/if} · {typeLabel(item.alertType)}</span>
                     <span class="row-meta">
                       <span>{statusLabel(item)}</span>
                       <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
@@ -420,7 +434,7 @@
                       {/if}
                       {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
                     </span>
-                    <span class="mono row-date" title={item.openedAt}>{formatMxDate(item.openedAt)}</span>
+                    <span class="sr">{item.id}</span>
                   </a>
                 </li>
               {/each}
@@ -599,7 +613,7 @@
     gap: 8px;
     width: 100%;
   }
-  .row-top .mono {
+  .row-top .row-id {
     font-size: 11px;
   }
   .row-top .row-age {
@@ -608,6 +622,7 @@
     align-items: center;
     gap: 4px;
     font-size: 12px;
+    white-space: nowrap;
   }
   .row-title {
     font-weight: 600;

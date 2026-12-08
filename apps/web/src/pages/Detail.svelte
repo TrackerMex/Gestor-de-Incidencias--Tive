@@ -1,11 +1,11 @@
 <script lang="ts">
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
-  import { ApiError, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
+  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
 import { onMount } from 'svelte';
   import { session } from '../lib/auth.svelte.ts';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
-  import { severityLabel, statusLabel, type IncidentDetail, type Telemetry } from '../lib/types.ts';
+  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type Telemetry } from '../lib/types.ts';
 
   interface Props {
     id: string;
@@ -33,6 +33,7 @@ import { onMount } from 'svelte';
   let sensor: Sensor = $state('temperatureCelsius');
   let checkedSteps: boolean[] = $state([]);
   let seen = $state({ id: '', token: -1 });
+  let catalog: AlertCatalogEntry[] = $state([]);
 
   // Operativa de #10 (R12–R14, R16): solo con sesión; la vista pública no la ve.
   let ops: OperationsView | null = $state(null);
@@ -209,6 +210,11 @@ import { onMount } from 'svelte';
   async function load(): Promise<void> {
     const current = ++requestId;
     view = { kind: 'loading' };
+    void getCatalog()
+      .then((entries) => {
+        if (current === requestId) catalog = entries;
+      })
+      .catch(() => {});
     try {
       const detail = await getIncident(id);
       if (current !== requestId) return;
@@ -285,6 +291,26 @@ import { onMount } from 'svelte';
   const telemetry = (): Telemetry | null => (view.kind === 'ready' ? view.telemetry : view.kind === 'error' ? view.telemetry : null);
   const detail = (): IncidentDetail | null =>
     view.kind === 'ready' ? view.detail : view.kind === 'error' ? view.detail : null;
+
+  /** Nombre legible del tipo de alerta según el catálogo (#12). */
+  const typeLabel = (alertType: string | null): string => {
+    if (alertType === null) return 'Sin tipo';
+    return catalog.find((e) => e.alertType === alertType)?.label ?? alertType;
+  };
+
+  /** Duración `H:MM` y nota de meta para la tarjeta «Tiempo sin cerrar». */
+  const ageParts = (minutes: number | null, target: number | null): { value: string; note: string; late: boolean } => {
+    if (minutes === null) return { value: '—', note: 'Sin datos', late: false };
+    const h = Math.floor(minutes / 60);
+    const mm = String(minutes % 60).padStart(2, '0');
+    if (target === null) return { value: `${h}:${mm}`, note: 'Sin meta definida', late: false };
+    const late = minutes > target;
+    return {
+      value: `${h}:${mm}`,
+      note: late ? `Excede la meta de atención [${target} min]` : `Dentro de la meta [${target} min]`,
+      late,
+    };
+  };
 
   const availableSensors = (): Array<{ key: Sensor; label: string; unit: string }> => {
     const points = telemetry()?.points ?? [];
@@ -375,7 +401,7 @@ import { onMount } from 'svelte';
 </script>
 
 <section aria-label="Detalle de la incidencia">
-  <button onclick={onBack}>Volver al listado</button>
+  <button class="ghost back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -398,15 +424,17 @@ import { onMount } from 'svelte';
             <span class="mono det-id">ID {d.id}</span>
             <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}>· {statusLabel(d)}</span>
           </span>
-          <h2 class="det-event">{d.alertType ?? 'Sin tipo'}</h2>
+          <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
           <span class="det-sub">{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span>
         </div>
+        {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
+          <div class="det-actions">
+            <button type="button" class="ghost resolve-btn" onclick={() => onConsoleResolve()}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
+          </div>
+        {/if}
       </div>
       <h2 class="mono sr">{d.id}</h2>
-      <p>{statusLabel(d)} · {MX_LABEL}</p>
-      {#if d.severity !== null}
-        <p>Severidad: {severityLabel(d.severity)}{#if d.catalogPending} · Pendiente de revisión{/if}</p>
-      {/if}
+      {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
       <div class="cards">
         <div class="panel card">
           <span>Lectura de la alerta</span>
@@ -415,29 +443,56 @@ import { onMount } from 'svelte';
         </div>
         <div class="panel card">
           <span>Tiempo sin cerrar</span>
-          <strong class="mono card-valor">{age === null ? '—' : `hace ${age} min`}</strong>
-          {#if d.responseTargetMinutes !== null}<span class="card-note">meta [{d.responseTargetMinutes} min]</span>{/if}
+          <strong class="mono card-valor" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}>{ageInfo.value}</strong>
+          <span class="card-note">{ageInfo.note}</span>
         </div>
         <div class="panel card">
           <span>Estado en Tive</span>
           <strong class="mono card-valor">{ops?.sync === null || ops?.sync === undefined ? '—' : (syncLabel(ops.sync).split(' ·')[0] ?? '—')}</strong>
-          <span class="card-note">Tipo: {d.alertType ?? 'sin tipo'}</span>
+          <span class="card-note">Tipo: {typeLabel(d.alertType)}</span>
         </div>
       </div>
-      {#if d.protocolSteps.length > 0}
-        <h3>Protocolo sugerido</h3>
-        {#if d.responseTargetMinutes !== null}<p>Meta de atención: {d.responseTargetMinutes} min</p>{/if}
-        {@const doneCount = checkedSteps.filter(Boolean).length}
-        <p class="mono">{doneCount} de {d.protocolSteps.length} pasos</p>
-        <div class="proto-bar" aria-hidden="true"><div style={`width: ${(100 * doneCount) / d.protocolSteps.length}%`}></div></div>
-        <ul class="checklist">
-          {#each d.protocolSteps as step, i}
-            <li class:done={checkedSteps[i] ?? false}>
-              <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      {@const loc = telemetry()?.location ?? null}
+      <div class="panel ubic-card">
+        <span class="ubic-label">Ubicación</span>
+        {#if loc === null || loc.address === null}
+          <span class="ubic-value">Sin datos de ubicación</span>
+        {:else}
+          <span class="ubic-value">{loc.address}</span>
+        {/if}
+      </div>
+      <div class="duo">
+        {#if d.protocolSteps.length > 0}
+          {@const doneCount = checkedSteps.filter(Boolean).length}
+          <section aria-label="Protocolo" class="panel duo-card">
+            <div class="duo-head">
+              <h3>Protocolo · {typeLabel(d.alertType)}</h3>
+              <span class="mono duo-count">{doneCount} de {d.protocolSteps.length} pasos</span>
+            </div>
+            {#if d.responseTargetMinutes !== null}<p class="duo-meta">Meta de atención: {d.responseTargetMinutes} min</p>{/if}
+            <div class="proto-bar" aria-hidden="true"><div style={`width: ${(100 * doneCount) / d.protocolSteps.length}%`}></div></div>
+            <ul class="checklist">
+              {#each d.protocolSteps as step, i}
+                <li class:done={checkedSteps[i] ?? false}>
+                  <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+        <section aria-label="Observaciones del operador" class="panel duo-card">
+          <h3>Observaciones del operador</h3>
+          {#if session.user === null}
+            <p>Las observaciones requieren iniciar sesión.</p>
+          {:else}
+            <form onsubmit={observe}>
+              <h4>Añadir observación</h4>
+              <label>Observación <textarea bind:value={obsText} rows="2" placeholder="Qué verificaste, con quién hablaste y qué acordaron…"></textarea></label>
+              <button type="submit" disabled={busy}>Añadir observación</button>
+            </form>
+          {/if}
+        </section>
+      </div>
       <dl>
         <div><dt>Estado</dt><dd>{d.status}</dd></div>
         <div><dt>Apertura</dt><dd class="mono" title={d.openedAt}>{formatMxDateTime(d.openedAt)}</dd></div>
@@ -504,11 +559,6 @@ import { onMount } from 'svelte';
                 <button type="submit" disabled={busy}>Resolver</button>
               </form>
             {/if}
-            <form onsubmit={observe}>
-              <h4>Añadir observación</h4>
-              <label>Observación <textarea bind:value={obsText} rows="2"></textarea></label>
-              <button type="submit" disabled={busy}>Añadir observación</button>
-            </form>
             {#if ops.events.length > 0}
               <h4>Bitácora operativa</h4>
               <ul class="timeline">
@@ -532,12 +582,6 @@ import { onMount } from 'svelte';
         </section>
       {:else}
         <p>Inicia sesión para atender o resolver.</p>
-      {/if}
-      {#if session.user === null}
-        <section aria-label="Observaciones del operador">
-          <h3>Observaciones del operador</h3>
-          <p>Las observaciones requieren iniciar sesión.</p>
-        </section>
       {/if}
     {/if}
 
@@ -615,22 +659,6 @@ import { onMount } from 'svelte';
     flex-wrap: wrap;
     gap: 8px;
   }
-  .attend-btn {
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 6px;
-    border: 0;
-    background: var(--accent);
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .attend-btn kbd {
-    border-color: rgba(255, 255, 255, 0.5);
-    color: #ffffff;
-    margin-left: 6px;
-  }
   .resolve-btn {
     height: 38px;
     padding: 0 14px;
@@ -639,15 +667,23 @@ import { onMount } from 'svelte';
     gap: 6px;
     font-weight: 500;
   }
+  .back-btn {
+    align-self: flex-start;
+  }
   .cards {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 12px;
   }
+  @media (max-width: 1400px) {
+    .cards {
+      flex-wrap: wrap;
+    }
+  }
   .card {
-    flex: 1 1 220px;
+    flex: 1 1 0;
     min-width: 0;
-    padding: 14px 16px;
+    padding: 12px 14px;
     border-radius: 6px;
     background: var(--panel2);
     border: 1px solid var(--line);
@@ -656,6 +692,84 @@ import { onMount } from 'svelte';
     gap: 4px;
     font-size: 12px;
     color: var(--muted);
+  }
+  .ubic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  .ubic-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ubic-value {
+    font-weight: 500;
+  }
+  .duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .duo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .duo-card {
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .duo-card h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .duo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .duo-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .duo-count {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .duo-meta {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .duo-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .duo-card form h4 {
+    margin: 0;
+    font-size: 14px;
+  }
+  .duo-card textarea {
+    resize: vertical;
+    min-height: 112px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line2);
+    background: var(--panel2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
   }
   .card-valor {
     font-size: 32px;

@@ -288,6 +288,17 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
+/* En escritorio la cabecera va en una sola fila (maqueta); en anchos
+   chicos se permite el salto de línea. */
+@media (min-width: 1280px) {
+  header {
+    flex-wrap: nowrap;
+  }
+  .head-session {
+    margin-left: 0;
+  }
+}
+
 header nav[aria-label='Vistas'] {
   display: flex;
   gap: 4px;

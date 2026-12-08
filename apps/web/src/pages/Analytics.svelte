@@ -105,9 +105,9 @@
     <span class="mono an-range" data-testid="rango">{#if view.kind === 'ready'}{formatMxDate(view.summary.from)} – {formatMxDate(view.summary.to)} · hora de México{/if}</span>
   </div>
 
-  <div role="group" aria-label="Periodo">
+  <div role="group" aria-label="Periodo" class="periodo">
     {#each PERIODS as [value, label]}
-      <button class="chip" aria-pressed={period === value} onclick={() => choose(value)}>
+      <button class="chip pill" aria-pressed={period === value} onclick={() => choose(value)}>
         {label}
       </button>
     {/each}
@@ -226,7 +226,7 @@
       {/if}
     </section>
   {/if}
-  <p class="an-foot">Visible sin sesión: se calcula con los datos que llegan por webhook. La exportación a Excel requiere sesión.</p>
+  <p class="an-foot"><span>Visible sin sesión: se calcula con los datos que llegan por webhook</span><span class="an-spacer"></span><span>Exportar a Excel requiere sesión</span></p>
 </section>
 
 <style>
@@ -253,6 +253,22 @@
   section[aria-label='Analítica'] .chart {
     max-width: 100%;
     overflow-x: auto;
+  }
+  .periodo .pill {
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .periodo .pill[aria-pressed='true'] {
+    background: var(--hover);
+    border-color: var(--line2);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .periodo .pill[aria-pressed='false'] {
+    background: transparent;
+    color: var(--muted);
+    font-weight: 400;
   }
   section[aria-label='Analítica'] table {
     display: block;
@@ -352,7 +368,13 @@
     font-weight: 600;
   }
   .an-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
     font-size: 12px;
     color: var(--muted);
+  }
+  .an-spacer {
+    flex: 1 1 auto;
   }
 </style>

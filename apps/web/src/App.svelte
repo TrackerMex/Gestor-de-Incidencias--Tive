@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getAdminUsers } from './lib/api.ts';
-  import { MX_LABEL } from './lib/format-mx.ts';
+  import { formatMxDateTime } from './lib/format-mx.ts';
   import { login, logout, refreshSession, session } from './lib/auth.svelte.ts';
   import { initTheme, theme, toggleTheme } from './lib/theme.svelte.ts';
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
   import { audioSignal, initAudioBoard } from './lib/audio-board.svelte.ts';
-  import { initWebhookStatus, refreshWebhookStatus } from './lib/webhook-status-board.svelte.ts';
+  import { initWebhookStatus, refreshWebhookStatus, webhookUi } from './lib/webhook-status-board.svelte.ts';
   import WebhookIndicator from './components/WebhookIndicator.svelte';
   import Admin from './pages/Admin.svelte';
   import Analytics from './pages/Analytics.svelte';
@@ -107,6 +107,13 @@
 
   function isLoginPath(): boolean {
     return new URL(href).pathname === '/login';
+  }
+
+  /** Último evento del webhook en HH:MM:SS (hora de México) para el pie. */
+  function lastEventMx(): string | null {
+    const at = webhookUi.view?.lastWebhookAt ?? null;
+    if (at === null) return null;
+    return formatMxDateTime(at).slice(11);
   }
 
   function loginReturnTo(): string {
@@ -240,8 +247,8 @@
     <a href="/wall" onclick={(e) => { e.preventDefault(); navigate('/wall'); }}>Modo muro</a>
   </nav>
   <p class="mono">
-    {#if streamStatus === 'reconectando'}Reconectando · {:else}En vivo (SSE) · {/if}
-    {MX_LABEL} · Voz: {VOICE_LABEL[audioUi.mode]}
+    {#if streamStatus === 'reconectando'}Reconectando · {:else}En vivo (SSE){#if lastEventMx() !== null} · último evento {lastEventMx()}{/if} · {/if}
+    hora de México · Voz: {VOICE_LABEL[audioUi.mode]}
   </p>
   <p class="mono atajos">Atajos <kbd>J</kbd>/<kbd>K</kbd> navegar <kbd>A</kbd> atender <kbd>C</kbd> resolver <kbd>/</kbd> buscar</p>
 </footer>

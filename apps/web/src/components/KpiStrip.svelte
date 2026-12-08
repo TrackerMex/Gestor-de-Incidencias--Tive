@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { DashboardKpis } from '../lib/api.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
 
   interface Props {
     kpis: DashboardKpis | null;
@@ -31,22 +30,24 @@
       </div>
       <div class="kpi-card">
         {#if kpis.oldestUnattended === null}
-          <span>Más antigua sin atender: <strong class="mono kpi-valor" data-testid="kpi-valor">—</strong></span>
+          <span class="kpi-top">Más antigua sin atender</span>
+          <strong class="mono kpi-valor" data-testid="kpi-valor">—</strong>
         {:else}
-          <span
-            >Más antigua sin atender: {kpis.oldestUnattended.id} · hace <strong
-              class="mono kpi-valor kpi-crit"
-              data-testid="kpi-valor">{kpis.oldestUnattended.elapsedMinutes} min</strong
+          {@const oldestMins = kpis.oldestUnattended.elapsedMinutes}
+          {@const oldestH = Math.floor(oldestMins / 60)}
+          {@const oldestMM = String(oldestMins % 60).padStart(2, '0')}
+          {@const oldestOver = kpis.oldestUnattended.overTarget}
+          <span class="kpi-top">Más antigua sin atender</span>
+          <span class="kpi-oldest"
+            ><strong class="mono kpi-valor" class:kpi-crit={oldestOver} data-testid="kpi-valor"
+              >{oldestH}:{oldestMM}</strong
             >{#if kpis.oldestUnattended.targetMinutes !== null}
-              (meta {kpis.oldestUnattended.targetMinutes} min){/if}</span
-          >
-          <span class="kpi-nota" title={kpis.oldestUnattended.openedAt}
-            >{formatMxDateTime(kpis.oldestUnattended.openedAt)} · Hora de México</span
+              <span class="kpi-meta">meta [{kpis.oldestUnattended.targetMinutes} min]</span>{/if}</span
           >
         {/if}
       </div>
       <div class="kpi-card">
-        <span>Resueltas en turno: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.resolvedInShiftCount}</strong></span>
+        <span>Cerradas en el turno: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.resolvedInShiftCount}</strong></span>
       </div>
     </div>
   {:else}
@@ -83,6 +84,26 @@
   }
   .kpi-grid .kpi-card:last-child {
     border-right: 0;
+  }
+  /* Etiqueta arriba (12 px) y valor grande debajo (maqueta). El texto
+     accesible sigue siendo «Abiertas: 3» en un solo nodo. */
+  .kpi-card > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .kpi-top {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .kpi-oldest {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .kpi-meta {
+    font-size: 12px;
+    color: var(--muted);
   }
   .kpi-card .kpi-valor {
     font-size: 26px;

@@ -21,6 +21,10 @@ const NOLINK_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const FAILED_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 const opsSection = (page: Page): ReturnType<Page['getByLabel']> => page.getByLabel('Acciones operativas');
+// El formulario de observaciones vive en la tarjeta «Observaciones del
+// operador» (dúo Protocolo/Observaciones de la maqueta), fuera de la
+// sección operativa.
+const obsCard = (page: Page): ReturnType<Page['getByLabel']> => page.getByLabel('Observaciones del operador');
 
 /** R12–R14 y R16 de #10: controles operativos del detalle con sesión. */
 test.describe('operativa del detalle: atender, resolver, observar y reprogramar', () => {
@@ -116,8 +120,8 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     const rows = await queryDb(dbUrl, `SELECT status FROM incidents WHERE id = '${ATTEND_ID}'`);
     expect((rows[0] as Record<string, unknown>)['status']).toBe('in_progress');
     // Observación con autor y hora en hora de México.
-    await ops.getByLabel('Observación').fill('nota operativa E2E-1');
-    await ops.getByRole('button', { name: 'Añadir observación' }).click();
+    await obsCard(page).getByLabel('Observación').fill('nota operativa E2E-1');
+    await obsCard(page).getByRole('button', { name: 'Añadir observación' }).click();
     await expect(ops.getByText(/Observación.*mon@example\.com/)).toBeVisible();
     await expect(ops.getByText('nota operativa E2E-1')).toBeVisible();
   });
@@ -182,8 +186,8 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await expect(ops).toBeVisible();
     await ops.getByRole('button', { name: 'Atender' }).click();
     await expect(ops.getByText('No aplicable · Sin alerta de envío vinculada')).toBeVisible();
-    await ops.getByLabel('Observación').fill('nota local sin Tive');
-    await ops.getByRole('button', { name: 'Añadir observación' }).click();
+    await obsCard(page).getByLabel('Observación').fill('nota local sin Tive');
+    await obsCard(page).getByRole('button', { name: 'Añadir observación' }).click();
     await expect(ops.getByText('nota local sin Tive')).toBeVisible();
   });
 
