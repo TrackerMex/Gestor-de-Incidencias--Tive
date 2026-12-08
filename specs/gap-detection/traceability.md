@@ -10,12 +10,12 @@ tags: [harness, spec]
 | --- | --- | --- |
 | R1 | `apps/api/src/config/gap-config.test.ts::R1: loadGapConfig lee los umbrales GAP_*` | C1 feat(gap-detection): umbrales GAP_* configurables (R1) |
 | R2 | `apps/api/src/gap-detection/infrastructure/drizzle-webhook-reception-store.integration.test.ts::R2: la marca de recepción ignora REST, proceso y medición` | C2 feat(gap-detection): marca de recepción del webhook (R2) |
-| R3 | pendiente | pendiente |
-| R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
-| R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R3 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R3: el arranque pide full/startup sin esperar el temporizador` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
+| R4 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R4: la alarma global usa recepción o inicio más temprano` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
+| R5 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R5: el hueco puntual usa intervalo, margen y lecturas posteriores` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
+| R6 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R6: admisión excluyente con alcance y motivo exactos` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
+| R7 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R7: como máximo una admisión por episodio con enfriamiento` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
+| R8 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R8: el contexto faltante, caduco o erróneo suprime sin perder episodios` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |
