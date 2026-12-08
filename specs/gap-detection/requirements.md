@@ -1,6 +1,6 @@
 ---
 feature: "gap-detection"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -46,12 +46,15 @@ tags: [harness, spec]
 3. **Observaciones, atención y severidad.** Las observaciones se guardan solo en nuestro sistema y se ven solo con sesión. El cierre del sensor (`closed_at`) no resuelve la incidencia. #10 aporta atención y resolución humanas. La severidad Crítica, Relevante u Ordinaria procede de #12 y no cambia cuándo se solicita una conciliación.
 4. **Hora visible.** Las horas del tablero se muestran en `America/Mexico_City`. La API conserva instantes UTC y los umbrales se comparan como duraciones.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-07)
 
-1. **Umbrales iniciales.** ¿Con qué silencio global, margen y separación se empieza? **Recomendación.** Usar 15 min de silencio global, 5 min de margen por dispositivo, 30 s entre evaluaciones, 15 min de antigüedad máxima del contexto y 2 min entre disparos aceptados. Dejar los cinco tiempos configurables y afinarlos con intervalos de transmisión reales.
-2. **Arranques planificados.** ¿La ronda temprana debe correr también al iniciar tras un cierre ordenado? **Recomendación.** Solicitar una ronda completa en cada arranque elegible con la misma protección frente a ocupación. Evita perder una recuperación por ausencia o inconsistencia de una marca de cierre limpio.
-3. **Entregas sintéticas en el indicador.** ¿Se excluye Run Test de Tive si #4 permite reconocerlo de forma fiable? **Recomendación.** Contar toda recepción persistida como webhook hasta confirmar un discriminador estable. Si se aprueba excluir una clase de prueba, aplicar el mismo criterio al indicador y al disparo global. [Referencia de exploración #4](../../progress/explore_webhook-live-test.md)
+> El humano aprobó la spec y aceptó todas las recomendaciones. Estas respuestas son vinculantes y prevalecen sobre cualquier redacción anterior de esta spec.
+
+1. Umbrales iniciales: 15 min de silencio global, 5 min de margen por dispositivo, una revisión cada 30 s, 15 min de antigüedad máxima del contexto de envíos y 2 min entre disparos aceptados. Todos son configurables.
+2. Ronda temprana en cada arranque, también tras un apagado ordenado, con la misma protección cuando la ronda está ocupada.
+3. Run Test cuenta como actividad del webhook mientras #4 no confirme cómo distinguirlo. Si luego se excluye, el criterio se aplica igual al indicador y a la alarma global (regla única de simulación de #13, #14 y #15).
+4. **Aviso de silencio visible.** Además del registro interno, el indicador público de la cabecera pasa a un estado de alerta, en ámbar o rojo, con el texto «Sin eventos del webhook hace N min» y con `role="status"` para accesibilidad. No hay sonido: el audio es solo para incidencias nuevas (#13).
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-07)
