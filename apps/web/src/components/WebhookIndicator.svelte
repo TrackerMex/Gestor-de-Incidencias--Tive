@@ -35,13 +35,25 @@
   .wh-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
+    gap: 6px;
+    padding: 6px;
     border: 1px solid var(--line);
     border-radius: 6px;
     font-size: 12px;
     margin: 0;
     white-space: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .wh-pill span:not(.wh-dot):not(.wh-time) {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wh-time {
+    color: var(--muted);
     flex: none;
   }
   .wh-dot {
@@ -49,5 +61,8 @@
     height: 8px;
     border-radius: 50%;
     flex: 0 0 auto;
+  }
+  .wh-time {
+    color: var(--muted);
   }
 </style>

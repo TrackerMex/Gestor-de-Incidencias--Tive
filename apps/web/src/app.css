@@ -571,6 +571,29 @@ main {
   }
   header nav[aria-label='Vistas'] a,
   header nav[aria-label='Vistas'] button {
-    padding: 8px 8px;
+    padding: 8px 6px;
+  }
+  .head-tools {
+    gap: 4px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* La etiqueta «Voz» solo cabe en anchos grandes; por debajo de 1600 px
+   quedan el icono y el aria-label del selector. */
+@media (max-width: 1599.98px) {
+  .voice-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
