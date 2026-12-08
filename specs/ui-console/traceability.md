@@ -8,13 +8,13 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | `ui-console.spec.ts::R1` | C2 `7c3198f` |
+| R1 | `ui-console.spec.ts::R1` | C1 `7c3198f` |
 | R2 | `ui-console.spec.ts::R2` | C2 `7c3198f` |
 | R3 | `ui-console.spec.ts::R3` | C2 `7c3198f` |
 | R4 | `ui-console.spec.ts::R4` | C2 `7c3198f` |
-| R5 | `ui-theme.spec.ts::R5` | C1 `7513a9b` |
-| R6 | `ui-theme.spec.ts::R6` | C1 `7513a9b` |
-| R7 | pendiente | pendiente |
+| R5 | `ui-theme.spec.ts::R5` | C1 `392510c` |
+| R6 | `ui-theme.spec.ts::R6` | C1 `392510c` |
+| R7 | `ui-console.spec.ts::R7` + `shortcuts.test.ts::R7` | C3 `8175d76` |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
