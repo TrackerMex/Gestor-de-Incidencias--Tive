@@ -1,4 +1,5 @@
 import type {
+  ActiveShipmentSnapshot,
   ReconciliationLastRun,
   ReconciliationRoundResult,
   ReconciliationScope,
@@ -49,3 +50,12 @@ export interface ReconciliationStatusStore {
   getLastRun(): Promise<ReconciliationLastRun | null>;
   saveLastRun(run: ReconciliationLastRun): Promise<void>;
 }
+
+/** Instantánea de envíos activos para #8: la escribe #7, la lee `gap-detection` (R10). */
+export interface ActiveShipmentContextStore {
+  saveSnapshot(snapshot: ActiveShipmentSnapshot): Promise<void>;
+  loadSnapshot(): Promise<ActiveShipmentSnapshot | null>;
+}
+
+/** Lector local de la proyección para #8 (misma fila; la escritura es de #7). */
+export type ActiveShipmentContextReader = Pick<ActiveShipmentContextStore, 'loadSnapshot'>;

@@ -60,3 +60,30 @@ export interface ShipmentCheckpointState {
   /** Consulta final ya ejecutada: no se vuelve a consultar (R3). */
   readonly closed: boolean;
 }
+
+/** Dispositivo de un envío activo con su intervalo de reporte (R10). */
+export interface ActiveShipmentDevice {
+  readonly deviceId: string;
+  /** Primera observación local confirmada del par; se conserva mientras siga confirmado. */
+  readonly activeSince: Date;
+  /** Minutos del `transmissionInterval`; `null` si falla, falta o es inválido. */
+  readonly transmissionIntervalMinutes: number | null;
+}
+
+/** Envío activo de la instantánea para #8 (R10). */
+export interface ActiveShipmentEntry {
+  readonly shipmentId: string;
+  readonly publicShipmentId: string | null;
+  /** Inicio documentado del envío cuando se conoce; `null` en caso contrario. */
+  readonly startedAt: Date | null;
+  readonly devices: readonly ActiveShipmentDevice[];
+  /** `true` si ni el listado ni el detalle confirmaron dispositivos. */
+  readonly devicesUnknown: boolean;
+}
+
+/** Instantánea completa de envíos activos (`reconciliation_active_shipment_context`, R10). */
+export interface ActiveShipmentSnapshot {
+  readonly accountId: string;
+  readonly observedAt: Date;
+  readonly shipments: readonly ActiveShipmentEntry[];
+}

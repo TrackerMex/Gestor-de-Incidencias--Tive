@@ -9,10 +9,10 @@ tags: [harness, spec]
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
 | R1 | `apps/api/src/reconciliation/infrastructure/postgres-reconciliation-lock.integration.test.ts::R1: el candado exclusivo impide dos rondas simultáneas` + `apps/api/src/reconciliation/infrastructure/reconciliation-trigger.test.ts::R1: el trigger admite, rechaza por ocupación o por indisponibilidad` | C1 feat(reconciliation): candado exclusivo y puerta ReconciliationTrigger (R1) |
-| R2 | pendiente | pendiente |
-| R3 | pendiente | pendiente |
+| R2 | `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R2: la ronda lista activos (o el envío puntual) con ventana (checkpoint − solape)` | C3 feat(reconciliation): ronda, checkpoints por envío y apartados (R2,R3,R5) |
+| R3 | `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R3: consulta final y cierre de envíos completados` | C3 feat(reconciliation): ronda, checkpoints por envío y apartados (R2,R3,R5) |
 | R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
+| R5 | `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R5: conteo, checkpoint por envío y apartados` + `apps/api/src/reconciliation/infrastructure/drizzle-checkpoint-store.integration.test.ts::R5: DrizzleCheckpointStore avanza, falla, aparta y resume` | C3 feat(reconciliation): ronda, checkpoints por envío y apartados (R2,R3,R5) |
 | R6 | `apps/api/src/config/reconciliation-config.test.ts::R6: loadReconciliationConfig lee las variables RECONCILIATION_*` + `apps/api/src/reconciliation/infrastructure/reconciliation-loop.test.ts::R6: el bucle programa rondas scheduled sin ráfaga inicial` | C2 feat(reconciliation): configuración RECONCILIATION_* y bucle automático (R6) |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
