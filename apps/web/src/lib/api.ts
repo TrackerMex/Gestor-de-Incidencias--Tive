@@ -176,6 +176,51 @@ export interface IncidentPage {
 export const getIncidents = (params: URLSearchParams): Promise<IncidentPage> =>
   fetchJson<IncidentPage>(`/api/dashboard/incidents?${params.toString()}`);
 
+export interface DashboardKpis {
+  openCount: number;
+  criticalCount: number;
+  criticalUnattendedCount: number;
+  relevantCount: number;
+  ordinaryCount: number;
+  oldestUnattended: {
+    id: string;
+    openedAt: string;
+    elapsedMinutes: number;
+    targetMinutes: number | null;
+    overTarget: boolean;
+  } | null;
+  resolvedInShiftCount: number;
+}
+
+/** KPIs coherentes con los filtros activos (R2 de #14). */
+export const getKpis = (params: URLSearchParams): Promise<DashboardKpis> =>
+  fetchJson<DashboardKpis>(`/api/dashboard/kpis?${params.toString()}`);
+
+/** Descarga del `.xlsx` con los filtros activos (R8 de #14). */
+export async function downloadExport(params: URLSearchParams): Promise<{ truncated: boolean }> {
+  const res = await apiFetch(`/api/incidents/export?${params.toString()}`);
+  if (!res.ok) {
+    let code = 'http';
+    try {
+      const body = (await res.clone().json()) as { error?: unknown };
+      if (typeof body.error === 'string') code = body.error;
+    } catch {
+      // Sin cuerpo JSON.
+    }
+    throw new ApiError(code as DashboardErrorCode | 'http', res.status);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'incidencias.xlsx';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { truncated: res.headers.get('x-export-truncated') === 'true' };
+}
+
 /** Altas incrementales para avisos audibles (R2 de #13). */
 export const getIncidentArrivals = async (after: string | null): Promise<ArrivalPage> => {
   const params = new URLSearchParams();
