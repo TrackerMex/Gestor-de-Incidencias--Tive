@@ -1,6 +1,6 @@
 ---
 feature: "reconciliation"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -70,16 +70,17 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 5. **Zona horaria**: las fechas visibles de la última ronda en la UI se muestran en hora de México (`America/Mexico_City`).
 6. **Reutilización de #5, #6 y puerto con #8**: usa la instancia única de `TiveApiClient` (#5) y los puertos `ReadingStore`, `AlertStore` e `IncidentLifecycle` (#6) con `source = 'api'` en lecturas y alertas sin duplicar datos ya ingeridos por webhook (#2/#6); #7 expone `ReconciliationTrigger` para que #8 dispare la ronda al arrancar tras una caída o por silencio sin duplicar rondas.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-07)
 
-1. **Estrategia de checkpoint por envío frente a tope de fallos**:
-   - **Recomendación**: Llevar un checkpoint por envío (`key = 'reconciliation:shipment:<shipmentId>'`) para que un envío fallido no congele el avance de los demás, combinado con un tope configurable `RECONCILIATION_MAX_SHIPMENT_FAILURES = 5` que aparta envíos crónicamente fallidos con aviso visible en el panel (R5).
-2. **Persistencia del estado de la última ronda (`GET /api/reconciliation/status`)**:
-   - **Recomendación**: Persistir el JSON resumen de la última ronda en `sync_checkpoints` (`key = 'reconciliation:last_run'`, columna `note`) para que sobreviva reinicios sin añadir una tabla nueva en Postgres.
-3. **Identificador de envío usado en `trackerData` y `alerts` (`shipmentId` vs `publicShipmentId`)**:
-   - `docs/tive/api.md` (§ Dudas a confirmar) deja abierta la equivalencia entre ambos IDs hasta #4.
-   - **Recomendación**: Usar `shipment.shipmentId ?? shipment.publicShipmentId` detrás del mapper REST en `reconciliation/infrastructure/`, manteniendo la dependencia declarada de #4 antes de dar por cerrada la correspondencia real.
+> El humano aprobó la spec y aceptó todas las recomendaciones. Estas respuestas son vinculantes y prevalecen sobre cualquier redacción anterior de esta spec.
+
+1. Avance por envío (`reconciliation:shipment:<shipmentId>`), con tope de 5 fallos seguidos antes de apartar el envío y aviso visible.
+2. Resumen de la última ronda en `sync_checkpoints` (`key = 'reconciliation:last_run'`), sin tabla nueva.
+3. Identificador: `shipmentId ?? publicShipmentId`, en un solo mapper que se ajusta cuando #4 lo confirme.
+4. **Puerta `ReconciliationTrigger` (acordada con #8).** Devuelve uno de tres resultados: `accepted` en cuanto toma el candado, `busy` si ya hay una ronda en curso, y `unavailable` si la conciliación está desactivada o faltan las credenciales de Tive.
+5. **Envíos apartados.** Se reintentan solos cada `RECONCILIATION_PARKED_RETRY_MINUTES` (por defecto 60). «Conciliar ahora» los incluye siempre. Si #8 pide justo un envío apartado, se acepta y se intenta una vez. Cualquier éxito pone el contador de fallos en cero y lo saca de apartados. Esta variable se registra igual que las de R6.
+6. **Origen.** Las lecturas y alertas que recupera se guardan con `source = 'api'` (R4); #13 lo usa para no anunciarlas por voz.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-07)
