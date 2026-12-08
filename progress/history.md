@@ -185,3 +185,10 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - Backend R1–R4, R6–R11 aprobado; pantallas R5, R12 y R13 aprobadas tras un rechazo solo visual (c763b01) y una revisión enfocada.
 - Implementación: Codex (piezas nuevas) + OpenCode (integración y ajustes visuales en la rama TIV-18-audit-fix).
 - Revisión: Antigravity → progress/review_audit-and-tive-live.md. Merge local 9d2c9b9, sin push.
+
+## 2026-12-08 — #4 webhook-live-test (TIV-1), fase 1 local integrada
+
+- R1–R6 aprobados: firma real 200/401 contra el receptor local, autenticación y lecturas reales de la cuenta Test, payloads anonimizados en docs/payloads/ y comando `webhook:demo`.
+- Implementación: Codex (8d29d06). Revisión independiente: OpenCode → progress/review_webhook-live-test.md. Merge local sin push.
+- La cuenta Test aún no tiene envíos ni alertas: esas lecturas quedan sin verificar hasta que haya datos.
+- R7–R12 (fase 2) pendientes: VPS, DNS y permisos en Tive.

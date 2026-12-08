@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 17/18 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#4 `webhook-live-test`: fase 1 local entregada y en revisión; fase 2 diferida)
+**Pendientes**: 0 · **in_progress**: 1 (#4 `webhook-live-test`: fase 1 local integrada; fase 2 pendiente)
 **En producción**: no
 
 ---
@@ -156,7 +156,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #18 `audit-and-tive-live` cerrada (2026-12-08). #4: fase 1 local (R1–R6) entregada por Codex y en revisión con OpenCode; la fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales) espera VPS, DNS y permisos. Para probar en local: docs/probar-en-local.md. Falta el push cuando el humano lo autorice.
+**Sigue**: #4 `webhook-live-test`: fase 1 local (R1–R6) aprobada e integrada (2026-12-08); sigue in_progress hasta la fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales), que espera VPS, DNS y permisos. Para probar en local: docs/probar-en-local.md (incluye `webhook:demo`). Falta el push cuando el humano lo autorice.
 
 ---
 
