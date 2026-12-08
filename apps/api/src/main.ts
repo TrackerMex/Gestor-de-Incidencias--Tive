@@ -28,6 +28,13 @@ import { DrizzleOperatorStore } from './incidents/infrastructure/drizzle-operato
 import { DispatchOutboxJob, type DispatchResult } from './incidents/application/dispatch-outbox.use-case.ts';
 import { runOutboxLoop } from './incidents/infrastructure/outbox-consumer.ts';
 import { HttpTiveApiClient } from './tive-api/infrastructure/http-tive-api-client.ts';
+import { loadReconciliationConfig } from './config/config.ts';
+import { RunReconciliationRound } from './reconciliation/application/run-reconciliation-round.use-case.ts';
+import { DrizzleCheckpointStore } from './reconciliation/infrastructure/drizzle-checkpoint-store.ts';
+import { DrizzleActiveShipmentContextStore } from './reconciliation/infrastructure/drizzle-active-shipment-context-store.ts';
+import { PostgresReconciliationLock } from './reconciliation/infrastructure/postgres-reconciliation-lock.ts';
+import { ReconciliationTriggerService } from './reconciliation/infrastructure/reconciliation-trigger.ts';
+import { runReconciliationLoop } from './reconciliation/infrastructure/reconciliation-loop.ts';
 import { DrizzleAlertCatalogRepository } from './alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
 import { ResolveAlertCatalogEntry } from './alert-catalog/application/resolve-alert-catalog.use-case.ts';
 import { RawCustomFieldSeverityReader } from './alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
@@ -182,6 +189,9 @@ const dashboardReader = new DrizzleDashboardRepository(dashboardDb, {
 const dashboardFeed = new PgChangeFeed(config.databaseUrl);
 dashboardFeed.start();
 const outboxActive = tiveConfig !== undefined;
+// Instancia única del cliente de Tive (#5, R2 de #7): la comparten el
+// consumidor de #10 y la conciliación, con su caché de token y su límite.
+const tive = outboxActive && tiveConfig !== undefined ? new HttpTiveApiClient({ config: tiveConfig }) : undefined;
 const outboxClient = outboxActive ? new Client({ connectionString: config.databaseUrl }) : null;
 const outboxDb = outboxActive && outboxClient !== null ? drizzle(outboxClient, { schema: dbSchema }) : incidentsDb;
 const outboxWorkerId = `incidents-${process.pid}`;
@@ -204,8 +214,7 @@ const outboxTimer = {
 const outboxDone = outboxActive
   ? (async () => {
       await outboxClient?.connect().catch(() => {});
-      if (outboxClient === null || tiveConfig === undefined) return;
-      const tive = new HttpTiveApiClient({ config: tiveConfig });
+      if (outboxClient === null || tiveConfig === undefined || tive === undefined) return;
       const dispatch = (): Promise<DispatchResult> =>
         new DispatchOutboxJob({
           store: new DrizzleOperatorStore(outboxDb),
@@ -222,6 +231,71 @@ const outboxDone = outboxActive
         intervalMs: config.worker.pollIntervalMs,
         shouldStop: () => outboxStopped,
       }).finally(() => outboxClient.end().catch(() => {}));
+    })()
+  : Promise.resolve();
+
+// Conciliación periódica (#7): pool propio; el candado usa una conexión
+// dedicada. Sin Tive no hay disparos (POST responde 503) pero el estado
+// sigue disponible; el bucle solo arranca habilitado y con Tive, sin ronda
+// inmediata (la temprana la dispara #8 vía `ReconciliationTrigger`).
+const reconConfig = loadReconciliationConfig(process.env);
+const reconPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+const reconDb = createDbClient(reconPool);
+const reconCheckpoints = new DrizzleCheckpointStore(reconDb);
+const reconContext = new DrizzleActiveShipmentContextStore(reconDb);
+const reconLockClient = tive === undefined ? null : new Client({ connectionString: config.databaseUrl });
+const reconTrigger =
+  tive === undefined || tiveConfig === undefined || reconLockClient === null
+    ? undefined
+    : new ReconciliationTriggerService({
+        enabled: reconConfig.enabled,
+        tive,
+        lock: new PostgresReconciliationLock(reconLockClient),
+        rounds: {
+          run: (input) =>
+            new RunReconciliationRound({
+              tive,
+              checkpoints: reconCheckpoints,
+              status: reconCheckpoints,
+              context: reconContext,
+              readings: new DrizzleReadingStore(reconDb),
+              alerts: new DrizzleAlertStore(reconDb),
+              lifecycle: createIncidentLifecycle(new DrizzleIncidentRecords(reconDb)),
+              accountId: String(tiveConfig.accountId),
+              overlapMinutes: reconConfig.overlapMinutes,
+              initialLookbackHours: reconConfig.initialLookbackHours,
+              maxShipmentFailures: reconConfig.maxShipmentFailures,
+              parkedRetryMinutes: reconConfig.parkedRetryMinutes,
+            }).execute(input),
+        },
+      });
+const reconLoopActive = reconTrigger !== undefined && reconConfig.enabled;
+let reconStopped = !reconLoopActive;
+let stopReconSleep: (() => void) | undefined;
+const reconTimer = {
+  sleep: (ms: number): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        stopReconSleep = undefined;
+        resolve();
+      }, ms);
+      stopReconSleep = () => {
+        clearTimeout(timer);
+        stopReconSleep = undefined;
+        resolve();
+      };
+    }),
+};
+const reconDone = reconLoopActive
+  ? (async () => {
+      await reconLockClient?.connect().catch(() => {});
+      if (reconTrigger === undefined) return;
+      await runReconciliationLoop({
+        trigger: reconTrigger,
+        timer: reconTimer,
+        intervalMs: reconConfig.intervalMs,
+        shouldStop: () => reconStopped,
+      }).finally(() => reconLockClient?.end().catch(() => {}));
     })()
   : Promise.resolve();
 
@@ -258,6 +332,16 @@ const server = serve(
               sessions: authDeps.sessions,
               users: authDeps.users,
             },
+      reconciliation:
+        authDeps === undefined
+          ? undefined
+          : {
+              trigger: reconTrigger,
+              status: reconCheckpoints,
+              audit: authDeps.audit,
+              sessions: authDeps.sessions,
+              users: authDeps.users,
+            },
     }).fetch,
     port: config.port,
   },
@@ -273,6 +357,8 @@ const shutdown = (): void => {
   stopWorkerSleep?.();
   outboxStopped = true;
   stopOutboxSleep?.();
+  reconStopped = true;
+  stopReconSleep?.();
   server.close(() => {
     // Se esperan los ciclos activos; los pools se cierran con el resto.
     void recoveryDone
@@ -280,6 +366,9 @@ const shutdown = (): void => {
       .finally(() => {
         void workerDone.catch(() => {}).finally(() => {
           void outboxDone.catch(() => {}).finally(() => {
+            void reconDone
+              .catch(() => {})
+              .finally(() => {
             void ingestionPool
               .end()
               .catch(() => {})
@@ -307,12 +396,17 @@ const shutdown = (): void => {
                                     if (outboxClient !== null) {
                                       void outboxClient.end().catch(() => {});
                                     }
+                                    if (reconLockClient !== null) {
+                                      void reconLockClient.end().catch(() => {});
+                                    }
+                                    void reconPool.end().catch(() => {});
                                     void probe.close().finally(() => process.exit(0));
                                   });
                               });
                           });
                       });
                   });
+              });
               });
           });
         });

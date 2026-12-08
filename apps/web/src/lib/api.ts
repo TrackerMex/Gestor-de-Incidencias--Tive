@@ -229,3 +229,46 @@ export async function updateCatalogEntry(alertType: string, input: UpdateCatalog
     body: JSON.stringify(input),
   });
 }
+
+export interface ReconciliationErrorView {
+  shipmentId: string;
+  code: string;
+}
+
+export interface ReconciliationLastRunView {
+  runId: string;
+  reason: string;
+  status: string;
+  startedAt: string;
+  finishedAt: string;
+  shipmentsProcessed: number;
+  shipmentsFailed: number;
+  readingsRecovered: number;
+  alertsRecovered: number;
+  incidentsAffected: number;
+  parkedShipments: string[];
+  errors: ReconciliationErrorView[];
+  discrepancies: string[];
+}
+
+export interface ReconciliationStatusView {
+  running: boolean;
+  lastRun: ReconciliationLastRunView | null;
+}
+
+/** Estado de la conciliación (R8 de #7): solo admin. */
+export const getReconciliationStatus = (): Promise<ReconciliationStatusView> =>
+  fetchJson<ReconciliationStatusView>('/api/reconciliation/status');
+
+export interface ReconciliationRunReceipt {
+  accepted: boolean;
+  runId: string;
+  startedAt: string;
+}
+
+/** Disparo manual (R8 de #7): `202` aceptado, `409` si hay ronda en curso. */
+export async function postReconciliationRun(): Promise<ReconciliationRunReceipt> {
+  const res = await apiFetch('/api/reconciliation/run', { method: 'POST' });
+  if (!res.ok) throw new ApiError('http', res.status);
+  return (await res.json()) as ReconciliationRunReceipt;
+}

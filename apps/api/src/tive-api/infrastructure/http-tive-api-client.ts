@@ -149,6 +149,7 @@ const mapDevice = (value: unknown): Device => {
     accountId: asNumber(record['accountId']),
     batteryPercent: asNumber(record['batteryPercent']),
     description: asString(record['description']),
+    transmissionIntervalMinutes: asNumber(record['transmissionInterval']),
   };
 };
 

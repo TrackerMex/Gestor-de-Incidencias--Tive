@@ -198,4 +198,13 @@ describe('R10: actualización del estado de resolución (PUT …/alerts/{id}/sta
     }
     assert.equal(apiCalls(api.calls).length, 0);
   });
+
+  test('R10: getDevice expone transmissionInterval en minutos u omite si ausente', async () => {
+    const api = makeApi(() => jsonRes(200, { deviceId: 'D1', transmissionInterval: 15 }));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    assert.equal((await client.getDevice('D1')).transmissionIntervalMinutes, 15);
+    const bare = makeApi(() => jsonRes(200, { deviceId: 'D2' }));
+    const bareClient = new HttpTiveApiClient({ config: CONFIG, fetchFn: bare.fetchFn, clock: bare.clock });
+    assert.equal((await bareClient.getDevice('D2')).transmissionIntervalMinutes, undefined);
+  });
 });

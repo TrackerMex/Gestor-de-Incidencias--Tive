@@ -121,6 +121,12 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `AUTH_SESSION_TTL_HOURS` | TTL de la sesión en horas (por defecto `12`) | #9 auth-roles |
 | `ADMIN_EMAIL` | Email del admin inicial para `auth:seed-admin` | #9 auth-roles |
 | `ADMIN_PASSWORD` | Contraseña del admin inicial (mínimo 8 caracteres; nunca se registra ni se incluye en errores) | #9 auth-roles |
+| `RECONCILIATION_ENABLED` | Maestro del bucle automático de conciliación; en `false` no arranca (por defecto `true`) | #7 reconciliation |
+| `RECONCILIATION_INTERVAL_MS` | Milisegundos entre ciclos de conciliación (por defecto `900000` = 15 min) | #7 reconciliation |
+| `RECONCILIATION_OVERLAP_MINUTES` | Solape en minutos restado al checkpoint de cada envío (por defecto `30`) | #7 reconciliation |
+| `RECONCILIATION_INITIAL_LOOKBACK_HOURS` | Ventana inicial en horas sin checkpoint propio (por defecto `24`) | #7 reconciliation |
+| `RECONCILIATION_MAX_SHIPMENT_FAILURES` | Fallos consecutivos antes de apartar un envío (por defecto `5`) | #7 reconciliation |
+| `RECONCILIATION_PARKED_RETRY_MINUTES` | Minutos antes de reintentar solo un envío apartado (por defecto `60`) | #7 reconciliation |
 
 Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
 solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y

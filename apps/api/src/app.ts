@@ -6,6 +6,11 @@ import { createAuthRoutes, type AuthRouteDeps } from './auth/infrastructure/auth
 import { createAlertCatalogRoutes, type AlertCatalogRouteDeps } from './alert-catalog/infrastructure/alert-catalog.routes.ts';
 import { createDashboardRoutes, type DashboardRouteDeps } from './dashboard/infrastructure/dashboard.routes.ts';
 import { createDisabledOperatorRoutes, createOperatorRoutes, type OperatorRouteDeps } from './incidents/infrastructure/operator.routes.ts';
+import {
+  createDisabledReconciliationRoutes,
+  createReconciliationRoutes,
+  type ReconciliationRouteDeps,
+} from './reconciliation/infrastructure/reconciliation.routes.ts';
 
 export interface AppDependencies {
   readonly checkHealth: CheckHealth;
@@ -19,6 +24,8 @@ export interface AppDependencies {
   readonly alertCatalog?: AlertCatalogRouteDeps | undefined;
   /** Acciones humanas (#10): sin deps responden 503. */
   readonly operators?: OperatorRouteDeps | undefined;
+  /** Conciliación (#7): sin auth responde 503; sin Tive `POST /run` responde 503. */
+  readonly reconciliation?: ReconciliationRouteDeps | undefined;
 }
 
 /** Construye la app HTTP con los casos de uso ya cableados (sin red ni base). */
@@ -47,8 +54,12 @@ export function createApp(deps: AppDependencies): Hono {
     );
   }
   const withCatalog = withDashboard.route('/api/alert-catalog', createAlertCatalogRoutes(deps.alertCatalog));
+  const withReconciliation =
+    deps.reconciliation === undefined
+      ? withCatalog.route('/api/reconciliation', createDisabledReconciliationRoutes())
+      : withCatalog.route('/api/reconciliation', createReconciliationRoutes(deps.reconciliation));
   if (deps.operators === undefined) {
-    return withCatalog.route('/api/incidents', createDisabledOperatorRoutes());
+    return withReconciliation.route('/api/incidents', createDisabledOperatorRoutes());
   }
-  return withCatalog.route('/api/incidents', createOperatorRoutes(deps.operators));
+  return withReconciliation.route('/api/incidents', createOperatorRoutes(deps.operators));
 }

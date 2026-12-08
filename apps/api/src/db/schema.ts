@@ -268,6 +268,14 @@ export const syncCheckpoints = pgTable('sync_checkpoints', {
   note: text('note'),
 });
 
+// Instantánea de envíos activos por cuenta para #8 (una fila por cuenta, R10).
+export const reconciliationActiveShipmentContext = pgTable('reconciliation_active_shipment_context', {
+  accountId: text('account_id').primaryKey(),
+  observedAt: timestamp('observed_at', { withTimezone: true, mode: 'date' }).notNull(),
+  snapshot: jsonb('snapshot').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+});
+
 // Auditoría de acciones administrativas (ver R6 de #9): la escribe #9,
 // la reutiliza #7 para la conciliación manual.
 export const auditLog = pgTable(

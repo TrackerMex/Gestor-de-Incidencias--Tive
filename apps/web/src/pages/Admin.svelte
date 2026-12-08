@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { ApiError, getAdminUsers, getCatalog, getMe, updateCatalogEntry } from '../lib/api.ts';
+  import { onDestroy } from 'svelte';
+  import { ApiError, getAdminUsers, getCatalog, getMe, getReconciliationStatus, postReconciliationRun, updateCatalogEntry, type ReconciliationStatusView } from '../lib/api.ts';
   import { SEVERITY_LABELS, type AlertCatalogEntry, type AlertSeverity } from '../lib/types.ts';
+  import { formatMxDateTime, MX_LABEL } from '../lib/format-mx.ts';
 
   interface Props {
     onNavigate: (path: string) => void;
@@ -23,6 +25,80 @@
   let confirm: string | null = $state(null);
   let formError: string | null = $state(null);
 
+  // Conciliación (R8 de #7): estado, última ronda y disparo manual.
+  type ReconView = { kind: 'loading' } | { kind: 'ready'; status: ReconciliationStatusView } | { kind: 'error' };
+  let recon: ReconView = $state({ kind: 'loading' });
+  let reconBusy = $state(false);
+  let reconNotice: string | null = $state(null);
+  let pollTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onDestroy(() => {
+    if (pollTimer !== null) clearTimeout(pollTimer);
+  });
+
+  const RECON_REASONS: Record<string, string> = {
+    scheduled: 'Programada',
+    manual: 'Manual',
+    startup: 'Arranque',
+    silence: 'Silencio',
+  };
+
+  const RECON_STATUS: Record<string, string> = {
+    ok: 'Correcta',
+    partial: 'Parcial',
+    failed: 'Fallida',
+  };
+
+  async function loadRecon(): Promise<void> {
+    try {
+      recon = { kind: 'ready', status: await getReconciliationStatus() };
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return;
+      recon = { kind: 'error' };
+    }
+  }
+
+  function pollRecon(attempts: number): void {
+    if (pollTimer !== null) clearTimeout(pollTimer);
+    if (attempts <= 0) {
+      reconBusy = false;
+      return;
+    }
+    pollTimer = setTimeout(() => {
+      void (async () => {
+        try {
+          const status = await getReconciliationStatus();
+          recon = { kind: 'ready', status };
+          if (status.running) pollRecon(attempts - 1);
+          else reconBusy = false;
+        } catch {
+          reconBusy = false;
+        }
+      })();
+    }, 1000);
+  }
+
+  async function runNow(): Promise<void> {
+    if (reconBusy) return;
+    reconBusy = true;
+    reconNotice = null;
+    try {
+      await postReconciliationRun();
+      reconNotice = 'Ronda iniciada';
+      await loadRecon();
+      pollRecon(30);
+    } catch (error) {
+      reconBusy = false;
+      if (error instanceof ApiError && error.status === 409) {
+        reconNotice = 'Ya hay una ronda en curso';
+        await loadRecon();
+        return;
+      }
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return;
+      reconNotice = 'No se pudo iniciar la ronda';
+    }
+  }
+
   async function load(): Promise<void> {
     view = { kind: 'loading' };
     formError = null;
@@ -35,6 +111,8 @@
     try {
       const [users, entries] = await Promise.all([getAdminUsers(), getCatalog()]);
       view = { kind: 'ready', users: users.length, entries };
+      recon = { kind: 'loading' };
+      await loadRecon();
     } catch (error) {
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
         view = { kind: 'forbidden' };
@@ -131,5 +209,42 @@
         </li>
       {/each}
     </ul>
+    <section aria-label="Conciliación">
+      <h2>Conciliación · {MX_LABEL}</h2>
+      {#if recon.kind === 'loading'}
+        <p>Cargando conciliación…</p>
+      {:else if recon.kind === 'error'}
+        <p>No se pudo cargar la conciliación · <button onclick={() => void loadRecon()}>Reintentar</button></p>
+      {:else if recon.status.lastRun === null && !recon.status.running}
+        <p>Sin rondas registradas</p>
+        <button disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
+      {:else}
+        <p>{recon.status.running ? 'Ronda en curso' : 'Sin ronda en curso'}</p>
+        {#if recon.status.lastRun !== null}
+          {@const last = recon.status.lastRun}
+          <dl>
+            <div><dt>Última ronda</dt><dd class="mono" title={last.startedAt}>{formatMxDateTime(last.startedAt)} → {formatMxDateTime(last.finishedAt)}</dd></div>
+            <div><dt>Motivo</dt><dd>{RECON_REASONS[last.reason] ?? last.reason}</dd></div>
+            <div><dt>Estado</dt><dd>{RECON_STATUS[last.status] ?? last.status}</dd></div>
+            <div><dt>Envíos</dt><dd>{last.shipmentsProcessed} procesados · {last.shipmentsFailed} fallidos</dd></div>
+            <div><dt>Recuperados</dt><dd>{last.readingsRecovered} lecturas · {last.alertsRecovered} alertas · {last.incidentsAffected} incidencias</dd></div>
+            {#if last.parkedShipments.length > 0}
+              <div><dt>Apartados</dt><dd class="mono">{last.parkedShipments.join(', ')}</dd></div>
+            {/if}
+            {#if last.errors.length > 0}
+              <div><dt>Errores</dt><dd>
+                <ul>
+                  {#each last.errors as item}
+                    <li class="mono">{item.shipmentId === '' ? '(ronda)' : item.shipmentId} · {item.code}</li>
+                  {/each}
+                </ul>
+              </dd></div>
+            {/if}
+          </dl>
+        {/if}
+        <button disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
+      {/if}
+      {#if reconNotice !== null}<p role="status">{reconNotice}</p>{/if}
+    </section>
   {/if}
 </section>

@@ -84,6 +84,8 @@ export interface Device {
   readonly accountId?: number;
   readonly batteryPercent?: number;
   readonly description?: string;
+  /** Intervalo de transmisión en minutos (`GET /Devices/{deviceId}`, R10 de #7). */
+  readonly transmissionIntervalMinutes?: number;
 }
 
 export interface DeviceLocation {
