@@ -11,7 +11,7 @@ const dbUrl = scratchDatabaseUrl('web-ui-theme');
 const distDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
 /** R5: IBM Plex empaquetada y tokens visuales de la maqueta. */
-test.describe('R5: tipografía IBM Plex y tokens de la maqueta', () => {
+test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
   let stopApi: (() => Promise<void>) | undefined;
   let stopWeb: (() => Promise<void>) | undefined;
 
@@ -89,6 +89,24 @@ test.describe('R5: tipografía IBM Plex y tokens de la maqueta', () => {
     expect(tokens.sev).toContain('border-radius: 4px');
     expect(tokens.kpiValor).toContain('26px');
     expect(tokens.kpiValor).toContain('IBM Plex Mono');
+  });
+/** R6: conmutador de tema oscuro/claro persistente. */
+  test('R6: alterna data-theme, cambia colores y persiste tras recargar', async ({ page }) => {
+    await stubTiles(page);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
+    const toggle = page.getByRole('button', { name: /Cambiar a tema/ });
+    await expect(toggle).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await toggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(lightBg).not.toBe(darkBg);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: /Cambiar a tema/ }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 });
 

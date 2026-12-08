@@ -12,8 +12,8 @@ tags: [harness, spec]
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
-| R6 | pendiente | pendiente |
+| R5 | `ui-theme.spec.ts::R5` | C1 `7513a9b` |
+| R6 | `ui-theme.spec.ts::R6` | C1 `7513a9b` |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |

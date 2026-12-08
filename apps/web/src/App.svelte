@@ -3,6 +3,7 @@
   import { getAdminUsers } from './lib/api.ts';
   import { MX_LABEL } from './lib/format-mx.ts';
   import { login, logout, refreshSession, session } from './lib/auth.svelte.ts';
+  import { initTheme, theme, toggleTheme } from './lib/theme.svelte.ts';
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
   import { audioSignal, initAudioBoard } from './lib/audio-board.svelte.ts';
   import { initWebhookStatus, refreshWebhookStatus } from './lib/webhook-status-board.svelte.ts';
@@ -41,6 +42,7 @@
     };
     window.addEventListener('popstate', onPop);
     void refreshSession();
+    initTheme();
     initAudioBoard();
     initWebhookStatus();
     stream = new DashboardStream(
@@ -95,8 +97,18 @@
 </script>
 
 <header>
-  <h1>Tive · Gestor de Incidencias</h1>
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div aria-hidden="true" class="brand-mark">TM</div>
+    <div class="brand-text">
+      <strong>Gestor de Incidencias</strong>
+      <span>TRACKER MÉXICO GPS</span>
+    </div>
+  </div>
+  <h1 class="sr">Tive · Gestor de Incidencias</h1>
   <WebhookIndicator disconnected={streamStatus !== 'conectado'} />
+  <button type="button" class="only-wide ghost" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
+    {#if theme.name === 'dark'}☾{:else}☀{/if}
+  </button>
   {#if session.user === null}
     <p>Vista pública · solo lectura</p>
     <button onclick={() => { session.loginOpen = true; }}>Iniciar sesión</button>
