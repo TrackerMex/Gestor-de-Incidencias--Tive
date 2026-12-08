@@ -9,7 +9,7 @@
 
 - **Feature**: #16 `ui-console` (TIV-16) · in_progress · implementer OpenCode (herdr w2:p3) en `.worktrees/impl-ui-console`, rama `TIV-16-ui-console`. Reviewer previsto: Antigravity (w2:p4).
 - **Spec**: `specs/ui-console/requirements.md` (aprobada 2026-12-08). Referencia visual: `docs/design/maqueta/*.dc.html`. Exploración: `progress/explore_ui-maqueta.md`.
-- **En cola**: #17 `ui-extensions` (spec aprobada 2026-12-08). Spec de #18 `audit-and-tive-live` en redacción (Codex, w2:p1).
+- **En cola**: #17 `ui-extensions` (spec aprobada 2026-12-08). #18 `audit-and-tive-live` (spec aprobada 2026-12-08). Orden: #16 → #17 → #18.
 - **Espera al humano**: #4 (accesos de Tive y VPS) y el push.
 
 ## Plantilla (sesión sin iniciar)

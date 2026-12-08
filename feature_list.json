@@ -300,7 +300,7 @@
     "id": 18,
     "name": "audit-and-tive-live",
     "issue": "TIV-18",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P2",
     "description": "Sección «Auditoría» de Administración (lectura de audit_log con búsqueda, solo admin) y botón «Consultar en Tive» del detalle (consulta en vivo a la API de Tive desde el backend, con sesión). Incluye los endpoints de API necesarios. Referencia: docs/design/maqueta/Admin.dc.html y Main.dc.html.",
     "acceptance_criteria": [
