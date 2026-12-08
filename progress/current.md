@@ -9,6 +9,7 @@
 
 - **Feature**: #16 `ui-console` (TIV-16) · in_progress · implementer OpenCode (herdr w2:p3) en `.worktrees/impl-ui-console`, rama `TIV-16-ui-console`. Reviewer previsto: Antigravity (w2:p4).
 - **Spec**: `specs/ui-console/requirements.md` (aprobada 2026-12-08). Referencia visual: `docs/design/maqueta/*.dc.html`. Exploración: `progress/explore_ui-maqueta.md`.
+- **En paralelo (aprobado por el humano 2026-12-08)**: #18 `audit-and-tive-live` — Codex (w2:p1) implementa backend y componentes nuevos en `.worktrees/impl-audit-and-tive-live` (rama `TIV-18-audit-and-tive-live`); la integración en pantalla espera a que #16 entre a main. Sigue en `spec_ready` en feature_list.json hasta entonces.
 - **En cola**: #17 `ui-extensions` (spec aprobada 2026-12-08). #18 `audit-and-tive-live` (spec aprobada 2026-12-08). Orden: #16 → #17 → #18.
 - **Espera al humano**: #4 (accesos de Tive y VPS) y el push.
 
