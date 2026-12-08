@@ -34,6 +34,13 @@ import { DrizzleCheckpointStore } from './reconciliation/infrastructure/drizzle-
 import { DrizzleActiveShipmentContextStore } from './reconciliation/infrastructure/drizzle-active-shipment-context-store.ts';
 import { PostgresReconciliationLock } from './reconciliation/infrastructure/postgres-reconciliation-lock.ts';
 import { ReconciliationTriggerService } from './reconciliation/infrastructure/reconciliation-trigger.ts';
+import { loadGapConfig } from './config/config.ts';
+import { GapDetector } from './gap-detection/application/gap-detector.ts';
+import { GetWebhookStatus } from './gap-detection/application/get-webhook-status.use-case.ts';
+import { DrizzleWebhookReceptionStore } from './gap-detection/infrastructure/drizzle-webhook-reception-store.ts';
+import { DrizzleReadingProbe } from './gap-detection/infrastructure/drizzle-reading-probe.ts';
+import { InMemoryGapMetrics, createStdoutGapLogger } from './gap-detection/infrastructure/in-memory-gap-metrics.ts';
+import { runGapLoop } from './gap-detection/infrastructure/gap-detector-loop.ts';
 import { runReconciliationLoop } from './reconciliation/infrastructure/reconciliation-loop.ts';
 import { DrizzleAlertCatalogRepository } from './alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
 import { ResolveAlertCatalogEntry } from './alert-catalog/application/resolve-alert-catalog.use-case.ts';
@@ -299,6 +306,53 @@ const reconDone = reconLoopActive
     })()
   : Promise.resolve();
 
+// Detección de huecos (R12 de #8): pool propio; el detector usa la puerta
+// compartida de #7, la instantánea persistida y lecturas locales (sin Tive).
+const gapConfig = loadGapConfig(process.env);
+const gapPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+const gapDb = createDbClient(gapPool);
+const gapMetrics = new InMemoryGapMetrics({ log: createStdoutGapLogger() });
+const gapDetector = new GapDetector({
+  trigger: reconTrigger,
+  context: reconContext,
+  reception: new DrizzleWebhookReceptionStore(gapDb),
+  readings: new DrizzleReadingProbe(gapDb),
+  config: {
+    webhookSilenceMs: gapConfig.webhookSilenceMs,
+    deviceGraceMs: gapConfig.deviceGraceMs,
+    contextMaxAgeMs: gapConfig.contextMaxAgeMs,
+    triggerCooldownMs: gapConfig.triggerCooldownMs,
+  },
+  clock: {
+    wallNow: () => new Date(),
+    monotonicNow: () => performance.now(),
+  },
+  metrics: gapMetrics,
+});
+const gapGetStatus = new GetWebhookStatus({ peekPublicStatus: () => gapDetector.peekPublicStatus() });
+let gapStopped = false;
+let stopGapSleep: (() => void) | undefined;
+const gapTimer = {
+  sleep: (ms: number): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        stopGapSleep = undefined;
+        resolve();
+      }, ms);
+      stopGapSleep = () => {
+        clearTimeout(timer);
+        stopGapSleep = undefined;
+        resolve();
+      };
+    }),
+};
+const gapDone = runGapLoop({
+  detector: gapDetector,
+  timer: gapTimer,
+  intervalMs: gapConfig.evaluationIntervalMs,
+  shouldStop: () => gapStopped,
+});
+
 const server = serve(
   {
     fetch: createApp({
@@ -342,6 +396,11 @@ const server = serve(
               sessions: authDeps.sessions,
               users: authDeps.users,
             },
+      gap: {
+        status: () => gapGetStatus.execute(),
+        now: () => new Date(),
+        silenceThresholdSeconds: Math.floor(gapConfig.webhookSilenceMs / 1000),
+      },
     }).fetch,
     port: config.port,
   },
@@ -359,6 +418,8 @@ const shutdown = (): void => {
   stopOutboxSleep?.();
   reconStopped = true;
   stopReconSleep?.();
+  gapStopped = true;
+  stopGapSleep?.();
   server.close(() => {
     // Se esperan los ciclos activos; los pools se cierran con el resto.
     void recoveryDone
@@ -369,44 +430,51 @@ const shutdown = (): void => {
             void reconDone
               .catch(() => {})
               .finally(() => {
-            void ingestionPool
-              .end()
-              .catch(() => {})
-              .finally(() => {
-                void workerPool
-                  .end()
-                  .catch(() => {})
-                  .finally(() => {
-                    void dashboardFeed
-                      .close()
-                      .catch(() => {})
-                      .finally(() => {
-                        void dashboardPool
-                          .end()
-                          .catch(() => {})
-                          .finally(() => {
-                            void authPool
-                              .end()
-                              .catch(() => {})
-                              .finally(() => {
-                                void incidentsPool
-                                  .end()
-                                  .catch(() => {})
-                                  .finally(() => {
-                                    if (outboxClient !== null) {
-                                      void outboxClient.end().catch(() => {});
-                                    }
-                                    if (reconLockClient !== null) {
-                                      void reconLockClient.end().catch(() => {});
-                                    }
-                                    void reconPool.end().catch(() => {});
-                                    void probe.close().finally(() => process.exit(0));
-                                  });
-                              });
-                          });
-                      });
-                  });
-              });
+                void gapDone.catch(() => {}).finally(() => {
+                  void ingestionPool
+                    .end()
+                    .catch(() => {})
+                    .finally(() => {
+                      void workerPool
+                        .end()
+                        .catch(() => {})
+                        .finally(() => {
+                          void dashboardFeed
+                            .close()
+                            .catch(() => {})
+                            .finally(() => {
+                              void dashboardPool
+                                .end()
+                                .catch(() => {})
+                                .finally(() => {
+                                  void authPool
+                                    .end()
+                                    .catch(() => {})
+                                    .finally(() => {
+                                      void incidentsPool
+                                        .end()
+                                        .catch(() => {})
+                                        .finally(() => {
+                                          if (outboxClient !== null) {
+                                            void outboxClient.end().catch(() => {});
+                                          }
+                                          if (reconLockClient !== null) {
+                                            void reconLockClient.end().catch(() => {});
+                                          }
+                                          void reconPool.end().catch(() => {});
+                                          void gapPool
+                                            .end()
+                                            .catch(() => {})
+                                            .finally(() => {
+                                              void probe.close().finally(() => process.exit(0));
+                                            });
+                                        });
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
               });
           });
         });

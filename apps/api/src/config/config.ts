@@ -27,6 +27,11 @@ export const CONFIG_ENV_VARS = [
   'RECONCILIATION_INITIAL_LOOKBACK_HOURS',
   'RECONCILIATION_MAX_SHIPMENT_FAILURES',
   'RECONCILIATION_PARKED_RETRY_MINUTES',
+  'GAP_WEBHOOK_SILENCE_MS',
+  'GAP_EVALUATION_INTERVAL_MS',
+  'GAP_DEVICE_GRACE_MS',
+  'GAP_CONTEXT_MAX_AGE_MS',
+  'GAP_TRIGGER_COOLDOWN_MS',
 ] as const;
 
 export interface IngestionConfig {
@@ -249,5 +254,30 @@ export function loadReconciliationConfig(env: Env): ReconciliationConfig {
       1,
       10_080,
     ),
+  };
+}
+
+export interface GapDetectionConfig {
+  /** Umbral de silencio global en ms (por defecto `900000` = 15 min). */
+  readonly webhookSilenceMs: number;
+  /** Espera entre el fin de una evaluación y la siguiente (por defecto `30000`). */
+  readonly evaluationIntervalMs: number;
+  /** Margen adicional al intervalo de transmisión por dispositivo (por defecto `300000`; admite cero). */
+  readonly deviceGraceMs: number;
+  /** Antigüedad máxima de la instantánea de envíos (por defecto `900000` = 15 min). */
+  readonly contextMaxAgeMs: number;
+  /** Separación mínima entre admisiones tempranas aceptadas (por defecto `120000` = 2 min). */
+  readonly triggerCooldownMs: number;
+}
+
+/** Lee los umbrales de detección de huecos (R1 de #8). No toca `loadConfig`. */
+export function loadGapConfig(env: Env): GapDetectionConfig {
+  const maxInt32 = 2_147_483_647;
+  return {
+    webhookSilenceMs: integerInRange('GAP_WEBHOOK_SILENCE_MS', env.GAP_WEBHOOK_SILENCE_MS, 900_000, 1, maxInt32),
+    evaluationIntervalMs: integerInRange('GAP_EVALUATION_INTERVAL_MS', env.GAP_EVALUATION_INTERVAL_MS, 30_000, 1, maxInt32),
+    deviceGraceMs: integerInRange('GAP_DEVICE_GRACE_MS', env.GAP_DEVICE_GRACE_MS, 300_000, 0, maxInt32),
+    contextMaxAgeMs: integerInRange('GAP_CONTEXT_MAX_AGE_MS', env.GAP_CONTEXT_MAX_AGE_MS, 900_000, 1, maxInt32),
+    triggerCooldownMs: integerInRange('GAP_TRIGGER_COOLDOWN_MS', env.GAP_TRIGGER_COOLDOWN_MS, 120_000, 1, maxInt32),
   };
 }

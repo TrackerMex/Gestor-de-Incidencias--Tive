@@ -127,6 +127,11 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `RECONCILIATION_INITIAL_LOOKBACK_HOURS` | Ventana inicial en horas sin checkpoint propio (por defecto `24`) | #7 reconciliation |
 | `RECONCILIATION_MAX_SHIPMENT_FAILURES` | Fallos consecutivos antes de apartar un envío (por defecto `5`) | #7 reconciliation |
 | `RECONCILIATION_PARKED_RETRY_MINUTES` | Minutos antes de reintentar solo un envío apartado (por defecto `60`) | #7 reconciliation |
+| `GAP_WEBHOOK_SILENCE_MS` | Umbral de silencio global en ms (por defecto `900000` = 15 min) | #8 gap-detection |
+| `GAP_EVALUATION_INTERVAL_MS` | Espera entre evaluaciones en ms (por defecto `30000` = 30 s) | #8 gap-detection |
+| `GAP_DEVICE_GRACE_MS` | Margen adicional al intervalo de transmisión en ms (por defecto `300000` = 5 min; admite `0`) | #8 gap-detection |
+| `GAP_CONTEXT_MAX_AGE_MS` | Antigüedad máxima de la instantánea de envíos en ms (por defecto `900000` = 15 min) | #8 gap-detection |
+| `GAP_TRIGGER_COOLDOWN_MS` | Separación mínima entre admisiones aceptadas en ms (por defecto `120000` = 2 min) | #8 gap-detection |
 
 Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
 solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y

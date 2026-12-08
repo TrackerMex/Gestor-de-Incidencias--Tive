@@ -95,3 +95,14 @@ export interface AlertCatalogEntry {
   isDefaultPending: boolean;
   updatedAt: string;
 }
+
+/** Estado público del webhook (`GET /api/dashboard/webhook-status`, R9 de #8). */
+export type WebhookStatusState = 'online' | 'silent' | 'idle' | 'waiting' | 'unknown';
+
+export interface WebhookStatusView {
+  readonly status: WebhookStatusState;
+  readonly lastWebhookAt: string | null;
+  readonly ageSeconds: number | null;
+  readonly evaluatedAt: string;
+  readonly silenceThresholdSeconds: number;
+}
