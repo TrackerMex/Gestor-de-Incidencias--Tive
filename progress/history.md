@@ -116,3 +116,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_alert-status-sync.md`, `progress/review_alert-status-sync.md`.
 - **Commits:** `1d0b1fe`..`92c19fb`, merge `e69204f`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — reconciliation (id: 7)
+
+- **Feature:** conciliación periódica con la API de Tive. Un advisory lock exclusivo y la puerta `ReconciliationTrigger` (accepted, busy o unavailable). Checkpoint por envío; tras 5 fallos el envío se aparta y se reintenta cada 60 min. Lo recuperado se guarda con `source = api` sin duplicar. Instantánea de envíos activos con `transmissionInterval` para #8. «Conciliar ahora» solo para admin (202 y auditado) y la vista Administración → Conciliación. Issue TIV-6.
+- **Spec:** [[specs/reconciliation/requirements|spec]] (R1–R10 y respuestas del humano, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode → reviewer Antigravity: aprobado. Nota: la equivalencia `AlertId` webhook ↔ REST queda pendiente de #4.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_reconciliation.md`, `progress/review_reconciliation.md`.
+- **Commits:** `0e96444`..`329977a`, merge `bc6c6f3`.
+- **Estado final:** done

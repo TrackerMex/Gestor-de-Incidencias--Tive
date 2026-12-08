@@ -8,15 +8,14 @@
 ## Sesión en curso
 
 ```
-feature: reconciliation
-id: 7
-issue: TIV-6
-inicio: 2026-12-07
-rama: TIV-6-reconciliation (worktree .worktrees/impl-reconciliation)
+feature: audible-alerts
+id: 13
+issue: TIV-13
+inicio: 2026-12-08
+rama: TIV-13-audible-alerts (worktree .worktrees/impl-audible-alerts)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R10 + respuestas del humano → progress/impl_reconciliation.md
-  - reviewer: Antigravity o Codex → progress/review_reconciliation.md
-  - después: #13 → #8 → #14 → #15 (todas spec_ready)
+  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_audible-alerts.md
+  - reviewer: Antigravity o Codex → progress/review_audible-alerts.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —

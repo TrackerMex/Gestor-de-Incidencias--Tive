@@ -93,7 +93,7 @@
     "id": 7,
     "name": "reconciliation",
     "issue": "TIV-6",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "Conciliación periódica con la API: envíos activos → tracker data y alertas desde (checkpoint − 30 min) → upsert con source=api; cuenta lo recuperado; mueve el checkpoint solo si la ronda terminó bien; consulta final al completarse un envío. Sin pasar de 100 req/min por endpoint.",
     "acceptance_criteria": [
@@ -183,7 +183,7 @@
     "id": 13,
     "name": "audible-alerts",
     "issue": "TIV-13",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Cuando llega una incidencia nueva por el canal en vivo (SSE), el tablero la anuncia por voz (síntesis del navegador) y con un sonido, mencionando el tipo de alerta, el dispositivo y la severidad, con un botón para silenciar y una bitácora de avisos. Funciona en el tablero público.",
     "acceptance_criteria": [
