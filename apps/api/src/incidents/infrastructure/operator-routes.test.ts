@@ -82,6 +82,9 @@ const makeDeps = (): { deps: OperatorRouteDeps; db: FakeDb; sessions: HmacSessio
   };
   const deps: OperatorRouteDeps = {
     store,
+    operations: {
+      getOperations: () => Promise.resolve(null),
+    },
     catalog: async () => ({ severity: 'critica', protocolSteps: ['Paso 1'], responseTargetMinutes: 5, catalogPending: false }),
     sessions,
     users: {
@@ -109,10 +112,10 @@ const expiredToken = (secret: string): string => {
 describe('R1: requireAuth y permiso protegen las rutas operativas', () => {
   test('sin sesión, firma inválida o expirada → 401 sin tocar el store', async () => {
     const { deps, db } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes(deps));
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(deps));
     const bodies: Array<[string, Record<string, unknown>]> = [
-      ['/incidents/11111111-1111-4111-8111-111111111111/attend', { expectedStatus: 'open' }],
-      ['/incidents/11111111-1111-4111-8111-111111111111/observations', { text: 'hola' }],
+      ['/api/incidents/11111111-1111-4111-8111-111111111111/attend', { expectedStatus: 'open' }],
+      ['/api/incidents/11111111-1111-4111-8111-111111111111/observations', { text: 'hola' }],
     ];
     for (const [path, body] of bodies) {
       for (const cookie of [undefined, 'tive_session=aaa.bbb', expiredToken(SECRET)] as const) {
@@ -129,16 +132,16 @@ describe('R1: requireAuth y permiso protegen las rutas operativas', () => {
 
   test('monitorista reprogramando → 403 sin mutar; admin continúa', async () => {
     const { deps, sessions, db } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes(deps));
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(deps));
     const key = '33333333-3333-4333-8333-333333333333';
-    const denied = await app.request('/incidents/11111111-1111-4111-8111-111111111111/sync/requeue', {
+    const denied = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/sync/requeue', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: tokenFor(sessions, 'u-mon', 'monitorista') },
       body: JSON.stringify({ idempotencyKey: key, failedOperationId: '44444444-4444-4444-8444-444444444444' }),
     });
     assert.equal(denied.status, 403);
     assert.deepEqual(db.calls, []);
-    const allowed = await app.request('/incidents/11111111-1111-4111-8111-111111111111/sync/requeue', {
+    const allowed = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/sync/requeue', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: tokenFor(sessions, 'u-admin', 'admin') },
       body: JSON.stringify({ idempotencyKey: key, failedOperationId: '44444444-4444-4444-8444-444444444444' }),
@@ -148,12 +151,12 @@ describe('R1: requireAuth y permiso protegen las rutas operativas', () => {
 
   test('sin auth configurado → 503 en las cuatro acciones', async () => {
     const { deps } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes({ store: deps.store, catalog: deps.catalog }));
+    const app = new Hono().route('/api/incidents', createOperatorRoutes({ store: deps.store, catalog: deps.catalog, operations: { getOperations: () => Promise.resolve(null) } }));
     for (const path of [
-      '/incidents/11111111-1111-4111-8111-111111111111/attend',
-      '/incidents/11111111-1111-4111-8111-111111111111/resolve',
-      '/incidents/11111111-1111-4111-8111-111111111111/observations',
-      '/incidents/11111111-1111-4111-8111-111111111111/sync/requeue',
+      '/api/incidents/11111111-1111-4111-8111-111111111111/attend',
+      '/api/incidents/11111111-1111-4111-8111-111111111111/resolve',
+      '/api/incidents/11111111-1111-4111-8111-111111111111/observations',
+      '/api/incidents/11111111-1111-4111-8111-111111111111/sync/requeue',
     ]) {
       const res = await app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
       assert.equal(res.status, 503, path);
@@ -164,17 +167,17 @@ describe('R1: requireAuth y permiso protegen las rutas operativas', () => {
 describe('R6: idempotencia y conflictos en Atender', () => {
   test('misma clave y contenido reenvía el resultado sin duplicar', async () => {
     const { deps, sessions } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes(deps));
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(deps));
     const cookie = tokenFor(sessions, 'u-mon', 'monitorista');
     const body = { expectedStatus: 'open', idempotencyKey: '55555555-5555-4555-8555-555555555555' };
-    const first = await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    const first = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify(body),
     });
     assert.equal(first.status, 202);
     const firstBody = (await first.json()) as Record<string, unknown>;
-    const second = await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    const second = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify(body),
@@ -185,15 +188,15 @@ describe('R6: idempotencia y conflictos en Atender', () => {
 
   test('misma clave con otro contenido → 409 con el estado vigente', async () => {
     const { deps, sessions } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes(deps));
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(deps));
     const cookie = tokenFor(sessions, 'u-mon', 'monitorista');
     const key = '66666666-6666-4666-8666-666666666666';
-    await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ expectedStatus: 'open', idempotencyKey: key }),
     });
-    const res = await app.request('/incidents/11111111-1111-4111-8111-111111111111/resolve', {
+    const res = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/resolve', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ expectedStatus: 'in_progress', outcome: 'false_alarm', closingNotes: 'notas', idempotencyKey: key }),
@@ -204,14 +207,14 @@ describe('R6: idempotencia y conflictos en Atender', () => {
 
   test('estado esperado obsoleto → 409 con el estado vigente', async () => {
     const { deps, sessions } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes(deps));
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(deps));
     const cookie = tokenFor(sessions, 'u-mon', 'monitorista');
-    await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ expectedStatus: 'open', idempotencyKey: '77777777-7777-4777-8777-777777777777' }),
     });
-    const res = await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    const res = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ expectedStatus: 'open', idempotencyKey: '88888888-8888-4888-8888-888888888888' }),
@@ -224,8 +227,8 @@ describe('R6: idempotencia y conflictos en Atender', () => {
 describe('R4: acuse inmediato con syncStatus y 200/202 según ejecutabilidad', () => {
   test('202 con pending y operationId sin esperar a Tive', async () => {
     const { deps, sessions } = makeDeps();
-    const app = new Hono().route('/', createOperatorRoutes(deps));
-    const res = await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(deps));
+    const res = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: tokenFor(sessions, 'u-mon', 'monitorista') },
       body: JSON.stringify({ expectedStatus: 'open', idempotencyKey: '88888888-8888-4888-8888-888888888888' }),
@@ -246,8 +249,8 @@ describe('R4: acuse inmediato con syncStatus y 200/202 según ejecutabilidad', (
         applyAttend: () => Promise.reject(new Error('SECRETO-caida-xyz')),
       } as OperatorActionStore,
     };
-    const app = new Hono().route('/', createOperatorRoutes(failing));
-    const res = await app.request('/incidents/11111111-1111-4111-8111-111111111111/attend', {
+    const app = new Hono().route('/api/incidents', createOperatorRoutes(failing));
+    const res = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/attend', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: tokenFor(sessions, 'u-mon', 'monitorista') },
       body: JSON.stringify({ expectedStatus: 'open', idempotencyKey: '99999999-9999-4999-8999-999999999999' }),

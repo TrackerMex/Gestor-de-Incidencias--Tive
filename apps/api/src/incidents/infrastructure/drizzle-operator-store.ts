@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents } from '../../db/schema.ts';
+import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents, users } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
+import { fingerprintContent } from './content-fingerprint.ts';
 import type { AuthActor } from '../../auth/domain/auth-types.ts';
+import type { OutboxStore } from '../domain/operator-action-ports.ts';
 import type { ClaimedOutboxJob, FinalizeOutcome } from '../domain/operator-action-ports.ts';
 import { DASHBOARD_CHANNEL } from '../../dashboard/infrastructure/pg-change-feed.ts';
 import type {
@@ -17,7 +19,8 @@ import type {
 import type { HumanStatus } from '../domain/operator-actions.ts';
 import { allowedTransition } from '../domain/transition-policy.ts';
 import { OperatorConflictError, OperatorNotFoundError, InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
-import { fingerprintContent } from './content-fingerprint.ts';
+import { encodeOperationsCursor } from '../application/operations-cursor.ts';
+import type { OperationsReader, OperationsView } from '../application/operations-reader.ts';
 
 type Tx = Parameters<Parameters<DbClient['transaction']>[0]>[0];
 
@@ -46,7 +49,7 @@ interface StoredReceipt {
  * vigente y persiste estado, evento, auditoría, recibo y trabajo en una sola
  * transacción con una señal SSE al confirmar (sin tocar la red de Tive).
  */
-export class DrizzleOperatorStore implements OperatorActionStore {
+export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, OperationsReader {
   private readonly db: DbClient;
 
   constructor(db: DbClient) {
@@ -282,6 +285,135 @@ export class DrizzleOperatorStore implements OperatorActionStore {
     });
   }
 
+  async getOperations(
+    incidentId: string,
+    input: { before: { occurredAt: string; id: string } | null; limit: number },
+  ): Promise<OperationsView | null> {
+    const incidentRows = await this.db
+      .select({ id: incidents.id, status: incidents.status })
+      .from(incidents)
+      .where(eq(incidents.id, incidentId))
+      .limit(1);
+    const incident = incidentRows[0];
+    if (incident === undefined) return null;
+
+    const attended = await this.db
+      .select({ actorId: incidentEvents.actorUserId, occurredAt: incidentEvents.occurredAt })
+      .from(incidentEvents)
+      .where(and(eq(incidentEvents.incidentId, incidentId), eq(incidentEvents.kind, 'attended')))
+      .orderBy(desc(incidentEvents.occurredAt), desc(incidentEvents.id))
+      .limit(1);
+    const attendedRow = attended[0];
+    let attendedBy: OperationsView['attendedBy'] = null;
+    if (attendedRow?.actorId !== undefined && attendedRow.actorId !== null) {
+      const actorRows = await this.db
+        .select({ id: users.id, email: users.email, role: users.role })
+        .from(users)
+        .where(eq(users.id, attendedRow.actorId))
+        .limit(1);
+      const actor = actorRows[0];
+      if (actor !== undefined) attendedBy = { id: actor.id, email: actor.email, role: actor.role as 'admin' | 'monitorista' };
+    }
+
+    const latestReceipts = await this.db
+      .select({ id: incidentActionReceipts.id, syncStatus: incidentActionReceipts.syncStatus, syncReason: incidentActionReceipts.syncReason })
+      .from(incidentActionReceipts)
+      .where(
+        and(
+          eq(incidentActionReceipts.incidentId, incidentId),
+          inArray(incidentActionReceipts.action, ['attend', 'resolve', 'requeue']),
+        ),
+      )
+      .orderBy(desc(incidentActionReceipts.occurredAt), desc(incidentActionReceipts.id))
+      .limit(1);
+    const latest = latestReceipts[0];
+    type SyncState = 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked';
+    let sync: {
+      operationId: string;
+      targetStatus: 1 | 2 | null;
+      state: SyncState;
+      nextAttemptAt: string | null;
+      reasonCode: string | null;
+      failedJobId: string | null;
+    } | null = null;
+    if (latest !== undefined) {
+      const jobRows = await this.db
+        .select({
+          id: incidentTiveOutbox.id,
+          targetStatus: incidentTiveOutbox.targetStatus,
+          state: incidentTiveOutbox.state,
+          nextAttemptAt: incidentTiveOutbox.nextAttemptAt,
+          lastErrorCode: incidentTiveOutbox.lastErrorCode,
+        })
+        .from(incidentTiveOutbox)
+        .where(eq(incidentTiveOutbox.receiptId, latest.id))
+        .limit(1);
+      const job = jobRows[0];
+      if (job === undefined) {
+        sync = {
+          operationId: latest.id,
+          targetStatus: null,
+          state: (latest.syncStatus ?? 'not_applicable') as SyncState,
+          nextAttemptAt: null,
+          reasonCode: latest.syncReason,
+          failedJobId: null,
+        };
+      } else {
+        sync = {
+          operationId: latest.id,
+          targetStatus: job.targetStatus === 1 || job.targetStatus === 2 ? job.targetStatus : null,
+          state: job.state as SyncState,
+          nextAttemptAt: job.nextAttemptAt === null ? null : (job.nextAttemptAt as Date).toISOString(),
+          reasonCode: job.lastErrorCode,
+          failedJobId: job.state === 'failed' ? job.id : null,
+        };
+      }
+    }
+    const conditions = [eq(incidentEvents.incidentId, incidentId)];
+    if (input.before !== null) {
+      conditions.push(
+        sql`(${incidentEvents.occurredAt}, ${incidentEvents.id}) < (${input.before?.occurredAt}::timestamptz, ${input.before?.id}::bigint)`,
+      );
+    }
+    const eventRows = await this.db
+      .select({
+        id: incidentEvents.id,
+        kind: incidentEvents.kind,
+        occurredAt: incidentEvents.occurredAt,
+        detail: incidentEvents.detail,
+        actorId: incidentEvents.actorUserId,
+      })
+      .from(incidentEvents)
+      .where(and(...conditions))
+      .orderBy(desc(incidentEvents.occurredAt), desc(incidentEvents.id))
+      .limit(input.limit + 1);
+    const page = eventRows.slice(0, input.limit);
+    const actorIds = [...new Set(page.map((e) => e.actorId).filter((id): id is string => id !== null))];
+    const actorRows =
+      actorIds.length === 0
+        ? []
+        : await this.db.select({ id: users.id, email: users.email, role: users.role }).from(users).where(inArray(users.id, actorIds));
+    const actorById = new Map(actorRows.map((a) => [a.id, { id: a.id, email: a.email, role: a.role as 'admin' | 'monitorista' }]));
+    const items = page.map((e) => ({
+      id: String(e.id),
+      kind: e.kind,
+      occurredAt: (e.occurredAt as Date).toISOString(),
+      actor: e.actorId === null ? null : (actorById.get(e.actorId) ?? null),
+      detail: e.detail as Record<string, unknown> | null,
+    }));
+    const last = page[page.length - 1];
+    return {
+      incident: { id: incident.id, status: toHumanStatus(incident.status) },
+      attendedBy,
+      sync: sync as OperationsView['sync'],
+      events: items,
+      nextCursor:
+        eventRows.length <= input.limit || last === undefined
+          ? null
+          : encodeOperationsCursor({ occurredAt: (last.occurredAt as Date).toISOString(), id: String(last.id) }),
+    };
+  }
+
   async claimNext(now: Date, workerId: string, claimTtlMs: number, maxAttempts: number): Promise<ClaimedOutboxJob | null> {
     return this.db.transaction(async (tx) => {
       const rows = await tx
@@ -376,8 +508,7 @@ export class DrizzleOperatorStore implements OperatorActionStore {
     });
   }
 
-  async getLatestTransition(incidentId: string): Promise<{ receiptId: string; jobId: string | null } | null> {
-    const receipts = await this.db
+  async getLatestTransition(incidentId: string): Promise<{ receiptId: string; jobId: string | null } | null> {    const receipts = await this.db
       .select({ id: incidentActionReceipts.id })
       .from(incidentActionReceipts)
       .where(and(eq(incidentActionReceipts.incidentId, incidentId), inArray(incidentActionReceipts.action, ['attend', 'resolve', 'requeue'])))

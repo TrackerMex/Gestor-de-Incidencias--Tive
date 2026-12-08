@@ -2,17 +2,20 @@ import { Hono, type Context } from 'hono';
 import type { AuthActor } from '../../auth/domain/auth-types.ts';
 import { GetCurrentUser } from '../../auth/application/get-current-user.use-case.ts';
 import type { OperatorActionStore } from '../domain/operator-action-ports.ts';
+import type { OperationsReader } from '../application/operations-reader.ts';
 import type { CatalogResolver } from '../domain/operator-action-ports.ts';
 import { InvalidOperatorInputError, OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
 import { AttendIncident } from '../application/attend-incident.use-case.ts';
 import { ResolveIncident } from '../application/resolve-incident.use-case.ts';
 import { AddObservation } from '../application/add-observation.use-case.ts';
 import { RequeueSync } from '../application/requeue-sync.use-case.ts';
+import { GetOperations } from '../application/get-operations.use-case.ts';
 import { requireAuth, requirePermission, type AuthContext } from '../../auth/infrastructure/auth.middleware.ts';
 import type { SessionService, UserRepository } from '../../auth/domain/auth-ports.ts';
 
 export interface OperatorRouteDeps {
   readonly store: OperatorActionStore;
+  readonly operations: OperationsReader;
   readonly catalog: CatalogResolver;
   /** Sin sesiones/usuarios (auth deshabilitada) toda la API operativa responde 503. */
   readonly sessions?: SessionService | undefined;
@@ -66,8 +69,9 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
   const resolve = new ResolveIncident(deps.store, deps.catalog, () => new Date());
   const observe = new AddObservation(deps.store, () => new Date());
   const requeue = new RequeueSync(deps.store, () => new Date());
+  const operations = new GetOperations(deps.operations);
 
-  app.post('/incidents/:id/attend', authed, mayOperate, async (c) => {
+  app.post('/:id/attend', authed, mayOperate, async (c) => {
     const me = await okActor(c, users);
     if (me === null) return c.json({ error: 'unauthorized' }, 401);
     const body = await readJson(c);
@@ -88,7 +92,7 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
     }
   });
 
-  app.post('/incidents/:id/resolve', authed, mayOperate, async (c) => {
+  app.post('/:id/resolve', authed, mayOperate, async (c) => {
     const me = await okActor(c, users);
     if (me === null) return c.json({ error: 'unauthorized' }, 401);
     const body = await readJson(c);
@@ -112,7 +116,7 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
     }
   });
 
-  app.post('/incidents/:id/observations', authed, mayOperate, async (c) => {
+  app.post('/:id/observations', authed, mayOperate, async (c) => {
     const me = await okActor(c, users);
     if (me === null) return c.json({ error: 'unauthorized' }, 401);
     const body = await readJson(c);
@@ -133,7 +137,7 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
     }
   });
 
-  app.post('/incidents/:id/sync/requeue', authed, async (c) => {
+  app.post('/:id/sync/requeue', authed, async (c) => {
     const me = await okActor(c, users);
     if (me === null) return c.json({ error: 'unauthorized' }, 401);
     if (me.actor.role !== 'admin') return c.json({ error: 'forbidden' }, 403);
@@ -147,6 +151,30 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
         failedOperationId: body['failedOperationId'] as string,
       });
       return c.json({ operationId: result.receiptId, incidentId: c.req.param('id'), status: result.status, syncStatus: result.syncStatus }, 202);
+    } catch (error) {
+      return toError(c, error);
+    }
+  });
+
+  app.get('/:id/operations', authed, mayOperate, async (c) => {
+    const me = await okActor(c, users);
+    if (me === null) return c.json({ error: 'unauthorized' }, 401);
+    try {
+      const view = await operations.execute({
+        incidentId: c.req.param('id'),
+        before: c.req.query('before'),
+        limit: c.req.query('limit'),
+      });
+      return c.json(
+        {
+          incident: view.incident,
+          attendedBy: view.attendedBy,
+          sync: view.sync,
+          events: view.events,
+          nextCursor: view.nextCursor,
+        },
+        200,
+      );
     } catch (error) {
       return toError(c, error);
     }
