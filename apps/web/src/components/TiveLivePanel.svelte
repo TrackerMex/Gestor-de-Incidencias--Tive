@@ -62,7 +62,7 @@
 
 {#if scope !== null && shown === scope}
   <section aria-label="Consulta en vivo a Tive">
-    <button type="button" disabled={loading || cooldown} onclick={() => void consult()}>Consultar en Tive</button>
+    <button type="button" title="Consulta en vivo a la API de Tive" disabled={loading || cooldown} onclick={() => void consult()}>Consultar en Tive</button>
     {#if loading}<p role="status">Consultando Tive…</p>{/if}
     {#if error !== null}<p role="alert">{error}</p>{/if}
     {#if response !== null}

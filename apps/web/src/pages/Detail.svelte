@@ -4,6 +4,7 @@
   import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
 import { onMount } from 'svelte';
   import { session } from '../lib/auth.svelte.ts';
+  import TiveLivePanel from '../components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type Telemetry } from '../lib/types.ts';
 
@@ -499,6 +500,11 @@ import { onMount } from 'svelte';
           <span class="card-note">Tipo: {typeLabel(d.alertType)}</span>
         </div>
       </div>
+      {#if session.user !== null}
+        <TiveLivePanel incidentId={d.id} actorId={session.user.id} />
+      {:else}
+        <p class="det-notice">Inicia sesión para consultar Tive.</p>
+      {/if}
       {@const loc = telemetry()?.location ?? null}
       <div class="panel ubic-card">
         <span class="ubic-label">Ubicación</span>
