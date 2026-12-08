@@ -91,19 +91,18 @@ export type FinalizeOutcome =
   | { readonly kind: 'retry'; readonly nextAttemptAt: Date; readonly errorCode: string }
   | { readonly kind: 'failed'; readonly errorCode: string };
 
-/** Outbox durable hacia Tive (R9–R11). */
+/** Outbox durable hacia Tive (R9–R11). `attempts` cuenta ejecuciones iniciadas. */
 export interface OutboxStore {
-  claimNext(now: Date, workerId: string, claimTtlMs: number): Promise<ClaimedOutboxJob | null>;
+  /**
+   * Reclama el trabajo vencido más antiguo e incrementa su contador de forma
+   * atómica. Solo reclama con `attempts < maxAttempts` y sin reclamación vigente.
+   */
+  claimNext(now: Date, workerId: string, claimTtlMs: number, maxAttempts: number): Promise<ClaimedOutboxJob | null>;
   finalize(jobId: string, outcome: FinalizeOutcome, now: Date): Promise<void>;
-  markSupersededExcept(incidentId: string, jobId: string, now: Date): Promise<void>;
-  getVigente(incidentId: string): Promise<{
-    readonly receiptId: string;
-    readonly shipmentId: string | null;
-    readonly alertId: string | null;
-    readonly targetStatus: TransitionTarget | null;
-    readonly jobId: string | null;
-    readonly jobState: OutboxJobState | null;
-  } | null>;
+  markSupersededExcept(incidentId: string, jobId: string): Promise<void>;
+  supersedeJob(jobId: string, now: Date): Promise<void>;
+  failStuckExhausted(now: Date, maxAttempts: number): Promise<string | null>;
+  getLatestTransition(incidentId: string): Promise<{ readonly receiptId: string; readonly jobId: string | null } | null>;
 }
 
 /** Resuelve el catálogo para un tipo de alerta (puerto de #12 ligado en composición). */

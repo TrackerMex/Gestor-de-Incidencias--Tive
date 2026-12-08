@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
 import type { AuthActor } from '../../auth/domain/auth-types.ts';
+import type { ClaimedOutboxJob, FinalizeOutcome } from '../domain/operator-action-ports.ts';
 import { DASHBOARD_CHANNEL } from '../../dashboard/infrastructure/pg-change-feed.ts';
 import type {
   AttendCommand,
@@ -263,7 +264,7 @@ export class DrizzleOperatorStore implements OperatorActionStore {
         incidentId: incident.id,
         shipmentId: destination.shipmentId,
         alertId: destination.alertId,
-        target: failed.targetStatus as 1 | 2,
+        target: failed.targetStatus,
         requeuedFrom: failed.id,
         now: occurredAt,
       });
@@ -279,6 +280,117 @@ export class DrizzleOperatorStore implements OperatorActionStore {
       await this.notify(tx);
       return { receiptId, status: toHumanStatus(incident.status), syncStatus: 'pending', syncReason: null, jobId, reused: false };
     });
+  }
+
+  async claimNext(now: Date, workerId: string, claimTtlMs: number, maxAttempts: number): Promise<ClaimedOutboxJob | null> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select({
+          id: incidentTiveOutbox.id,
+          receiptId: incidentTiveOutbox.receiptId,
+          incidentId: incidentTiveOutbox.incidentId,
+          shipmentId: incidentTiveOutbox.shipmentId,
+          alertId: incidentTiveOutbox.alertId,
+          targetStatus: incidentTiveOutbox.targetStatus,
+          attempts: incidentTiveOutbox.attempts,
+        })
+        .from(incidentTiveOutbox)
+        .where(
+          sql`${incidentTiveOutbox.state} IN ('pending', 'retrying') AND ${incidentTiveOutbox.nextAttemptAt} <= ${now}::timestamptz AND ${incidentTiveOutbox.attempts} < ${maxAttempts} AND (${incidentTiveOutbox.claimedBy} IS NULL OR ${incidentTiveOutbox.claimedAt} < ${new Date(now.getTime() - claimTtlMs)}::timestamptz)`,
+        )
+        .orderBy(incidentTiveOutbox.nextAttemptAt, incidentTiveOutbox.seq)
+        .limit(1)
+        .for('update', { skipLocked: true });
+      const row = rows[0];
+      if (row === undefined) return null;
+      await tx
+        .update(incidentTiveOutbox)
+        .set({ claimedBy: workerId, claimedAt: now, attempts: sql`${incidentTiveOutbox.attempts} + 1` })
+        .where(eq(incidentTiveOutbox.id, row.id));
+      return {
+        id: row.id,
+        receiptId: row.receiptId,
+        incidentId: row.incidentId,
+        shipmentId: row.shipmentId,
+        alertId: row.alertId,
+        targetStatus: row.targetStatus as 1 | 2,
+        attempts: row.attempts + 1,
+      };
+    });
+  }
+
+  async finalize(jobId: string, outcome: FinalizeOutcome, now: Date): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      if (outcome.kind === 'synced') {
+        await tx
+          .update(incidentTiveOutbox)
+          .set({ state: 'synced', syncedAt: now, lastErrorCode: null, claimedBy: null, claimedAt: null })
+          .where(eq(incidentTiveOutbox.id, jobId));
+      } else if (outcome.kind === 'retry') {
+        await tx
+          .update(incidentTiveOutbox)
+          .set({ state: 'retrying', nextAttemptAt: outcome.nextAttemptAt, lastErrorCode: outcome.errorCode, claimedBy: null, claimedAt: null })
+          .where(eq(incidentTiveOutbox.id, jobId));
+      } else {
+        await tx
+          .update(incidentTiveOutbox)
+          .set({ state: 'failed', lastErrorCode: outcome.errorCode, claimedBy: null, claimedAt: null })
+          .where(eq(incidentTiveOutbox.id, jobId));
+      }
+      await this.notify(tx);
+    });
+  }
+
+  async markSupersededExcept(incidentId: string, jobId: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.supersedeExcept(tx, incidentId, jobId);
+      await this.notify(tx);
+    });
+  }
+
+  async supersedeJob(jobId: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.update(incidentTiveOutbox).set({ state: 'superseded', claimedBy: null, claimedAt: null }).where(eq(incidentTiveOutbox.id, jobId));
+    });
+  }
+
+  async failStuckExhausted(now: Date, maxAttempts: number): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select({ id: incidentTiveOutbox.id })
+        .from(incidentTiveOutbox)
+        .where(
+          sql`${incidentTiveOutbox.state} IN ('pending', 'retrying') AND ${incidentTiveOutbox.attempts} >= ${maxAttempts} AND (${incidentTiveOutbox.claimedBy} IS NULL OR ${incidentTiveOutbox.claimedAt} < ${now}::timestamptz)`,
+        )
+        .orderBy(incidentTiveOutbox.nextAttemptAt, incidentTiveOutbox.seq)
+        .limit(1)
+        .for('update', { skipLocked: true });
+      const row = rows[0];
+      if (row === undefined) return null;
+      await tx
+        .update(incidentTiveOutbox)
+        .set({ state: 'failed', lastErrorCode: 'exhausted', claimedBy: null, claimedAt: null })
+        .where(eq(incidentTiveOutbox.id, row.id));
+      await this.notify(tx);
+      return row.id;
+    });
+  }
+
+  async getLatestTransition(incidentId: string): Promise<{ receiptId: string; jobId: string | null } | null> {
+    const receipts = await this.db
+      .select({ id: incidentActionReceipts.id })
+      .from(incidentActionReceipts)
+      .where(and(eq(incidentActionReceipts.incidentId, incidentId), inArray(incidentActionReceipts.action, ['attend', 'resolve', 'requeue'])))
+      .orderBy(desc(incidentActionReceipts.occurredAt), desc(incidentActionReceipts.id))
+      .limit(1);
+    const receipt = receipts[0];
+    if (receipt === undefined) return null;
+    const jobs = await this.db
+      .select({ id: incidentTiveOutbox.id })
+      .from(incidentTiveOutbox)
+      .where(eq(incidentTiveOutbox.receiptId, receipt.id))
+      .limit(1);
+    return { receiptId: receipt.id, jobId: jobs[0]?.id ?? null };
   }
 
   private async lockIncident(tx: Tx, incidentId: string): Promise<LockedIncident> {
@@ -536,13 +648,15 @@ export class DrizzleOperatorStore implements OperatorActionStore {
   private async findOutboxJob(
     tx: Tx,
     jobId: string,
-  ): Promise<{ id: string; incidentId: string; state: string; targetStatus: number } | null> {
+  ): Promise<{ id: string; incidentId: string; state: string; targetStatus: 1 | 2 } | null> {
     const rows = await tx
       .select({ id: incidentTiveOutbox.id, incidentId: incidentTiveOutbox.incidentId, state: incidentTiveOutbox.state, targetStatus: incidentTiveOutbox.targetStatus })
       .from(incidentTiveOutbox)
       .where(eq(incidentTiveOutbox.id, jobId))
       .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (row === undefined || (row.targetStatus !== 1 && row.targetStatus !== 2)) return null;
+    return { id: row.id, incidentId: row.incidentId, state: row.state, targetStatus: row.targetStatus };
   }
 
   private async isVigenteFailure(tx: Tx, incidentId: string, jobId: string): Promise<boolean> {
