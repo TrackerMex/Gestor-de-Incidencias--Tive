@@ -568,10 +568,16 @@ main {
 }
 
 /* Punto A: cabecera en una sola fila a partir de 1440 px (maqueta);
-   por debajo se permite el salto para no solapar controles. */
+   sin solapes: la píldora del webhook y el correo se eliden antes de
+   empujar la navegación. */
 @media (min-width: 1440px) {
+  .app-header {
+    gap: 4px 6px;
+    padding: 10px 8px;
+  }
   .head-tools {
     flex-wrap: nowrap;
+    gap: 4px;
   }
   header nav[aria-label='Vistas'] {
     flex-wrap: nowrap;
@@ -580,8 +586,14 @@ main {
   header nav[aria-label='Vistas'] button {
     padding: 8px 6px;
   }
-  .head-tools {
-    gap: 4px;
+  .wh-pill {
+    max-width: 230px;
+  }
+  .user-email {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

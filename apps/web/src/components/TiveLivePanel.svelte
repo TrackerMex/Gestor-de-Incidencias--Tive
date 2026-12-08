@@ -1,10 +1,21 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { getTiveLive, TiveLiveRequestError } from '../lib/api.ts';
   import { formatMxDateTime } from '../lib/format-mx.ts';
   import { LatestRequest } from '../lib/latest-request.ts';
   import { liveMessage, type TiveLiveView } from '../lib/tive-live-view.ts';
 
-  let { incidentId, actorId }: { incidentId: string; actorId: string | null } = $props();
+  let {
+    incidentId,
+    actorId,
+    consultToken,
+    onBusy,
+  }: {
+    incidentId: string;
+    actorId: string | null;
+    consultToken: number;
+    onBusy: (busy: boolean) => void;
+  } = $props();
   let scope = $derived(actorId === null ? null : `${actorId}:${incidentId}`);
   const requests = new LatestRequest();
   let response = $state<TiveLiveView | null>(null);
@@ -25,6 +36,16 @@
       requests.cancel();
       clearTimeout(timer);
     };
+  });
+
+  // El botón vive en la cabecera del detalle; el padre lo dispara con el token.
+  $effect(() => {
+    const token = consultToken;
+    if (token > 0) untrack(() => { void consult(); });
+  });
+
+  $effect(() => {
+    onBusy(loading || cooldown);
   });
 
   function wait(seconds: number): void {
@@ -61,29 +82,28 @@
 </script>
 
 {#if scope !== null && shown === scope}
-  <section aria-label="Consulta en vivo a Tive">
-    <button type="button" title="Consulta en vivo a la API de Tive" disabled={loading || cooldown} onclick={() => void consult()}>Consultar en Tive</button>
+  <section aria-label="Consulta en vivo a Tive" class="panel live-card">
+    <h3>Consulta en vivo</h3>
     {#if loading}<p role="status">Consultando Tive…</p>{/if}
     {#if error !== null}<p role="alert">{error}</p>{/if}
     {#if response !== null}
-      <p>Consulta en vivo · <time datetime={response.checkedAt}>{formatMxDateTime(response.checkedAt)}</time> · Hora de México</p>
-      {#if response.alert !== null}
-        <p>{conditionLabel[response.alert.condition]}{#if response.alert.observedAt !== null}
-          · <time datetime={response.alert.observedAt}>{formatMxDateTime(response.alert.observedAt)}</time>{/if}</p>
-        <p>Resolución en Tive no disponible</p>
-      {/if}
-      {#if response.shipment !== null}
-        <dl>
+      <p class="live-stamp">Consulta en vivo · <time datetime={response.checkedAt}>{formatMxDateTime(response.checkedAt)}</time> · Hora de México</p>
+      <dl class="live-dl">
+        {#if response.alert !== null}
+          <div><dt>Condición</dt><dd>{conditionLabel[response.alert.condition]}{#if response.alert.observedAt !== null}
+            · <time datetime={response.alert.observedAt}>{formatMxDateTime(response.alert.observedAt)}</time>{/if}</dd></div>
+          <div><dt>Resolución</dt><dd>Resolución en Tive no disponible</dd></div>
+        {/if}
+        {#if response.shipment !== null}
           {#if response.shipment.lastUpdatedAt !== null}
-            <dt>Última medición del envío</dt>
-            <dd><time datetime={response.shipment.lastUpdatedAt}>{formatMxDateTime(response.shipment.lastUpdatedAt)}</time></dd>
+            <div><dt>Última medición del envío</dt><dd><time datetime={response.shipment.lastUpdatedAt}>{formatMxDateTime(response.shipment.lastUpdatedAt)}</time></dd></div>
           {/if}
-          {#if response.shipment.temperatureCelsius !== null}<dt>Temperatura</dt><dd>{response.shipment.temperatureCelsius} °C</dd>{/if}
-          {#if response.shipment.humidityPercent !== null}<dt>Humedad</dt><dd>{response.shipment.humidityPercent} %</dd>{/if}
-          {#if response.shipment.pressurePsi !== null}<dt>Presión</dt><dd>{response.shipment.pressurePsi} psi</dd>{/if}
-          {#if response.shipment.lightLux !== null}<dt>Luz</dt><dd>{response.shipment.lightLux} lx</dd>{/if}
-        </dl>
-      {/if}
+          {#if response.shipment.temperatureCelsius !== null}<div><dt>Temperatura</dt><dd>{response.shipment.temperatureCelsius} °C</dd></div>{/if}
+          {#if response.shipment.humidityPercent !== null}<div><dt>Humedad</dt><dd>{response.shipment.humidityPercent} %</dd></div>{/if}
+          {#if response.shipment.pressurePsi !== null}<div><dt>Presión</dt><dd>{response.shipment.pressurePsi} psi</dd></div>{/if}
+          {#if response.shipment.lightLux !== null}<div><dt>Luz</dt><dd>{response.shipment.lightLux} lx</dd></div>{/if}
+        {/if}
+      </dl>
       {#if response.issues.length > 0}
         <ul aria-label="Avisos de la consulta">
           {#each response.issues as issue}
@@ -94,3 +114,56 @@
     {/if}
   </section>
 {/if}
+
+<style>
+  .live-card {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .live-card h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .live-stamp {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .live-card p[role='status'],
+  .live-card p[role='alert'] {
+    margin: 0;
+  }
+  .live-dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .live-dl > div {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .live-dl dt {
+    flex: 0 0 130px;
+    color: var(--muted);
+  }
+  .live-dl dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .live-card ul[aria-label='Avisos de la consulta'] {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

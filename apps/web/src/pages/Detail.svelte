@@ -44,6 +44,13 @@ import { onMount } from 'svelte';
   let busy = $state(false);
   let actionError: string | null = $state(null);
   let obsText = $state('');
+  // Consulta en vivo a Tive (#18): el botón vive en la cabecera del detalle
+  // (Main.dc.html) y el panel muestra el resultado en una tarjeta.
+  let liveToken = $state(0);
+  let liveBusy = $state(false);
+  function handleLiveBusy(busy: boolean): void {
+    liveBusy = busy;
+  }
   let guidedOpen = $state(false);
   let guidedIncident = $state<IncidentSummary | null>(null);
   let resolveButton = $state<HTMLButtonElement>();
@@ -369,6 +376,13 @@ import { onMount } from 'svelte';
     if (current === undefined) return;
     const xs = points.map((p) => Date.parse(p.entryTime) / 1000);
     const ys = points.map((p) => p[current.key]);
+    // Ticks explícitos desde los datos (máximo 6): con un solo punto el
+    // rango degenerado de uPlot repetía etiquetas idénticas.
+    const tickCount = Math.min(points.length, 6);
+    const tickVals =
+      tickCount <= 1
+        ? [xs[0] as number]
+        : Array.from({ length: tickCount }, (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number);
     const tooltip = tooltipEl;
     const muted = cssVar('--muted', '#9aa4b2');
     const hairline = cssVar('--line', '#252c36');
@@ -402,8 +416,9 @@ import { onMount } from 'svelte';
           {
             stroke: muted,
             grid: { stroke: hairline, width: 1 },
+            splits: () => tickVals,
             values: (_u, ticks) =>
-              ticks.map((t) => formatMxDateTime(new Date(Number(t) * 1000).toISOString()).slice(5, 16)),
+              ticks.map((t) => formatMxDateTime(new Date(Number(t) * 1000).toISOString()).slice(11, 16)),
           },
           {
             stroke: muted,
@@ -445,12 +460,18 @@ import { onMount } from 'svelte';
               <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
             {/if}
             <span class="mono det-id">ID {d.id}</span>
-            <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}>· {statusLabel(d)}</span>
+            <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}>· {ops !== null ? opsStatusLabel() : statusLabel(d)}</span>
           </span>
           <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
           <span class="det-sub">{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span>
         </div>
         <div class="det-actions">
+          {#if session.user !== null && ops !== null && ops.incident.status === 'open'}
+            <button type="button" class="attend-btn" disabled={busy} onclick={() => void attend()}>Atender <kbd aria-hidden="true">A</kbd></button>
+          {/if}
+          {#if session.user !== null}
+            <button type="button" class="ghost resolve-btn" title="Consulta en vivo a la API de Tive" disabled={liveBusy} onclick={() => { liveToken += 1; }}>Consultar en Tive</button>
+          {/if}
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
             <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
           {:else if session.user === null}
@@ -478,7 +499,7 @@ import { onMount } from 'svelte';
         </div>
       </div>
       {#if session.user !== null}
-        <TiveLivePanel incidentId={d.id} actorId={session.user.id} />
+        <TiveLivePanel incidentId={d.id} actorId={session.user.id} consultToken={liveToken} onBusy={handleLiveBusy} />
       {:else}
         <p class="det-notice">Inicia sesión para consultar Tive.</p>
       {/if}
@@ -528,7 +549,6 @@ import { onMount } from 'svelte';
           {#if opsLoading && ops === null}
             <p>Cargando operativa…</p>
           {:else if ops !== null}
-            <p>{opsStatusLabel()}</p>
             {#if ops.sync !== null}
               <p>
                 Sincronización: {syncLabel(ops.sync)}{#if ops.sync.state === 'retrying' && ops.sync.nextAttemptAt !== null}
@@ -538,9 +558,6 @@ import { onMount } from 'svelte';
               {#if ops.sync.state === 'failed' && session.user.role === 'admin' && ops.sync.failedJobId !== null}
                 <button disabled={busy} onclick={requeue}>Reprogramar sincronización</button>
               {/if}
-            {/if}
-            {#if ops.incident.status === 'open'}
-              <button disabled={busy} onclick={attend}>Atender</button>
             {/if}
             {#if ops.events.length > 0}
               <h4>Bitácora operativa</h4>
@@ -665,6 +682,28 @@ import { onMount } from 'svelte';
     gap: 6px;
     font-weight: 500;
   }
+  .attend-btn {
+    height: 38px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+  }
+  .attend-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .attend-btn kbd {
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+  }
   .det-notice {
     font-size: 12px;
     color: var(--muted);
@@ -763,8 +802,16 @@ import { onMount } from 'svelte';
     margin: 0;
     font-size: 14px;
   }
+  .duo-card form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+  }
   .duo-card textarea {
     resize: vertical;
+    width: 100%;
+    box-sizing: border-box;
     min-height: 112px;
     padding: 10px 12px;
     border-radius: 6px;
@@ -773,6 +820,23 @@ import { onMount } from 'svelte';
     color: var(--text);
     font: inherit;
     font-size: 13px;
+  }
+  .duo-card form button[type='submit'] {
+    align-self: flex-start;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .duo-card form button[type='submit']:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
   .lect-card {
     min-width: 0;
