@@ -1,6 +1,6 @@
 ---
 feature: "dashboard-filters"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -63,21 +63,17 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 5. **Zona horaria**: los rangos de fechas y las fechas del `.xlsx` se muestran e interpretan en hora de México (`America/Mexico_City`).
 6. **Fuente única de severidad (#12)**: la severidad (`Crítica`, `Relevante`, `Ordinaria`) y la meta de atención salen exclusivamente de la regla de #12 (catálogo + campo personalizado opcional + defecto `relevante`), compartida con #13 y #15.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-07)
 
-1. **Librería para generar `.xlsx` en `apps/api`**:
-   - **Recomendación**: Usar `exceljs` con versión exacta en `apps/api/package.json` (sin scripts nativos de `allowBuilds`), forzando celdas literales de texto tras neutralizar prefijos `=`, `+`, `-`, `@`, `\t`, `\r`.
-2. **Definición de «turno actual» para `resolvedInShiftCount`**:
-   - `docs/design/maqueta.md` menciona «cerradas en el turno» sin fijar horarios de turno.
-   - **Recomendación**: Calcular por defecto desde las `00:00:00` del día actual en `America/Mexico_City` hasta ahora (día operativo en curso), dejando parametrizable el inicio de turno si posteriormente se definen turnos de 8 h.
-3. **Comportamiento al superar `EXPORT_MAX_ROWS` (`5000`)**:
-   - **Recomendación**: Exportar las primeras `EXPORT_MAX_ROWS` filas más recientes (`opened_at DESC, id DESC`), incluir la cabecera `X-Export-Truncated: true` y mostrar aviso en la UI para acotar el filtro, en vez de fallar la descarga.
-4. **Confirmación de KPIs de la maqueta frente a `feature_list.json`**:
-   - `feature_list.json` #14 menciona «abiertas, atendidas, tiempo de atención», mientras la maqueta (seguida en R2) muestra abiertas, críticas/sin atender, relevantes, ordinarias, más antigua sin atender y resueltas en el turno (el tiempo de atención está en #15).
-   - **Recomendación**: Mantener los KPIs de la maqueta en R2 (`openCount`, `criticalCount`, `criticalUnattendedCount`, `relevantCount`, `ordinaryCount`, `oldestUnattended`, `resolvedInShiftCount`).
-5. **Regla compartida provisional de simulación (hasta #4)**:
-   - **Recomendación**: Usar la regla única compartida con #15 y #13 (`COALESCE((alerts.raw->>'IsSimulation')::boolean, false) = true`, actualizada en un único sitio cuando #4 confirme el discriminador real).
+> El humano aprobó la spec y aceptó todas las recomendaciones. Estas respuestas son vinculantes y prevalecen sobre cualquier redacción anterior de esta spec.
+
+1. Excel: `exceljs` con versión exacta y neutralización de los prefijos de fórmula (`=`, `+`, `-`, `@`, tabulador y retorno de carro).
+2. Turno: desde las 00:00 de hoy en `America/Mexico_City` hasta ahora. El inicio queda parametrizable para turnos futuros.
+3. Más de 5 000 filas: se exportan las 5 000 más recientes, con la cabecera `X-Export-Truncated: true` y un aviso en la UI.
+4. KPIs: los de la maqueta (R2).
+5. **Regla única de simulación (compartida por #8, #13, #14 y #15).** Vive en un solo módulo: una función de dominio y una expresión SQL equivalente, con un test que compruebe que dan lo mismo. La crea la primera de #13, #14 o #15 que se implemente y las demás la reutilizan. Hasta que #4 confirme el campo real, una alerta es simulación solo si `raw.IsSimulation` es `true`. En cualquier otro caso (falso, ausente o indeterminado) se trata como real: se muestra, se cuenta y suena. Cuando #4 lo confirme, se cambia solo en ese módulo.
+6. **Severidad en SQL.** La primera de #14 o #15 que se implemente crea la expresión o vista SQL de severidad dentro del módulo de #12 (`alert-catalog`), con un test que la compare con la regla de dominio de #12. La otra la reutiliza.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-07)
