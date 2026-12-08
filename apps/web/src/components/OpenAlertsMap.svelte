@@ -93,7 +93,7 @@
         radius, color, fillColor: color, fillOpacity: 0.8, weight: 2, interactive: !room,
       }).addTo(group);
       const label = `${severityLabel(incident.severity) ?? 'Severidad no disponible'} · ${incident.deviceId}`;
-      marker.getElement()?.setAttribute('aria-label', label);
+      marker.getElement()?.setAttribute('aria-hidden', 'true');
       if (!room) {
         const content = document.createElement('span');
         content.textContent = label;
@@ -127,7 +127,8 @@
       <p role="status">No se pudieron cargar algunas teselas. Las ubicaciones están disponibles abajo.</p>
     {/if}
   </div>
-  <div class="locations" aria-label="Ubicaciones de las alertas">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (La región desplazable del muro necesita foco para manejarse con teclado.) -->
+  <div class="locations" role="region" aria-label="Ubicaciones de las alertas" tabindex={room ? 0 : undefined}>
     {#if locations.state.loading && locations.state.value === null}<p role="status">Cargando ubicaciones…</p>{/if}
     {#if locations.state.error}<p role="status">No se pudieron actualizar las ubicaciones.</p>{/if}
     {#if visible.length === 0 && !locations.state.loading && !locations.state.error}<p>Sin incidencias con ubicación</p>{/if}

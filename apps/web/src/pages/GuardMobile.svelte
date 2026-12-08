@@ -1,12 +1,11 @@
 <script lang="ts">
   import { onMount, untrack, type Snippet } from 'svelte';
   import OpenAlertsMap from '../components/OpenAlertsMap.svelte';
-  import List from './List.svelte';
   import { ApiError, getIncidents, getKpis, postAttend, type DashboardKpis, type SessionUser } from '../lib/api.ts';
   import { extensionPanel } from '../lib/extension-panel.svelte.ts';
   import { formatMxDateTime } from '../lib/format-mx.ts';
   import { canAttend, guardTab, guardTabs, guardHref, guardHistoryChange, guardHistorySearch, guardPublicFilters } from '../lib/mobile-guard.ts';
-  import { attentionLabel, loadOpenIncidents } from '../lib/room-data.ts';
+  import { attentionLabel, duration, loadOpenIncidents } from '../lib/room-data.ts';
   import { severityLabel, type IncidentSummary } from '../lib/types.ts';
   import type { StreamStatus } from '../lib/sse.ts';
 
@@ -17,7 +16,7 @@
     onNavigate?: (href: string) => void;
     reloadToken?: number;
     streamStatus?: StreamStatus;
-    history?: Snippet<[HistoryInput]>;
+    history: Snippet<[HistoryInput]>;
   } = $props();
 
   const items = extensionPanel<IncidentSummary[]>();
@@ -28,9 +27,10 @@
   let lastQuery: string | null = null;
   let pending = $state<Record<string, string>>({});
   let notice = $state<{ key: string; message: string } | null>(null);
+  const priority = (item: IncidentSummary): number =>
+    item.severity === 'critica' ? Number(item.status !== 'open') : 2;
   const incidentOrder = $derived([...(items.state.value ?? [])].sort((a, b) =>
-    Number(b.severity === 'critica' && b.status === 'open') - Number(a.severity === 'critica' && a.status === 'open') ||
-    Date.parse(b.openedAt) - Date.parse(a.openedAt) || a.id.localeCompare(b.id)));
+    priority(a) - priority(b) || Date.parse(a.openedAt) - Date.parse(b.openedAt) || a.id.localeCompare(b.id)));
 
   onMount(() => {
     const query = window.matchMedia('(max-width: 480px)');
@@ -124,7 +124,12 @@
       <h2>Alertas</h2>
       {#if kpis.state.value !== null && kpis.state.value.criticalUnattendedCount > 0}
         {@const count = kpis.state.value.criticalUnattendedCount}
-        <p class="warning" role="status"><strong>{count}</strong> {count === 1 ? 'crítica sin atender' : 'críticas sin atender'}</p>
+        <div class="warning" role="status">
+          <p><strong class="mono">{count}</strong> {count === 1 ? 'crítica sin atender' : 'críticas sin atender'}</p>
+          {#if kpis.state.value.oldestUnattended !== null}
+            <p class="shift-age">Más antigua sin atender: {duration(kpis.state.value.oldestUnattended.openedAt, Date.now())}</p>
+          {/if}
+        </div>
       {/if}
       {#if kpis.state.error}<p role="status">{kpis.state.value === null ? 'No se pudo cargar el recuento' : 'Recuento desactualizado'}</p>{/if}
       {#if notice !== null && actor?.id === notice.key}<p role="alert">{notice.message}</p>{/if}
@@ -138,10 +143,15 @@
         {#each incidentOrder as item (item.id)}
           {@const detailHref = `/incidents/${encodeURIComponent(item.id)}`}
           <li class="card" class:unattended={item.severity === 'critica' && item.status === 'open'}>
-            <p class="severity" data-severity={item.severity ?? undefined}>{severityLabel(item.severity) ?? 'Severidad no disponible'}</p>
+            <div class="card-top">
+              <p class="severity" data-severity={item.severity ?? undefined}>{severityLabel(item.severity) ?? 'Severidad no disponible'}</p>
+              <time class="mono" datetime={item.openedAt} title={formatMxDateTime(item.openedAt) + ' · Hora de México'}>
+                {duration(item.openedAt, Date.now())}
+              </time>
+            </div>
             <h3>{item.alertType ?? 'Tipo de alerta no disponible'}</h3>
             <p class="mono">{item.deviceId}{#if item.shipmentId} · {item.shipmentId}{/if}</p>
-            <p>{attentionLabel(item)} · <time datetime={item.openedAt}>{formatMxDateTime(item.openedAt)}</time> · Hora de México</p>
+            <p class="card-state">{attentionLabel(item)}</p>
             <div class="actions">
               {#if actor !== null && canAttend(actor.role, item.status)}
                 <button type="button" class="attend" disabled={pending[item.id] === actor.id} onclick={() => void attend(item)}>
@@ -164,8 +174,8 @@
       {:else if !items.state.error}<p role="status">Cargando alertas…</p>{/if}
     {:else if tab === 'historico'}
       {@const input = { search: historySearch, reloadToken, onNavigate: changeHistory }}
-      {#if history !== undefined}{@render history(input)}
-      {:else}<List filter="" {...input} />{/if}
+      <h2>Histórico</h2>
+      {@render history(input)}
     {:else}
       <h2>Turno</h2>
       <p>Desde las 00:00 · Hora de México</p>
@@ -183,7 +193,15 @@
     <nav aria-label="Guardia móvil">
       {#each guardTabs as link (link.value)}
         {@const target = guardHref(href, link.value)}
-        <a href={target} aria-current={tab === link.value ? 'page' : undefined} onclick={(event) => follow(event, target)}>{link.label}</a>
+        <a href={target} aria-current={tab === link.value ? 'page' : undefined} onclick={(event) => follow(event, target)}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            {#if link.value === 'alertas'}<path d="M12 3 2 20h20L12 3zM12 10v4m0 3h.01"/>
+            {:else if link.value === 'mapa'}<path d="M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>
+            {:else if link.value === 'historico'}<path d="M3 12a9 9 0 1 0 3-7m-3-2v5h5m4-1v5l3 2"/>
+            {:else}<path d="M4 20V10m6 10V4m6 16v-7m6 7H2"/>{/if}
+          </svg>
+          {link.label}
+        </a>
       {/each}
     </nav>
   </section>
@@ -192,11 +210,14 @@
 <style>
   .guard { min-inline-size: 0; padding: .75rem .7rem calc(4rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
   h1, h2, h3, p { margin: 0; }
-  h1 { font-size: 1.25rem; font-weight: 600; }
-  h2 { font-size: 1.1rem; font-weight: 600; margin-block: .65rem; }
+  h1 { font-size: .85rem; font-weight: 500; color: var(--muted); }
+  h2 { font-size: 1.375rem; font-weight: 600; margin-block: .25rem .65rem; }
   .warning, .card, .shift { border: 1px solid var(--line2); border-radius: .5rem; background: var(--panel); padding: .7rem; }
   .warning, .unattended { border-inline-start: .25rem solid var(--crit, #d83242); }
-  .warning strong { font-size: 1.4rem; }
+  .warning strong { font-size: 1.65rem; }
+  .shift-age, .card-state { color: var(--muted); font-size: .8125rem; }
+  .card-top { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+  .card-top time { color: var(--muted); }
   .cards { list-style: none; padding: 0; margin: .65rem 0 0; display: grid; gap: .6rem; }
   .card { display: grid; gap: .4rem; }
   .card h3 { font-weight: 600; }
@@ -207,11 +228,12 @@
   :global([data-theme="light"]) .severity[data-severity="relevante"] { color: var(--rel, #8a4b00); }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
   .actions > *, nav a, button { box-sizing: border-box; min-inline-size: 44px; min-block-size: 44px; display: inline-grid; place-items: center; padding: .45rem .65rem; border-radius: .4rem; }
+  .actions > * { flex: 1 1 0; }
   .actions > *, button { border: 1px solid var(--line2); color: var(--text); }
   button.attend { background: var(--accent); color: white; }
   button:disabled { opacity: .65; }
   nav { position: fixed; z-index: 2; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-  nav a { color: var(--text); }
+  nav a { color: var(--text); font-size: .75rem; gap: .15rem; }
   nav a[aria-current="page"] { background: var(--panel2); box-shadow: inset 0 2px var(--accent); font-weight: 600; }
   .shift { display: grid; grid-template-columns: 1fr auto; gap: .35rem; }
   .shift dd { margin: 0; font-weight: 600; }

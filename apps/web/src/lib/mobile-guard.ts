@@ -26,7 +26,7 @@ export function guardHref(href: string, tab: GuardTab): string {
 
 export function guardHistoryChange(href: string): string {
   const url = urlOf(href);
-  if (url.pathname !== '/') return url.pathname + url.search + url.hash;
+  if (url.pathname !== '/' && url.pathname !== '/history') return url.pathname + url.search + url.hash;
   url.searchParams.set('guard', 'historico');
   if (!url.searchParams.has('status')) url.searchParams.set('status', '');
   return `/?${url.searchParams}`;

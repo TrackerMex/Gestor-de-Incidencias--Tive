@@ -93,6 +93,20 @@
     }
   });
 
+  function keepTabInside(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || !dialog?.open) return;
+    const controls = [...dialog.querySelectorAll<HTMLElement>('button:enabled, input:enabled, textarea:enabled')]
+      .filter((control) => !(control instanceof HTMLInputElement && control.type === 'radio') || control.checked);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (first === undefined || last === undefined) return;
+    const focused = document.activeElement;
+    if (!controls.some((control) => control === focused) || (event.shiftKey ? focused === first : focused === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+
   function dismiss(): void {
     hide(true);
     if (!busy && error === null) reset();
@@ -156,6 +170,7 @@
   <dialog
     bind:this={dialog}
     aria-labelledby={`${id}-title`}
+    onkeydown={keepTabInside}
     oncancel={(event) => { event.preventDefault(); dismiss(); }}
   >
     <form novalidate onsubmit={submit}>
