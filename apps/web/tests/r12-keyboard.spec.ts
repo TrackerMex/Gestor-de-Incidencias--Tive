@@ -42,9 +42,11 @@ test.describe('R12: teclado y ancho móvil', () => {
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('link', { name: INCIDENT_ID })).toBeVisible();
     // Solo con Tab + Enter: filtrar, abrir el detalle, elegir sensor y volver.
+    // La consola de una pantalla deja el buscador visible (maqueta): hay más
+    // paradas de tab que con los filtros avanzados colapsados.
     await page.keyboard.press('Tab');
     let focused = '';
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       focused = (await page.evaluate(() => document.activeElement?.textContent ?? '')).trim();
       if (focused === 'Abiertas') break;
       await page.keyboard.press('Tab');
