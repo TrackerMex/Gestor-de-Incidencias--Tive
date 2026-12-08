@@ -59,6 +59,29 @@ test.describe('R8: conciliación en administración', () => {
       TIVE_ACCOUNT_ID: '7',
       TIVE_API_BASE_URL: 'http://127.0.0.1:9',
     }));
+    // #8 dispara una ronda temprana al arrancar que reescribe el resumen;
+    // se espera a que termine y se vuelve a sembrar el estado fijado.
+    const login = await fetch(`http://127.0.0.1:${API_PORT}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@example.com', password: 'admin-12345678' }),
+    });
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] as string;
+    const deadline = Date.now() + 15_000;
+    for (;;) {
+      const status = (await (
+        await fetch(`http://127.0.0.1:${API_PORT}/api/reconciliation/status`, { headers: { cookie } })
+      ).json()) as { lastRun: { runId: string } | null };
+      if (status.lastRun !== null && status.lastRun.runId !== 'run-semilla') break;
+      if (Date.now() >= deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    await queryDb(
+      dbUrl,
+      `INSERT INTO sync_checkpoints (key, cursor_at, note) VALUES ('reconciliation:last_run', '2026-12-07T00:05:00.000Z', $1)
+       ON CONFLICT (key) DO UPDATE SET cursor_at = EXCLUDED.cursor_at, note = EXCLUDED.note`,
+      [LAST_RUN_NOTE],
+    );
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
   });
 
