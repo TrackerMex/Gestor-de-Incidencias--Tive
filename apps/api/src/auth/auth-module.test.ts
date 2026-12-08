@@ -43,7 +43,7 @@ describe('R10: módulo auth en Clean Architecture con audit_log versionado', () 
     assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['incidents:export', 'tive:alert:write', 'tive:read']);
     assert.deepEqual(
       [...ROLE_PERMISSIONS.admin].sort(),
-      ['catalog:manage', 'incidents:export', 'tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage'],
+      ['audit:read', 'catalog:manage', 'incidents:export', 'tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage'],
     );
   });
 

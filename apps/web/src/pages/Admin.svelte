@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { ApiError, getAdminUsers, getCatalog, getMe, getReconciliationStatus, postReconciliationRun, updateCatalogEntry, type ReconciliationStatusView } from '../lib/api.ts';
+  import AuditLogView from '../components/AuditLogView.svelte';
+  import { session } from '../lib/auth.svelte.ts';
   import { SEVERITY_LABELS, type AlertCatalogEntry, type AlertSeverity } from '../lib/types.ts';
   import { formatMxDateTime, MX_LABEL } from '../lib/format-mx.ts';
 
@@ -15,10 +17,21 @@
     | { kind: 'forbidden' }
     | { kind: 'ready'; users: number; entries: AlertCatalogEntry[] };
 
-  type Section = 'usuarios' | 'catalogo' | 'conciliacion';
-  let section: Section = $state('usuarios');
+  type Section = 'usuarios' | 'catalogo' | 'auditoria' | 'conciliacion';
+  const initialSection = (): Section => {
+    try {
+      if (window.location.pathname.endsWith('/auditoria')) return 'auditoria';
+      if (window.location.hash === '#sec-auditoria') return 'auditoria';
+    } catch {
+      // Sin ventana (pruebas): sección por defecto.
+    }
+    return 'usuarios';
+  };
+  let section: Section = $state(initialSection());
 
-  let view: View = $state({ kind: 'loading' });
+  let view: View = $state({ kind: 'loading' } as View);
+  const auditActorId = $derived(session.user?.id ?? null);
+  const auditCanRead = $derived((view as View).kind === 'ready');
   let seenToken = $state(-1);
   let editing: string | null = $state(null);
   let draftSeverity: AlertSeverity = $state('relevante');
@@ -181,6 +194,7 @@
       <nav aria-label="Secciones de administración">
         <a href="#sec-usuarios" aria-current={section === 'usuarios' ? 'page' : undefined} class:admin-active={section === 'usuarios'} onclick={(e) => { e.preventDefault(); section = 'usuarios'; }}>Usuarios y roles <span>Altas, bajas y permisos</span></a>
         <a href="#sec-catalogo" aria-current={section === 'catalogo' ? 'page' : undefined} class:admin-active={section === 'catalogo'} onclick={(e) => { e.preventDefault(); section = 'catalogo'; }}>Catálogo de severidad <span>Severidad y protocolo por tipo</span></a>
+        <a href="#sec-auditoria" aria-current={section === 'auditoria' ? 'page' : undefined} class:admin-active={section === 'auditoria'} onclick={(e) => { e.preventDefault(); section = 'auditoria'; }}>Auditoría <span>Quién hizo qué y cuándo</span></a>
         <a href="#sec-conciliacion" aria-current={section === 'conciliacion' ? 'page' : undefined} class:admin-active={section === 'conciliacion'} onclick={(e) => { e.preventDefault(); section = 'conciliacion'; }}>Conciliación con Tive <span>Recuperar alertas faltantes</span></a>
       </nav>
       <div class="admin-main">
@@ -244,6 +258,10 @@
               </table>
             </div>
           </section>
+        {:else if section === 'auditoria'}
+          <div id="sec-auditoria">
+            <AuditLogView actorId={auditActorId} canRead={auditCanRead} />
+          </div>
         {:else}
           <section id="sec-conciliacion" aria-label="Conciliación">
             <h2>Conciliación · {MX_LABEL}</h2>

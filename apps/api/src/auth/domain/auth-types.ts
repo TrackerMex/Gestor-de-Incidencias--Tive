@@ -2,7 +2,7 @@
 export type UserRole = 'admin' | 'monitorista';
 
 /** Permisos que gating `requirePermission` (decisión humana H1/H2). */
-export type Permission = 'tive:alert:write' | 'tive:read' | 'tive:sync:run' | 'users:manage' | 'catalog:manage' | 'incidents:export';
+export type Permission = 'tive:alert:write' | 'tive:read' | 'tive:sync:run' | 'users:manage' | 'catalog:manage' | 'incidents:export' | 'audit:read';
 
 /**
  * Matriz de permisos aprobada (H1, H2 en `requirements.md`):
@@ -12,7 +12,7 @@ export type Permission = 'tive:alert:write' | 'tive:read' | 'tive:sync:run' | 'u
  */
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   monitorista: ['tive:alert:write', 'tive:read', 'incidents:export'],
-  admin: ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage', 'incidents:export'],
+  admin: ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage', 'incidents:export', 'audit:read'],
 };
 
 /** Usuario sin secretos (lo que viaja en respuestas y en la sesión). */

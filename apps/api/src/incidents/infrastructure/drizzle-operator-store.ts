@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents, users } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
+import { findTiveAlertReferences } from './tive-alert-reference.ts';
 import { fingerprintContent } from './content-fingerprint.ts';
 import type { AuthActor } from '../../auth/domain/auth-types.ts';
 import type { OutboxStore } from '../domain/operator-action-ports.ts';
@@ -672,7 +673,7 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     incident: LockedIncident,
   ): Promise<{ shipmentId: string; alertId: string } | null> {
     if (incident.shipmentId === null || incident.alertId === null) return null;
-    const rows = await tx.select({ alertId: alerts.alertId }).from(alerts).where(eq(alerts.alertId, incident.alertId)).limit(1);
+    const rows = await findTiveAlertReferences(tx, incident.alertId);
     if (rows.length === 0) return null;
     return { shipmentId: incident.shipmentId, alertId: incident.alertId };
   }

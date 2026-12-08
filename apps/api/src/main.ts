@@ -4,6 +4,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import * as dbSchema from './db/schema.ts';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
+import { DrizzleAuditLogReader } from './auth/infrastructure/drizzle-audit-log-reader.ts';
+import { DrizzleTiveLiveReader } from './incidents/infrastructure/drizzle-tive-live-reader.ts';
+import { GetTiveLive } from './incidents/application/get-tive-live.use-case.ts';
+import { loadTiveLiveTimeout } from './config/config.ts';
 import { ConfigError, loadAuthConfig, loadConfig, loadTiveConfig, type Config, type TiveClientConfig } from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
@@ -202,6 +206,19 @@ const outboxActive = tiveConfig !== undefined;
 // Instancia única del cliente de Tive (#5, R2 de #7): la comparten el
 // consumidor de #10 y la conciliación, con su caché de token y su límite.
 const tive = outboxActive && tiveConfig !== undefined ? new HttpTiveApiClient({ config: tiveConfig }) : undefined;
+let liveTimeoutMs: number | undefined;
+try {
+  liveTimeoutMs = loadTiveLiveTimeout(process.env);
+} catch (error) {
+  if (!(error instanceof ConfigError)) throw error;
+  process.stderr.write(`Consulta en vivo a Tive deshabilitada: ${error.message}\n`);
+}
+const tiveLiveLookup = new GetTiveLive({
+  reader: new DrizzleTiveLiveReader(incidentsDb, tiveConfig?.accountId),
+  tive: liveTimeoutMs === undefined ? undefined : tive,
+  timeoutMs: liveTimeoutMs ?? 8000,
+});
+
 const outboxClient = outboxActive ? new Client({ connectionString: config.databaseUrl }) : null;
 const outboxDb = outboxActive && outboxClient !== null ? drizzle(outboxClient, { schema: dbSchema }) : incidentsDb;
 const outboxWorkerId = `incidents-${process.pid}`;
@@ -371,6 +388,12 @@ const server = serve(
         },
       },
       auth: authDeps,
+      auditLog: authDeps === undefined ? undefined : {
+        sessions: authDeps.sessions, users: authDeps.users, reader: new DrizzleAuditLogReader(authDb),
+      },
+      tiveLive: authDeps === undefined ? undefined : {
+        sessions: authDeps.sessions, users: authDeps.users, lookup: tiveLiveLookup,
+      },
       dashboard: {
         reader: dashboardReader,
         feed: dashboardFeed,

@@ -1,3 +1,5 @@
+import { auditPagePath, type AuditLogPage } from './audit-log-view.ts';
+import { retryAfterSeconds, type TiveLiveView } from './tive-live-view.ts';
 import type { AlertCatalogEntry, IncidentDetail, IncidentSummary, Telemetry } from './types.ts';
 import type { ArrivalPage, WebhookStatusView } from './types.ts';
 
@@ -369,3 +371,31 @@ export interface AnalyticsSummary {
 /** Resumen agregado del periodo (público, sin sesión). */
 export const getAnalytics = (params: URLSearchParams): Promise<AnalyticsSummary> =>
   fetchJson<AnalyticsSummary>(`/api/analytics?${params.toString()}`);
+
+
+export async function getAuditLog(query: string, cursor: string | null, signal?: AbortSignal): Promise<AuditLogPage> {
+  return fetchJson<AuditLogPage>(auditPagePath(query, cursor), signal === undefined ? undefined : { signal });
+}
+
+export class TiveLiveRequestError extends Error {
+  readonly code: string;
+  readonly retrySeconds: number | undefined;
+
+  constructor(code: string, retrySeconds?: number) {
+    super(code);
+    this.code = code;
+    this.retrySeconds = retrySeconds;
+  }
+}
+
+export async function getTiveLive(incidentId: string, signal?: AbortSignal): Promise<TiveLiveView> {
+  const res = await apiFetch(`/api/incidents/${encodeURIComponent(incidentId)}/tive-live`,
+    signal === undefined ? undefined : { signal });
+  if (res.ok) return await res.json() as TiveLiveView;
+  if (res.status === 429) {
+    throw new TiveLiveRequestError('tive_rate_limited', retryAfterSeconds(res.headers.get('Retry-After')));
+  }
+  const body: unknown = await res.json().catch(() => null);
+  const code = (body as { error?: unknown } | null)?.error;
+  throw new TiveLiveRequestError(typeof code === 'string' ? code : 'tive_unavailable');
+}

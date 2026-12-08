@@ -1,5 +1,6 @@
 import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../domain/tive-errors.ts';
-import type { FetchFn, TiveClock } from './tive-transport.ts';
+import type { TiveReadControl } from '../domain/tive-api-client.ts';
+import { withAbort, type FetchFn, type TiveClock } from './tive-transport.ts';
 import type { TiveRateLimiter } from './tive-rate-limiter.ts';
 
 /** Fuente de tokens con renovación (el proveedor real o un doble de test). */
@@ -26,6 +27,7 @@ export interface TiveRequestInput {
   readonly url: string;
   readonly body?: string | undefined;
   readonly headers?: Record<string, string> | undefined;
+  readonly control?: TiveReadControl | undefined;
 }
 
 const MAX_RETRIES = 3;
@@ -56,39 +58,49 @@ const backoffMs = (retryIndex: number): number => BACKOFF_BASE_MS * 2 ** retryIn
  */
 export async function performTiveRequest(deps: TiveRequestDeps, input: TiveRequestInput): Promise<Response> {
   const key = `${input.method} ${input.routeTemplate} ${deps.accountId ?? ''}`;
+  const signal = input.control?.signal;
+  const sleep = (ms: number): Promise<void> => withAbort(signal, () => deps.clock.sleep(ms, signal));
   let token: string;
   try {
-    token = await deps.provider.getToken();
+    token = await withAbort(signal, () => deps.provider.getToken());
   } catch (error) {
-    if (error instanceof TiveAuthError) throw error;
+    signal?.throwIfAborted();
+    if (error instanceof TiveAuthError ||
+        (input.control !== undefined && error instanceof TiveApiError && error.status === 403)) throw error;
     throw new TiveApiError('tive request failed: cannot authenticate');
   }
   let retried401 = false;
   for (let retry = 0; ; retry += 1) {
-    await deps.limiter.waitForSlot(key);
+    await deps.limiter.waitForSlot(key, signal);
+    signal?.throwIfAborted();
     const headers: Record<string, string> = { ...input.headers };
     headers['authorization'] = `Bearer ${token}`;
     if (deps.accountId !== null) headers['x-tive-account-id'] = String(deps.accountId);
     let res: Response;
     try {
-      res = await deps.fetchFn(input.url, {
+      const timeout = AbortSignal.timeout(deps.timeoutMs);
+      const attempt = signal === undefined ? timeout : AbortSignal.any([timeout, signal]);
+      res = await withAbort(attempt, () => deps.fetchFn(input.url, {
         method: input.method,
         headers,
         body: input.body,
-        signal: AbortSignal.timeout(deps.timeoutMs),
-      });
+        signal: attempt,
+      }));
     } catch {
+      signal?.throwIfAborted();
       if (retry >= MAX_RETRIES) throw new TiveApiError(`tive request failed: ${input.method} ${input.routeTemplate} (network error)`);
-      await deps.clock.sleep(backoffMs(retry));
+      await sleep(backoffMs(retry));
       continue;
     }
     if (res.status === 401 && !retried401) {
       retried401 = true;
       deps.provider.invalidate();
       try {
-        token = await deps.provider.getToken();
+        token = await withAbort(signal, () => deps.provider.getToken());
       } catch (error) {
-        if (error instanceof TiveAuthError) throw error;
+        signal?.throwIfAborted();
+        if (error instanceof TiveAuthError ||
+            (input.control !== undefined && error instanceof TiveApiError && error.status === 403)) throw error;
         throw new TiveApiError('tive request failed: cannot authenticate');
       }
       continue;
@@ -97,18 +109,18 @@ export async function performTiveRequest(deps: TiveRequestDeps, input: TiveReque
       throw new TiveAuthError(`tive request failed: ${input.method} ${input.routeTemplate} (unauthorized)`);
     }
     if (res.status === 429) {
-      if (retry >= MAX_RETRIES) {
-        throw new TiveRateLimitError(`tive request failed: ${input.method} ${input.routeTemplate} (rate limited)`, 429);
-      }
       const waitMs = parseRetryAfterMs(res.headers.get('retry-after'), deps.clock.now(), deps.retryAfterCapMs, backoffMs(retry));
-      await deps.clock.sleep(waitMs);
+      if (retry >= MAX_RETRIES || (input.control !== undefined && waitMs >= input.control.remainingMs())) {
+        throw new TiveRateLimitError(`tive request failed: ${input.method} ${input.routeTemplate} (rate limited)`, 429, waitMs);
+      }
+      await sleep(waitMs);
       continue;
     }
     if (res.status >= 500) {
       if (retry >= MAX_RETRIES) {
         throw new TiveApiError(`tive request failed: ${input.method} ${input.routeTemplate} (status ${res.status})`, res.status);
       }
-      await deps.clock.sleep(backoffMs(retry));
+      await sleep(backoffMs(retry));
       continue;
     }
     if (res.status >= 400) {
