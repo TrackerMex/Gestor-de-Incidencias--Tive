@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | pendiente | pendiente |
+| R1 | `apps/api/src/reconciliation/infrastructure/postgres-reconciliation-lock.integration.test.ts::R1: el candado exclusivo impide dos rondas simultáneas` + `apps/api/src/reconciliation/infrastructure/reconciliation-trigger.test.ts::R1: el trigger admite, rechaza por ocupación o por indisponibilidad` | C1 feat(reconciliation): candado exclusivo y puerta ReconciliationTrigger (R1) |
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
