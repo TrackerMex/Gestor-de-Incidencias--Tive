@@ -77,6 +77,72 @@ async function seedBase(): Promise<void> {
 
 /** Repositorio de analítica: KPIs, agregados y rankings (R2, R3, R6, R7). */
 describe('analytics repository', () => {
+  /** R4: serie horaria continua en `America/Mexico_City` con ceros y DST. */
+  describe('R4: evolución por hora continua y cambios de horario', () => {
+    test('24 cubos con ceros, etiquetas MX y suma igual al total', async () => {
+      await pool.query(
+        `INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES
+         ('a1111111-1111-4111-8111-111111111111', 'open', 'dev-1', 'AL-H1', '2026-01-01T02:15:00.000Z'),
+         ('b2222222-2222-4222-8222-222222222222', 'open', 'dev-1', 'AL-H2', '2026-01-01T02:45:00.000Z'),
+         ('c3333333-3333-4333-8333-333333333333', 'open', 'dev-2', 'AL-H3', '2026-01-01T05:00:00.000Z')`,
+      );
+      await pool.query(
+        `INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type, raw) VALUES
+         ('AL-H1', false, 'dev-1', '2026-01-01T02:15:00.000Z', 'OTRO', '{}'),
+         ('AL-H2', false, 'dev-1', '2026-01-01T02:45:00.000Z', 'OTRO', '{}'),
+         ('AL-H3', false, 'dev-2', '2026-01-01T05:00:00.000Z', 'OTRO', '{}')`,
+      );
+      const summary = await new DrizzleAnalyticsRepository(db).getSummary({
+        from: new Date('2026-01-01T00:00:00.000Z'),
+        to: new Date('2026-01-02T00:00:00.000Z'),
+        period: 'custom',
+        now: new Date('2026-01-02T00:00:00.000Z'),
+        repeatThreshold: 3,
+      });
+      assert.equal(summary.hourly.length, 24);
+      const hours = summary.hourly.map((b) => new Date(b.hour).getTime());
+      for (let i = 1; i < hours.length; i += 1) {
+        assert.equal((hours[i] as number) - (hours[i - 1] as number), 3600_000);
+      }
+      assert.equal(
+        summary.hourly.reduce((acc, b) => acc + b.count, 0),
+        3,
+      );
+      assert.equal(summary.hourly.filter((b) => b.count === 0).length, 22);
+      assert.equal(summary.hourly[0]?.hour, '2026-01-01T00:00:00.000Z');
+      assert.equal(summary.hourly[0]?.label, '2025-12-31 18:00');
+      assert.equal(summary.hourly[2]?.count, 2);
+      await clean();
+    });
+
+    test('transiciones de horario sin perder ni colisionar cubos', async () => {
+      const repo = new DrizzleAnalyticsRepository(db);
+      const spring = await repo.getSummary({
+        from: new Date('2021-04-03T00:00:00.000Z'),
+        to: new Date('2021-04-05T00:00:00.000Z'),
+        period: 'custom',
+        now: new Date('2021-04-05T00:00:00.000Z'),
+        repeatThreshold: 3,
+      });
+      assert.equal(spring.hourly.length, 48);
+      const byHour = new Map(spring.hourly.map((b) => [b.hour, b.label]));
+      assert.equal(byHour.get('2021-04-04T07:00:00.000Z'), '2021-04-04 01:00');
+      assert.equal(byHour.get('2021-04-04T08:00:00.000Z'), '2021-04-04 03:00');
+      const fall = await repo.getSummary({
+        from: new Date('2021-10-30T00:00:00.000Z'),
+        to: new Date('2021-11-01T00:00:00.000Z'),
+        period: 'custom',
+        now: new Date('2021-11-01T00:00:00.000Z'),
+        repeatThreshold: 3,
+      });
+      assert.equal(fall.hourly.length, 48);
+      const fallByHour = new Map(fall.hourly.map((b) => [b.hour, b.label]));
+      assert.equal(fallByHour.get('2021-10-31T06:00:00.000Z'), '2021-10-31 01:00');
+      assert.equal(fallByHour.get('2021-10-31T07:00:00.000Z'), '2021-10-31 01:00');
+      await clean();
+    });
+  });
+
   /** R2: KPIs con atención humana y vencidas sin atender. */
     describe('R2: KPIs del periodo desde eventos humanos de #10', () => {
     test('media, tasa con vencida fuera de meta y reincidentes distintos', async () => {

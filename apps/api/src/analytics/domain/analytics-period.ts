@@ -11,6 +11,15 @@ const civilParts = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+const hourParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: MX_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
 const wallParts = new Intl.DateTimeFormat('en-US', {
   timeZone: MX_ZONE,
   year: 'numeric',
@@ -29,6 +38,14 @@ const asRecord = (date: Date, formatter: Intl.DateTimeFormat): Record<string, nu
   }
   return out;
 };
+
+/** Etiqueta `YYYY-MM-DD HH:00` del cubo horario en `America/Mexico_City` (R4). */
+export function mxHourLabel(hourUtc: Date): string {
+  const parts = Object.fromEntries(
+    hourParts.formatToParts(hourUtc).map((part) => [part.type, part.value]),
+  );
+  return `${parts['year']}-${parts['month']}-${parts['day']} ${parts['hour']}:00`;
+}
 
 /** Parte civil (y/m/d) de un instante en `America/Mexico_City`. */
 function civilOf(date: Date): { y: number; m: number; d: number } {

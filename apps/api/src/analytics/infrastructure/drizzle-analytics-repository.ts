@@ -3,9 +3,11 @@ import type { DbClient } from '../../db/client.ts';
 import type { AnalyticsRepository } from '../domain/analytics-repository.ts';
 import type {
   AnalyticsDeviceCount,
+  AnalyticsHourBucket,
   AnalyticsSummary,
   AnalyticsTypeCount,
 } from '../domain/analytics-types.ts';
+import { mxHourLabel } from '../domain/analytics-period.ts';
 import { simulationSqlPredicate } from '../../simulation/domain/simulation.ts';
 import { severitySqlPredicate } from '../../alert-catalog/domain/alert-catalog-severity-sql.ts';
 
@@ -166,6 +168,28 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
     ).rows;
     const repeatDevices = mapDevices(repeatRows);
 
+    interface HourRow extends Record<string, unknown> {
+      h: string;
+      n: string;
+    }
+    const hourRows = (
+      await this.db.execute<HourRow>(sql`
+        WITH "b" AS (${base}),
+        "g" AS (
+          SELECT generate_series(date_trunc('hour', ${from}::timestamptz), date_trunc('hour', ${to}::timestamptz), interval '1 hour') AS "h"
+        )
+        SELECT "g"."h" AS "h", COUNT("b"."id") AS "n"
+        FROM "g" LEFT JOIN "b" ON date_trunc('hour', "b"."openedAt") = "g"."h"
+        WHERE "g"."h" < ${to}::timestamptz
+        GROUP BY "g"."h"
+        ORDER BY "g"."h"
+      `)
+    ).rows;
+    const hourly: AnalyticsHourBucket[] = hourRows.map((row) => {
+      const hour = asDate(row.h);
+      return { hour: hour.toISOString(), label: mxHourLabel(hour), count: toInt(row.n) };
+    });
+
     return {
       period,
       from: from.toISOString(),
@@ -176,7 +200,7 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
       repeatDeviceCount: new Set(repeatDevices.map((d) => d.deviceId)).size,
       byType,
       bySeverity: { critica: toInt(sevRow.c), relevante: toInt(sevRow.r), ordinaria: toInt(sevRow.o) },
-      hourly: [],
+      hourly,
       topDevices: mapDevices(topRows),
       repeatDevices,
     };
