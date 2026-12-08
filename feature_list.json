@@ -317,7 +317,7 @@
     "id": 19,
     "name": "prototype-extras",
     "issue": "TIV-19",
-    "status": "pending",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Funciones del prototipo HTML que faltan (progress/analisis_prototipo.md): KPIs de Analítica de dispositivos monitoreados, con y sin incidencias; franja de alarma con la incidencia activa; botón «Probar voz» y selector de voz; selección automática de la incidencia más reciente al llegar; sonidos distintos por tipo de alerta de Tive (luz, temperatura, golpe, etc.).",
     "acceptance_criteria": [

@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 17/19 (`feature_list.json`)
-**Pendientes**: 1 (#19 `prototype-extras`, spec en redacción) · **in_progress**: 1 (#4 `webhook-live-test`: fase 1 local integrada; fase 2 pendiente)
+**Pendientes**: 0 · **in_progress**: 2 (#19 `prototype-extras`, spec aprobada e implementación en paralelo; #4 `webhook-live-test`: fase 1 local integrada; fase 2 pendiente)
 **En producción**: no
 
 ---
@@ -81,7 +81,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 16 | `ui-console` | TIV-16 | P1 | ✅ done | Front según la maqueta (1): consola, cabecera, pie, tipografía, tema y atajos |
 | 17 | `ui-extensions` | TIV-17 | P2 | ✅ done | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
 | 18 | `audit-and-tive-live` | TIV-18 | P2 | ✅ done | Auditoría en Administración y «Consultar en Tive» en vivo (API + front) |
-| 19 | `prototype-extras` | TIV-19 | P2 | pending | Extras del prototipo: KPIs de dispositivos, franja de alarma, probar/elegir voz, selección automática y sonidos por tipo |
+| 19 | `prototype-extras` | TIV-19 | P2 | 🚧 in_progress | Extras del prototipo: KPIs de dispositivos, franja de alarma, probar/elegir voz, selección automática y sonidos por tipo |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
