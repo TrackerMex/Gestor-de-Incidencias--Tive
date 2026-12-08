@@ -1,6 +1,6 @@
 ---
 feature: "audible-alerts"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -49,15 +49,18 @@ El tablero de #11 puede sonar y leer en voz alta la severidad, el tipo de alerta
 4. **Observaciones y estados.** Las observaciones se guardan solo en el sistema local y se ven con sesión. El cierre del sensor (`closed_at`) no resuelve la incidencia. El estado de atención y la resolución salen de #10 y sus cambios no se anuncian como altas.
 5. **Catálogo y hora visible.** Crítica, Relevante y Ordinaria salen exclusivamente del catálogo resuelto de #12. La bitácora usa `America/Mexico_City`, igual que #11.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-07)
 
-1. **Modo inicial.** ¿Qué modalidad queda seleccionada cuando no hay preferencia guardada? **Recomendación.** «Todas», para anunciar cada incidencia nueva elegible, con audio inactivo hasta el gesto explícito.
-2. **Altas durante una desconexión.** ¿Se anuncia una incidencia nunca vista que ya existía al reconectar? **Recomendación.** Mantener la relectura visual de #11 y omitir el audio de las altas confirmadas durante el corte. Procesar esas altas para conservar la deduplicación y aplicar la regla de bitácora de la pregunta 6.
-3. **Variante de voz.** Cuando no hay una voz `es-MX`, ¿se permite otra voz en español? **Recomendación.** Preferir otra voz `es` disponible, conservando el sonido y aviso visual como alternativa si tampoco existe una voz en español.
-4. **Conservación de bitácora.** ¿Debe conservarse la bitácora tras recargar el documento y durante cuánto tiempo? **Recomendación.** Mostrar hasta 100 entradas de la pestaña, guardarlas en `sessionStorage` para sobrevivir a la recarga y descartarlos al cerrar la pestaña. Restaurar la bitácora sin repetir su audio.
-5. **Simulaciones confirmadas.** ¿Se omiten del audio o se anuncian marcando «Simulación»? **Recomendación.** Omitir voz y sonido para simulaciones confirmadas por la regla compartida de #13, #14 y #15. Mantener su tratamiento visual según la política del tablero y esperar a #4 para fijar la marca.
-6. **Incidencias recuperadas por conciliación.** ¿Se anuncian las altas recuperadas con retraso? **Recomendación.** Tratar las altas originadas en la recuperación retrospectiva de #7 como llegadas con retraso. Mostrarlas en el tablero y registrar una entrada informativa en la bitácora, sin añadirlas a la cola de voz o sonido.
+> El humano aprobó la spec y aceptó todas las recomendaciones. Estas respuestas son vinculantes y prevalecen sobre cualquier redacción anterior de esta spec.
+
+1. Modo inicial: «Todas». El audio sigue inactivo hasta que se pulsa «Activar audio».
+2. Altas durante una desconexión: no se anuncian por voz ni con sonido. Se ven en la lista (relectura de #11) y quedan en la bitácora, y se procesan igual para no repetirlas después.
+3. Voz: se prefiere `es-MX`; si no existe, otra voz `es`. Si no hay ninguna voz en español, suenan solo el pitido y el aviso en pantalla.
+4. Bitácora: hasta 100 entradas en `sessionStorage`. Sobrevive a la recarga sin repetir el audio y se borra al cerrar la pestaña.
+5. Simulaciones: sin voz ni sonido; se ven en el tablero. Se reconocen con la regla única de abajo.
+6. Recuperadas por conciliación (#7, `source = 'api'`): sin audio. Se ven en la lista y en la bitácora como «Recuperada por conciliación · sin audio».
+7. **Regla única de simulación (compartida por #8, #13, #14 y #15).** Vive en un solo módulo: una función de dominio y una expresión SQL equivalente, con un test que compruebe que dan lo mismo. La crea la primera de #13, #14 o #15 que se implemente y las demás la reutilizan. Hasta que #4 confirme el campo real, una alerta es simulación solo si `raw.IsSimulation` es `true`. En cualquier otro caso (falso, ausente o indeterminado) se trata como real: se muestra, se cuenta y suena. Cuando #4 lo confirme, se cambia solo en ese módulo.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-07)
