@@ -23,6 +23,8 @@ Veredicto: APROBADO
 - **(c) Cambio en `apps/web/tests/audit-tive-live.spec.ts` (línea 290)**: cambia `getByText('Consulta en vivo').first().toHaveCount(0)` por `getByRole('region', { name: 'Consulta en vivo a Tive' }).getByText('Resolución en Tive no disponible').toHaveCount(0)`. **No relaja R12**: como el encabezado de la tarjeta `Consulta en vivo` permanece montado, comprobar la ausencia de `Resolución en Tive no disponible` dentro de la región confirma igualmente que el resultado previo se retira al cambiar de incidencia; además el test sin sesión mantiene la verificación de ocultar botón y resultado.
 - **(d) `apps/web/tests/ops-actions.spec.ts`**: únicamente actualiza selectores (`detailSection(page)` para `Atender` y `En progreso · mon@example.com` ubicados en la cabecera del detalle), conservando intactas todas las aserciones de negocio y BD.
 
+- **Observaciones menores resueltas (`884b11a`, HEAD `79d99b0`)**: `Operativa` encapsulada en `.panel.ops-card` y texto guía «Pulsa «Consultar en Tive» para ver el estado en vivo.» visible en `Consulta en vivo` antes de consultar (`main-sesion-oscuro/claro.png` y `detalle-tive-live.png`).
+
 ---
 
 ## Tabla R-id → evidencia (cierre completo R1–R13)
