@@ -6,6 +6,23 @@ export type IncidentStatus = 'open' | 'in_progress' | 'resolved';
 /** Filtro efectivo de lista: los tres estados o todos. */
 export type IncidentFilter = IncidentStatus | 'all';
 
+/** Vistas guardadas del tablero (chips): simulaciones y mías requieren reglas propias. */
+export type IncidentView = 'all' | 'critical' | 'unattended' | 'mine' | 'simulations';
+
+/** Filtros combinables de la lista, con rangos ya en UTC. */
+export interface IncidentFilters {
+  readonly status: IncidentFilter;
+  readonly alertType: string | null;
+  readonly severity: AlertSeverity | null;
+  readonly deviceId: string | null;
+  readonly shipmentId: string | null;
+  readonly from: Date | null;
+  readonly to: Date | null;
+  readonly q: string | null;
+  readonly view: IncidentView;
+  readonly actorUserId: string | null;
+}
+
 export interface IncidentSummary {
   readonly id: string;
   readonly status: IncidentStatus;
@@ -52,8 +69,28 @@ export interface IncidentArrival {
 
 export interface ArrivalPage {
   readonly items: readonly IncidentArrival[];
-  readonly nextCursor: string;
+  readonly nextCursor: string | null;
   readonly hasMore: boolean;
+}
+
+export interface OldestUnattended {
+  readonly id: string;
+  readonly openedAt: string;
+  readonly elapsedMinutes: number;
+  readonly targetMinutes: number | null;
+  readonly overTarget: boolean;
+}
+
+/** KPIs de la maqueta coherentes con los filtros activos (R2). */
+export interface DashboardKpis {
+  /** Abiertas por personas: `status IN ('open', 'in_progress')`. */
+  readonly openCount: number;
+  readonly criticalCount: number;
+  readonly criticalUnattendedCount: number;
+  readonly relevantCount: number;
+  readonly ordinaryCount: number;
+  readonly oldestUnattended: OldestUnattended | null;
+  readonly resolvedInShiftCount: number;
 }
 
 export interface TelemetryPoint {

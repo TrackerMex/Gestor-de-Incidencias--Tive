@@ -28,6 +28,10 @@
     return status === 'open' || status === 'in_progress' || status === 'resolved' ? status : '';
   }
 
+  function searchFromUrl(): string {
+    return new URL(href).search;
+  }
+
   let stream: DashboardStream | null = null;
 
   onMount(() => {
@@ -122,7 +126,7 @@
       <Detail id={currentId} reloadToken={reloadToken} onBack={() => navigate('/')} />
     {/if}
   {:else}
-    <List filter={filterFromUrl()} reloadToken={reloadToken} onNavigate={navigate} />
+    <List filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} onNavigate={navigate} />
   {/if}
 </main>
 

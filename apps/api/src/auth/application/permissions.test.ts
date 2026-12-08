@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { ROLE_PERMISSIONS, type Permission, type UserRole } from '../domain/auth-types.ts';
 import { hasPermission } from './permissions.ts';
 
-const ALL: Permission[] = ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage'];
+const ALL: Permission[] = ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage', 'incidents:export'];
 
-describe('R5: matriz de permisos admin / monitorista (H1, H2)', () => {
+describe('R10: matriz de permisos con incidents:export (matriz R5 de #9)', () => {
   test('monitorista opera alertas y consulta Tive, sin conciliación, gestión ni catálogo', () => {
-    assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['tive:alert:write', 'tive:read']);
+    assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['incidents:export', 'tive:alert:write', 'tive:read']);
     assert.equal(hasPermission('monitorista', 'tive:alert:write'), true);
     assert.equal(hasPermission('monitorista', 'tive:read'), true);
+    assert.equal(hasPermission('monitorista', 'incidents:export'), true);
     assert.equal(hasPermission('monitorista', 'tive:sync:run'), false);
     assert.equal(hasPermission('monitorista', 'users:manage'), false);
     assert.equal(hasPermission('monitorista', 'catalog:manage'), false);

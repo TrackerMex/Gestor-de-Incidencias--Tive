@@ -346,6 +346,7 @@ describe('R6: validación y errores con solo {code}', () => {
       reader: {
         listIncidents: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         getIncident: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
+        getKpis: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         listArrivals: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         resolveTelemetryScope: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         readTelemetry: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
@@ -357,6 +358,8 @@ describe('R6: validación y errores con solo {code}', () => {
     const body = (await res.text()) as string;
     assert.deepEqual(JSON.parse(body), { code: 'unavailable' });
     assert.equal(body.includes('SECRETO-CAIDA-xyz'), false);
+    const kpis = await failing.request('/kpis');
+    assert.equal(kpis.status, 503);
   });
 
   test('cursor de otro filtro es inválido', async () => {

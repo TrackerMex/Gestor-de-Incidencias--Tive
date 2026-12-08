@@ -7,6 +7,11 @@ import { createAlertCatalogRoutes, type AlertCatalogRouteDeps } from './alert-ca
 import { createDashboardRoutes, type DashboardRouteDeps } from './dashboard/infrastructure/dashboard.routes.ts';
 import { createDisabledOperatorRoutes, createOperatorRoutes, type OperatorRouteDeps } from './incidents/infrastructure/operator.routes.ts';
 import {
+  createDisabledIncidentExportRoutes,
+  createIncidentExportRoutes,
+  type IncidentExportRouteDeps,
+} from './incidents/infrastructure/incident-export.routes.ts';
+import {
   createDisabledReconciliationRoutes,
   createReconciliationRoutes,
   type ReconciliationRouteDeps,
@@ -29,6 +34,8 @@ export interface AppDependencies {
   readonly alertCatalog?: AlertCatalogRouteDeps | undefined;
   /** Acciones humanas (#10): sin deps responden 503. */
   readonly operators?: OperatorRouteDeps | undefined;
+  /** Exportación `.xlsx` (#14): sin deps responde 503 sin exportar nada. */
+  readonly incidentExport?: IncidentExportRouteDeps | undefined;
   /** Conciliación (#7): sin auth responde 503; sin Tive `POST /run` responde 503. */
   readonly reconciliation?: ReconciliationRouteDeps | undefined;
   /** Estado público del webhook (#8): sin detector responde 503. */
@@ -72,5 +79,9 @@ export function createApp(deps: AppDependencies): Hono {
   if (deps.operators === undefined) {
     return withReconciliation.route('/api/incidents', createDisabledOperatorRoutes());
   }
-  return withReconciliation.route('/api/incidents', createOperatorRoutes(deps.operators));
+  const withOperators = withReconciliation.route('/api/incidents', createOperatorRoutes(deps.operators));
+  if (deps.incidentExport === undefined) {
+    return withOperators.route('/api/incidents', createDisabledIncidentExportRoutes());
+  }
+  return withOperators.route('/api/incidents', createIncidentExportRoutes(deps.incidentExport));
 }

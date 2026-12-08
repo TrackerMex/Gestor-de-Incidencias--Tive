@@ -132,6 +132,7 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `GAP_DEVICE_GRACE_MS` | Margen adicional al intervalo de transmisión en ms (por defecto `300000` = 5 min; admite `0`) | #8 gap-detection |
 | `GAP_CONTEXT_MAX_AGE_MS` | Antigüedad máxima de la instantánea de envíos en ms (por defecto `900000` = 15 min) | #8 gap-detection |
 | `GAP_TRIGGER_COOLDOWN_MS` | Separación mínima entre admisiones aceptadas en ms (por defecto `120000` = 2 min) | #8 gap-detection |
+| `EXPORT_MAX_ROWS` | Filas máximas del `.xlsx`; se exportan las más recientes (por defecto `5000`) | #14 dashboard-filters |
 
 Se agregan aquí en el mismo cierre de la feature que las introduce. La API lee su configuración
 solo desde `process.env` en `apps/api/src/config/config.ts`; `pnpm start` y

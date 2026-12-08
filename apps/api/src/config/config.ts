@@ -32,6 +32,7 @@ export const CONFIG_ENV_VARS = [
   'GAP_DEVICE_GRACE_MS',
   'GAP_CONTEXT_MAX_AGE_MS',
   'GAP_TRIGGER_COOLDOWN_MS',
+  'EXPORT_MAX_ROWS',
 ] as const;
 
 export interface IngestionConfig {
@@ -279,5 +280,17 @@ export function loadGapConfig(env: Env): GapDetectionConfig {
     deviceGraceMs: integerInRange('GAP_DEVICE_GRACE_MS', env.GAP_DEVICE_GRACE_MS, 300_000, 0, maxInt32),
     contextMaxAgeMs: integerInRange('GAP_CONTEXT_MAX_AGE_MS', env.GAP_CONTEXT_MAX_AGE_MS, 900_000, 1, maxInt32),
     triggerCooldownMs: integerInRange('GAP_TRIGGER_COOLDOWN_MS', env.GAP_TRIGGER_COOLDOWN_MS, 120_000, 1, maxInt32),
+  };
+}
+
+export interface DashboardExportConfig {
+  /** Filas máximas del `.xlsx` (por defecto `5000`; se exportan las más recientes). */
+  readonly maxRows: number;
+}
+
+/** Lee el tope de exportación a Excel (R5 de #14). No toca `loadConfig`. */
+export function loadDashboardExportConfig(env: Env): DashboardExportConfig {
+  return {
+    maxRows: integerInRange('EXPORT_MAX_ROWS', env.EXPORT_MAX_ROWS, 5000, 1, 1_000_000),
   };
 }

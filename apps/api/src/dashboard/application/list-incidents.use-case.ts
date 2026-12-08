@@ -1,11 +1,14 @@
 import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
-import type { IncidentFilter } from '../domain/dashboard-types.ts';
 import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
-import { decodeCursor } from './dashboard-cursor.ts';
+import { decodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
+import { parseIncidentFilters, type RawIncidentFilters } from './parse-incident-filters.ts';
 
-const VALID_STATUS: readonly string[] = ['open', 'in_progress', 'resolved'];
+export interface ListIncidentsInput extends RawIncidentFilters {
+  readonly limit?: string;
+  readonly cursor?: string;
+}
 
-/** Lista paginada de incidencias (R3): valida el borde y delega la lectura local. */
+/** Lista paginada con filtros combinables, búsqueda y vistas (R1). */
 export class ListIncidents {
   private readonly reader: DashboardReader;
 
@@ -13,11 +16,8 @@ export class ListIncidents {
     this.reader = reader;
   }
 
-  async execute(input: { status?: string; limit?: string; cursor?: string }): Promise<IncidentPage> {
-    const status: IncidentFilter = input.status === undefined ? 'all' : (input.status as IncidentFilter);
-    if (status !== 'all' && !VALID_STATUS.includes(status)) {
-      throw new InvalidDashboardInputError('status inválido');
-    }
+  async execute(input: ListIncidentsInput): Promise<IncidentPage> {
+    const filters = parseIncidentFilters(input);
     let limit = 25;
     if (input.limit !== undefined) {
       if (!/^\d+$/.test(input.limit)) throw new InvalidDashboardInputError('limit inválido');
@@ -28,10 +28,11 @@ export class ListIncidents {
     }
     let cursor: { openedAt: string; id: string } | null = null;
     if (input.cursor !== undefined) {
-      const decoded = decodeCursor(input.cursor, status);
+      const fh = filterFingerprint(filters);
+      const decoded = decodeCursor(input.cursor, filters.status, fh);
       if (decoded === null) throw new InvalidDashboardInputError('cursor inválido');
       cursor = { openedAt: decoded.openedAt, id: decoded.id };
     }
-    return this.reader.listIncidents({ status, limit, cursor });
+    return this.reader.listIncidents({ limit, cursor, filters });
   }
 }

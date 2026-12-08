@@ -120,6 +120,9 @@ export const incidents = pgTable(
     uniqueIndex('incidents_alert_id_unique').on(t.alertId).where(sql`${t.alertId} IS NOT NULL`),
     index('incidents_shipment_id_idx').on(t.shipmentId),
     index('incidents_status_idx').on(t.status),
+    index('incidents_opened_at_idx').on(t.openedAt),
+    index('incidents_status_opened_at_idx').on(t.status, t.openedAt),
+    index('incidents_device_opened_at_idx').on(t.deviceId, t.openedAt),
   ],
 );
 

@@ -1,14 +1,17 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { alerts, incidents } from '../../db/schema.ts';
 import { readings } from '../../db/schema.ts';
 import { incidentAudioArrivals, incidentEvents } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
+import type { DashboardKpis } from '../domain/dashboard-types.ts';
 import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
-import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, Telemetry } from '../domain/dashboard-types.ts';
+import type { ExportSourceRow, IncidentExportReader } from '../../incidents/domain/incident-export.ts';
+import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, IncidentFilters, Telemetry } from '../domain/dashboard-types.ts';
 import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
-import { encodeCursor } from '../application/dashboard-cursor.ts';
+import { encodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
 import { INCIDENT_ARRIVAL_PAGE_LIMIT } from '../domain/dashboard-arrivals.ts';
-import { isSimulatedRaw } from '../../simulation/domain/simulation.ts';
+import { isSimulatedRaw, simulationSqlPredicate } from '../../simulation/domain/simulation.ts';
+import { severitySqlPredicate } from '../../alert-catalog/domain/alert-catalog-severity-sql.ts';
 import type { AlertCatalogRepository, SeverityOverrideReader } from '../../alert-catalog/domain/alert-catalog-ports.ts';
 import { ResolveAlertCatalogEntry } from '../../alert-catalog/application/resolve-alert-catalog.use-case.ts';
 import type { ResolvedAlertCatalog } from '../../alert-catalog/domain/alert-catalog-types.ts';
@@ -19,6 +22,9 @@ export interface DashboardCatalogDeps {
 }
 
 const toIso = (value: Date): string => value.toISOString();
+
+/** `db.execute` con SQL crudo devuelve timestamptz como texto; se normaliza aquí. */
+const asDate = (value: unknown): Date => (value instanceof Date ? value : new Date(value as string));
 
 const finiteOrNull = (value: string | null): number | null => {
   if (value === null) return null;
@@ -34,7 +40,7 @@ const pickAlertType = (phases: Array<{ isClosed: boolean; alertType: string | nu
 };
 
 /** Lectura local de la proyección del webhook sobre Postgres (R2–R5 de #11), enriquecida con el catálogo (R5 de #12). */
-export class DrizzleDashboardRepository implements DashboardReader {
+export class DrizzleDashboardRepository implements DashboardReader, IncidentExportReader {
   private readonly db: DbClient;
   private readonly catalog: DashboardCatalogDeps;
 
@@ -47,33 +53,108 @@ export class DrizzleDashboardRepository implements DashboardReader {
     return new ResolveAlertCatalogEntry(this.catalog.repository, this.catalog.overrides).execute({ alertType, raw });
   }
 
+  private severityOf(): SQL {
+    return sql.raw(severitySqlPredicate('"al"."alertType"', '"al"."raw"'));
+  }
+
+  private simulationOf(): SQL {
+    return sql.raw(simulationSqlPredicate('"al"."raw"'));
+  }
+
+  /** Cláusulas WHERE idénticas para lista y KPIs (R2 coherente con R1). */
+  private filterConditions(f: IncidentFilters): SQL[] {
+    const conditions: SQL[] = [];
+    if (f.status !== 'all') conditions.push(sql`"i"."status" = ${f.status}`);
+    if (f.alertType !== null) conditions.push(sql`"al"."alertType" = ${f.alertType}`);
+    if (f.severity !== null) conditions.push(sql`${this.severityOf()} = ${f.severity}`);
+    if (f.deviceId !== null) conditions.push(sql`"i"."device_id" = ${f.deviceId}`);
+    if (f.shipmentId !== null) conditions.push(sql`"i"."shipment_id" = ${f.shipmentId}`);
+    if (f.from !== null) conditions.push(sql`"i"."opened_at" >= ${f.from}`);
+    if (f.to !== null) conditions.push(sql`"i"."opened_at" <= ${f.to}`);
+    if (f.q !== null) {
+      const needle = f.q.toLowerCase();
+      conditions.push(sql`(
+        position(${needle} in lower("i"."device_id")) > 0 OR
+        position(${needle} in lower("i"."shipment_id")) > 0 OR
+        position(${needle} in lower("i"."id"::text)) > 0 OR
+        position(${needle} in lower("i"."alert_id")) > 0 OR
+        position(${needle} in lower("loc"."address")) > 0
+      )`);
+    }
+    const simulated = this.simulationOf();
+    if (f.view === 'all' || f.view === 'critical' || f.view === 'unattended') {
+      conditions.push(sql`NOT (${simulated})`);
+    }
+    if (f.view === 'simulations') conditions.push(simulated);
+    if (f.view === 'critical') conditions.push(sql`${this.severityOf()} = 'critica'`);
+    if (f.view === 'unattended') conditions.push(sql`"i"."status" = 'open'`);
+    if (f.view === 'mine' && f.actorUserId !== null) {
+      conditions.push(sql`EXISTS (
+        SELECT 1 FROM "incident_events" AS "e"
+        WHERE "e"."incident_id" = "i"."id"
+          AND "e"."kind" IN ('attended', 'resolved')
+          AND "e"."actor_user_id" = ${f.actorUserId}::uuid
+          AND "e"."id" = (
+            SELECT MAX("e2"."id") FROM "incident_events" AS "e2"
+            WHERE "e2"."incident_id" = "i"."id" AND "e2"."kind" IN ('attended', 'resolved')
+          )
+      )`);
+    }
+    return conditions;
+  }
+
+  private filteredFromWhere(f: IncidentFilters, extra: SQL[] = []): SQL {
+    const conditions = [...this.filterConditions(f), ...extra];
+    return sql`
+      FROM "incidents" AS "i"
+      LEFT JOIN LATERAL (
+        SELECT "a"."alert_type" AS "alertType", "a"."raw" AS "raw"
+        FROM "alerts" AS "a" WHERE "a"."alert_id" = "i"."alert_id"
+        ORDER BY "a"."is_closed" LIMIT 1
+      ) AS "al" ON true
+      LEFT JOIN LATERAL (
+        SELECT "r"."location_address" AS "address" FROM "readings" AS "r"
+        WHERE "r"."device_id" = "i"."device_id" ORDER BY "r"."entry_time" DESC LIMIT 1
+      ) AS "loc" ON true
+      ${conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``}
+    `;
+  }
+
   async listIncidents(input: {
-    status: 'open' | 'in_progress' | 'resolved' | 'all';
     limit: number;
     cursor: { openedAt: string; id: string } | null;
+    filters: IncidentFilters;
   }): Promise<IncidentPage> {
-    const conditions = [];
-    if (input.status !== 'all') conditions.push(eq(incidents.status, input.status));
+    const f = input.filters;
+    const extra: SQL[] = [];
     if (input.cursor !== null) {
-      conditions.push(
-        sql`(${incidents.openedAt}, ${incidents.id}) < (${input.cursor.openedAt}::timestamptz, ${input.cursor.id}::uuid)`,
+      extra.push(
+        sql`("i"."opened_at", "i"."id") < (${input.cursor.openedAt}::timestamptz, ${input.cursor.id}::uuid)`,
       );
     }
-    const rows = await this.db
-      .select({
-        id: incidents.id,
-        status: incidents.status,
-        openedAt: incidents.openedAt,
-        closedAt: incidents.closedAt,
-        deviceId: incidents.deviceId,
-        shipmentId: incidents.shipmentId,
-        alertId: incidents.alertId,
-        openedUs: sql<string>`to_char(${incidents.openedAt}, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
-      })
-      .from(incidents)
-      .where(conditions.length > 0 ? sql`${sql.join(conditions, sql` AND `)}` : undefined)
-      .orderBy(desc(incidents.openedAt), desc(incidents.id))
-      .limit(input.limit + 1);
+    interface ListRow extends Record<string, unknown> {
+      id: string;
+      status: string;
+      openedAt: Date;
+      closedAt: Date | null;
+      deviceId: string;
+      shipmentId: string | null;
+      alertId: string | null;
+      alertType: string | null;
+      openedUs: string;
+    }
+    const rows = (
+      await this.db.execute<ListRow>(sql`
+        SELECT "i"."id" AS "id", "i"."status" AS "status",
+               "i"."opened_at" AS "openedAt", "i"."closed_at" AS "closedAt",
+               "i"."device_id" AS "deviceId", "i"."shipment_id" AS "shipmentId",
+               "i"."alert_id" AS "alertId", "al"."alertType" AS "alertType",
+               to_char("i"."opened_at", 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "openedUs"
+        ${this.filteredFromWhere(f, extra)}
+        ORDER BY "i"."opened_at" DESC, "i"."id" DESC
+        LIMIT ${input.limit + 1}
+      `)
+    ).rows;
     const page = rows.slice(0, input.limit);
     const alertIds = [...new Set(page.map((r) => r.alertId).filter((id): id is string => id !== null))];
     const alertRows =
@@ -102,8 +183,8 @@ export class DrizzleDashboardRepository implements DashboardReader {
         return {
           id: row.id,
           status: row.status as IncidentDetail['status'],
-          openedAt: toIso(row.openedAt),
-          closedAt: row.closedAt === null ? null : toIso(row.closedAt),
+          openedAt: toIso(asDate(row.openedAt)),
+          closedAt: row.closedAt === null ? null : toIso(asDate(row.closedAt)),
           alertType,
           deviceId: row.deviceId,
           shipmentId: row.shipmentId,
@@ -121,8 +202,190 @@ export class DrizzleDashboardRepository implements DashboardReader {
     if (last === undefined) return { items, nextCursor: null };
     return {
       items,
-      nextCursor: encodeCursor({ openedAt: last.openedUs, id: last.id, status: input.status }),
+      nextCursor: encodeCursor({ openedAt: last.openedUs, id: last.id, status: f.status, fh: filterFingerprint(f) }),
     };
+  }
+
+  async getKpis(input: { filters: IncidentFilters; now: Date; shiftStart: Date }): Promise<DashboardKpis> {
+    const f = input.filters;
+    interface KpiRow extends Record<string, unknown> {
+      openCount: string;
+      criticalCount: string;
+      criticalUnattendedCount: string;
+      relevantCount: string;
+      ordinaryCount: string;
+      resolvedShift: string;
+      oldestId: string | null;
+      oldestOpenedAt: string | null;
+      oldestTarget: number | null;
+    }
+    const rows = (
+      await this.db.execute<KpiRow>(sql`
+        WITH "f" AS (
+          SELECT "i"."id" AS "id", "i"."status" AS "status",
+                 "i"."opened_at" AS "openedAt",
+                 ${this.severityOf()} AS "sev",
+                 "al"."alertType" AS "alertType", "al"."raw" AS "raw"
+          ${this.filteredFromWhere(f)}
+        )
+        SELECT
+          COUNT(*) FILTER (WHERE "status" IN ('open', 'in_progress')) AS "openCount",
+          COUNT(*) FILTER (WHERE "sev" = 'critica') AS "criticalCount",
+          COUNT(*) FILTER (WHERE "sev" = 'critica' AND "status" = 'open') AS "criticalUnattendedCount",
+          COUNT(*) FILTER (WHERE "sev" = 'relevante') AS "relevantCount",
+          COUNT(*) FILTER (WHERE "sev" = 'ordinaria') AS "ordinaryCount",
+          (SELECT COUNT(DISTINCT "e"."incident_id") FROM "incident_events" AS "e"
+            WHERE "e"."kind" = 'resolved' AND "e"."occurred_at" >= ${input.shiftStart}
+            AND "e"."incident_id" IN (SELECT "id" FROM "f")) AS "resolvedShift",
+          (SELECT "o"."id" FROM (
+            SELECT "ff"."id" AS "id" FROM "f" AS "ff"
+            WHERE "ff"."status" = 'open' ORDER BY "ff"."openedAt" DESC, "ff"."id" DESC LIMIT 1
+          ) AS "o") AS "oldestId",
+          (SELECT "o"."openedAt" FROM (
+            SELECT "ff"."openedAt" AS "openedAt" FROM "f" AS "ff"
+            WHERE "ff"."status" = 'open' ORDER BY "ff"."openedAt" DESC, "ff"."id" DESC LIMIT 1
+          ) AS "o") AS "oldestOpenedAt",
+          (SELECT "ac"."response_target_minutes" FROM "alert_catalog" AS "ac"
+            WHERE "ac"."alert_type" = (
+              SELECT "ff"."alertType" FROM "f" AS "ff"
+              WHERE "ff"."status" = 'open' ORDER BY "ff"."openedAt" DESC, "ff"."id" DESC LIMIT 1
+            ) LIMIT 1) AS "oldestTarget"
+        FROM "f"
+      `)
+    ).rows;
+    const row = rows[0];
+    if (row === undefined) throw new Error('sin filas de KPIs');
+    const toInt = (value: unknown): number => (typeof value === 'string' ? Number.parseInt(value, 10) : Number(value));
+    const oldestOpenedAt = row.oldestOpenedAt === null ? null : new Date(row.oldestOpenedAt);
+    return {
+      openCount: toInt(row.openCount),
+      criticalCount: toInt(row.criticalCount),
+      criticalUnattendedCount: toInt(row.criticalUnattendedCount),
+      relevantCount: toInt(row.relevantCount),
+      ordinaryCount: toInt(row.ordinaryCount),
+      resolvedInShiftCount: toInt(row.resolvedShift),
+      oldestUnattended:
+        row.oldestId === null || oldestOpenedAt === null
+          ? null
+          : {
+              id: row.oldestId,
+              openedAt: oldestOpenedAt.toISOString(),
+              elapsedMinutes: Math.max(0, Math.floor((input.now.getTime() - oldestOpenedAt.getTime()) / 60000)),
+              targetMinutes: row.oldestTarget,
+              overTarget:
+                row.oldestTarget !== null &&
+                Math.max(0, Math.floor((input.now.getTime() - oldestOpenedAt.getTime()) / 60000)) >= row.oldestTarget,
+            },
+    };
+  }
+
+  /** Filas de exportación (R4): mismas condiciones que lista/KPIs, más recientes primero. */
+  async listExportRows(filters: IncidentFilters, limit: number): Promise<{ rows: ExportSourceRow[]; hasMore: boolean }> {
+    interface BaseRow extends Record<string, unknown> {
+      id: string;
+      status: string;
+      deviceId: string;
+      shipmentId: string | null;
+      alertId: string | null;
+      openedAt: Date;
+      closedAt: Date | null;
+    }
+    const fetched = (
+      await this.db.execute<BaseRow>(sql`
+        SELECT "i"."id" AS "id", "i"."status" AS "status",
+               "i"."device_id" AS "deviceId", "i"."shipment_id" AS "shipmentId",
+               "i"."alert_id" AS "alertId",
+               "i"."opened_at" AS "openedAt", "i"."closed_at" AS "closedAt"
+        ${this.filteredFromWhere(filters)}
+        ORDER BY "i"."opened_at" DESC, "i"."id" DESC
+        LIMIT ${limit}
+      `)
+    ).rows;
+    const hasMore = fetched.length >= limit;
+    const page = fetched.slice(0, Math.max(0, limit - 1));
+    if (page.length === 0) return { rows: [], hasMore };
+    const ids = page.map((r) => r.id);
+    const alertIds = [...new Set(page.map((r) => r.alertId).filter((id): id is string => id !== null))];
+    const alertRows =
+      alertIds.length === 0
+        ? []
+        : await this.db
+            .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
+            .from(alerts)
+            .where(inArray(alerts.alertId, alertIds));
+    const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
+    for (const row of alertRows) {
+      const list = byAlert.get(row.alertId) ?? [];
+      list.push({ isClosed: row.isClosed, alertType: row.alertType, raw: row.raw });
+      byAlert.set(row.alertId, list);
+    }
+    interface EventRow extends Record<string, unknown> {
+      incidentId: string;
+      actorId: string | null;
+      occurredAt: Date | null;
+      detail: unknown;
+    }
+    const latestBy = async (kind: string): Promise<Map<string, EventRow>> => {
+      const rows = (
+        await this.db.execute<EventRow>(sql`
+          SELECT DISTINCT ON ("incident_id") "incident_id" AS "incidentId",
+                 "actor_user_id" AS "actorId", "occurred_at" AS "occurredAt", "detail" AS "detail"
+          FROM "incident_events"
+          WHERE "incident_id" IN ${sql`(${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`} AND "kind" = ${kind}
+          ORDER BY "incident_id", "occurred_at" DESC NULLS LAST, "id" DESC
+        `)
+      ).rows;
+      return new Map(rows.map((r) => [r.incidentId, r]));
+    };
+    const [attended, resolved, observed] = await Promise.all([
+      latestBy('attended'),
+      latestBy('resolved'),
+      latestBy('observation_added'),
+    ]);
+    const actorIds = [...new Set([...attended.values()].map((r) => r.actorId).filter((id): id is string => id !== null))];
+    const emailByUser = new Map<string, string>();
+    if (actorIds.length > 0) {
+      const userRows = await this.db.execute<{ id: string; email: string }>(
+        sql`SELECT "id" AS "id", "email" AS "email" FROM "users" WHERE "id" IN ${sql`(${sql.join(actorIds.map((id) => sql`${id}::uuid`), sql`, `)})`}`,
+      );
+      for (const u of userRows.rows) emailByUser.set(u.id, u.email);
+    }
+    const detailText = (detail: unknown, key: string): string | null => {
+      if (detail === null || typeof detail !== 'object') return null;
+      const value = (detail as Record<string, unknown>)[key];
+      return typeof value === 'string' && value !== '' ? value : null;
+    };
+    const rows: ExportSourceRow[] = await Promise.all(
+      page.map(async (row) => {
+        const phases = row.alertId === null ? [] : (byAlert.get(row.alertId) ?? []);
+        const alertType = row.alertId === null ? null : pickAlertType(phases);
+        const raw = phases.find((p) => !p.isClosed)?.raw ?? phases[0]?.raw ?? null;
+        const resolvedCatalog = await this.resolveCatalog(alertType, raw);
+        const attendedRow = attended.get(row.id);
+        const resolvedRow = resolved.get(row.id);
+        const observedRow = observed.get(row.id);
+        return {
+          id: row.id,
+          status: row.status,
+          severity: resolvedCatalog.severity,
+          alertType,
+          deviceId: row.deviceId,
+          shipmentId: row.shipmentId,
+          openedAt: asDate(row.openedAt),
+          closedAt: row.closedAt === null ? null : asDate(row.closedAt),
+          attendedByEmail:
+            attendedRow?.actorId === undefined || attendedRow.actorId === null
+              ? null
+              : (emailByUser.get(attendedRow.actorId) ?? null),
+          resolvedAt:
+            resolvedRow?.occurredAt === undefined || resolvedRow.occurredAt === null ? null : asDate(resolvedRow.occurredAt),
+          outcome: resolvedRow === undefined ? null : detailText(resolvedRow.detail, 'outcome'),
+          closingNotes: resolvedRow === undefined ? null : detailText(resolvedRow.detail, 'closingNotes'),
+          lastObservation: observedRow === undefined ? null : detailText(observedRow.detail, 'text'),
+        };
+      }),
+    );
+    return { rows, hasMore };
   }
 
   async getIncident(id: string): Promise<IncidentDetail | null> {

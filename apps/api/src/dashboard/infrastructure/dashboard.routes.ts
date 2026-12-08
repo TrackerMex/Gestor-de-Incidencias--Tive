@@ -1,7 +1,10 @@
 import { Hono } from 'hono';
 import type { ChangeFeed, DashboardReader } from '../domain/dashboard-ports.ts';
-import { DashboardNotFoundError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
+import type { AuthActor } from '../../auth/domain/auth-types.ts';
+import type { SessionService, UserRepository } from '../../auth/domain/auth-ports.ts';
+import { DashboardNotFoundError, DashboardUnauthorizedError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
 import { ListIncidents } from '../application/list-incidents.use-case.ts';
+import { GetDashboardKpis } from '../application/get-dashboard-kpis.use-case.ts';
 import { ListIncidentArrivals } from '../application/list-incident-arrivals.use-case.ts';
 import { GetIncidentDetail } from '../application/get-incident-detail.use-case.ts';
 import { GetIncidentTelemetry } from '../application/get-incident-telemetry.use-case.ts';
@@ -9,9 +12,37 @@ import { GetIncidentTelemetry } from '../application/get-incident-telemetry.use-
 export interface DashboardRouteDeps {
   readonly reader: DashboardReader;
   readonly feed: ChangeFeed;
+  /** Opcional: solo se usa para `view=mine` (sin sesión responde 401). */
+  readonly sessions?: SessionService | undefined;
+  readonly users?: UserRepository | undefined;
 }
 
 const HEARTBEAT_MS = 15_000;
+
+/** Lee el actor de la cookie sin exigirlo (las lecturas son públicas). */
+async function optionalActor(
+  c: { req: { header(name: string): string | undefined } },
+  deps: DashboardRouteDeps,
+): Promise<AuthActor | null> {
+  if (deps.sessions === undefined || deps.users === undefined) return null;
+  const cookie = c.req.header('cookie') ?? '';
+  const token = /(?:^|;\s*)tive_session=([^;]*)/.exec(cookie)?.[1];
+  if (token === undefined || token === '') return null;
+  let claims: { sub: string; role: string } | null;
+  try {
+    claims = deps.sessions.verify(token);
+  } catch {
+    return null;
+  }
+  if (claims === null) return null;
+  try {
+    const stored = await deps.users.findById(claims.sub);
+    if (stored === null) return null;
+    return { userId: stored.id, role: stored.role };
+  } catch {
+    return null;
+  }
+}
 
 /** Rutas públicas de lectura del tablero (R2–R6, R9). Misma proyección con o sin sesión. */
 export function createDashboardRoutes(deps: DashboardRouteDeps): Hono {
@@ -20,14 +51,48 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): Hono {
 
   app.get('/incidents', async (c) => {
     try {
+      const actor = await optionalActor(c, deps);
       const page = await new ListIncidents(deps.reader).execute({
         status: c.req.query('status'),
+        alertType: c.req.query('alertType'),
+        severity: c.req.query('severity'),
+        deviceId: c.req.query('deviceId'),
+        shipmentId: c.req.query('shipmentId'),
+        from: c.req.query('from'),
+        to: c.req.query('to'),
+        q: c.req.query('q'),
+        view: c.req.query('view'),
         limit: c.req.query('limit'),
         cursor: c.req.query('cursor'),
+        actorUserId: actor?.userId ?? null,
       });
       return c.json(page, 200, noStore);
     } catch (error) {
       if (error instanceof InvalidDashboardInputError) return c.json({ code: 'invalid_request' }, 400, noStore);
+      if (error instanceof DashboardUnauthorizedError) return c.json({ code: 'unauthorized' }, 401, noStore);
+      return c.json({ code: 'unavailable' }, 503, noStore);
+    }
+  });
+
+  app.get('/kpis', async (c) => {
+    try {
+      const actor = await optionalActor(c, deps);
+      const kpis = await new GetDashboardKpis(deps.reader).execute({
+        status: c.req.query('status'),
+        alertType: c.req.query('alertType'),
+        severity: c.req.query('severity'),
+        deviceId: c.req.query('deviceId'),
+        shipmentId: c.req.query('shipmentId'),
+        from: c.req.query('from'),
+        to: c.req.query('to'),
+        q: c.req.query('q'),
+        view: c.req.query('view'),
+        actorUserId: actor?.userId ?? null,
+      });
+      return c.json(kpis, 200, noStore);
+    } catch (error) {
+      if (error instanceof InvalidDashboardInputError) return c.json({ code: 'invalid_request' }, 400, noStore);
+      if (error instanceof DashboardUnauthorizedError) return c.json({ code: 'unauthorized' }, 401, noStore);
       return c.json({ code: 'unavailable' }, 503, noStore);
     }
   });

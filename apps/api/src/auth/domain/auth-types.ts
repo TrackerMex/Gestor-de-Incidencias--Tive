@@ -2,16 +2,17 @@
 export type UserRole = 'admin' | 'monitorista';
 
 /** Permisos que gating `requirePermission` (decisión humana H1/H2). */
-export type Permission = 'tive:alert:write' | 'tive:read' | 'tive:sync:run' | 'users:manage' | 'catalog:manage';
+export type Permission = 'tive:alert:write' | 'tive:read' | 'tive:sync:run' | 'users:manage' | 'catalog:manage' | 'incidents:export';
 
 /**
  * Matriz de permisos aprobada (H1, H2 en `requirements.md`):
- * sin sesión solo lectura; `monitorista` opera alertas y consulta Tive;
- * `admin` añade conciliación, gestión de usuarios y catálogo de severidad (R10 de #12).
+ * sin sesión solo lectura; `monitorista` opera alertas, consulta Tive y exporta a Excel;
+ * `admin` añade conciliación, gestión de usuarios y catálogo de severidad (R10 de #12)
+ * y también exporta a Excel (R10 de #14).
  */
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
-  monitorista: ['tive:alert:write', 'tive:read'],
-  admin: ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage'],
+  monitorista: ['tive:alert:write', 'tive:read', 'incidents:export'],
+  admin: ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage', 'incidents:export'],
 };
 
 /** Usuario sin secretos (lo que viaja en respuestas y en la sesión). */

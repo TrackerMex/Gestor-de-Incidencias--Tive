@@ -1,50 +1,81 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeCursor, encodeCursor } from './dashboard-cursor.ts';
+import { decodeCursor, encodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
+import type { IncidentFilters } from '../domain/dashboard-types.ts';
 
-describe('R3: cursor opaco sobre (opened_at DESC, id DESC) con filtro efectivo', () => {
-  test('codifica y decodifica el par de orden con el filtro', () => {
+const filters = (overrides: Partial<IncidentFilters> = {}): IncidentFilters => ({
+  status: 'all',
+  alertType: null,
+  severity: null,
+  deviceId: null,
+  shipmentId: null,
+  from: null,
+  to: null,
+  q: null,
+  view: 'all',
+  actorUserId: null,
+  ...overrides,
+});
+
+describe('R1: cursor opaco ligado al conjunto de filtros', () => {
+  test('codifica y decodifica con la huella del filtro vigente', () => {
+    const fh = filterFingerprint(filters());
     const cursor = encodeCursor({
       openedAt: '2026-12-01T12:00:00.000Z',
       id: '11111111-1111-4111-8111-111111111111',
-      status: 'open',
+      status: 'all',
+      fh,
     });
-    assert.deepEqual(decodeCursor(cursor, 'open'), {
+    assert.deepEqual(decodeCursor(cursor, 'all', fh), {
       openedAt: '2026-12-01T12:00:00.000Z',
       id: '11111111-1111-4111-8111-111111111111',
-      status: 'open',
+      status: 'all',
+      fh,
     });
   });
 
-  test('cursor de otro filtro se considera inválido', () => {
+  test('cursor de otro filtro o conjunto se considera inválido', () => {
+    const fh = filterFingerprint(filters());
+    const other = filterFingerprint(filters({ status: 'open' }));
+    assert.notEqual(fh, other);
     const cursor = encodeCursor({
       openedAt: '2026-12-01T12:00:00.000Z',
       id: '11111111-1111-4111-8111-111111111111',
-      status: 'open',
+      status: 'all',
+      fh,
     });
-    assert.equal(decodeCursor(cursor, 'resolved'), null);
-    assert.equal(decodeCursor(cursor, 'all'), null);
+    assert.equal(decodeCursor(cursor, 'open', fh), null);
+    assert.equal(decodeCursor(cursor, 'all', other), null);
+    assert.equal(decodeCursor(cursor, 'all', 'zzzzzzzz'), null);
   });
 
   test('texto corrupto, JSON roto o formas inválidas dan null', () => {
-    assert.equal(decodeCursor('no-es-base64!!!', 'open'), null);
-    assert.equal(decodeCursor(Buffer.from('[]', 'utf8').toString('base64url'), 'open'), null);
+    const fh = filterFingerprint(filters());
+    assert.equal(decodeCursor('no-es-base64!!!', 'all', fh), null);
+    assert.equal(decodeCursor(Buffer.from('[]', 'utf8').toString('base64url'), 'all', fh), null);
     assert.equal(
       decodeCursor(
-        Buffer.from(JSON.stringify({ openedAt: 'ayer', id: 'x', status: 'open' }), 'utf8').toString('base64url'),
-        'open',
+        Buffer.from(JSON.stringify({ openedAt: 'ayer', id: 'x', status: 'all', fh }), 'utf8').toString('base64url'),
+        'all',
+        fh,
+      ),
+      null,
+    );
+    assert.equal(
+      decodeCursor(
+        Buffer.from(JSON.stringify({ openedAt: '2026-12-01T12:00:00.000Z', id: '11111111-1111-4111-8111-111111111111', status: 'all' }), 'utf8').toString('base64url'),
+        'all',
+        fh,
       ),
       null,
     );
   });
 
-  test('sin filtro el cursor usa el filtro efectivo all', () => {
-    const cursor = encodeCursor({
-      openedAt: '2026-12-01T12:00:00.000Z',
-      id: '11111111-1111-4111-8111-111111111111',
-      status: 'all',
-    });
-    assert.notEqual(decodeCursor(cursor, 'all'), null);
-    assert.equal(decodeCursor(cursor, 'open'), null);
+  test('la huella es estable y sensible a cada campo', () => {
+    const base = filterFingerprint(filters());
+    assert.equal(filterFingerprint(filters()), base);
+    assert.notEqual(filterFingerprint(filters({ q: 'dev-1' })), base);
+    assert.notEqual(filterFingerprint(filters({ actorUserId: 'u-1' })), base);
+    assert.match(base, /^[0-9a-f]{8}$/);
   });
 });
