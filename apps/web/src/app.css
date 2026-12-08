@@ -297,7 +297,7 @@ input::placeholder {
   }
 }
 
-header {
+.app-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -310,7 +310,7 @@ header {
 /* En escritorio la cabecera va en una sola fila (maqueta); en anchos
    chicos se permite el salto de línea. */
 @media (min-width: 1280px) {
-  header {
+  .app-header {
     flex-wrap: nowrap;
   }
   .head-session {
@@ -500,7 +500,7 @@ header nav[aria-label='Vistas'] .nav-current {
   font-weight: 600;
 }
 
-footer {
+.app-footer {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
@@ -615,4 +615,17 @@ main {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+}
+
+
+/* La cabecera de Guardia conserva sesión, tema y avisos sin repetir el estado del webhook del muro. */
+.app-header.guard-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.guard-shell .head-tools > [aria-label='Estado del webhook'] { display: none; }
+.guard-shell .head-session {
+  grid-column: 1 / -1;
+  justify-content: end;
+  margin-inline-start: 0;
 }

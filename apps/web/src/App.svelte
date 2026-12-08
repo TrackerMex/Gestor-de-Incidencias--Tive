@@ -5,7 +5,7 @@
   import { login, logout, refreshSession, session } from './lib/auth.svelte.ts';
   import { initTheme, theme, toggleTheme } from './lib/theme.svelte.ts';
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
-  import { audioSignal, dismissAudioNotice, enableAudioBoard, initAudioBoard } from './lib/audio-board.svelte.ts';
+  import { audioSignal, dismissAudioNotice, enableAudioBoard, initAudioBoard, setAudioSuspended } from './lib/audio-board.svelte.ts';
   import { initWebhookStatus, refreshWebhookStatus, webhookUi } from './lib/webhook-status-board.svelte.ts';
   import WebhookIndicator from './components/WebhookIndicator.svelte';
   import AudioLogView from './components/AudioLogView.svelte';
@@ -14,19 +14,47 @@
   import Analytics from './pages/Analytics.svelte';
   import Console from './pages/Console.svelte';
   import Login from './pages/Login.svelte';
+  import Wall from './pages/Wall.svelte';
+  import GuardMobile from './pages/GuardMobile.svelte';
+  import { guardHref } from './lib/mobile-guard.ts';
   import { audioUi, setAudioMode } from './lib/audio-board.svelte.ts';
   import type { AudioMode } from './lib/audio-modes.ts';
 
   let href = $state(window.location.href);
+  const mobileQuery = window.matchMedia('(max-width: 480px)');
+  let mobile = $state(mobileQuery.matches);
+  let guardReturn = $state<string | null>(null);
+  const guardUrl = $derived(isHistoryPath() ? guardHref(href, 'historico') : href);
   let reloadToken = $state(0);
   let adminTick = $state(0);
   let streamStatus: StreamStatus = $state('conectado');
   let email = $state('');
   let password = $state('');
 
-  function navigate(to: string): void {
-    history.pushState({}, '', to);
+  function readLocation(): void {
+    const wasWall = isWallPath();
     href = window.location.href;
+    if (wasWall && !isWallPath()) void refreshSession();
+    guardReturn = typeof history.state?.guardReturn === 'string' ? history.state.guardReturn : null;
+    setAudioSuspended(isWallPath());
+    if (isWallPath()) audioMenuOpen = false;
+  }
+
+  function navigate(to: string): void {
+    const current = new URL(guardUrl, window.location.origin);
+    const returnTo = mobile && to.startsWith('/incidents/') && (current.pathname === '/' || current.pathname === '/history')
+      ? current.pathname + current.search : null;
+    history.pushState({ guardReturn: returnTo }, '', to);
+    readLocation();
+  }
+
+  function backFromGuardDetail(): void {
+    if (guardReturn !== null) history.back();
+    else navigate('/');
+  }
+
+  function focusLogin(input: HTMLInputElement): void {
+    input.focus();
   }
 
   function filterFromUrl(): string {
@@ -65,11 +93,11 @@
   }
 
   onMount(() => {
-    const onPop = (): void => {
-      href = window.location.href;
-    };
-    window.addEventListener('popstate', onPop);
-    void refreshSession();
+    readLocation();
+    const onWidth = (): void => { mobile = mobileQuery.matches; };
+    window.addEventListener('popstate', readLocation);
+    mobileQuery.addEventListener('change', onWidth);
+    if (!isWallPath()) void refreshSession();
     initTheme();
     initAudioBoard();
     initWebhookStatus();
@@ -85,7 +113,8 @@
     );
     stream.connect();
     return () => {
-      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('popstate', readLocation);
+      mobileQuery.removeEventListener('change', onWidth);
       stream?.disconnect();
     };
   });
@@ -109,7 +138,7 @@
   }
 
   function isWallPath(): boolean {
-    return new URL(href).pathname === '/wall';
+    return isActivePath('/muro') || isActivePath('/wall');
   }
 
   function isLoginPath(): boolean {
@@ -154,7 +183,10 @@
   }
 </script>
 
-<header>
+{#if isWallPath()}
+  <Wall {reloadToken} {streamStatus} />
+{:else}
+<header class="app-header" class:guard-shell={mobile && (isActivePath('/') || isHistoryPath())}>
   <div class="brand">
     <div aria-hidden="true" class="brand-mark">TM</div>
     <div class="brand-text">
@@ -167,7 +199,7 @@
     <a href="/" aria-current={isActivePath('/') ? 'page' : undefined} class:nav-current={isActivePath('/')} onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
     <a href="/history" aria-current={isActivePath('/history') ? 'page' : undefined} class:nav-current={isActivePath('/history')} onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
     <a href="/analytics" aria-current={isAnalyticsPath() ? 'page' : undefined} class:nav-current={isAnalyticsPath()} onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
-    <a href="/wall" aria-current={isActivePath('/wall') ? 'page' : undefined} class:nav-current={isActivePath('/wall')} onclick={(e) => { e.preventDefault(); navigate('/wall'); }}>Modo muro</a>
+    <a href="/muro" onclick={(e) => { e.preventDefault(); navigate('/muro'); }}>Modo muro</a>
     {#if session.user?.role === 'admin'}
       <button type="button" aria-current={isAdminPath() ? 'page' : undefined} class:nav-current={isAdminPath()} onclick={() => void openAdmin()}>Administración</button>
     {/if}
@@ -242,7 +274,7 @@
   <div role="dialog" aria-label="Iniciar sesión">
     <form onsubmit={submitLogin}>
       {#if session.expired}<p role="status">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</p>{/if}
-      <label>Correo <input type="email" name="email" bind:value={email} autocomplete="username" /></label>
+      <label>Correo <input type="email" name="email" bind:value={email} autocomplete="username" use:focusLogin /></label>
       <label>Contraseña <input type="password" name="password" bind:value={password} autocomplete="current-password" /></label>
       {#if session.loginError !== null}<p role="alert">{session.loginError}</p>{/if}
       {#if session.submitting}
@@ -262,27 +294,31 @@
     <Login onNavigate={navigate} />
   {:else if isAnalyticsPath()}
     <Analytics />
-  {:else if isWallPath()}
-    <section aria-label="Modo muro">
-      <h2>Modo muro</h2>
-      <p>Próximamente · <a href="/" onclick={(e) => { e.preventDefault(); navigate('/'); }}>Volver a Monitoreo</a></p>
-    </section>
   {:else if detailId() !== null}
     {@const currentId = detailId()}
     {#if currentId !== null}
-      <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={currentId} onNavigate={navigate} history={false} />
+      <Console filter={filterFromUrl()} search={searchFromUrl()} {reloadToken} selectedId={currentId}
+        onNavigate={navigate} history={false} presentation={mobile ? 'detail-only' : 'full'}
+        onDetailBack={mobile ? backFromGuardDetail : undefined} />
     {/if}
+  {:else if mobile}
+    <GuardMobile href={guardUrl} actor={session.user} onNavigate={navigate} {reloadToken} {streamStatus}>
+      {#snippet history(input)}
+        <Console filter="" {...input} selectedId={null} history presentation="history-only" />
+      {/snippet}
+    </GuardMobile>
   {:else}
     <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={null} onNavigate={navigate} history={isHistoryPath()} />
   {/if}
 </main>
 
-<footer>
+{#if !mobile || detailId() !== null || isAnalyticsPath() || isAdminPath() || isLoginPath()}
+<footer class="app-footer">
   <nav aria-label="Vistas">
     <a href="/" onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
     <a href="/history" onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
     <a href="/analytics" onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
-    <a href="/wall" onclick={(e) => { e.preventDefault(); navigate('/wall'); }}>Modo muro</a>
+    <a href="/muro" onclick={(e) => { e.preventDefault(); navigate('/muro'); }}>Modo muro</a>
   </nav>
   <p class="mono">
     {#if streamStatus === 'reconectando'}Reconectando · {:else}En vivo (SSE){#if lastEventMx() !== null} · último evento {lastEventMx()}{/if} · {/if}
@@ -290,3 +326,5 @@
   </p>
   <p class="mono atajos">Atajos <kbd>J</kbd>/<kbd>K</kbd> navegar <kbd>A</kbd> atender <kbd>C</kbd> resolver <kbd>/</kbd> buscar</p>
 </footer>
+{/if}
+{/if}

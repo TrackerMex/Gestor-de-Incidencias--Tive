@@ -102,11 +102,13 @@ test.describe('ui-console: consola de operación', () => {
     await expect(page.getByText('Selecciona una incidencia de la cola para ver el detalle.')).toBeVisible();
   });
 
-  test('R1: /wall muestra el marcador de posición sin enlaces rotos', async ({ page }) => {
+  test('R1: el enlace de Modo muro abre la vista y se puede volver por historial', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/wall`);
-    await expect(page.getByText('Próximamente')).toBeVisible();
-    await page.getByRole('link', { name: 'Volver a Monitoreo' }).click();
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await page.getByRole('navigation', { name: 'Vistas' }).first().getByRole('link', { name: 'Modo muro' }).click();
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/muro`);
+    await expect(page.getByRole('heading', { name: 'Centro de monitoreo' })).toBeVisible();
+    await page.goBack();
     await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/`);
   });
 
@@ -221,7 +223,7 @@ test.describe('ui-console: consola de operación', () => {
     await page.keyboard.press('a');
     await expect(page.getByText('En progreso · mon@example.com')).toBeVisible();
     await page.keyboard.press('c');
-    await expect(page.locator('#resolver-outcome')).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Resolver incidencia' }).getByRole('heading')).toBeFocused();
   });
 });
 

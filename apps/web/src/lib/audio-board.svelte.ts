@@ -39,6 +39,7 @@ let engine: AudioEngine | null = null;
 let log: AudioLog | null = null;
 let unlockAudio: (() => Promise<'ready' | 'denied'>) | null = null;
 let started = false;
+let suspended = false;
 
 const refreshLog = (): void => {
   audioUi.log = log?.list() ?? [];
@@ -48,6 +49,7 @@ const severityText = (severity: string | null): string =>
   severity === null ? '' : (SEVERITY_LABEL[severity] ?? severity);
 
 function handleNew(arrival: IncidentArrival, gap: boolean): void {
+  if (suspended) return;
   const decision = decideArrival(arrival, audioUi.mode, gap);
   if (decision.kind === 'drop') return;
   if (decision.kind === 'retry') {
@@ -77,8 +79,10 @@ function handleNew(arrival: IncidentArrival, gap: boolean): void {
 }
 
 async function refetchOnce(arrival: IncidentArrival): Promise<void> {
+  const active = consumer;
   try {
-    const page = await getIncidentArrivals(consumer?.getCursor() ?? null);
+    const page = await getIncidentArrivals(active?.getCursor() ?? null);
+    if (suspended || active !== consumer) return;
     const found = page.items.find((item) => item.incidentId === arrival.incidentId);
     if (found === undefined) return;
     const decision = decideArrival(found, audioUi.mode, false);
@@ -150,6 +154,15 @@ export function initAudioBoard(): void {
       },
     },
   );
+  if (!suspended) consumer = createConsumer();
+  try {
+    window.speechSynthesis?.addEventListener('voiceschanged', () => engine?.refreshVoices());
+  } catch {
+    // Sin eventos de voces: se relee en cada ciclo.
+  }
+}
+
+function createConsumer(): ArrivalConsumer {
   const feed: ArrivalFeed = {
     fetchBaseline: async () => (await getIncidentArrivals(null)).nextCursor,
     fetchPage: async (after: string) => {
@@ -157,16 +170,27 @@ export function initAudioBoard(): void {
       return { items: page.items, nextCursor: page.nextCursor, hasMore: page.hasMore };
     },
   };
-  consumer = new ArrivalConsumer(feed, {
-    onNew: (arrival, gap) => handleNew(arrival, gap),
+  const current = new ArrivalConsumer(feed, {
+    onNew: (arrival, gap) => { if (consumer === current) handleNew(arrival, gap); },
     onError: () => {
-      audioUi.feedError = true;
+      if (consumer === current) audioUi.feedError = true;
     },
   });
-  try {
-    window.speechSynthesis?.addEventListener('voiceschanged', () => engine?.refreshVoices());
-  } catch {
-    // Sin eventos de voces: se relee en cada ciclo.
+  return current;
+}
+
+/** El muro descarta su intervalo de altas sin alterar el modo ni el gesto guardado. */
+export function setAudioSuspended(value: boolean): void {
+  if (suspended === value) return;
+  suspended = value;
+  if (suspended) {
+    consumer = null;
+    engine?.clear();
+    audioUi.notice = null;
+  } else if (started) {
+    audioUi.feedError = false;
+    consumer = createConsumer();
+    void consumer.ready();
   }
 }
 
