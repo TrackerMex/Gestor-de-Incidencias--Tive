@@ -1,5 +1,5 @@
 import type { TiveClientConfig } from '../../config/config.ts';
-import type { TiveApiClient } from '../domain/tive-api-client.ts';
+import type { TiveApiClient, TiveReadControl } from '../domain/tive-api-client.ts';
 import type {
   Account,
   AlertDetail,
@@ -18,7 +18,7 @@ import type {
   TrackerDataPoint,
 } from '../domain/tive-types.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
-import { defaultFetch, systemClock } from './tive-transport.ts';
+import { defaultFetch, systemClock, withAbort } from './tive-transport.ts';
 import { TiveTokenProvider } from './tive-token-provider.ts';
 import { TiveRateLimiter } from './tive-rate-limiter.ts';
 import { performTiveRequest } from './tive-request.ts';
@@ -226,7 +226,7 @@ export class HttpTiveApiClient implements TiveApiClient {
     routeTemplate: string,
     path: string,
     query: Readonly<Record<string, QueryValue>> = {},
-    opts: { account?: boolean; body?: string; absoluteUrl?: string } = {},
+    opts: { account?: boolean; body?: string; absoluteUrl?: string; control?: TiveReadControl | undefined } = {},
   ): Promise<Response> {
     const url = new URL(opts.absoluteUrl ?? this.baseUrl + path);
     if (opts.absoluteUrl === undefined) {
@@ -251,7 +251,7 @@ export class HttpTiveApiClient implements TiveApiClient {
         timeoutMs: this.timeoutMs,
         retryAfterCapMs: 60_000,
       },
-      { method, routeTemplate, url: url.toString(), body: opts.body, headers },
+      { method, routeTemplate, url: url.toString(), body: opts.body, headers, control: opts.control },
     );
   }
 
@@ -260,11 +260,11 @@ export class HttpTiveApiClient implements TiveApiClient {
     routeTemplate: string,
     path: string,
     query: Readonly<Record<string, QueryValue>> = {},
-    opts: { account?: boolean; body?: string; absoluteUrl?: string } = {},
+    opts: { account?: boolean; body?: string; absoluteUrl?: string; control?: TiveReadControl | undefined } = {},
   ): Promise<unknown> {
     const res = await this.call(method, routeTemplate, path, query, opts);
     if (res.status === 204) return undefined;
-    const text = await res.text();
+    const text = await withAbort(opts.control?.signal, () => res.text());
     if (text === '') return undefined;
     try {
       return JSON.parse(text) as unknown;
@@ -304,6 +304,7 @@ export class HttpTiveApiClient implements TiveApiClient {
     query: Readonly<Record<string, QueryValue>>,
     map: (item: unknown) => T,
     account = true,
+    control?: TiveReadControl,
   ): Promise<T[]> {
     const items: T[] = [];
     const seen = new Set<string>();
@@ -314,12 +315,18 @@ export class HttpTiveApiClient implements TiveApiClient {
         throw new TiveApiError(`tive request failed: GET ${routeTemplate} (pagination loop)`);
       }
       seen.add(current);
-      const body = await this.callJson('GET', routeTemplate, '', {}, { account, absoluteUrl: current });
+      const body = await this.callJson('GET', routeTemplate, '', {}, { account, absoluteUrl: current, control });
       const data = (recordOf(body) ?? {})['data'];
+      if (control !== undefined && !Array.isArray(data)) {
+        throw new TiveApiError(`tive request failed: GET ${routeTemplate} (invalid page)`);
+      }
       if (Array.isArray(data)) {
         for (const item of data) items.push(map(item));
       }
       const rawNext = (recordOf(body) ?? {})['next'];
+      if (control !== undefined && rawNext != null && typeof rawNext !== 'string') {
+        throw new TiveApiError(`tive request failed: GET ${routeTemplate} (invalid page)`);
+      }
       next = typeof rawNext === 'string' && rawNext !== '' ? rawNext : null;
     }
     return items;
@@ -343,12 +350,15 @@ export class HttpTiveApiClient implements TiveApiClient {
     return mapShipment(body);
   }
 
-  async getShipmentStatus(shipmentId: string, options: ShipmentStatusOptions = {}): Promise<ShipmentStatus> {
+  async getShipmentStatus(shipmentId: string, options: ShipmentStatusOptions = {}, control?: TiveReadControl): Promise<ShipmentStatus> {
     const body = await this.callJson('GET', '/Shipments/{shipmentId}/status', `/Shipments/${encodeTiveId(shipmentId)}/status`, {
       loadTemperatureCalculations: boolParam(options.loadTemperatureCalculations),
       degreeMinutesMinTemp: options.degreeMinutesMinTemp === undefined ? undefined : String(options.degreeMinutesMinTemp),
       degreeMinutesMaxTemp: options.degreeMinutesMaxTemp === undefined ? undefined : String(options.degreeMinutesMaxTemp),
-    });
+    }, { control });
+    if (control !== undefined && recordOf(body) === undefined) {
+      throw new TiveApiError('tive request failed: GET /Shipments/{shipmentId}/status (invalid response)');
+    }
     return mapShipmentStatus(body);
   }
 
@@ -360,11 +370,11 @@ export class HttpTiveApiClient implements TiveApiClient {
     }, mapTrackerPoint);
   }
 
-  async getShipmentAlerts(shipmentId: string, params: TimeRange = {}): Promise<TiveAlert[]> {
+  async getShipmentAlerts(shipmentId: string, params: TimeRange = {}, control?: TiveReadControl): Promise<TiveAlert[]> {
     return this.getPaged('/Shipments/{shipmentId}/alerts', `/Shipments/${encodeTiveId(shipmentId)}/alerts`, {
       Start: timeParam(params.start),
       End: timeParam(params.end),
-    }, mapAlert);
+    }, mapAlert, true, control);
   }
 
   async listDevices(): Promise<Device[]> {

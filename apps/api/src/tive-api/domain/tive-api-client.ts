@@ -19,13 +19,18 @@ import type {
  * de uso de #7 y #10; `shipmentId`/`alertId`/`deviceId` son opacos
  * (`encodeURIComponent` en la implementación).
  */
+export interface TiveReadControl {
+  readonly signal: AbortSignal;
+  readonly remainingMs: () => number;
+}
+
 export interface TiveApiClient {
   listAccounts(): Promise<Account[]>;
   listShipments(params?: ListShipmentsParams): Promise<Shipment[]>;
   getShipment(shipmentId: string): Promise<Shipment>;
-  getShipmentStatus(shipmentId: string, options?: ShipmentStatusOptions): Promise<ShipmentStatus>;
+  getShipmentStatus(shipmentId: string, options?: ShipmentStatusOptions, control?: TiveReadControl): Promise<ShipmentStatus>;
   getShipmentTrackerData(shipmentId: string, params?: TrackerDataParams): Promise<TrackerDataPoint[]>;
-  getShipmentAlerts(shipmentId: string, params?: TimeRange): Promise<TiveAlert[]>;
+  getShipmentAlerts(shipmentId: string, params?: TimeRange, control?: TiveReadControl): Promise<TiveAlert[]>;
   listDevices(): Promise<Device[]>;
   getDevice(deviceId: string): Promise<Device>;
   getDeviceStatus(deviceId: string): Promise<DeviceStatus>;

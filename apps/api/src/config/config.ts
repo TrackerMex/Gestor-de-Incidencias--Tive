@@ -12,6 +12,7 @@ export const CONFIG_ENV_VARS = [
   'TIVE_ACCOUNT_ID',
   'TIVE_API_BASE_URL',
   'TIVE_API_TIMEOUT_MS',
+  'TIVE_LIVE_LOOKUP_TIMEOUT_MS',
   'TIVE_TOKEN_REFRESH_MARGIN_S',
   'WORKER_ENABLED',
   'WORKER_POLL_INTERVAL_MS',
@@ -212,6 +213,11 @@ export function loadTiveConfig(env: Env): TiveClientConfig {
     timeoutMs: integerInRange('TIVE_API_TIMEOUT_MS', env.TIVE_API_TIMEOUT_MS, 10000, 1, 600_000),
     tokenRefreshMarginS: integerInRange('TIVE_TOKEN_REFRESH_MARGIN_S', env.TIVE_TOKEN_REFRESH_MARGIN_S, 60, 0, 3600),
   };
+}
+
+/** Presupuesto total de una consulta interactiva (#18), distinto del timeout por intento. */
+export function loadTiveLiveTimeout(env: Env): number {
+  return integerInRange('TIVE_LIVE_LOOKUP_TIMEOUT_MS', env.TIVE_LIVE_LOOKUP_TIMEOUT_MS, 8000, 1, 600_000);
 }
 
 export interface ReconciliationConfig {

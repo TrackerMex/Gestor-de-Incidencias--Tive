@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { createAuditLogRoutes, type AuditLogRouteDeps } from './auth/infrastructure/audit-log.routes.ts';
+import { createTiveLiveRoutes, type TiveLiveRouteDeps } from './incidents/infrastructure/tive-live.routes.ts';
 import type { CheckHealth } from './health/application/check-health.use-case.ts';
 import { healthRoutes } from './health/infrastructure/health.routes.ts';
 import { ingestionRoutes, type IngestionRouteDeps } from './ingestion/infrastructure/ingestion.routes.ts';
@@ -29,6 +31,8 @@ import {
 
 export interface AppDependencies {
   readonly checkHealth: CheckHealth;
+  readonly auditLog?: AuditLogRouteDeps | undefined;
+  readonly tiveLive?: TiveLiveRouteDeps | undefined;
   /** Con secreto ausente o vacío la ruta responde 503 (R3 de #3). */
   readonly ingestion: IngestionRouteDeps;
   /** Ausente cuando AUTH_SESSION_SECRET falta: `/api/auth/*` responde 503 (R8). */
@@ -53,7 +57,9 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies): Hono {
   const app = new Hono()
     .route('/health', healthRoutes(deps.checkHealth))
-    .route('/webhooks/tive', ingestionRoutes(deps.ingestion));
+    .route('/webhooks/tive', ingestionRoutes(deps.ingestion))
+    .route('/api/admin/audit-log', createAuditLogRoutes(deps.auditLog))
+    .route('/api/incidents', createTiveLiveRoutes(deps.tiveLive));
   const withAuth =
     deps.auth === undefined
       ? app.route(

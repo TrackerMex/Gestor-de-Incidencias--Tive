@@ -14,7 +14,13 @@ export class TiveAuthError extends TiveApiError {
   override name = 'TiveAuthError';
 }
 
-/** Límite 429 agotado tras los 3 reintentos. */
+/** El 429 agotó los reintentos o su espera supera el presupuesto interactivo. */
 export class TiveRateLimitError extends TiveApiError {
   override name = 'TiveRateLimitError';
+  readonly retryAfterMs: number;
+
+  constructor(message: string, status = 429, retryAfterMs = 1000) {
+    super(message, status);
+    this.retryAfterMs = retryAfterMs;
+  }
 }

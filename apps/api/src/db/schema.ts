@@ -313,5 +313,8 @@ export const auditLog = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [index('audit_log_actor_occurred_idx').on(t.actorUserId, t.occurredAt)],
+  (t) => [
+    index('audit_log_actor_occurred_idx').on(t.actorUserId, t.occurredAt),
+    index('audit_log_occurred_id_idx').on(t.occurredAt, t.id),
+  ],
 );

@@ -1,4 +1,4 @@
-import type { TiveClock } from './tive-transport.ts';
+import { withAbort, type TiveClock } from './tive-transport.ts';
 
 /**
  * Límite preventivo de 100 peticiones por ventana de 60 s por clave
@@ -16,8 +16,9 @@ export class TiveRateLimiter {
     this.windowMs = windowMs;
   }
 
-  async waitForSlot(key: string): Promise<void> {
+  async waitForSlot(key: string, signal?: AbortSignal): Promise<void> {
     for (;;) {
+      signal?.throwIfAborted();
       const now = this.clock.now();
       const recent = (this.hits.get(key) ?? []).filter((t) => t > now - this.windowMs);
       if (recent.length < this.maxPerWindow) {
@@ -26,7 +27,7 @@ export class TiveRateLimiter {
         return;
       }
       const oldest = Math.min(...recent);
-      await this.clock.sleep(Math.max(oldest + this.windowMs - now, 0));
+      await withAbort(signal, () => this.clock.sleep(Math.max(oldest + this.windowMs - now, 0), signal));
     }
   }
 }
