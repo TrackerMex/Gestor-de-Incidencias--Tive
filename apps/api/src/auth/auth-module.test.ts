@@ -40,10 +40,10 @@ describe('R10: módulo auth en Clean Architecture con audit_log versionado', () 
   });
 
   test('la matriz de permisos cubre H2 (monitorista y admin)', () => {
-    assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['tive:alert:write', 'tive:read']);
+    assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['incidents:export', 'tive:alert:write', 'tive:read']);
     assert.deepEqual(
       [...ROLE_PERMISSIONS.admin].sort(),
-      ['catalog:manage', 'tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage'],
+      ['catalog:manage', 'incidents:export', 'tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage'],
     );
   });
 

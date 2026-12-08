@@ -368,7 +368,12 @@ const server = serve(
         },
       },
       auth: authDeps,
-      dashboard: { reader: dashboardReader, feed: dashboardFeed },
+      dashboard: {
+        reader: dashboardReader,
+        feed: dashboardFeed,
+        sessions: authDeps?.sessions,
+        users: authDeps?.users,
+      },
       alertCatalog: {
         catalog: new DrizzleAlertCatalogRepository(dashboardDb),
         audit: new DrizzleAuditLogger(authDb),

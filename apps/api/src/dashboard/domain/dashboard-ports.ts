@@ -1,4 +1,4 @@
-import type { ArrivalPage, IncidentDetail, IncidentFilter, IncidentSummary, Telemetry } from './dashboard-types.ts';
+import type { ArrivalPage, IncidentDetail, IncidentFilter, IncidentFilters, IncidentSummary, Telemetry } from './dashboard-types.ts';
 
 export type { ArrivalPage };
 
@@ -16,9 +16,9 @@ export interface TelemetryScope {
 /** Lectura local de la proyección del webhook (R2–R5). Sin Tive ni sesión. */
 export interface DashboardReader {
   listIncidents(input: {
-    status: IncidentFilter;
     limit: number;
     cursor: { openedAt: string; id: string } | null;
+    filters: IncidentFilters;
   }): Promise<IncidentPage>;
   getIncident(id: string): Promise<IncidentDetail | null>;
   /** Altas posteriores a `after` (seq como decimal) en orden de creación; `null` = línea base. */

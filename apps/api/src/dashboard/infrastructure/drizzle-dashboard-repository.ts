@@ -1,14 +1,15 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { alerts, incidents } from '../../db/schema.ts';
 import { readings } from '../../db/schema.ts';
 import { incidentAudioArrivals, incidentEvents } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
 import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
-import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, Telemetry } from '../domain/dashboard-types.ts';
+import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, IncidentFilters, Telemetry } from '../domain/dashboard-types.ts';
 import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
-import { encodeCursor } from '../application/dashboard-cursor.ts';
+import { encodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
 import { INCIDENT_ARRIVAL_PAGE_LIMIT } from '../domain/dashboard-arrivals.ts';
-import { isSimulatedRaw } from '../../simulation/domain/simulation.ts';
+import { isSimulatedRaw, simulationSqlPredicate } from '../../simulation/domain/simulation.ts';
+import { severitySqlPredicate } from '../../alert-catalog/domain/alert-catalog-severity-sql.ts';
 import type { AlertCatalogRepository, SeverityOverrideReader } from '../../alert-catalog/domain/alert-catalog-ports.ts';
 import { ResolveAlertCatalogEntry } from '../../alert-catalog/application/resolve-alert-catalog.use-case.ts';
 import type { ResolvedAlertCatalog } from '../../alert-catalog/domain/alert-catalog-types.ts';
@@ -19,6 +20,9 @@ export interface DashboardCatalogDeps {
 }
 
 const toIso = (value: Date): string => value.toISOString();
+
+/** `db.execute` con SQL crudo devuelve timestamptz como texto; se normaliza aquí. */
+const asDate = (value: unknown): Date => (value instanceof Date ? value : new Date(value as string));
 
 const finiteOrNull = (value: string | null): number | null => {
   if (value === null) return null;
@@ -48,32 +52,87 @@ export class DrizzleDashboardRepository implements DashboardReader {
   }
 
   async listIncidents(input: {
-    status: 'open' | 'in_progress' | 'resolved' | 'all';
     limit: number;
     cursor: { openedAt: string; id: string } | null;
+    filters: IncidentFilters;
   }): Promise<IncidentPage> {
-    const conditions = [];
-    if (input.status !== 'all') conditions.push(eq(incidents.status, input.status));
+    const f = input.filters;
+    const conditions: SQL[] = [];
+    if (f.status !== 'all') conditions.push(sql`"i"."status" = ${f.status}`);
     if (input.cursor !== null) {
       conditions.push(
-        sql`(${incidents.openedAt}, ${incidents.id}) < (${input.cursor.openedAt}::timestamptz, ${input.cursor.id}::uuid)`,
+        sql`("i"."opened_at", "i"."id") < (${input.cursor.openedAt}::timestamptz, ${input.cursor.id}::uuid)`,
       );
     }
-    const rows = await this.db
-      .select({
-        id: incidents.id,
-        status: incidents.status,
-        openedAt: incidents.openedAt,
-        closedAt: incidents.closedAt,
-        deviceId: incidents.deviceId,
-        shipmentId: incidents.shipmentId,
-        alertId: incidents.alertId,
-        openedUs: sql<string>`to_char(${incidents.openedAt}, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
-      })
-      .from(incidents)
-      .where(conditions.length > 0 ? sql`${sql.join(conditions, sql` AND `)}` : undefined)
-      .orderBy(desc(incidents.openedAt), desc(incidents.id))
-      .limit(input.limit + 1);
+    if (f.alertType !== null) conditions.push(sql`"al"."alertType" = ${f.alertType}`);
+    const severityOf = sql.raw(severitySqlPredicate('"al"."alertType"', '"al"."raw"'));
+    if (f.severity !== null) conditions.push(sql`${severityOf} = ${f.severity}`);
+    if (f.deviceId !== null) conditions.push(sql`"i"."device_id" = ${f.deviceId}`);
+    if (f.shipmentId !== null) conditions.push(sql`"i"."shipment_id" = ${f.shipmentId}`);
+    if (f.from !== null) conditions.push(sql`"i"."opened_at" >= ${f.from}`);
+    if (f.to !== null) conditions.push(sql`"i"."opened_at" <= ${f.to}`);
+    if (f.q !== null) {
+      const needle = f.q.toLowerCase();
+      conditions.push(sql`(
+        position(${needle} in lower("i"."device_id")) > 0 OR
+        position(${needle} in lower("i"."shipment_id")) > 0 OR
+        position(${needle} in lower("i"."id"::text)) > 0 OR
+        position(${needle} in lower("i"."alert_id")) > 0 OR
+        position(${needle} in lower("loc"."address")) > 0
+      )`);
+    }
+    const simulated = sql.raw(simulationSqlPredicate('"al"."raw"'));
+    if (f.view === 'all' || f.view === 'critical' || f.view === 'unattended') {
+      conditions.push(sql`NOT (${simulated})`);
+    }
+    if (f.view === 'simulations') conditions.push(simulated);
+    if (f.view === 'critical') conditions.push(sql`${severityOf} = 'critica'`);
+    if (f.view === 'unattended') conditions.push(sql`"i"."status" = 'open'`);
+    if (f.view === 'mine' && f.actorUserId !== null) {
+      conditions.push(sql`EXISTS (
+        SELECT 1 FROM "incident_events" AS "e"
+        WHERE "e"."incident_id" = "i"."id"
+          AND "e"."kind" IN ('attended', 'resolved')
+          AND "e"."actor_user_id" = ${f.actorUserId}::uuid
+          AND "e"."id" = (
+            SELECT MAX("e2"."id") FROM "incident_events" AS "e2"
+            WHERE "e2"."incident_id" = "i"."id" AND "e2"."kind" IN ('attended', 'resolved')
+          )
+      )`);
+    }
+    interface ListRow extends Record<string, unknown> {
+      id: string;
+      status: string;
+      openedAt: Date;
+      closedAt: Date | null;
+      deviceId: string;
+      shipmentId: string | null;
+      alertId: string | null;
+      alertType: string | null;
+      openedUs: string;
+    }
+    const rows = (
+      await this.db.execute<ListRow>(sql`
+        SELECT "i"."id" AS "id", "i"."status" AS "status",
+               "i"."opened_at" AS "openedAt", "i"."closed_at" AS "closedAt",
+               "i"."device_id" AS "deviceId", "i"."shipment_id" AS "shipmentId",
+               "i"."alert_id" AS "alertId", "al"."alertType" AS "alertType",
+               to_char("i"."opened_at", 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "openedUs"
+        FROM "incidents" AS "i"
+        LEFT JOIN LATERAL (
+          SELECT "a"."alert_type" AS "alertType", "a"."raw" AS "raw"
+          FROM "alerts" AS "a" WHERE "a"."alert_id" = "i"."alert_id"
+          ORDER BY "a"."is_closed" LIMIT 1
+        ) AS "al" ON true
+        LEFT JOIN LATERAL (
+          SELECT "r"."location_address" AS "address" FROM "readings" AS "r"
+          WHERE "r"."device_id" = "i"."device_id" ORDER BY "r"."entry_time" DESC LIMIT 1
+        ) AS "loc" ON true
+        ${conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``}
+        ORDER BY "i"."opened_at" DESC, "i"."id" DESC
+        LIMIT ${input.limit + 1}
+      `)
+    ).rows;
     const page = rows.slice(0, input.limit);
     const alertIds = [...new Set(page.map((r) => r.alertId).filter((id): id is string => id !== null))];
     const alertRows =
@@ -102,8 +161,8 @@ export class DrizzleDashboardRepository implements DashboardReader {
         return {
           id: row.id,
           status: row.status as IncidentDetail['status'],
-          openedAt: toIso(row.openedAt),
-          closedAt: row.closedAt === null ? null : toIso(row.closedAt),
+          openedAt: toIso(asDate(row.openedAt)),
+          closedAt: row.closedAt === null ? null : toIso(asDate(row.closedAt)),
           alertType,
           deviceId: row.deviceId,
           shipmentId: row.shipmentId,
@@ -121,7 +180,7 @@ export class DrizzleDashboardRepository implements DashboardReader {
     if (last === undefined) return { items, nextCursor: null };
     return {
       items,
-      nextCursor: encodeCursor({ openedAt: last.openedUs, id: last.id, status: input.status }),
+      nextCursor: encodeCursor({ openedAt: last.openedUs, id: last.id, status: f.status, fh: filterFingerprint(f) }),
     };
   }
 
