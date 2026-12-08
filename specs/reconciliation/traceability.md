@@ -11,12 +11,12 @@ tags: [harness, spec]
 | R1 | `apps/api/src/reconciliation/infrastructure/postgres-reconciliation-lock.integration.test.ts::R1: el candado exclusivo impide dos rondas simultáneas` + `apps/api/src/reconciliation/infrastructure/reconciliation-trigger.test.ts::R1: el trigger admite, rechaza por ocupación o por indisponibilidad` | C1 feat(reconciliation): candado exclusivo y puerta ReconciliationTrigger (R1) |
 | R2 | `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R2: la ronda lista activos (o el envío puntual) con ventana (checkpoint − solape)` | C3 feat(reconciliation): ronda, checkpoints por envío y apartados (R2,R3,R5) |
 | R3 | `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R3: consulta final y cierre de envíos completados` | C3 feat(reconciliation): ronda, checkpoints por envío y apartados (R2,R3,R5) |
-| R4 | pendiente | pendiente |
+| R4 | `apps/api/src/reconciliation/infrastructure/run-reconciliation-round.integration.test.ts::R4: la reconciliación no duplica lo del webhook y cierra sin tocar status` + `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R4: normalización y ciclo de vida desde datos REST` | C4 feat(reconciliation): normalización sin duplicados e higiene de secretos (R4,R9) |
 | R5 | `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R5: conteo, checkpoint por envío y apartados` + `apps/api/src/reconciliation/infrastructure/drizzle-checkpoint-store.integration.test.ts::R5: DrizzleCheckpointStore avanza, falla, aparta y resume` | C3 feat(reconciliation): ronda, checkpoints por envío y apartados (R2,R3,R5) |
 | R6 | `apps/api/src/config/reconciliation-config.test.ts::R6: loadReconciliationConfig lee las variables RECONCILIATION_*` + `apps/api/src/reconciliation/infrastructure/reconciliation-loop.test.ts::R6: el bucle programa rondas scheduled sin ráfaga inicial` | C2 feat(reconciliation): configuración RECONCILIATION_* y bucle automático (R6) |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
+| R9 | `apps/api/src/architecture.test.ts::R8: domain y application no importan hono, pg ni infrastructure` + `apps/api/src/reconciliation/application/run-reconciliation-round.test.ts::R9: el resumen de ronda usa códigos y nunca mensajes con secretos` (#3 y #6 en verde) | C4 feat(reconciliation): normalización sin duplicados e higiene de secretos (R4,R9) |
 | R10 | pendiente | pendiente |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".

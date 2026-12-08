@@ -494,4 +494,23 @@ describe('R9: el resumen de ronda usa códigos y nunca mensajes con secretos', (
     assert.ok(!JSON.stringify(result).includes(secret));
     assert.deepEqual(result.errors, [{ shipmentId: 'S1', code: 'unexpected' }]);
   });
+
+  test('auth y 4xx de Tive se codifican sin propagar el mensaje', async () => {
+    const { TiveApiError, TiveAuthError } = await import('../../tive-api/domain/tive-errors.ts');
+    const { deps } = depsOf({
+      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }],
+      tracker: { S1: new TiveAuthError('auth x') },
+      alerts: { S1: [] },
+    });
+    const authResult = await new RunReconciliationRound(deps).execute(roundInput());
+    assert.deepEqual(authResult.errors, [{ shipmentId: 'S1', code: 'tive_unavailable' }]);
+
+    const rejected = depsOf({
+      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }],
+      tracker: { S1: new TiveApiError('rechazo 403', 403) },
+      alerts: { S1: [] },
+    });
+    const rejectedResult = await new RunReconciliationRound(rejected.deps).execute(roundInput());
+    assert.deepEqual(rejectedResult.errors, [{ shipmentId: 'S1', code: 'tive_rejected' }]);
+  });
 });
