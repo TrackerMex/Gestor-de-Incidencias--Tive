@@ -15,10 +15,21 @@ export interface ResolveIncidentInput {
   readonly expectedStatus: string;
   readonly outcome: string;
   readonly closingNotes: string;
-  readonly protocol?: ResolveProtocolInput | null;
+  readonly protocol?: unknown;
 }
 
 const stepId = (index: number): string => `step-${index}`;
+
+const isProtocolShape = (value: unknown): value is ResolveProtocolInput => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const steps = (value as { steps?: unknown }).steps;
+  return (
+    Array.isArray(steps) &&
+    steps.every(
+      (s) => typeof s === 'object' && s !== null && typeof (s as { id?: unknown }).id === 'string',
+    )
+  );
+};
 
 /**
  * Resolución guiada (R3, R13): valida resultado y notas, contrasta el checklist
@@ -51,6 +62,9 @@ export class ResolveIncident {
     if (closingNotes === null) throw new InvalidOperatorInputError('las notas de cierre son obligatorias');
     const context = await this.store.getIncidentContext(incidentId);
     if (context === null) throw new OperatorNotFoundError('incidencia no encontrada');
+    if (input.protocol !== undefined && input.protocol !== null && !isProtocolShape(input.protocol)) {
+      throw new InvalidOperatorInputError('protocolo inválido');
+    }
     const protocol = await this.checkedProtocol(context, input.protocol ?? null);
     const command: ResolveCommand = {
       incidentId,
@@ -73,9 +87,10 @@ export class ResolveIncident {
 
   private async checkedProtocol(
     context: { readonly alertType: string | null; readonly raw: unknown },
-    input: ResolveProtocolInput | null,
+    input: unknown,
   ): Promise<ResolvedProtocol | null> {
-    if (input === null) return null;
+    if (input === null || input === undefined) return null;
+    if (!isProtocolShape(input)) throw new InvalidOperatorInputError('protocolo inválido');
     if (context.alertType === null) {
       if (input.steps.length > 0) throw new InvalidOperatorInputError('la incidencia no tiene protocolo');
       return null;

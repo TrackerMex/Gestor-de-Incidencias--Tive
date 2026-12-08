@@ -22,7 +22,9 @@ import { DrizzleAuditLogger } from './auth/infrastructure/drizzle-audit-logger.t
 import { DrizzleUserRepository } from './auth/infrastructure/drizzle-user-repository.ts';
 import { HmacSessionService } from './auth/infrastructure/hmac-session-service.ts';
 import { ScryptPasswordHasher } from './auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleOperatorStore } from './incidents/infrastructure/drizzle-operator-store.ts';
 import { DrizzleAlertCatalogRepository } from './alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { ResolveAlertCatalogEntry } from './alert-catalog/application/resolve-alert-catalog.use-case.ts';
 import { RawCustomFieldSeverityReader } from './alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { DrizzleDashboardRepository } from './dashboard/infrastructure/drizzle-dashboard-repository.ts';
 import { PgChangeFeed } from './dashboard/infrastructure/pg-change-feed.ts';
@@ -159,6 +161,14 @@ const dashboardReader = new DrizzleDashboardRepository(dashboardDb, {
 const dashboardFeed = new PgChangeFeed(config.databaseUrl);
 dashboardFeed.start();
 
+// Acciones humanas (#10): pool propio; el store transaccional escribe estado,
+// evento, auditoría, recibo y outbox en una sola transacción (R4).
+const incidentsPool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+const incidentsDb = createDbClient(incidentsPool);
+const operatorStore = new DrizzleOperatorStore(incidentsDb);
+const catalogRepository = new DrizzleAlertCatalogRepository(incidentsDb);
+const catalogOverrides = new RawCustomFieldSeverityReader();
+
 const server = serve(
   {
     fetch: createApp({
@@ -181,6 +191,16 @@ const server = serve(
         sessions: authDeps?.sessions,
         users: authDeps?.users,
       },
+      operators:
+        authDeps === undefined
+          ? undefined
+          : {
+              store: operatorStore,
+              catalog: (alertType, raw) =>
+                new ResolveAlertCatalogEntry(catalogRepository, catalogOverrides).execute({ alertType, raw }),
+              sessions: authDeps.sessions,
+              users: authDeps.users,
+            },
     }).fetch,
     port: config.port,
   },
@@ -220,7 +240,12 @@ const shutdown = (): void => {
                             .end()
                             .catch(() => {})
                             .finally(() => {
-                              void probe.close().finally(() => process.exit(0));
+                              void incidentsPool
+                                .end()
+                                .catch(() => {})
+                                .finally(() => {
+                                  void probe.close().finally(() => process.exit(0));
+                                });
                             });
                         });
                     });

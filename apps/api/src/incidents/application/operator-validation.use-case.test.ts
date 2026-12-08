@@ -106,6 +106,10 @@ describe('R6: los comandos validan forma y actor antes de mutar', () => {
     assert.equal(calls.length, 0);
   });
 
+});
+
+/** R16: solo un admin con rol vigente puede reprogramar (403 sin mutar). */
+describe('R16: reprogramar exige admin vigente', () => {
   test('requeue exige admin vigente; monitorista recibe 403 sin mutar', async () => {
     const useCase = new RequeueSync(store(), fixedClock());
     calls.length = 0;
@@ -119,8 +123,7 @@ describe('R6: los comandos validan forma y actor antes de mutar', () => {
       OperatorForbiddenError,
     );
     assert.equal(calls.length, 0);
-  });
-
+});
   test('requeue valida UUIDs de incidencia y operación', async () => {
     const useCase = new RequeueSync(store(), fixedClock());
     calls.length = 0;
