@@ -1,12 +1,11 @@
 <script lang="ts">
-  import L from 'leaflet';
   import uPlot from 'uplot';
-  import 'leaflet/dist/leaflet.css';
   import 'uplot/dist/uPlot.min.css';
-  import { ApiError, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
+  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
+import { onMount } from 'svelte';
   import { session } from '../lib/auth.svelte.ts';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
-  import { severityLabel, statusLabel, type IncidentDetail, type Telemetry } from '../lib/types.ts';
+  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type Telemetry } from '../lib/types.ts';
 
   interface Props {
     id: string;
@@ -34,6 +33,7 @@
   let sensor: Sensor = $state('temperatureCelsius');
   let checkedSteps: boolean[] = $state([]);
   let seen = $state({ id: '', token: -1 });
+  let catalog: AlertCatalogEntry[] = $state([]);
 
   // Operativa de #10 (R12–R14, R16): solo con sesión; la vista pública no la ve.
   let ops: OperationsView | null = $state(null);
@@ -203,8 +203,6 @@
     }
   }
 
-  let mapEl: HTMLElement | null = $state(null);
-  let map: L.Map | null = null;
   let chartEl: HTMLElement | null = $state(null);
   let chart: uPlot | null = null;
   let tooltipEl: HTMLElement | null = $state(null);
@@ -212,6 +210,11 @@
   async function load(): Promise<void> {
     const current = ++requestId;
     view = { kind: 'loading' };
+    void getCatalog()
+      .then((entries) => {
+        if (current === requestId) catalog = entries;
+      })
+      .catch(() => {});
     try {
       const detail = await getIncident(id);
       if (current !== requestId) return;
@@ -261,9 +264,81 @@
     void load();
   }
 
+  let resolveOutcomeEl: HTMLSelectElement | null = $state(null);
+
+  // Atajos de la consola (R7): `A` atiende y `C` enfoca el resultado del cierre.
+  // Si la vista se está recargando (SSE) el primer intento puede fallar;
+  // se reintenta en los próximos frames para no perder la pulsación.
+  function tryAttend(): boolean {
+    if (session.user === null || busy || ops === null || ops.incident.status !== 'open') return false;
+    void attend();
+    return true;
+  }
+
+  function onConsoleAttend(): void {
+    if (tryAttend()) return;
+    let attempts = 0;
+    const retry = (): void => {
+      attempts += 1;
+      if (tryAttend() || attempts >= 30) return;
+      requestAnimationFrame(retry);
+    };
+    requestAnimationFrame(retry);
+  }
+
+  function tryFocusResolve(): boolean {
+    if (session.user === null || busy || ops === null) return false;
+    if (ops.incident.status !== 'open' && ops.incident.status !== 'in_progress') return false;
+    if (resolveOutcomeEl === null) return false;
+    resolveOutcomeEl.scrollIntoView({ block: 'center' });
+    resolveOutcomeEl.focus({ preventScroll: true });
+    return document.activeElement === resolveOutcomeEl;
+  }
+
+  function onConsoleResolve(): void {
+    if (tryFocusResolve()) return;
+    let attempts = 0;
+    const retry = (): void => {
+      attempts += 1;
+      if (tryFocusResolve() || attempts >= 30) return;
+      requestAnimationFrame(retry);
+    };
+    requestAnimationFrame(retry);
+  }
+
+  onMount(() => {
+    window.addEventListener('ui-console:attend', onConsoleAttend);
+    window.addEventListener('ui-console:open-resolve', onConsoleResolve);
+    return () => {
+      window.removeEventListener('ui-console:attend', onConsoleAttend);
+      window.removeEventListener('ui-console:open-resolve', onConsoleResolve);
+    };
+  });
+
   const telemetry = (): Telemetry | null => (view.kind === 'ready' ? view.telemetry : view.kind === 'error' ? view.telemetry : null);
   const detail = (): IncidentDetail | null =>
     view.kind === 'ready' ? view.detail : view.kind === 'error' ? view.detail : null;
+
+  /** Nombre legible del tipo de alerta según el catálogo (#12). */
+  const typeLabel = (alertType: string | null): string => {
+    if (alertType === null) return 'Sin tipo';
+    return catalog.find((e) => e.alertType === alertType)?.label ?? alertType;
+  };
+
+  /** Duración `H h MM m` (o `M:SS` bajo la hora) y nota de meta. */
+  const ageParts = (minutes: number | null, target: number | null): { value: string; note: string; late: boolean } => {
+    if (minutes === null) return { value: '—', note: 'Sin datos', late: false };
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    const value = h > 0 ? `${h} h ${String(m).padStart(2, '0')} m` : `${m}:00`;
+    if (target === null) return { value, note: 'Sin meta definida', late: false };
+    const late = minutes > target;
+    return {
+      value,
+      note: late ? `Excede la meta de atención [${target} min]` : `Dentro de la meta [${target} min]`,
+      late,
+    };
+  };
 
   const availableSensors = (): Array<{ key: Sensor; label: string; unit: string }> => {
     const points = telemetry()?.points ?? [];
@@ -281,28 +356,29 @@
     return null;
   };
 
-  // Mapa Leaflet con teselas OSM y atribución visible; el marcador usa las coordenadas exactas.
-  $effect(() => {
-    const location = telemetry()?.location;
-    const el = mapEl;
-    if (map !== null) {
-      map.remove();
-      map = null;
-    }
-    if (el === null || location === null || location === undefined) return;
-    const instance = L.map(el).setView([location.latitude, location.longitude], 13);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-    }).addTo(instance);
-    L.circleMarker([location.latitude, location.longitude], { radius: 8 }).addTo(instance);
-    map = instance;
-    return () => {
-      instance.remove();
-      if (map === instance) map = null;
-    };
-  });
+  /** Minutos desde la apertura para la tarjeta «Tiempo sin cerrar». */
+  const ageMinutes = (): number | null => {
+    const d = detail();
+    if (d === null) return null;
+    return Math.max(0, Math.floor((Date.now() - Date.parse(d.openedAt)) / 60000));
+  };
 
-  // Gráfica uPlot: nulos como huecos, ceros conservados, eje en Hora de México.
+  const eventDot = (kind: string): string => {
+    if (kind === 'resolved') return 'ev-dot-ok';
+    if (kind === 'attended') return 'ev-dot-rel';
+    if (kind === 'observation_added') return 'ev-dot-line';
+    return 'ev-dot-muted';
+  };
+
+  // Los ejes del canvas no resuelven var(--*): se leen una vez del documento.
+  const cssVar = (name: string, fallback: string): string => {
+    try {
+      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return value === '' ? fallback : value;
+    } catch {
+      return fallback;
+    }
+  };
   $effect(() => {
     const points = telemetry()?.points ?? [];
     const el = chartEl;
@@ -316,6 +392,8 @@
     const xs = points.map((p) => Date.parse(p.entryTime) / 1000);
     const ys = points.map((p) => p[current.key]);
     const tooltip = tooltipEl;
+    const muted = cssVar('--muted', '#9aa4b2');
+    const hairline = cssVar('--line', '#252c36');
     const tooltipPlugin = (): uPlot.Plugin => ({
       hooks: {
         setCursor: (u) => {
@@ -343,9 +421,16 @@
           },
         ],
         axes: [
-          {},
           {
-            values: (_u, ticks) => ticks.map((t) => formatMxDateTime(new Date(Number(t) * 1000).toISOString())),
+            stroke: muted,
+            grid: { stroke: hairline, width: 1 },
+            values: (_u, ticks) =>
+              ticks.map((t) => formatMxDateTime(new Date(Number(t) * 1000).toISOString()).slice(5, 16)),
+          },
+          {
+            stroke: muted,
+            grid: { stroke: hairline, width: 1 },
+            values: (_u, ticks) => ticks.map(String),
           },
         ],
         plugins: [tooltipPlugin()],
@@ -361,7 +446,7 @@
 </script>
 
 <section aria-label="Detalle de la incidencia">
-  <button onclick={onBack}>Volver al listado</button>
+  <button class="ghost back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -373,48 +458,90 @@
   {:else}
     {@const d = detail()}
     {#if d !== null}
-      <h2 class="mono">{d.id}</h2>
-      <p>{statusLabel(d)} · {MX_LABEL}</p>
-      {#if d.severity !== null}
-        <p>Severidad: {severityLabel(d.severity)}{#if d.catalogPending} · Pendiente de revisión{/if}</p>
-      {/if}
-      {#if d.protocolSteps.length > 0}
-        <h3>Protocolo sugerido</h3>
-        {#if d.responseTargetMinutes !== null}<p>Meta de atención: {d.responseTargetMinutes} min</p>{/if}
-        <ul>
-          {#each d.protocolSteps as step, i}
-            <li>
-              <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      <dl>
-        <div><dt>Estado</dt><dd>{d.status}</dd></div>
-        <div><dt>Apertura</dt><dd class="mono" title={d.openedAt}>{formatMxDateTime(d.openedAt)}</dd></div>
-        {#if d.closedAt !== null}
-          <div><dt>Cierre de la condición</dt><dd class="mono" title={d.closedAt}>{formatMxDateTime(d.closedAt)}</dd></div>
+      {@const lastCard = lastReading()}
+      {@const age = ageMinutes()}
+      <div class="det-head">
+        <div class="det-title">
+          <span class="det-top">
+            {#if d.severity !== null}
+              <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
+            {/if}
+            <span class="mono det-id">ID {d.id}</span>
+            <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}>· {statusLabel(d)}</span>
+          </span>
+          <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
+          <span class="det-sub">{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span>
+        </div>
+        <div class="det-actions">
+          {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
+            <button type="button" class="ghost resolve-btn" onclick={() => onConsoleResolve()}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
+          {:else if session.user === null}
+            <span class="det-notice">Inicia sesión para atender o resolver.</span>
+          {/if}
+        </div>
+      </div>
+      <h2 class="mono sr">{d.id}</h2>
+      {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
+      <div class="cards">
+        <div class="panel card">
+          <span>Lectura de la alerta</span>
+          <strong class="mono card-valor">{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong>
+          {#if lastCard !== null}<span class="mono card-note" title={lastCard.entryTime}>{formatMxDateTime(lastCard.entryTime)}</span>{/if}
+        </div>
+        <div class="panel card">
+          <span>Tiempo sin cerrar</span>
+          <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}>{ageInfo.value}</strong>
+          <span class="card-note">{ageInfo.note}</span>
+        </div>
+        <div class="panel card">
+          <span>Estado en Tive</span>
+          <strong class="mono card-valor">{ops?.sync === null || ops?.sync === undefined ? '—' : (syncLabel(ops.sync).split(' ·')[0] ?? '—')}</strong>
+          <span class="card-note">Tipo: {typeLabel(d.alertType)}</span>
+        </div>
+      </div>
+      {@const loc = telemetry()?.location ?? null}
+      <div class="panel ubic-card">
+        <span class="ubic-label">Ubicación</span>
+        {#if loc === null || loc.address === null}
+          <span class="ubic-value">Sin datos de ubicación</span>
+        {:else}
+          <span class="ubic-value">{loc.address}</span>
         {/if}
-        <div><dt>Dispositivo</dt><dd class="mono">{d.deviceId}</dd></div>
-        {#if d.shipmentId !== null}<div><dt>Envío</dt><dd class="mono">{d.shipmentId}</dd></div>{/if}
-        {#if d.alertId !== null}<div><dt>Alerta</dt><dd class="mono">{d.alertId}</dd></div>{/if}
-        {#if d.alertType !== null}<div><dt>Tipo</dt><dd>{d.alertType}</dd></div>{/if}
-      </dl>
-      {#if d.alerts.length > 0}
-        <h3>Fases de la alerta</h3>
-        <ul>
-          {#each d.alerts as phase}
-            <li>
-              {phase.isClosed ? 'Cierre' : 'Apertura'} ·
-              {phase.alertType ?? 'sin tipo'} ·
-              <span class="mono">{phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      </div>
+      <div class="duo">
+        {#if d.protocolSteps.length > 0}
+          {@const doneCount = checkedSteps.filter(Boolean).length}
+          <section aria-label="Protocolo" class="panel duo-card">
+            <div class="duo-head">
+              <h3>Protocolo · {typeLabel(d.alertType)}</h3>
+              <span class="mono duo-count">{doneCount} de {d.protocolSteps.length} pasos</span>
+            </div>
+            {#if d.responseTargetMinutes !== null}<p class="duo-meta">Meta de atención: {d.responseTargetMinutes} min</p>{/if}
+            <div class="proto-bar" aria-hidden="true"><div style={`width: ${(100 * doneCount) / d.protocolSteps.length}%`}></div></div>
+            <ul class="checklist">
+              {#each d.protocolSteps as step, i}
+                <li class:done={checkedSteps[i] ?? false}>
+                  <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+        <section aria-label="Observaciones del operador" class="panel duo-card">
+          <h3>Observaciones del operador</h3>
+          {#if session.user === null}
+            <p>Las observaciones requieren iniciar sesión.</p>
+          {:else}
+            <form onsubmit={observe}>
+              <h4>Añadir observación</h4>
+              <label>Observación <textarea bind:value={obsText} rows="2" placeholder="Qué verificaste, con quién hablaste y qué acordaron…"></textarea></label>
+              <button type="submit" disabled={busy}>Añadir observación</button>
+            </form>
+          {/if}
+        </section>
+      </div>
       {#if session.user !== null}
-        <section aria-label="Acciones operativas">
-          <h3>Operativa</h3>
+        <section aria-label="Acciones operativas">          <h3>Operativa</h3>
           {#if opsLoading && ops === null}
             <p>Cargando operativa…</p>
           {:else if ops !== null}
@@ -436,7 +563,7 @@
               <form onsubmit={resolve}>
                 <h4>Resolver incidencia</h4>
                 <label>Resultado
-                  <select bind:value={outcome}>
+                  <select id="resolver-outcome" bind:value={outcome} bind:this={resolveOutcomeEl}>
                     {#each OUTCOMES as option}
                       <option value={option.value}>{option.label}</option>
                     {/each}
@@ -456,20 +583,18 @@
                 <button type="submit" disabled={busy}>Resolver</button>
               </form>
             {/if}
-            <form onsubmit={observe}>
-              <h4>Añadir observación</h4>
-              <label>Observación <textarea bind:value={obsText} rows="2"></textarea></label>
-              <button type="submit" disabled={busy}>Añadir observación</button>
-            </form>
             {#if ops.events.length > 0}
               <h4>Bitácora operativa</h4>
-              <ul>
+              <ul class="timeline">
                 {#each ops.events as event}
                   <li>
-                    {eventLabel(event.kind)}
-                    {#if event.actor !== null} · {event.actor.email}{/if}
-                    · <span class="mono" title={event.occurredAt}>{formatMxDateTime(event.occurredAt)}</span>
-                    {#if eventText(event.detail) !== null} · {eventText(event.detail)}{/if}
+                    <span aria-hidden="true" class={`tl-dot ${eventDot(event.kind)}`}></span>
+                    <span>
+                      {eventLabel(event.kind)}
+                      {#if event.actor !== null} · {event.actor.email}{/if}
+                      · <span class="mono" title={event.occurredAt}>{formatMxDateTime(event.occurredAt)}</span>
+                      {#if eventText(event.detail) !== null} · {eventText(event.detail)}{/if}
+                    </span>
                   </li>
                 {/each}
               </ul>
@@ -479,43 +604,284 @@
           {/if}
           {#if actionError !== null}<p role="alert">{actionError}</p>{/if}
         </section>
-      {/if}
     {/if}
 
     {@const t = telemetry()}
-    {#if t === null}
-      <p>No se pudo cargar · Reintentar</p>
-      <button onclick={retry}>Reintentar</button>
-    {:else}
-      {#if t.truncated}<p>Mostrando las 1000 lecturas más recientes del rango.</p>{/if}
-      {#if t.location === null}
-        <p>Ubicación no disponible</p>
+    <section aria-label="Lecturas" class="panel lect-card">
+      <h3>Lecturas</h3>
+      {#if t === null}
+        <p>No se pudo cargar · Reintentar</p>
+        <button onclick={retry}>Reintentar</button>
       {:else}
-        <p class="mono">
-          Ubicación: {t.location.latitude}, {t.location.longitude}
-          {#if t.location.address !== null}· {t.location.address}{/if}
-          · <span title={t.location.entryTime}>{formatMxDateTime(t.location.entryTime)}</span>
-        </p>
-        <div bind:this={mapEl} style="height: 240px;" role="img" aria-label="Mapa de la ubicación" data-lat={t.location.latitude} data-lng={t.location.longitude}></div>
-      {/if}
+        {#if t.truncated}<p>Mostrando las 1000 lecturas más recientes del rango.</p>{/if}
 
-      {#if t.points.length === 0}
-        <p>Sin datos para este sensor</p>
-      {:else}
-        <div role="group" aria-label="Elegir sensor">
-          {#each availableSensors() as option}
-            <button aria-pressed={sensor === option.key} onclick={() => { sensor = option.key; }}>{option.label}</button>
-          {/each}
-        </div>
-        {@const last = lastReading()}
-        {#if last === null}
+        {#if t.points.length === 0}
           <p>Sin datos para este sensor</p>
         {:else}
-          <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
+          <div role="group" aria-label="Elegir sensor">
+            {#each availableSensors() as option}
+              <button aria-pressed={sensor === option.key} onclick={() => { sensor = option.key; }}>{option.label}</button>
+            {/each}
+          </div>
+          {@const last = lastReading()}
+          {#if last === null}
+            <p>Sin datos para este sensor</p>
+          {:else}
+            <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
+          {/if}
+          <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
+          <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
         {/if}
-        <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
-        <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
       {/if}
-    {/if}
+    </section>
   {/if}
+{/if}
 </section>
+
+<style>
+  section[aria-label='Detalle de la incidencia'] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .det-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 20px;
+  }
+  .det-title {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .det-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .det-id {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .det-event {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .det-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .det-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .resolve-btn {
+    height: 38px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .det-notice {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 260px;
+  }
+  .back-btn {
+    align-self: flex-start;
+  }
+  .cards {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  @media (max-width: 1400px) {
+    .cards {
+      flex-wrap: wrap;
+    }
+  }
+  .card {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ubic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  .ubic-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ubic-value {
+    font-weight: 500;
+  }
+  .duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .duo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .duo-card {
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .duo-card h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .duo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .duo-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .duo-count {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .duo-meta {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .duo-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .duo-card form h4 {
+    margin: 0;
+    font-size: 14px;
+  }
+  .duo-card textarea {
+    resize: vertical;
+    min-height: 112px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line2);
+    background: var(--panel2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+  .lect-card {
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lect-card h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
+  .card-valor {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .card-note {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  /* Punto I: el valor nunca se parte en dos líneas. */
+  .card-num {
+    white-space: nowrap;
+  }
+  .proto-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .proto-bar > div {
+    height: 4px;
+    background: var(--accent);
+  }
+  .checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .checklist li.done {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .timeline li {
+    display: flex;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .timeline li:last-child {
+    padding-bottom: 0;
+  }
+  .tl-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border-radius: 50%;
+  }
+  .ev-dot-ok {
+    background: var(--ok);
+  }
+  .ev-dot-rel {
+    background: var(--rel);
+  }
+  .ev-dot-line {
+    background: var(--line2);
+  }
+  .ev-dot-muted {
+    background: var(--muted);
+  }
+</style>

@@ -17,12 +17,52 @@
 </script>
 
 {#if shown !== null}
+  {@const tone = shown.tone}
+  {@const parts = shown.text.split('·').map((s) => s.trim())}
+  {@const main = parts[0] ?? shown.text}
+  {@const rest = parts.slice(1).join(' · ')}
   <p
     role="status"
     aria-label="Estado del webhook"
-    class:mono={true}
-    class:warn={shown.tone === 'warn'}
-    class:bad={shown.tone === 'bad'}
+    class="mono wh-pill"
+    class:warn={tone === 'warn'}
+    class:bad={tone === 'bad'}
     title={shown.absoluteMx ?? undefined}
-  >{shown.text}</p>
+  ><span aria-hidden="true" class="wh-dot" style={tone === 'ok' ? 'background: var(--ok)' : tone === 'warn' ? 'background: var(--rel)' : 'background: var(--crit)'}></span><span>{main}</span>{#if rest !== ''}<span class="wh-time">· {rest}</span>{/if}</p>
 {/if}
+
+<style>
+  .wh-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 12px;
+    margin: 0;
+    white-space: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .wh-pill span:not(.wh-dot):not(.wh-time) {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wh-time {
+    color: var(--muted);
+    flex: none;
+  }
+  .wh-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  .wh-time {
+    color: var(--muted);
+  }
+</style>

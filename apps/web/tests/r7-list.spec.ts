@@ -55,10 +55,10 @@ test.describe('R7: lista y filtro navegable', () => {
 
   test('cambiar de filtro vuelve a la primera página y conserva la URL', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history`);
     await expect(page.getByRole('button', { name: 'Siguiente' })).toBeVisible();
     await page.getByRole('button', { name: 'En progreso' }).click();
-    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/?status=in_progress`);
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/history?status=in_progress`);
     await expect(page.getByText('dev-ip')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Siguiente' })).toHaveCount(0);
     await page.goBack();
@@ -75,18 +75,20 @@ test.describe('R7: lista y filtro navegable', () => {
       }
       await route.continue();
     });
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/?status=open`);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history?status=open`);
     await page.getByRole('button', { name: 'Resueltas' }).click();
     await expect(page.getByText('dev-mx')).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(1000);
     await expect(page.getByText('dev-mx')).toBeVisible();
-    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/?status=resolved`);
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/history?status=resolved`);
   });
 
   test('la apertura se muestra en America/Mexico_City aunque sea otro día UTC', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/?status=resolved`);
-    await expect(page.getByText('2026-11-30', { exact: true }).first()).toBeVisible();
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history?status=resolved`);
+    await expect(page.getByText('2026-11-30', { exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: '44444444-4444-4444-8444-444444444444' }).click();
+    await expect(page.getByLabel('Detalle de la incidencia').getByText(/Recibida 2026-11-30 23:30:00/)).toBeVisible();
     const rows = await queryDb(dbUrl, `SELECT opened_at FROM incidents WHERE id = '44444444-4444-4444-8444-444444444444'`);
     expect(((rows[0] as Record<string, unknown>)['opened_at'] as Date).toISOString()).toContain('2026-12-01');
   });

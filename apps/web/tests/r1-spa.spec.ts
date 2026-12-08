@@ -38,8 +38,8 @@ test.describe('R1: SPA estática con lista y detalle', () => {
     await expect(page.getByRole('link', { name: INCIDENT_ID })).toBeVisible();
     await page.getByRole('link', { name: INCIDENT_ID }).click();
     await expect(page.getByText(INCIDENT_ID).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Volver al listado' })).toBeVisible();
-    await page.getByRole('button', { name: 'Volver al listado' }).click();
+    // En escritorio (≥1280 px) no hay botón Volver (maqueta): se vuelve por la cabecera.
+    await page.getByRole('banner').getByRole('link', { name: 'Monitoreo' }).click();
     await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('link', { name: INCIDENT_ID })).toBeVisible();
   });
