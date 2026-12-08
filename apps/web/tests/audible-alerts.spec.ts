@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Client } from 'pg';
@@ -236,7 +237,11 @@ test.describe('avisos audibles en el tablero público', () => {
     const spoken = await spokenOf(page);
     expect(spoken.filter((s) => s.text.includes('dev-sim'))).toHaveLength(0);
     expect(spoken).toHaveLength(0);
-    expect(log.getByText('dev-sim')).toHaveCount(0);
+    // La simulada ni suena ni se registra: una sola entrada (la recuperada) y nada en storage.
+    await expect(log.locator('li')).toHaveCount(1);
+    const stored = await page.evaluate(() => JSON.parse(window.sessionStorage.getItem('tive-audio-log') ?? '[]') as Array<{ incidentId?: unknown; deviceId?: unknown }>);
+    assert.deepEqual(stored.map((entry) => entry.deviceId), ['dev-1']);
+    assert.ok(!stored.some((entry) => entry.deviceId === 'dev-sim' || entry.incidentId === '66666666-6666-4666-8666-666666666666'));
   });
 
   test('R3: lo llegado en un corte SSE va a bitácora sin audio al reconectar', async ({ page }) => {
