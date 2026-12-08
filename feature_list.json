@@ -93,7 +93,7 @@
     "id": 7,
     "name": "reconciliation",
     "issue": "TIV-6",
-    "status": "pending",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Conciliación periódica con la API: envíos activos → tracker data y alertas desde (checkpoint − 30 min) → upsert con source=api; cuenta lo recuperado; mueve el checkpoint solo si la ronda terminó bien; consulta final al completarse un envío. Sin pasar de 100 req/min por endpoint.",
     "acceptance_criteria": [
@@ -108,7 +108,7 @@
     "id": 8,
     "name": "gap-detection",
     "issue": "TIV-7",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P3",
     "description": "Dispara la conciliación sin esperar la ronda: al arrancar tras una caída, si no llegan webhooks en X minutos con envíos activos, y para envíos cuyo dispositivo pasó su intervalo de reporte sin datos.",
     "acceptance_criteria": [
@@ -183,7 +183,7 @@
     "id": 13,
     "name": "audible-alerts",
     "issue": "TIV-13",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P2",
     "description": "Cuando llega una incidencia nueva por el canal en vivo (SSE), el tablero la anuncia por voz (síntesis del navegador) y con un sonido, mencionando el tipo de alerta, el dispositivo y la severidad, con un botón para silenciar y una bitácora de avisos. Funciona en el tablero público.",
     "acceptance_criteria": [
@@ -199,7 +199,7 @@
     "id": 14,
     "name": "dashboard-filters",
     "issue": "TIV-14",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P3",
     "description": "Filtros (estado, tipo, severidad, dispositivo, rango de fechas), búsqueda, KPIs (abiertas, atendidas, tiempo de atención) y exportación a Excel (.xlsx). Exportar requiere sesión (monitorista o admin) y queda auditado. Fechas en hora de México.",
     "acceptance_criteria": [
@@ -216,7 +216,7 @@
     "id": 15,
     "name": "analytics",
     "issue": "TIV-15",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P3",
     "description": "Analítica de incidencias: por tipo, evolución por hora (hora de México), por severidad, top 10 de dispositivos, dispositivos reincidentes y tasa de atención. Pública, porque usa datos del webhook (decisión humana 2026-12-07).",
     "acceptance_criteria": [

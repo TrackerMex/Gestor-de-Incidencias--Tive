@@ -7,12 +7,22 @@
 
 ## Sesión en curso
 
-Ninguna feature en curso. No queda ninguna spec aprobada sin implementar.
-
-Esperan al humano:
-- Aprobar las specs en borrador de #7, #8, #13, #14 y #15 (ramas `spec/<name>`; resumen y 21 preguntas en `progress/specs_para_aprobar.md`).
-- #4 `webhook-live-test`: accesos y credenciales de Tive y un VPS (`progress/explore_webhook-live-test.md`).
-- Push a GitHub: todo está solo en local.
+```
+feature: reconciliation
+id: 7
+issue: TIV-6
+inicio: 2026-12-07
+rama: TIV-6-reconciliation (worktree .worktrees/impl-reconciliation)
+plan:
+  - implementer: OpenCode (herdr w2:p3), TDD de R1–R10 + respuestas del humano → progress/impl_reconciliation.md
+  - reviewer: Antigravity o Codex → progress/review_reconciliation.md
+  - después: #13 → #8 → #14 → #15 (todas spec_ready)
+estado: in_progress
+modo: supervisor automático
+bloqueos: —
+implementer: en curso
+reviewer: pendiente
+```
 
 ---
 
