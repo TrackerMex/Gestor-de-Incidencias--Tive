@@ -101,6 +101,9 @@
     align-items: baseline;
     gap: 8px;
   }
+  .kpi-oldest .kpi-valor {
+    white-space: nowrap;
+  }
   .kpi-meta {
     font-size: 12px;
     color: var(--muted);
