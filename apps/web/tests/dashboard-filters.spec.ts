@@ -44,7 +44,7 @@ test.describe('R3: filtros, vistas y KPIs en el Histórico', () => {
 
   test('chips sincronizan la URL y los KPIs siguen al filtro', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history`);
     await expect(page.getByRole('heading', { name: 'Cola de atención' })).toBeVisible();
     await expect(page.getByText('Abiertas: 1')).toBeVisible();
     await page.getByRole('group', { name: 'Vistas guardadas' }).getByRole('button', { name: 'Críticas' }).click();
@@ -57,7 +57,7 @@ test.describe('R3: filtros, vistas y KPIs en el Histórico', () => {
 
   test('búsqueda y filtros combinables se comparten por URL', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/?q=dev-b`);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history?q=dev-b`);
     await expect(page.getByText('dev-b')).toBeVisible();
     await expect(page.getByText('dev-a')).toHaveCount(0);
     await page.getByText('Filtros avanzados').click();

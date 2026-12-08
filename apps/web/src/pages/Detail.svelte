@@ -521,17 +521,6 @@ import { onMount } from 'svelte';
           {/if}
         </section>
       </div>
-      <dl class="det-dl">
-        <div><dt>Estado</dt><dd>{statusLabel(d)}</dd></div>
-        <div><dt>Apertura</dt><dd class="mono" title={d.openedAt}>{formatMxDateTime(d.openedAt)}</dd></div>
-        {#if d.closedAt !== null}
-          <div><dt>Cierre de la condición</dt><dd class="mono" title={d.closedAt}>{formatMxDateTime(d.closedAt)}</dd></div>
-        {/if}
-        <div><dt>Dispositivo</dt><dd class="mono">{d.deviceId}</dd></div>
-        {#if d.shipmentId !== null}<div><dt>Envío</dt><dd class="mono">{d.shipmentId}</dd></div>{/if}
-        {#if d.alertId !== null}<div><dt>Alerta</dt><dd class="mono">{d.alertId}</dd></div>{/if}
-        {#if d.alertType !== null}<div><dt>Tipo</dt><dd>{d.alertType}</dd></div>{/if}
-      </dl>
       {#if d.alerts.length > 0}
         <h3>Fases de la alerta</h3>
         <ul>
@@ -800,25 +789,6 @@ import { onMount } from 'svelte';
     font-size: 13px;
   }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
-  .det-dl {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-  }
-  .det-dl > div {
-    display: flex;
-    gap: 8px;
-    font-size: 13px;
-  }
-  .det-dl dt {
-    flex: 0 0 96px;
-    color: var(--muted);
-  }
-  .det-dl dd {
-    margin: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
   .card-valor {
     font-size: 32px;
     font-weight: 600;

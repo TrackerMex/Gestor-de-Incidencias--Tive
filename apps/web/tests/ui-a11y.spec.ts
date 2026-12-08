@@ -50,6 +50,7 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
       ],
       readings: [
         { deviceId: 'dev-a', entryTime: iso(NOW - 2 * HOUR), temperatureCelsius: 12.4, latitude: '19.43', longitude: '-99.13', address: 'Tepeji del Río, Hgo.' },
+        { deviceId: 'dev-a', entryTime: iso(NOW - 1 * HOUR), temperatureCelsius: 13.1, latitude: '19.43', longitude: '-99.13', address: 'Tepeji del Río, Hgo.' },
       ],
     });
     await queryDb(
@@ -144,6 +145,7 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByText('admin@example.com · admin')).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
   });
@@ -157,7 +159,7 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.getByLabel('Correo').fill('mon@example.com');
     await page.getByLabel('Contraseña').fill('otra-clave-123');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByText('Credenciales inválidas.')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/login?expired=1`);
     await expect(page.locator('main').getByRole('status')).toContainText('Tu sesión expiró');
@@ -168,11 +170,13 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // Main oscuro con selección (cola + detalle + contexto visibles).
+    // fullPage para que el pie quede visible y legible en la captura.
     await stable(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/11111111-1111-4111-8111-111111111111`);
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
     await expect(page.getByText('Lectura de la alerta')).toBeVisible();
-    await page.screenshot({ path: path.join(shotsDir, 'main-oscuro.png'), animations: 'disabled', caret: 'hide' });
+    await expect(page.locator('.uplot canvas')).toBeVisible({ timeout: 10_000 });
+    await page.screenshot({ path: path.join(shotsDir, 'main-oscuro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
 
     // Main claro.
     await page.evaluate(() => {
@@ -184,7 +188,7 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
       }
     });
     await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(shotsDir, 'main-claro.png'), animations: 'disabled', caret: 'hide' });
+    await page.screenshot({ path: path.join(shotsDir, 'main-claro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-theme', 'dark');
       try {
@@ -235,7 +239,7 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.getByLabel('Correo').fill('mon@example.com');
     await page.getByLabel('Contraseña').fill('otra-clave-123');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByText('Credenciales inválidas.')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible();
     await page.screenshot({ path: path.join(shotsDir, 'login-error.png'), animations: 'disabled', caret: 'hide' });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/login?expired=1`);
     await expect(page.locator('main').getByRole('status')).toContainText('Tu sesión expiró');
@@ -260,6 +264,7 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByText('admin@example.com · admin')).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(shotsDir, 'admin-oscuro.png'), animations: 'disabled', caret: 'hide' });

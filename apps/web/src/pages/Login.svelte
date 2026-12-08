@@ -40,7 +40,7 @@
         <p role="status" class="notice-expired">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</p>
       {/if}
       {#if session.loginError !== null}
-        <p role="alert" class="notice-error">Credenciales inválidas.</p>
+        <p role="alert" class="notice-error">Correo o contraseña incorrectos.</p>
       {/if}
 
       <label>

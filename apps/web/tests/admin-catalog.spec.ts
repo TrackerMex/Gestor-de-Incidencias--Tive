@@ -52,9 +52,10 @@ test.describe('R9: administración del catálogo', () => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
     await expect(page.getByText('Usuarios: 2')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     await expect(page.getByText(/pendiente/i).first()).toBeVisible();
-    const row = page.locator('li', { hasText: 'temperature' });
+    const row = page.locator('tr', { hasText: 'temperature' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await row.getByLabel('Severidad').selectOption('ordinaria');
     await row.getByLabel('Pasos del protocolo (uno por línea)').fill('Paso nuevo 1\nPaso nuevo 2');
@@ -62,7 +63,8 @@ test.describe('R9: administración del catálogo', () => {
     await row.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Catálogo actualizado')).toBeVisible();
     await page.reload();
-    await expect(page.locator('li', { hasText: 'temperature' }).getByText('Ordinaria')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await expect(page.locator('tr', { hasText: 'temperature' }).getByText('Ordinaria')).toBeVisible();
     const stored = await queryDb(dbUrl, `SELECT severity, response_target_minutes, is_default_pending FROM alert_catalog WHERE alert_type = 'temperature'`);
     const persisted = stored[0] as Record<string, unknown>;
     assertPersisted(persisted);
@@ -83,7 +85,8 @@ test.describe('R9: administración del catálogo', () => {
   test('401 al guardar reabre el login', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
-    const row = page.locator('li', { hasText: 'temperature' });
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    const row = page.locator('tr', { hasText: 'temperature' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await page.route('**/api/alert-catalog/**', async (route) => {
       if (route.request().method() === 'PUT') {
@@ -100,7 +103,8 @@ test.describe('R9: administración del catálogo', () => {
   test('403 al guardar muestra el aviso sin abrir el login', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
-    const row = page.locator('li', { hasText: 'temperature' });
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    const row = page.locator('tr', { hasText: 'temperature' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await page.route('**/api/alert-catalog/**', async (route) => {
       if (route.request().method() === 'PUT') {

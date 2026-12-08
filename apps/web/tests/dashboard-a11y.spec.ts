@@ -46,7 +46,7 @@ test.describe('R9: accesibilidad y responsive del Histórico', () => {
       await page.keyboard.press('Tab');
     }
     expect(focused).toBeGreaterThan(0);
-    await page.getByRole('group', { name: 'Vistas guardadas' }).getByRole('button', { name: 'Historial completo' }).focus();
+    await page.getByRole('group', { name: 'Vistas guardadas' }).getByRole('button', { name: 'Todas' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=critical|max-age=0|\/$|\/\?/);
   });

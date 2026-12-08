@@ -15,6 +15,9 @@
     | { kind: 'forbidden' }
     | { kind: 'ready'; users: number; entries: AlertCatalogEntry[] };
 
+  type Section = 'usuarios' | 'catalogo' | 'conciliacion';
+  let section: Section = $state('usuarios');
+
   let view: View = $state({ kind: 'loading' });
   let seenToken = $state(-1);
   let editing: string | null = $state(null);
@@ -167,7 +170,7 @@
 </script>
 
 <section aria-label="Administración">
-  <button onclick={() => onNavigate('/')}>Volver al listado</button>
+  <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -176,89 +179,116 @@
   {:else}
     <div class="admin-cols">
       <nav aria-label="Secciones de administración">
-        <a href="#sec-usuarios">Usuarios y roles <span>Altas, bajas y permisos</span></a>
-        <a href="#sec-catalogo">Catálogo de severidad <span>Severidad y protocolo por tipo</span></a>
-        <a href="#sec-conciliacion">Conciliación con Tive <span>Recuperar alertas faltantes</span></a>
+        <a href="#sec-usuarios" aria-current={section === 'usuarios' ? 'page' : undefined} class:admin-active={section === 'usuarios'} onclick={(e) => { e.preventDefault(); section = 'usuarios'; }}>Usuarios y roles <span>Altas, bajas y permisos</span></a>
+        <a href="#sec-catalogo" aria-current={section === 'catalogo' ? 'page' : undefined} class:admin-active={section === 'catalogo'} onclick={(e) => { e.preventDefault(); section = 'catalogo'; }}>Catálogo de severidad <span>Severidad y protocolo por tipo</span></a>
+        <a href="#sec-conciliacion" aria-current={section === 'conciliacion' ? 'page' : undefined} class:admin-active={section === 'conciliacion'} onclick={(e) => { e.preventDefault(); section = 'conciliacion'; }}>Conciliación con Tive <span>Recuperar alertas faltantes</span></a>
       </nav>
       <div class="admin-main">
-        <section id="sec-usuarios" aria-label="Usuarios y roles">
-          <h2>Usuarios y roles</h2>
-          <p class="mono">Usuarios: {view.users}</p>
-          <p class="admin-note">Cada cambio de rol, alta o baja queda en la auditoría.</p>
-        </section>
-        <section id="sec-catalogo" aria-label="Catálogo de severidad">
-          <h2>Catálogo de severidad</h2>
-    {#if confirm !== null}<p role="status">{confirm}</p>{/if}
-    {#if formError !== null}<p role="alert">{formError}</p>{/if}
-    <ul>
-      {#each view.entries as entry (entry.alertType)}
-        <li class="panel">
-          <span class="mono">{entry.alertType}</span>
-          <span>{entry.label}</span>
-          <span>{SEVERITY_LABELS[entry.severity]}</span>
-          <span class="mono">{entry.responseTargetMinutes} min</span>
-          {#if entry.isDefaultPending}<span>Pendiente de revisión</span>{/if}
-          {#if editing === entry.alertType}
-            <label>Severidad
-              <select bind:value={draftSeverity}>
-                <option value="critica">Crítica</option>
-                <option value="relevante">Relevante</option>
-                <option value="ordinaria">Ordinaria</option>
-              </select>
-            </label>
-            <label>Etiqueta <input bind:value={draftLabel} /></label>
-            <label>Pasos del protocolo (uno por línea)
-              <textarea rows="4" bind:value={draftSteps}></textarea>
-            </label>
-            <label>Meta de atención (minutos)
-              <input type="number" min="1" bind:value={draftTarget} />
-            </label>
-            <button onclick={() => void save(entry)}>Guardar</button>
-            <button onclick={() => { editing = null; }}>Cancelar</button>
-          {:else}
-            <button onclick={() => startEdit(entry)}>Editar</button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-        </section>
-        <section id="sec-conciliacion" aria-label="Conciliación">
-      <h2>Conciliación · {MX_LABEL}</h2>
-      {#if recon.kind === 'loading'}
-        <p>Cargando conciliación…</p>
-      {:else if recon.kind === 'error'}
-        <p>No se pudo cargar la conciliación · <button onclick={() => void loadRecon()}>Reintentar</button></p>
-      {:else if recon.status.lastRun === null && !recon.status.running}
-        <p>Sin rondas registradas</p>
-        <button disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
-      {:else}
-        <p>{recon.status.running ? 'Ronda en curso' : 'Sin ronda en curso'}</p>
-        {#if recon.status.lastRun !== null}
-          {@const last = recon.status.lastRun}
-          <dl>
-            <div><dt>Última ronda</dt><dd class="mono" title={last.startedAt}>{formatMxDateTime(last.startedAt)} → {formatMxDateTime(last.finishedAt)}</dd></div>
-            <div><dt>Motivo</dt><dd>{RECON_REASONS[last.reason] ?? last.reason}</dd></div>
-            <div><dt>Estado</dt><dd>{RECON_STATUS[last.status] ?? last.status}</dd></div>
-            <div><dt>Envíos</dt><dd>{last.shipmentsProcessed} procesados · {last.shipmentsFailed} fallidos</dd></div>
-            <div><dt>Recuperados</dt><dd>{last.readingsRecovered} lecturas · {last.alertsRecovered} alertas · {last.incidentsAffected} incidencias</dd></div>
-            {#if last.parkedShipments.length > 0}
-              <div><dt>Apartados</dt><dd class="mono">{last.parkedShipments.join(', ')}</dd></div>
-            {/if}
-            {#if last.errors.length > 0}
-              <div><dt>Errores</dt><dd>
-                <ul>
-                  {#each last.errors as item}
-                    <li class="mono">{item.shipmentId === '' ? '(ronda)' : item.shipmentId} · {item.code}</li>
+        {#if section === 'usuarios'}
+          <section id="sec-usuarios" aria-label="Usuarios y roles">
+            <h2>Usuarios y roles</h2>
+            <p class="mono">Usuarios: {view.users}</p>
+            <div class="role-cards">
+              <div class="panel role-card">
+                <h3>Monitorista</h3>
+                <p>Atiende y resuelve incidencias, añade observaciones y exporta a Excel.</p>
+              </div>
+              <div class="panel role-card">
+                <h3>Admin</h3>
+                <p>Gestiona usuarios y el catálogo de severidad, y concilia con Tive.</p>
+              </div>
+            </div>
+            <p class="admin-note">Cada cambio de rol, alta o baja queda en la auditoría.</p>
+          </section>
+        {:else if section === 'catalogo'}
+          <section id="sec-catalogo" aria-label="Catálogo de severidad">
+            <h2>Catálogo de severidad</h2>
+            <p role="note" class="admin-note-warn">Tive no envía severidad. Estos valores iniciales son una propuesta y el admin los ajusta. Si la prueba en vivo (#4) muestra que Tive la envía, se usa la de Tive.</p>
+            {#if confirm !== null}<p role="status">{confirm}</p>{/if}
+            {#if formError !== null}<p role="alert">{formError}</p>{/if}
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>Tipo de alerta (Tive)</th><th>Severidad</th><th>Protocolo sugerido</th><th style="text-align:right">Meta de atención</th><th><span class="sr">Acciones</span></th></tr></thead>
+                <tbody>
+                  {#each view.entries as entry (entry.alertType)}
+                    <tr>
+                      <td><span>{entry.label}</span><br /><span class="mono admin-code">{entry.alertType}</span></td>
+                      <td><span class={`sev sev-${entry.severity.toUpperCase()}`}>{SEVERITY_LABELS[entry.severity]}</span></td>
+                      <td>{entry.protocolSteps.length} pasos{#if entry.protocolSteps.length > 0} · {entry.protocolSteps[0]}{/if}{#if entry.isDefaultPending} · <span>Pendiente de revisión</span>{/if}</td>
+                      <td class="mono" style="text-align:right">{entry.responseTargetMinutes} min</td>
+                      <td>
+                        {#if editing === entry.alertType}
+                          <label>Severidad
+                            <select bind:value={draftSeverity}>
+                              <option value="critica">Crítica</option>
+                              <option value="relevante">Relevante</option>
+                              <option value="ordinaria">Ordinaria</option>
+                            </select>
+                          </label>
+                          <label>Etiqueta <input bind:value={draftLabel} /></label>
+                          <label>Pasos del protocolo (uno por línea)
+                            <textarea rows="4" bind:value={draftSteps}></textarea>
+                          </label>
+                          <label>Meta de atención (minutos)
+                            <input type="number" min="1" bind:value={draftTarget} />
+                          </label>
+                          <button onclick={() => void save(entry)}>Guardar</button>
+                          <button onclick={() => { editing = null; }}>Cancelar</button>
+                        {:else}
+                          <button onclick={() => startEdit(entry)}>Editar</button>
+                        {/if}
+                      </td>
+                    </tr>
                   {/each}
-                </ul>
-              </dd></div>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {:else}
+          <section id="sec-conciliacion" aria-label="Conciliación">
+            <h2>Conciliación · {MX_LABEL}</h2>
+            {#if recon.kind === 'loading'}
+              <p>Cargando conciliación…</p>
+            {:else if recon.kind === 'error'}
+              <p>No se pudo cargar la conciliación · <button onclick={() => void loadRecon()}>Reintentar</button></p>
+            {:else}
+              <div class="panel recon-card">
+                <p>Compara las alertas de la API de Tive con las que llegaron por webhook y recupera las que falten. Queda en la auditoría.</p>
+                {#if recon.status.lastRun === null && !recon.status.running}
+                  <p>Sin rondas registradas</p>
+                {/if}
+                <button disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
+              </div>
+              <div class="panel recon-card">
+                <h3>Última ejecución</h3>
+                <p>{recon.status.running ? 'Ronda en curso' : 'Sin ronda en curso'}</p>
+                {#if recon.status.lastRun !== null}
+                  {@const last = recon.status.lastRun}
+                  <dl class="recon-dl">
+                    <div><dt>Última ronda</dt><dd class="mono" title={last.startedAt}>{formatMxDateTime(last.startedAt)} → {formatMxDateTime(last.finishedAt)}</dd></div>
+                    <div><dt>Motivo</dt><dd>{RECON_REASONS[last.reason] ?? last.reason}</dd></div>
+                    <div><dt>Estado</dt><dd>{RECON_STATUS[last.status] ?? last.status}</dd></div>
+                    <div><dt>Envíos</dt><dd>{last.shipmentsProcessed} procesados · {last.shipmentsFailed} fallidos</dd></div>
+                    <div><dt>Recuperados</dt><dd>{last.readingsRecovered} lecturas · {last.alertsRecovered} alertas · {last.incidentsAffected} incidencias</dd></div>
+                    {#if last.parkedShipments.length > 0}
+                      <div><dt>Apartados</dt><dd class="mono">{last.parkedShipments.join(', ')}</dd></div>
+                    {/if}
+                    {#if last.errors.length > 0}
+                      <div><dt>Errores</dt><dd>
+                        <ul>
+                          {#each last.errors as item}
+                            <li class="mono">{item.shipmentId === '' ? '(ronda)' : item.shipmentId} · {item.code}</li>
+                          {/each}
+                        </ul>
+                      </dd></div>
+                    {/if}
+                  </dl>
+                {/if}
+              </div>
             {/if}
-          </dl>
+            {#if reconNotice !== null}<p role="status">{reconNotice}</p>{/if}
+          </section>
         {/if}
-        <button disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
-      {/if}
-      {#if reconNotice !== null}<p role="status">{reconNotice}</p>{/if}
-    </section>
       </div>
     </div>
   {/if}
@@ -285,7 +315,6 @@
     text-decoration: none;
     color: var(--text);
   }
-  .admin-cols nav a small,
   .admin-cols nav a span {
     display: block;
     font-size: 12px;
@@ -293,6 +322,99 @@
   }
   .admin-cols nav a:hover {
     background: var(--hover);
+  }
+  .admin-cols nav a.admin-active {
+    background: var(--panel);
+    box-shadow: inset 3px 0 0 var(--accent);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .role-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .role-card {
+    flex: 1 1 220px;
+    padding: 14px 16px;
+  }
+  .role-card h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .role-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .admin-note {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .admin-note-warn {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--rel-bg);
+    color: var(--rel);
+    font-size: 13px;
+  }
+  .admin-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .admin-table th,
+  .admin-table td {
+    vertical-align: top;
+    text-align: left;
+  }
+  .admin-table td .mono {
+    font-size: 12px;
+  }
+  .admin-code {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .recon-card {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .recon-card h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .recon-card p {
+    margin: 0;
+  }
+  .recon-dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .recon-dl > div {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .recon-dl dt {
+    flex: 0 0 110px;
+    color: var(--muted);
+  }
+  .recon-dl dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .admin-main {
     flex: 1 1 auto;

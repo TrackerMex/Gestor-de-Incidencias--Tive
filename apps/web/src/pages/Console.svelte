@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
   import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
-  import { formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
+  import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
   import { session } from '../lib/auth.svelte.ts';
   import KpiStrip from '../components/KpiStrip.svelte';
@@ -14,8 +14,10 @@
     reloadToken: number;
     selectedId: string | null;
     onNavigate: (path: string) => void;
+    /** `true` en `/history` (filtros completos); `false` en Monitoreo (una fila de chips). */
+    history: boolean;
   }
-  let { filter, search, reloadToken, selectedId, onNavigate }: Props = $props();
+  let { filter, search, reloadToken, selectedId, onNavigate, history }: Props = $props();
 
   type State =
     | { kind: 'loading'; items: IncidentSummary[] }
@@ -52,7 +54,7 @@
   ];
 
   const VIEWS: Array<[string, string]> = [
-    ['all', 'Historial completo'],
+    ['all', 'Todas'],
     ['critical', 'Críticas'],
     ['unattended', 'Sin atender'],
     ['mine', 'Mías'],
@@ -100,6 +102,10 @@
     return kpiParams();
   }
 
+  function basePath(): string {
+    return window.location.pathname === '/history' ? '/history' : '/';
+  }
+
   function currentPath(): string {
     const params = new URLSearchParams();
     if (statusFromUrl !== '') params.set('status', statusFromUrl);
@@ -112,7 +118,7 @@
     if (fromDay !== '') params.set('fromDay', fromDay);
     if (toDay !== '') params.set('toDay', toDay);
     const query = params.toString();
-    return query === '' ? '/' : `/?${query}`;
+    return query === '' ? basePath() : `${basePath()}?${query}`;
   }
 
   function ageText(item: IncidentSummary): { text: string; late: boolean; title: string } {
@@ -169,6 +175,7 @@
     } catch {
       kpisError = 'No se pudieron cargar los KPIs';
     }
+    void loadCounts();
   }
 
   function syncUrl(): void {
@@ -277,6 +284,39 @@
       .catch(() => {});
   });
 
+  // Conteos por vista para los chips de Monitoreo (mismo endpoint
+  // público de KPIs variando solo `view`; sin sesión Mías no cuenta).
+  let countsRequestId = 0;
+  let viewCounts: Record<string, number | null> = $state({});
+
+  async function loadCounts(): Promise<void> {
+    const id = ++countsRequestId;
+    const logged = session.user !== null;
+    const base = kpiParams();
+    base.delete('view');
+    const results = await Promise.all(
+      VIEWS.map(async ([value]) => {
+        if (value === 'mine' && !logged) return [value, null] as const;
+        try {
+          const params = new URLSearchParams(base);
+          if (value !== 'all') params.set('view', value);
+          const kpis = await getKpis(params);
+          return [value, kpis.openCount] as const;
+        } catch {
+          return [value, null] as const;
+        }
+      }),
+    );
+    if (id !== countsRequestId) return;
+    viewCounts = Object.fromEntries(results);
+  }
+
+  $effect(() => {
+    // Recarga los conteos al iniciar o cerrar sesión (chip Mías).
+    void session.user;
+    void loadCounts();
+  });
+
   function typeLabel(alertType: string | null): string {
     if (alertType === null) return 'Sin tipo';
     return catalogLabels[alertType] ?? alertType;
@@ -314,44 +354,47 @@
           <input type="search" name="q" id="cola-buscar" bind:value={q} placeholder="Rastreador, envío, ID o ubicación" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); syncUrl(); } }} />
         </label>
         <div class="chip-row">
-          <div role="group" aria-label="Filtrar por estado">
-            {#each FILTERS as [value, label]}
-              <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
-                {label}
-              </button>
-            {/each}
-          </div>
-          <div role="group" aria-label="Vistas guardadas" class="views-pills">
-            {#each VIEWS as [value, label]}
-              {#if value !== 'mine' || session.user !== null}
-                <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+          {#if history}
+            <div role="group" aria-label="Filtrar por estado">
+              {#each FILTERS as [value, label]}
+                <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
                   {label}
                 </button>
-              {/if}
+              {/each}
+            </div>
+          {/if}
+          <div role="group" aria-label="Vistas guardadas" class="views-pills">
+            {#each VIEWS as [value, label]}
+              {@const count = viewCounts[value] ?? null}
+              <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                {label}{#if count !== null} <span class="mono chip-count">{count}</span>{/if}
+              </button>
             {/each}
           </div>
         </div>
 
-        <form aria-label="Filtros combinables" onsubmit={applyFilters}>
-          <details>
-            <summary>Filtros avanzados</summary>
-            <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
-            <label>Severidad
-              <select name="severity" bind:value={severity}>
-                <option value="">Todas</option>
-                <option value="critica">Crítica</option>
-                <option value="relevante">Relevante</option>
-                <option value="ordinaria">Ordinaria</option>
-              </select>
-            </label>
-            <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
-            <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
-            <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
-            <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
-            <button type="submit">Aplicar filtros</button>
-            <button type="button" onclick={clearFilters}>Limpiar</button>
-          </details>
-        </form>
+        {#if history}
+          <form aria-label="Filtros combinables" onsubmit={applyFilters}>
+            <details>
+              <summary>Filtros avanzados</summary>
+              <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
+              <label>Severidad
+                <select name="severity" bind:value={severity}>
+                  <option value="">Todas</option>
+                  <option value="critica">Crítica</option>
+                  <option value="relevante">Relevante</option>
+                  <option value="ordinaria">Ordinaria</option>
+                </select>
+              </label>
+              <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
+              <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
+              <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
+              <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
+              <button type="submit">Aplicar filtros</button>
+              <button type="button" onclick={clearFilters}>Limpiar</button>
+            </details>
+          </form>
+        {/if}
 
         {#if session.user !== null}
           <button onclick={() => void exportExcel()} disabled={exporting}>Exportar Excel</button>
@@ -396,7 +439,7 @@
                     <span class="row-title">{typeLabel(item.alertType)}</span>
                     <span class="row-meta mono">{item.deviceId}{#if item.shipmentId !== null} · {item.shipmentId}{/if} · {typeLabel(item.alertType)}</span>
                     <span class="row-meta">
-                      {#if !(item.status === 'open' && item.closedAt === null)}
+                      {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
                         <span>{statusLabel(item)}</span>
                       {/if}
                       <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
@@ -405,7 +448,6 @@
                         <span class="tag-cond" title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva">Condición cerrada</span>
                       {/if}
                       {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
-                      <span class="mono row-date" title={item.openedAt}>{formatMxDate(item.openedAt)}</span>
                     </span>
                     <span class="sr">{item.id}</span>
                   </a>
@@ -532,6 +574,10 @@
     background: transparent;
     color: var(--muted);
   }
+  .chip-count {
+    font-size: 11px;
+    color: var(--muted);
+  }
   .col-detail {
     grid-area: detalle;
     min-width: 0;
@@ -618,14 +664,6 @@
   }
   .row-meta.mono {
     color: var(--muted);
-  }
-  .row-date {
-    margin-left: auto;
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .row-date {
-    font-size: 12px;
   }
   .tag-sim {
     font-size: 11px;

@@ -177,8 +177,8 @@ test.describe('ui-console: consola de operación', () => {
     await expect(page.getByRole('link', { name: '22222222-2222-4222-8222-222222222222' })).toBeVisible();
     await expect(page.getByText('Lectura de la alerta')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Contexto' }).getByRole('img', { name: 'Mapa de la ubicación' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Volver al listado' })).toBeVisible();
-    await page.getByRole('button', { name: 'Volver al listado' }).click();
+    // En escritorio (≥1280 px) no hay botón Volver (maqueta): se vuelve por la cabecera.
+    await page.getByRole('banner').getByRole('link', { name: 'Monitoreo' }).click();
     await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/`);
   });
 

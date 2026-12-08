@@ -52,7 +52,7 @@ test.describe('R10: pantalla de inicio de sesión', () => {
     await page.getByLabel('Correo').fill('mon@example.com');
     await page.getByLabel('Contraseña').fill('otra-clave-123');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByText('Credenciales inválidas')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible();
     const border = await page.getByLabel('Correo').evaluate((el) => getComputedStyle(el).borderColor);
     expect(border).toMatch(/255,\s*125,\s*125/);
   });

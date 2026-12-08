@@ -100,6 +100,10 @@
     return pathname === '/admin' || pathname.startsWith('/admin/');
   }
 
+  function isHistoryPath(): boolean {
+    return new URL(href).pathname === '/history';
+  }
+
   function isAnalyticsPath(): boolean {
     return new URL(href).pathname === '/analytics';
   }
@@ -266,10 +270,10 @@
   {:else if detailId() !== null}
     {@const currentId = detailId()}
     {#if currentId !== null}
-      <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={currentId} onNavigate={navigate} />
+      <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={currentId} onNavigate={navigate} history={false} />
     {/if}
   {:else}
-    <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={null} onNavigate={navigate} />
+    <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={null} onNavigate={navigate} history={isHistoryPath()} />
   {/if}
 </main>
 

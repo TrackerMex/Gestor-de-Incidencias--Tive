@@ -56,7 +56,7 @@ test.describe('R11 de #9: sesión y guardias en la SPA', () => {
 
   test('credenciales inválidas muestran error sin indicador', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'otra-contraseña-1');
-    await expect(page.getByText('Credenciales inválidas')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos')).toBeVisible();
     await expect(page.getByText('Vista pública · solo lectura')).toBeVisible();
   });
 

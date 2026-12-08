@@ -560,9 +560,16 @@ main {
   color: #b42318;
 }
 
-/* Punto A: todo cabe en una fila a 1440 px. Va al final para imponerse
-   a las reglas base (misma especificidad, la última gana). */
+/* Punto D: «Volver al listado» solo bajo 1280 px. */
 @media (min-width: 1280px) {
+  .back-btn {
+    display: none;
+  }
+}
+
+/* Punto A: cabecera en una sola fila a partir de 1440 px (maqueta);
+   por debajo se permite el salto para no solapar controles. */
+@media (min-width: 1440px) {
   .head-tools {
     flex-wrap: nowrap;
   }
@@ -575,6 +582,18 @@ main {
   }
   .head-tools {
     gap: 4px;
+  }
+}
+
+/* Por debajo de 1440 px la sesión salta de línea entera (sin encoger
+   su texto) para que nada quede cortado ni solapado. */
+@media (max-width: 1439.98px) {
+  .head-session {
+    min-width: auto;
+  }
+  .session-public,
+  .login-btn {
+    white-space: normal;
   }
 }
 

@@ -127,25 +127,27 @@
     <p>Sin incidencias en el periodo</p>
   {:else}
     <div class="an-kpis" role="list" aria-label="KPIs">
-      <div class="panel kpi-card" role="listitem"><span>Total: <strong class="mono kpi-valor" data-testid="kpi-valor">{view.summary.totalIncidents}</strong></span><span class="kpi-nota">Incidencias en el periodo</span></div>
-      <div class="panel kpi-card" role="listitem"><span>Tiempo medio de atención: {#if view.summary.meanAttentionMinutes === null}sin datos{:else}<strong class="mono kpi-valor">{view.summary.meanAttentionMinutes} min</strong>{/if}</span><span class="kpi-nota">Meta: 5 min</span></div>
-      <div class="panel kpi-card" role="listitem"><span>Tasa dentro de meta: {#if view.summary.attentionRateWithinTarget === null}sin datos{:else}<strong class="mono kpi-valor">{view.summary.attentionRateWithinTarget} %</strong>{/if}</span><span class="kpi-nota">Resueltas dentro de la meta</span></div>
-      <div class="panel kpi-card" role="listitem"><span>Dispositivos reincidentes: <strong class="mono kpi-valor">{view.summary.repeatDeviceCount}</strong></span><span class="kpi-nota">3 o más del mismo tipo</span></div>
+      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Total: <strong class="mono an-kpi-valor">{view.summary.totalIncidents}</strong></span><span class="kpi-nota">Incidencias en el periodo</span></div>
+      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Tiempo medio de atención: {#if view.summary.meanAttentionMinutes === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.meanAttentionMinutes} min</strong>{/if}</span><span class="kpi-nota">Meta: 5 min</span></div>
+      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Tasa dentro de meta: {#if view.summary.attentionRateWithinTarget === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.attentionRateWithinTarget} %</strong>{/if}</span><span class="kpi-nota">Resueltas dentro de la meta</span></div>
+      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Dispositivos reincidentes: <strong class="mono an-kpi-valor">{view.summary.repeatDeviceCount}</strong></span><span class="kpi-nota">3 o más del mismo tipo</span></div>
     </div>
 
     <div class="an-grid">
     <section aria-label="Evolución por hora" class="an-card">
       <h2 id="hHora">Evolución por hora</h2><span class="an-sub">Hora de México</span>
       <div bind:this={chartEl} class="chart"></div>
-      <table>
-        <caption>Incidencias por hora en {MX_LABEL}</caption>
-        <thead><tr><th>Hora ({MX_LABEL})</th><th>Incidencias</th></tr></thead>
-        <tbody>
-          {#each view.summary.hourly.filter((b) => b.count > 0) as bucket (bucket.hour)}
-            <tr><td>{bucket.label}</td><td>{bucket.count}</td></tr>
-          {/each}
-        </tbody>
-      </table>
+      <div class="sr">
+        <table>
+          <caption>Incidencias por hora en {MX_LABEL}</caption>
+          <thead><tr><th>Hora ({MX_LABEL})</th><th>Incidencias</th></tr></thead>
+          <tbody>
+            {#each view.summary.hourly.filter((b) => b.count > 0) as bucket (bucket.hour)}
+              <tr><td>{bucket.label}</td><td>{bucket.count}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section aria-label="Por tipo" class="an-card">
@@ -153,20 +155,23 @@
       <ul class="an-bars">
         {#each view.summary.byType as row (`${row.alertType}`)}
           <li>
-            <span class="an-bar-label">{row.alertType ?? 'Sin tipo'}</span>
+            <span class="an-bar-label">{row.label}</span>
             <span class="an-bar"><span style={`width: ${(100 * row.count) / Math.max(1, ...view.summary.byType.map((t) => t.count))}%`}></span></span>
             <span class="mono">{row.count}</span>
           </li>
         {/each}
       </ul>
-      <table>
-        <thead><tr><th>Tipo</th><th>Etiqueta</th><th>Incidencias</th></tr></thead>
-        <tbody>
-          {#each view.summary.byType as row (`${row.alertType}`)}
-            <tr><td>{row.alertType ?? 'Sin tipo'}</td><td>{row.label}</td><td>{row.count}</td></tr>
-          {/each}
-        </tbody>
-      </table>
+      <div class="sr">
+        <table>
+          <caption>Incidencias por tipo</caption>
+          <thead><tr><th>Tipo</th><th>Etiqueta</th><th>Incidencias</th></tr></thead>
+          <tbody>
+            {#each view.summary.byType as row (`${row.alertType}`)}
+              <tr><td>{row.alertType ?? 'Sin tipo'}</td><td>{row.label}</td><td>{row.count}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section aria-label="Por severidad" class="an-card">
@@ -174,10 +179,10 @@
       {#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}
         <div class="an-stack" aria-hidden="true"><span class="seg-crit" style={`width: ${(100 * view.summary.bySeverity.critica) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria)}%`}></span><span class="seg-rel" style={`width: ${(100 * view.summary.bySeverity.relevante) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria)}%`}></span><span class="seg-ord" style={`width: ${(100 * view.summary.bySeverity.ordinaria) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria)}%`}></span></div>
       {/if}
-      <ul>
-        <li><span class="sev sev-CRITICA" aria-hidden="true">Crítica</span> <span>Crítica: {view.summary.bySeverity.critica}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0} <span class="mono">{Math.round((100 * view.summary.bySeverity.critica) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
-        <li><span class="sev sev-RELEVANTE" aria-hidden="true">Relevante</span> <span>Relevante: {view.summary.bySeverity.relevante}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0} <span class="mono">{Math.round((100 * view.summary.bySeverity.relevante) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
-        <li><span class="sev sev-ORDINARIA" aria-hidden="true">Ordinaria</span> <span>Ordinaria: {view.summary.bySeverity.ordinaria}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0} <span class="mono">{Math.round((100 * view.summary.bySeverity.ordinaria) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
+      <ul class="an-sev">
+        <li><span class="sev sev-CRITICA" aria-hidden="true">Crítica</span> <span>Crítica: {view.summary.bySeverity.critica}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span class="mono">{Math.round((100 * view.summary.bySeverity.critica) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
+        <li><span class="sev sev-RELEVANTE" aria-hidden="true">Relevante</span> <span>Relevante: {view.summary.bySeverity.relevante}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span class="mono">{Math.round((100 * view.summary.bySeverity.relevante) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
+        <li><span class="sev sev-ORDINARIA" aria-hidden="true">Ordinaria</span> <span>Ordinaria: {view.summary.bySeverity.ordinaria}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span class="mono">{Math.round((100 * view.summary.bySeverity.ordinaria) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
       </ul>
     </section>
 
@@ -276,6 +281,11 @@
     overflow-x: auto;
     border-collapse: collapse;
   }
+  /* Las tablas accesibles ocultas no deben crear regiones con scroll. */
+  section[aria-label='Analítica'] .sr table {
+    display: table;
+    overflow: visible;
+  }
   section[aria-label='Analítica'] form,
   div[role='group'] {
     display: flex;
@@ -288,8 +298,46 @@
     flex-wrap: wrap;
     gap: 12px;
   }
-  .an-kpis .kpi-card {
+  .an-kpis .an-kpi {
     flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .an-kpi-top {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .an-kpi .an-kpi-valor {
+    font-size: 28px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    color: var(--text);
+  }
+  .an-kpi-nodata {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .an-sev {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .an-sev li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .kpi-nota {
     font-size: 12px;

@@ -58,7 +58,6 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
     const tokens = await page.evaluate(() => {
       const body = getComputedStyle(document.body);
-      const chip = document.querySelector('.chip');
       const panel = document.querySelector('.panel');
       const rules: Record<string, string> = {};
       for (const sheet of [...document.styleSheets]) {
@@ -70,21 +69,21 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
         }
         if (list === null) continue;
         for (const rule of [...list]) {
-          if (rule instanceof CSSStyleRule && (rule.selectorText === '.sev' || rule.selectorText === '.kpi-valor')) {
+          if (rule instanceof CSSStyleRule && (rule.selectorText === '.sev' || rule.selectorText === '.kpi-valor' || rule.selectorText === '.chip')) {
             rules[rule.selectorText] = rule.style.cssText;
           }
         }
       }
       return {
         base: body.fontSize,
-        chipRadius: chip === null ? null : getComputedStyle(chip).borderRadius,
+        chipRadius: rules['.chip'] ?? null,
         panelRadius: panel === null ? null : getComputedStyle(panel).borderRadius,
         sev: rules['.sev'] ?? null,
         kpiValor: rules['.kpi-valor'] ?? null,
       };
     });
     expect(tokens.base).toBe('14px');
-    expect(tokens.chipRadius).toBe('6px');
+    expect(tokens.chipRadius).toContain('border-radius: 6px');
     expect(tokens.panelRadius).toBe('8px');
     expect(tokens.sev).toContain('border-radius: 4px');
     expect(tokens.kpiValor).toContain('26px');

@@ -57,14 +57,12 @@ test.describe('R8: mapa y gráficas del detalle', () => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INCIDENT_ID}`);
     await expect(page.getByText('dev-map').first()).toBeVisible();
-    await expect(page.getByLabel('Detalle de la incidencia').getByText('ship-map', { exact: true })).toBeVisible();
-    await expect(page.getByText('al-map')).toBeVisible();
+    await expect(page.getByLabel('Detalle de la incidencia').getByText(/Envío ship-map/)).toBeVisible();
     await expect(page.getByText('Av. Juárez 123, CDMX')).toBeVisible();
     await expect(page.getByText('Hora de México').first()).toBeVisible();
     // 2026-12-01T05:30:00Z es 2026-11-30 en México.
-    // El encabezado del detalle repite la fecha de recepción (maqueta):
-    // se exige la celda exacta de Apertura para no relajar la aserción.
-    await expect(page.getByText('2026-11-30 23:30:00', { exact: true }).first()).toBeVisible();
+    // La recepción va en la cabecera del detalle (maqueta).
+    await expect(page.getByLabel('Detalle de la incidencia').getByText(/Recibida 2026-11-30 23:30:00/)).toBeVisible();
     const stored = await queryDb(dbUrl, `SELECT opened_at FROM incidents WHERE id = '${INCIDENT_ID}'`);
     expect(((stored[0] as Record<string, unknown>)['opened_at'] as Date).toISOString()).toContain('2026-12-01');
   });
@@ -116,7 +114,7 @@ test.describe('R8: mapa y gráficas del detalle', () => {
     const page = await context.newPage();
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INCIDENT_ID}`);
-    await expect(page.getByText('2026-11-30 23:30:00', { exact: true }).first()).toBeVisible();
+    await expect(page.getByLabel('Detalle de la incidencia').getByText(/Recibida 2026-11-30 23:30:00/)).toBeVisible();
     await context.close();
   });
 });

@@ -59,7 +59,9 @@ test.describe('R9: vistas hermanas con el mismo lenguaje visual', () => {
     const side = page.getByRole('navigation', { name: 'Secciones de administración' });
     await expect(side.getByRole('link', { name: 'Usuarios y roles' })).toBeVisible();
     await expect(side.getByRole('link', { name: 'Conciliación con Tive' })).toBeVisible();
+    await side.getByRole('link', { name: 'Catálogo de severidad' }).click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
+    await side.getByRole('link', { name: 'Conciliación con Tive' }).click();
     await expect(page.getByRole('heading', { name: /Conciliación/ })).toBeVisible();
   });
 });

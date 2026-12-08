@@ -34,7 +34,7 @@ export async function login(email: string, password: string): Promise<boolean> {
     session.expired = false;
     return true;
   } catch {
-    session.loginError = 'Credenciales inválidas';
+    session.loginError = 'Correo o contraseña incorrectos.';
     return false;
   } finally {
     session.submitting = false;
