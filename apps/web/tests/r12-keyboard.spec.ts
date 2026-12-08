@@ -39,19 +39,20 @@ test.describe('R12: teclado y ancho móvil', () => {
 
   test('todo con teclado y sin desplazamiento horizontal', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history`);
     await expect(page.getByRole('link', { name: INCIDENT_ID })).toBeVisible();
     // Solo con Tab + Enter: filtrar, abrir el detalle, elegir sensor y volver.
+    // Los filtros de estado viven en Histórico: hay más paradas de tab que antes.
     await page.keyboard.press('Tab');
     let focused = '';
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       focused = (await page.evaluate(() => document.activeElement?.textContent ?? '')).trim();
       if (focused === 'Abiertas') break;
       await page.keyboard.press('Tab');
     }
     expect(focused).toBe('Abiertas');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/?status=open`);
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/history?status=open`);
     await page.keyboard.press('Tab');
     for (let i = 0; i < 20; i += 1) {
       focused = (await page.evaluate(() => document.activeElement?.textContent ?? '')).trim();

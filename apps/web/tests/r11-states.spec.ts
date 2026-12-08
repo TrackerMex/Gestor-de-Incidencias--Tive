@@ -73,7 +73,7 @@ test.describe('R11: carga, vacío, error y reintento', () => {
 
   test('error con datos previos los conserva como desactualizados', async ({ page }) => {
     await stubTiles(page);
-    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/history`);
     await expect(page.getByRole('link', { name: EMPTY_ID })).toBeVisible();
     await page.route('**/api/dashboard/incidents**', async (route) => {
       await route.abort();

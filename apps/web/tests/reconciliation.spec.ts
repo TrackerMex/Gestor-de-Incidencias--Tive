@@ -115,6 +115,7 @@ test.describe('R8: conciliación en administración', () => {
   test('admin ve la última ronda en hora de México con apartados y errores', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Conciliación con Tive' }).click();
     const section = page.getByLabel('Conciliación');
     await expect(section).toBeVisible();
     // 2026-12-07T00:00:00Z es 2026-12-06 18:00 en México (invierno, UTC-6).
@@ -128,6 +129,7 @@ test.describe('R8: conciliación en administración', () => {
   test('«Conciliar ahora» acepta con 202, sondea y muestra el fin', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
+    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Conciliación con Tive' }).click();
     const section = page.getByLabel('Conciliación');
     await section.getByRole('button', { name: 'Conciliar ahora' }).click();
     await expect(section.getByText('Ronda iniciada')).toBeVisible();
@@ -143,6 +145,7 @@ test.describe('R8: conciliación en administración', () => {
       expect((held.rows[0] as Record<string, unknown>)['held']).toBe(true);
       await loginAs(page, 'admin@example.com', 'admin-12345678');
       await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
+      await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Conciliación con Tive' }).click();
       const section = page.getByLabel('Conciliación');
       await section.getByRole('button', { name: 'Conciliar ahora' }).click();
       await expect(section.getByText('Ya hay una ronda en curso')).toBeVisible();

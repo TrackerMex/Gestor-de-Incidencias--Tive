@@ -7,11 +7,25 @@
 
 ## Sesión en curso
 
-- **Feature**: #16 `ui-console` (TIV-16) · in_progress · implementer OpenCode (herdr w2:p3) en `.worktrees/impl-ui-console`, rama `TIV-16-ui-console`. Reviewer previsto: Antigravity (w2:p4).
-- **Spec**: `specs/ui-console/requirements.md` (aprobada 2026-12-08). Referencia visual: `docs/design/maqueta/*.dc.html`. Exploración: `progress/explore_ui-maqueta.md`.
-- **En paralelo (aprobado por el humano 2026-12-08)**: #18 `audit-and-tive-live` — Codex (w2:p1) implementa backend y componentes nuevos en `.worktrees/impl-audit-and-tive-live` (rama `TIV-18-audit-and-tive-live`); la integración en pantalla espera a que #16 entre a main. Sigue en `spec_ready` en feature_list.json hasta entonces.
-- **En cola**: #17 `ui-extensions` (spec aprobada 2026-12-08). #18 `audit-and-tive-live` (spec aprobada 2026-12-08). Orden: #16 → #17 → #18.
-- **Espera al humano**: #4 (accesos de Tive y VPS) y el push.
+```
+feature: ui-extensions
+id: 17
+issue: TIV-17
+inicio: 2026-12-08
+rama: TIV-17-ui-extensions (worktree .worktrees/impl-ui-extensions)
+plan:
+  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_ui-extensions.md
+  - reviewer: Antigravity o Codex → progress/review_ui-extensions.md
+estado: in_progress
+modo: supervisor automático
+bloqueos: —
+implementer: en curso
+reviewer: pendiente
+```
+
+En paralelo (aprobado por el humano): #18 `audit-and-tive-live` en `.worktrees/impl-audit-and-tive-live` (rama `TIV-18-audit-and-tive-live`); backend aprobado (`progress/review_audit-and-tive-live_backend.md`), falta montar las pantallas.
+
+---
 
 ## Plantilla (sesión sin iniciar)
 
