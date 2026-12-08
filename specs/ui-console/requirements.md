@@ -1,6 +1,6 @@
 ---
 feature: "ui-console"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -76,15 +76,15 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 - Sección `Auditoría` de Administración y botón `Consultar en Tive`: la API no tiene hoy endpoint de lectura de `audit_log` ni de consulta en vivo a Tive para el front. Quedan para una feature aparte con cambios de API.
 - Confirmación de campos reales del webhook en producción (`#4 webhook-live-test`).
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-08)
 
-1. **Enlace «Modo muro» en la cabecera (`Main.dc.html`)**: `#17` aún no está implementada, pero `Main.dc.html` muestra «Modo muro» en la barra de navegación. ¿Prefieres que el enlace apunte a `/wall` mostrando un aviso limpio («Modo muro disponible en #17 · Volver a Monitoreo») o que quede deshabilitado hasta `#17`?
-   - **Recomendación**: mostrar el enlace en la cabecera apuntando a `/wall` con un estado claro «Próximamente (#17) · Volver a Monitoreo», para respetar la composición de `Main.dc.html` sin enlaces rotos.
-2. **Carga de fuentes IBM Plex Sans / Mono**:
-   - **Recomendación**: empaquetar `@fontsource/ibm-plex-sans` y `@fontsource/ibm-plex-mono` en `apps/web` para garantizar carga real en `document.fonts` sin depender de Google Fonts ni acceso a internet en CI/sandbox.
-3. **Ruta `/login` frente al modal actual**:
-   - **Recomendación**: exponer `/login` como pantalla completa según `Login.dc.html` (al pulsar `Iniciar sesión` o al recibir `401` por sesión expirada) conservando la ruta de origen para volver tras autenticarse.
+> Vinculantes; prevalecen sobre cualquier otra redacción de esta spec.
+
+1. **Enlace «Modo muro»:** visible en la cabecera, apunta a `/wall` y, mientras #17 no exista, muestra «Próximamente · Volver a Monitoreo» sin enlaces rotos.
+2. **Fuentes:** empaquetar `@fontsource/ibm-plex-sans` e `@fontsource/ibm-plex-mono` (versión fija) en `apps/web`; sin Google Fonts.
+3. **`/login`:** pantalla completa según `Login.dc.html`, al pulsar «Iniciar sesión» o ante un `401` por sesión expirada, y vuelve a la ruta de origen tras autenticarse.
+4. **Auditoría y «Consultar en Tive»:** fuera de #16 y #17; irán en la feature #18 con cambios de API.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__) ← usar YYYY-MM-DD; gate obligatorio antes de implementar
+- [x] Aprobado por humano (fecha: 2026-12-08)
