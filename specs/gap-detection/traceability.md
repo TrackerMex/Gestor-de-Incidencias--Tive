@@ -16,9 +16,9 @@ tags: [harness, spec]
 | R6 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R6: admisión excluyente con alcance y motivo exactos` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
 | R7 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R7: como máximo una admisión por episodio con enfriamiento` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
 | R8 | `apps/api/src/gap-detection/application/gap-detector.test.ts::R8: el contexto faltante, caduco o erróneo suprime sin perder episodios` | C3 feat(gap-detection): detector con episodios y antirrebote (R3,R4,R5,R6,R7,R8) |
-| R9 | pendiente | pendiente |
+| R9 | `apps/api/src/gap-detection/application/get-webhook-status.use-case.test.ts::R9: GetWebhookStatus serializa la vista sin exponer internos` + `apps/api/src/gap-detection/infrastructure/webhook-status.routes.test.ts::R9: el estado público responde sin sesión` | C4 feat(gap-detection): estado público y observabilidad (R9,R11) |
 | R10 | pendiente | pendiente |
-| R11 | pendiente | pendiente |
+| R11 | `apps/api/src/gap-detection/infrastructure/in-memory-gap-metrics.test.ts::R11: la observabilidad solo usa campos acotados` | C4 feat(gap-detection): estado público y observabilidad (R9,R11) |
 | R12 | pendiente | pendiente |
 
 Actualizar cada fila tras el commit que cumple su requisito. Ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C5.
