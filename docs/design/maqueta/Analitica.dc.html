@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Copia de referencia del tablero Analitica.dc.html (1440×1240) del canvas «Gestor de Incidencias — Rediseño Monitoreo» (2026-12-08).
+     Comparte los tokens .t-oscuro/.t-claro, .sev, th/td y la cabecera de Main.dc.html (aquí sin sesión: «Pública · datos del webhook de Tive» + Iniciar sesión). Datos de ejemplo. -->
+<html lang="es">
+<head><meta charset="utf-8"><title>Analítica de incidencias</title>
+<style>
+/* Además de los tokens de Main.dc.html: */
+th{font-weight:500;color:var(--muted);text-align:left;font-size:12px;padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.chip:hover,.row:hover{background:var(--hover)}
+</style>
+</head>
+<body>
+<div class="t-{{tema}}" style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+
+  <header><!-- Igual que Main.dc.html; «Analítica» con aria-current="page". A la derecha, sin sesión:
+    <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--muted)">[icono globo] Pública · datos del webhook de Tive</span>
+    <a style="height:32px;padding:0 12px;border-radius:6px;background:{{acento}};color:#FFF;font-size:12px;font-weight:600">Iniciar sesión</a> --></header>
+
+  <main style="flex: 1 1 auto; padding: 20px; max-width: 1680px; width: 100%; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em">Analítica de incidencias</h1>
+      <span style="flex: 1 1 auto"></span>
+      <div role="group" aria-label="Periodo" style="display: flex; gap: 6px">
+        <!-- Chips Hoy | 7 días | 30 días. Activo: borde line2, fondo hover, texto text, peso 600; inactivo: borde line, transparente, muted, 400. padding 6px 12px; radio 999px; 12px. -->
+        <button class="chip" type="button" aria-pressed="false">Hoy</button>
+        <button class="chip" type="button" aria-pressed="true">7 días</button>
+        <button class="chip" type="button" aria-pressed="false">30 días</button>
+      </div>
+      <span class="mono" style="font-size: 12px; color: var(--muted)">01 – 07 dic 2026 · hora de México</span>
+    </div>
+
+    <section aria-label="Indicadores" style="display: flex; flex-wrap: wrap; gap: 12px">
+      <!-- 4 tarjetas: flex 1 1 220px; padding 14px 18px; radio 8px; fondo panel; borde line.
+           etiqueta 12px muted / valor mono 28px 600 / nota 12px muted. -->
+      <div>Incidencias en el periodo · 161 · «+12 % contra el periodo anterior» (color text)</div>
+      <div>Tiempo medio de atención · 04:37 · «Meta: 05:00» (color ok)</div>
+      <div>Tasa de atención · 86 % · «Resueltas dentro de la meta» (color text)</div>
+      <div>Dispositivos reincidentes · 4 · «3 o más del mismo tipo» (color crit)</div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <!-- Cada tarjeta: fondo panel, borde line, radio 8px, padding 16px 20px, h2 15px 600. -->
+
+      <section aria-labelledby="hTipo">
+        <h2 id="hTipo">Incidencias por tipo</h2>
+        <!-- Filas: grid 150px 1fr 48px; barra de 14px radio 3px, fondo panel2, relleno en el acento; número mono a la derecha. -->
+      </section>
+
+      <section aria-labelledby="hHora">
+        <h2 id="hHora">Evolución por hora</h2> <span>Hora de México · pico 16:00</span>
+        <!-- 24 barras en 180px de alto, gap 4px, radio 2px arriba; la hora pico en el acento, el resto en line2; eje 00 06 12 18 23 en mono 11px. -->
+      </section>
+
+      <section aria-labelledby="hSev">
+        <h2 id="hSev">Distribución por severidad</h2> <span>Según el catálogo (#12)</span>
+        <!-- Barra apilada de 22px (crit/rel/ord); debajo, por severidad: etiqueta .sev + número mono 20px + porcentaje.
+             Separador y «Tasa de atención (incidencias resueltas dentro de la meta de 5 min)» con barra de 8px en ok y el % en mono. -->
+      </section>
+
+      <section aria-labelledby="hTop">
+        <h2 id="hTop">Top 10 dispositivos</h2>
+        <table><thead><tr><th>#</th><th>Dispositivo</th><th>Envío</th><th style="text-align:right">Incidencias</th><th>Más frecuente</th></tr></thead></table>
+      </section>
+    </div>
+
+    <section aria-labelledby="hRein">
+      <h2 id="hRein">Dispositivos reincidentes</h2> <span>3 o más incidencias del mismo tipo en el periodo</span>
+      <table><thead><tr><th>Dispositivo</th><th>Tipo que se repite</th><th style="text-align:right">Veces</th><th>Última</th><th>Estado de la última</th></tr></thead></table>
+      <!-- «Veces» en mono 600 color crit. -->
+    </section>
+  </main>
+
+  <footer style="display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 20px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted)">
+    <span>Visible sin sesión: se calcula con los datos que llegan por webhook</span>
+    <span style="flex: 1 1 auto"></span>
+    <span>Exportar a Excel requiere sesión</span>
+  </footer>
+</div>
+</body>
+</html>

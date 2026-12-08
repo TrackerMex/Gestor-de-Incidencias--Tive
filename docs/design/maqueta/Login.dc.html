@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Copia de referencia del tablero Login.dc.html del canvas «Gestor de Incidencias — Rediseño Monitoreo» (2026-12-08).
+     Estados: normal | error («Correo o contraseña incorrectos.», bordes en --crit) | sesión expirada (aviso role=status en --rel) | enviando (botón «Verificando…»). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iniciar sesión</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t-oscuro{--bg:#0C0F13;--panel:#13171D;--panel2:#191E26;--hover:#1C222B;--line:#252C36;--line2:#343C49;--text:#E7EBF0;--muted:#9AA4B2;--crit:#FF7D7D;--crit-bg:rgba(255,92,92,.14);--rel:#F2B648;--rel-bg:rgba(242,182,72,.13);--ord:#A3B4CA;--ord-bg:rgba(157,176,200,.12);--ok:#5BE08E;--ok-bg:rgba(74,222,128,.12)}
+.t-claro{--bg:#F2F4F7;--panel:#FFFFFF;--panel2:#F8F9FB;--hover:#EEF2F7;--line:#E0E4EA;--line2:#C9CFD8;--text:#101318;--muted:#535D6C;--crit:#B42318;--crit-bg:#FDECEA;--rel:#8A4B00;--rel-bg:#FFF3DC;--ord:#3F4F66;--ord-bg:#EBF0F6;--ok:#166534;--ok-bg:#E5F5EA}
+a{color:inherit}a:hover{color:inherit;opacity:.85}
+input::placeholder{color:var(--muted)}
+</style>
+</helmet>
+<div class="t-{{tema}}" style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; align-items: center; justify-content: center; padding: 32px; box-sizing: border-box">
+  <div style="width: 400px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 8px; background: {{acento}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px">TM</div>
+      <div style="display: flex; flex-direction: column; line-height: 1.2">
+        <strong style="font-size: 16px; font-weight: 600">Gestor de Incidencias</strong>
+        <span style="font-size: 12px; color: var(--muted)">TRACKER MÉXICO GPS</span>
+      </div>
+    </div>
+
+    <form style="background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 600">Iniciar sesión</h1>
+        <span style="font-size: 13px; color: var(--muted)">Para atender y resolver incidencias, consultar Tive en vivo y exportar.</span>
+      </div>
+
+      <sc-if value="{{ hayError }}">
+        <div role="alert" style="padding: 10px 12px; border-radius: 6px; background: var(--crit-bg); color: var(--crit); font-size: 13px">Correo o contraseña incorrectos.</div>
+      </sc-if>
+      <sc-if value="{{ expirada }}">
+        <div role="status" style="padding: 10px 12px; border-radius: 6px; background: var(--rel-bg); color: var(--rel); font-size: 13px">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</div>
+      </sc-if>
+
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">
+        Correo
+        <input type="email" autocomplete="username" placeholder="nombre@empresa.mx" style="height: 40px; padding: 0 12px; border-radius: 6px; border: 1px solid {{ borde }}; background: var(--panel2); color: var(--text); font: inherit; font-weight: 400">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">
+        Contraseña
+        <input type="password" autocomplete="current-password" placeholder="••••••••" style="height: 40px; padding: 0 12px; border-radius: 6px; border: 1px solid {{ borde }}; background: var(--panel2); color: var(--text); font: inherit; font-weight: 400">
+      </label>
+      <button type="submit" style="height: 42px; border-radius: 6px; border: 0; background: {{acento}}; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">{{ botonLabel }}</button>
+      <span style="font-size: 12px; color: var(--muted)">¿Olvidaste tu contraseña? Pídele a un admin que la restablezca.</span>
+    </form>
+
+    <div style="padding: 14px 16px; border-radius: 8px; border: 1px dashed var(--line2); display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+      <strong style="font-weight: 600">No necesitas sesión para ver el tablero</strong>
+      <span style="color: var(--muted)">Sin sesión se ve todo lo que llega por webhook: incidencias, mapa, lecturas y analítica.</span>
+      <a href="Main.dc.html" style="font-weight: 600">Volver al tablero público →</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

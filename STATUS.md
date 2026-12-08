@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 14/15 (`feature_list.json`)
-**Pendientes**: 1 (#4 `webhook-live-test`, espera accesos de Tive) · **in_progress**: 0 · **spec_ready**: 0
+**Features completadas**: 14/17 (`feature_list.json`)
+**Pendientes**: 3 (#4 `webhook-live-test`, espera accesos de Tive; #16 `ui-console` y #17 `ui-extensions`, specs en redacción) · **in_progress**: 0 · **spec_ready**: 0
 **En producción**: no
 
 ---
@@ -78,6 +78,8 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 13 | `audible-alerts` | TIV-13 | P2 | ✅ done | Aviso por voz y sonido al llegar una incidencia, con bitácora |
 | 14 | `dashboard-filters` | TIV-14 | P3 | ✅ done | Filtros, búsqueda, KPIs y exportación a Excel |
 | 15 | `analytics` | TIV-15 | P3 | ✅ done | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
+| 16 | `ui-console` | TIV-16 | P1 | pending | Front según la maqueta (1): consola, cabecera, pie, tipografía, tema y atajos |
+| 17 | `ui-extensions` | TIV-17 | P2 | pending | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.

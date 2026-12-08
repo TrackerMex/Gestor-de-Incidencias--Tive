@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Copia de referencia del tablero Admin.dc.html (1440×900) del canvas «Gestor de Incidencias — Rediseño Monitoreo» (2026-12-08).
+     Comparte tokens, .sev, th/td y la cabecera de Main.dc.html («Administración» con aria-current; a la derecha avatar «AD» + nombre + «Admin»). Datos de ejemplo. -->
+<html lang="es">
+<head><meta charset="utf-8"><title>Administración</title></head>
+<body>
+<div class="t-{{tema}}" style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+  <header><!-- como Main.dc.html --></header>
+
+  <div style="flex: 1 1 auto; display: flex; max-width: 1680px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 20px; gap: 20px; align-items: flex-start">
+
+    <nav aria-label="Secciones de administración" style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 4px">
+      <!-- Botón por sección: padding 10px 12px; radio 6px; etiqueta + pista 12px muted.
+           Activa: aria-current="page", fondo panel, box-shadow inset 3px 0 0 <acento>, peso 600. -->
+      <button>Usuarios y roles <span>Altas, bajas y permisos</span></button>
+      <button>Catálogo de severidad <span>Severidad y protocolo por tipo</span></button>
+      <button>Auditoría <span>Quién hizo qué y cuándo</span></button>
+      <button>Conciliación con Tive <span>Recuperar alertas faltantes</span></button>
+    </nav>
+
+    <main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <!-- Usuarios y roles: h1 22px 600 + botón «Nuevo usuario» (acento, 36px).
+           Dos tarjetas de rol (Monitorista / Admin) con su descripción.
+           Tabla en panel radio 8px: Nombre | Correo (mono, muted) | Rol (select Monitorista/Admin) | Estado (Activo en ok/ok-bg; Inactivo muted/panel2) | Último acceso (mono) | botón Desactivar/Reactivar.
+           Nota: «Cada cambio de rol, alta o baja queda en la auditoría.» -->
+
+      <!-- Catálogo: h1 «Catálogo de severidad y protocolo» + «Guardar cambios».
+           Aviso role=note en rel/rel-bg: «Tive no envía severidad. Estos valores iniciales son una propuesta y el admin los ajusta. Si la prueba en vivo (#4) muestra que Tive la envía, se usa la de Tive.»
+           Tabla: Tipo de alerta (Tive) [+ «AlertType <code>» mono 11px] | Severidad (.sev) | Protocolo sugerido («3 pasos · …») | Meta de atención (mono 05:00) | Editar. -->
+
+      <!-- Auditoría: h1 + buscador «Usuario, acción o incidencia» (280px).
+           Tabla: Fecha y hora (México) mono | Quién | Acción (500) | Detalle (muted). -->
+
+      <!-- Conciliación con Tive: dos tarjetas.
+           1) Texto «Compara las alertas de la API de Tive con las que llegaron por webhook y recupera las que falten…» + botón «Conciliar ahora» (acento, 38px) + «Queda en la auditoría».
+           2) «Última ejecución» + valor mono 18px + «N revisadas · N recuperadas (rel) · N errores (ok)». -->
+    </main>
+  </div>
+</div>
+</body>
+</html>

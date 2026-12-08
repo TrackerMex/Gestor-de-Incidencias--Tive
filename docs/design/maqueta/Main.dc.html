@@ -1,0 +1,321 @@
+<!doctype html>
+<!-- Copia de referencia del tablero Main.dc.html del canvas «Gestor de Incidencias — Rediseño Monitoreo» (2026-12-08).
+     Es una maqueta: {{ }} y <sc-for>/<sc-if> son la plantilla del canvas; los datos son de ejemplo. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Consola de monitoreo</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t-oscuro{--bg:#0C0F13;--panel:#13171D;--panel2:#191E26;--hover:#1C222B;--line:#252C36;--line2:#343C49;--text:#E7EBF0;--muted:#9AA4B2;--crit:#FF7D7D;--crit-bg:rgba(255,92,92,.14);--rel:#F2B648;--rel-bg:rgba(242,182,72,.13);--ord:#A3B4CA;--ord-bg:rgba(157,176,200,.12);--ok:#5BE08E;--ok-bg:rgba(74,222,128,.12);--map:#0F141A;--road:#212934;--road2:#2B3442}
+.t-claro{--bg:#F2F4F7;--panel:#FFFFFF;--panel2:#F8F9FB;--hover:#EEF2F7;--line:#E0E4EA;--line2:#C9CFD8;--text:#101318;--muted:#535D6C;--crit:#B42318;--crit-bg:#FDECEA;--rel:#8A4B00;--rel-bg:#FFF3DC;--ord:#3F4F66;--ord-bg:#EBF0F6;--ok:#166534;--ok-bg:#E5F5EA;--map:#E8ECF1;--road:#FFFFFF;--road2:#D3D9E1}
+a{color:inherit}a:hover{color:inherit;opacity:.85}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sev{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.sev::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.sev-CRITICA{color:var(--crit);background:var(--crit-bg)}
+.sev-RELEVANTE{color:var(--rel);background:var(--rel-bg)}
+.sev-ORDINARIA{color:var(--ord);background:var(--ord-bg)}
+.age-late{color:var(--crit)}
+.age-ok{color:var(--muted)}
+.own-free{color:var(--muted)}
+.own-taken{color:var(--ok)}
+.q-row{cursor:pointer;text-align:left;font:inherit;color:inherit}
+.q-row:hover{background:var(--hover)}
+.nav-btn:hover,.ghost:hover{background:var(--hover)}
+.pin-CRITICA{fill:var(--crit)}.pin-RELEVANTE{fill:var(--rel)}.pin-ORDINARIA{fill:var(--ord)}
+.ring-CRITICA{stroke:var(--crit)}.ring-RELEVANTE{stroke:var(--rel)}.ring-ORDINARIA{stroke:var(--ord)}
+.chk:hover{background:var(--hover)}
+kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:1px 6px;border:1px solid var(--line2);border-radius:4px;color:var(--text)}
+textarea::placeholder,input::placeholder{color:var(--muted)}
+</style>
+</helmet>
+<div class="t-{{tema}}" style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line)">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div aria-hidden="true" style="width: 32px; height: 32px; border-radius: 6px; background: {{acento}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; letter-spacing: .02em">TM</div>
+      <div style="display: flex; flex-direction: column; line-height: 1.2">
+        <strong style="font-size: 14px; font-weight: 600">Gestor de Incidencias</strong>
+        <span style="font-size: 12px; color: var(--muted)">TRACKER MÉXICO GPS</span>
+      </div>
+    </div>
+    <nav aria-label="Vistas" style="display: flex; gap: 4px; flex-wrap: wrap">
+      <a href="#" aria-current="page" style="padding: 8px 12px; border-radius: 6px; background: var(--hover); font-weight: 600; text-decoration: none">Monitoreo</a>
+      <a class="nav-btn" href="#" style="padding: 8px 12px; border-radius: 6px; color: var(--muted); text-decoration: none">Histórico</a>
+      <a class="nav-btn" href="Analitica.dc.html" style="padding: 8px 12px; border-radius: 6px; color: var(--muted); text-decoration: none">Analítica</a>
+      <a class="nav-btn" href="VideoWall.dc.html" style="padding: 8px 12px; border-radius: 6px; color: var(--muted); text-decoration: none">Modo muro</a>
+      <sc-if value="{{ esAdmin }}">
+      <a class="nav-btn" href="Admin.dc.html" style="padding: 8px 12px; border-radius: 6px; color: var(--muted); text-decoration: none">Administración</a>
+      </sc-if>
+    </nav>
+    <div style="flex: 1 1 0"></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px">
+        <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: var(--ok)"></span>
+        Webhook Tive en línea
+        <span style="color: var(--muted); font-family: 'IBM Plex Mono', monospace">· último evento hace 12 s</span>
+      </span>
+      <label style="display: inline-flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; height: 32px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a10 10 0 0 1 0 14"></path></svg>
+        <span>Voz</span>
+        <select style="background: transparent; color: var(--text); border: 0; font: inherit; height: 30px">
+          <option>Críticas y relevantes</option>
+          <option>Solo críticas</option>
+          <option>Todas</option>
+          <option>Silenciada</option>
+        </select>
+      </label>
+      <button class="ghost" type="button" aria-label="Actualizar ahora" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); cursor: pointer">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+      </button>
+      <sc-if value="{{ conSesion }}">
+      <button class="ghost" type="button" title="Exporta a Excel lo que muestran los filtros; queda auditado" style="height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+        Exportar Excel
+      </button>
+      <div style="display: flex; align-items: center; gap: 8px; padding-left: 8px; border-left: 1px solid var(--line)">
+        <div aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">OP</div>
+        <div style="display: flex; flex-direction: column; line-height: 1.2">
+          <span style="font-size: 12px; font-weight: 600">[NOMBRE OPERADOR]</span>
+          <span style="font-size: 11px; color: var(--muted)">{{ rolLabel }} · Turno matutino</span>
+        </div>
+        <button class="ghost" type="button" style="height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer">Salir</button>
+      </div>
+      </sc-if>
+      <sc-if value="{{ sinSesion }}">
+      <span style="font-size: 12px; color: var(--muted)">Vista pública · solo lectura</span>
+      <a href="Login.dc.html" style="height: 32px; padding: 0 12px; border-radius: 6px; background: {{acento}}; color: #FFFFFF; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; text-decoration: none">Iniciar sesión</a>
+      </sc-if>
+    </div>
+  </header>
+
+  <section aria-label="Resumen del turno" style="display: flex; flex-wrap: wrap; background: var(--panel); border-bottom: 1px solid var(--line)">
+    <div style="flex: 1 1 160px; padding: 14px 20px; border-right: 1px solid var(--line)">
+      <div style="font-size: 12px; color: var(--muted)">Abiertas</div>
+      <div style="font-size: 26px; font-weight: 600; font-family: 'IBM Plex Mono', monospace">7</div>
+    </div>
+    <div style="flex: 1 1 160px; padding: 14px 20px; border-right: 1px solid var(--line)">
+      <div style="font-size: 12px; color: var(--muted)">Críticas</div>
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 26px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; color: var(--crit)">3</span><span style="font-size: 12px; color: var(--crit)">2 sin atender</span></div>
+    </div>
+    <div style="flex: 1 1 160px; padding: 14px 20px; border-right: 1px solid var(--line)">
+      <div style="font-size: 12px; color: var(--muted)">Relevantes</div>
+      <div style="font-size: 26px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; color: var(--rel)">2</div>
+    </div>
+    <div style="flex: 1 1 160px; padding: 14px 20px; border-right: 1px solid var(--line)">
+      <div style="font-size: 12px; color: var(--muted)">Ordinarias</div>
+      <div style="font-size: 26px; font-weight: 600; font-family: 'IBM Plex Mono', monospace">2</div>
+    </div>
+    <div style="flex: 1 1 200px; padding: 14px 20px; border-right: 1px solid var(--line)">
+      <div style="font-size: 12px; color: var(--muted)">Más antigua sin atender</div>
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 26px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; color: var(--crit)">18:42</span><span style="font-size: 12px; color: var(--muted)">meta [5 min]</span></div>
+    </div>
+    <div style="flex: 1 1 160px; padding: 14px 20px">
+      <div style="font-size: 12px; color: var(--muted)">Cerradas en el turno</div>
+      <div style="font-size: 26px; font-weight: 600; font-family: 'IBM Plex Mono', monospace">26</div>
+    </div>
+  </section>
+
+  <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; padding: 16px 20px; max-width: 1680px; width: 100%; box-sizing: border-box; margin: 0 auto">
+
+    <section aria-label="Cola de incidencias" style="flex: 1 1 340px; max-width: 420px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; overflow: hidden">
+      <div style="padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line)">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600">Cola de atención</h2>
+          <span style="font-size: 12px; color: var(--muted)">Severidad · antigüedad</span>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel2)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="sr">Buscar incidencias</span>
+          <input type="search" placeholder="Rastreador, envío, ID o ubicación" style="flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; outline-offset: 4px">
+        </label>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px" aria-label="Vistas guardadas">
+          <button type="button" aria-pressed="true" style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--hover); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Todas 7</button>
+          <button class="ghost" type="button" aria-pressed="false" style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer">Críticas 3</button>
+          <button class="ghost" type="button" aria-pressed="false" style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer">Sin atender 6</button>
+          <button class="ghost" type="button" aria-pressed="false" style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer">Mías {{mine}}</button>
+          <button class="ghost" type="button" aria-pressed="false" style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer">Simulaciones 1</button>
+        </div>
+      </div>
+      <div style="max-height: 720px; overflow-y: auto; display: flex; flex-direction: column">
+        <sc-for list="{{ rows }}" as="item">
+          <button class="q-row" type="button" aria-pressed="{{ item.isSel }}" onClick="{{ item.pick }}" style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: {{ item.bg }}; box-shadow: {{ item.ring }}">
+            <span style="display: flex; align-items: center; gap: 8px; width: 100%">
+              <span class="sev sev-{{ item.sev }}">{{ item.sevLabel }}</span>
+              <span style="font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace">{{ item.id }}</span>
+              <span style="flex: 1 1 auto"></span>
+              <span class="{{ item.ageCls }}" style="display: inline-flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500">
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                {{ item.age }}
+              </span>
+            </span>
+            <span style="font-weight: 600; font-size: 14px">{{ item.event }}</span>
+            <span style="font-size: 12px; color: var(--muted)">{{ item.device }} · {{ item.shipment }} · {{ item.category }}</span>
+            <span style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+              <span class="{{ item.ownCls }}">{{ item.owner }}</span>
+              <sc-if value="{{ item.sim }}">
+                <span style="font-size: 11px; padding: 1px 6px; border: 1px dashed var(--line2); border-radius: 4px; color: var(--muted)">Simulación</span>
+              </sc-if>
+              <sc-if value="{{ item.recovered }}">
+                <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; color: var(--ok); background: var(--ok-bg)" title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva">Condición cerrada</span>
+              </sc-if>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-labelledby="detTitle" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px">
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <span class="sev sev-{{ cur.sev }}">{{ cur.sevLabel }}</span>
+              <span style="font-size: 12px; color: var(--muted); font-family: 'IBM Plex Mono', monospace">ID {{ cur.id }}</span>
+              <span class="{{ cur.ownCls }}" style="font-size: 12px">· {{ cur.owner }}</span>
+            </div>
+            <h1 id="detTitle" style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em">{{ cur.event }}</h1>
+            <span style="font-size: 13px; color: var(--muted)">{{ cur.device }} · Envío {{ cur.shipment }} · Recibida {{ cur.received }}</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-if value="{{ conSesion }}">
+            <sc-if value="{{ cur.free }}">
+              <button type="button" onClick="{{ take }}" style="height: 38px; padding: 0 16px; border-radius: 6px; border: 0; background: {{acento}}; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Atender <kbd style="border-color: rgba(255,255,255,.5); color: #FFFFFF; margin-left: 6px">A</kbd></button>
+            </sc-if>
+            <button class="ghost" type="button" style="height: 38px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line2); background: transparent; color: var(--text); font: inherit; font-weight: 500; cursor: pointer" title="Consulta en vivo a la API de Tive">Consultar en Tive</button>
+            <a class="ghost" href="CierreGuiado.dc.html" style="height: 38px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line2); display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; text-decoration: none">Resolver incidencia <kbd>C</kbd></a>
+            </sc-if>
+            <sc-if value="{{ sinSesion }}">
+              <span style="max-width: 260px; font-size: 12px; color: var(--muted)">Inicia sesión para atender, resolver o consultar Tive en vivo.</span>
+            </sc-if>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <div style="flex: 1 1 220px; padding: 14px 16px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line)">
+            <div style="font-size: 12px; color: var(--muted)">Lectura de la alerta</div>
+            <div class="age-{{ cur.readTone }}" style="font-size: 32px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; line-height: 1.2">{{ cur.reading }}</div>
+            <div style="font-size: 12px; color: var(--muted)">{{ cur.readingNote }}</div>
+          </div>
+          <div style="flex: 1 1 220px; padding: 14px 16px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line)">
+            <div style="font-size: 12px; color: var(--muted)">Tiempo sin cerrar</div>
+            <div class="{{ cur.ageCls }}" style="font-size: 32px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; line-height: 1.2">{{ cur.age }}</div>
+            <div style="font-size: 12px; color: var(--muted)">{{ cur.ageNote }}</div>
+          </div>
+          <div style="flex: 1 1 220px; padding: 14px 16px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line)">
+            <div style="font-size: 12px; color: var(--muted)">Estado en Tive</div>
+            <div style="font-size: 18px; font-weight: 600; line-height: 1.6">{{ cur.tive }}</div>
+            <div style="font-size: 12px; color: var(--muted)">Tipo: {{ cur.category }}</div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 6px; border: 1px solid var(--line)">
+          <span style="font-size: 12px; color: var(--muted)">Ubicación</span>
+          <span style="font-weight: 500">{{ cur.address }}</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div style="flex: 1 1 320px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600">Protocolo · {{ cur.category }}</h2>
+            <span style="font-size: 12px; color: var(--muted); font-family: 'IBM Plex Mono', monospace">{{ cur.progress }}</span>
+          </div>
+          <div aria-hidden="true" style="height: 4px; border-radius: 2px; background: var(--line); overflow: hidden">
+            <div style="height: 4px; width: {{ cur.pct }}; background: {{acento}}"></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <sc-for list="{{ cur.steps }}" as="step">
+              <button class="chk" type="button" role="checkbox" aria-checked="{{ step.done }}" onClick="{{ step.toggle }}" style="display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer">
+                <span aria-hidden="true" style="flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; border-radius: 4px; border: 1.5px solid {{ step.boxLine }}; background: {{ step.boxBg }}; display: flex; align-items: center; justify-content: center">
+                  <sc-if value="{{ step.done }}">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>
+                  </sc-if>
+                </span>
+                <span style="color: {{ step.color }}; text-decoration: {{ step.deco }}">{{ step.label }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="flex: 1 1 320px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+          <label for="obs" style="font-size: 15px; font-weight: 600">Observaciones del operador</label>
+          <sc-if value="{{ sinSesion }}">
+            <span style="font-size: 13px; color: var(--muted)">Las observaciones requieren iniciar sesión.</span>
+          </sc-if>
+          <sc-if value="{{ conSesion }}">
+          <textarea id="obs" rows="5" placeholder="Qué verificaste, con quién hablaste y qué acordaron…" style="resize: vertical; min-height: 112px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); font: inherit; font-size: 13px"></textarea>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+            <span style="font-size: 12px; color: var(--muted)">Se guardan en la bitácora de este sistema con tu nombre y hora (no se envían a Tive)</span>
+            <button type="button" style="height: 36px; padding: 0 14px; border-radius: 6px; border: 0; background: {{acento}}; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Agregar nota</button>
+          </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <aside aria-label="Contexto" style="flex: 1 1 320px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden">
+        <div style="position: relative; height: 240px; background: var(--map)">
+          <!-- En la app real: mapa Leaflet con teselas OSM y un pin pulsante del color de la severidad (anillos de r=26 y r=14 alrededor de un punto r=7). -->
+          <svg aria-hidden="true" width="100%" height="240" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" style="display: block">
+            <circle cx="214" cy="128" r="26" fill="none" class="ring-{{ cur.sev }}" stroke-width="2" opacity=".45"></circle>
+            <circle cx="214" cy="128" r="14" fill="none" class="ring-{{ cur.sev }}" stroke-width="2" opacity=".8"></circle>
+            <circle cx="214" cy="128" r="7" class="pin-{{ cur.sev }}"></circle>
+          </svg>
+          <div style="position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font-size: 11px; font-family: 'IBM Plex Mono', monospace">{{ cur.coords }}</div>
+          <div style="position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 3px; background: var(--panel); font-size: 10px; color: var(--muted)">© OpenStreetMap</div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; font-size: 13px">
+          <span style="color: var(--muted)">Mapa del envío</span>
+          <a href="#" style="font-weight: 600">Abrir mapa completo</a>
+        </div>
+      </div>
+
+      <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Bitácora</h2>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0">
+          <sc-for list="{{ cur.log }}" as="ev">
+            <li style="display: flex; gap: 12px; padding-bottom: 12px">
+              <span style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 5px">
+                <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{ ev.dot }}"></span>
+                <span aria-hidden="true" style="flex: 1 1 auto; width: 1px; background: var(--line)"></span>
+              </span>
+              <span style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 13px">{{ ev.text }}</span>
+                <span style="font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace">{{ ev.t }}</span>
+              </span>
+            </li>
+          </sc-for>
+        </ol>
+      </div>
+    </aside>
+  </div>
+
+  <footer style="display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 8px 20px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted)">
+    <span>En vivo (SSE) · último evento 09:59:49 · hora de México</span>
+    <span>Voz: críticas y relevantes</span>
+    <span style="flex: 1 1 auto"></span>
+    <span style="display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap">Atajos <kbd>J</kbd><kbd>K</kbd> navegar <kbd>A</kbd> atender <kbd>C</kbd> resolver <kbd>/</kbd> buscar</span>
+  </footer>
+</div>
+</x-dc>
+<!--
+Lógica de la maqueta (resumen):
+- Props: sesion = monitorista | admin | sin sesión; tema = oscuro | claro; acento = #2563EB (por defecto).
+- Fila seleccionada: fondo var(--hover) + box-shadow inset 0 0 0 2px <acento>.
+- owner: «Sin atender» (own-free, muted) o «En progreso · <persona>» (own-taken, ok). Atender → «En progreso · Tú» y en bitácora «En progreso por ti · estado enviado a Tive».
+- ageCls: age-late (crit) si excede la meta de atención; ageNote «Excede la meta de atención [5 min]» / «Dentro de la meta [5 min]».
+- Paso del protocolo hecho: caja rellena de acento con palomita blanca; texto muted y tachado. Progreso «n de m pasos» + barra de 4 px.
+- Puntos de la bitácora: crit, rel, ok o line2 (muted) según el tipo de evento.
+- Datos de ejemplo: A-7F21 Temperatura fuera de rango (TIVE-5G-0142, ENV-88213, 12.4 °C, rango 2–8 °C, Tepeji del Río), A-7F1C Impacto 4.2 g, A-7F18 Luz 320 lx, A-7F12 Salida de geocerca, A-7F0E Temperatura 9.1 °C con condición cerrada, A-7F0A Batería 14 %, A-7F07 Simulación.
+-->
+</body>
+</html>

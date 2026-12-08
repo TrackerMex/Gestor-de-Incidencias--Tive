@@ -12,7 +12,14 @@
       "GET /health responde 200 con la base arriba y 503 con la base caída",
       "./init.sh termina en verde con install, test y typecheck reales"
     ],
-    "files_affected": ["package.json", "pnpm-workspace.yaml", "docker-compose.yml", ".env.example", "init.config.sh", "apps/api/"]
+    "files_affected": [
+      "package.json",
+      "pnpm-workspace.yaml",
+      "docker-compose.yml",
+      ".env.example",
+      "init.config.sh",
+      "apps/api/"
+    ]
   },
   {
     "id": 2,
@@ -27,7 +34,11 @@
       "Índices por device_id, shipment_id y fecha",
       "Escrituras idempotentes con INSERT ... ON CONFLICT"
     ],
-    "files_affected": ["apps/api/src/db/", "apps/api/drizzle/", "docs/architecture.md"]
+    "files_affected": [
+      "apps/api/src/db/",
+      "apps/api/drizzle/",
+      "docs/architecture.md"
+    ]
   },
   {
     "id": 3,
@@ -43,7 +54,9 @@
       "Sin almacenamiento disponible → 500",
       "Los logs nunca incluyen payload, firma ni secretos"
     ],
-    "files_affected": ["apps/api/src/ingestion/"]
+    "files_affected": [
+      "apps/api/src/ingestion/"
+    ]
   },
   {
     "id": 4,
@@ -57,7 +70,9 @@
       "Llegan y se guardan eventos reales de los 3 flujos con firma válida",
       "Payloads reales anonimizados documentados en docs/payloads/"
     ],
-    "files_affected": ["docs/payloads/"]
+    "files_affected": [
+      "docs/payloads/"
+    ]
   },
   {
     "id": 5,
@@ -72,7 +87,9 @@
       "Ante 429 espera Retry-After y reintenta",
       "Credenciales solo desde variables de entorno"
     ],
-    "files_affected": ["apps/api/src/tive-api/"]
+    "files_affected": [
+      "apps/api/src/tive-api/"
+    ]
   },
   {
     "id": 6,
@@ -87,7 +104,10 @@
       "Una alerta nueva abre incidencia y su cierre la marca",
       "Campos desconocidos se ignoran y faltantes quedan en null"
     ],
-    "files_affected": ["apps/api/src/processing/", "apps/api/src/incidents/"]
+    "files_affected": [
+      "apps/api/src/processing/",
+      "apps/api/src/incidents/"
+    ]
   },
   {
     "id": 7,
@@ -102,7 +122,9 @@
       "Nunca supera el límite de la API",
       "Confirmado cómo cruzar alertas de la API con las del webhook"
     ],
-    "files_affected": ["apps/api/src/reconciliation/"]
+    "files_affected": [
+      "apps/api/src/reconciliation/"
+    ]
   },
   {
     "id": 8,
@@ -116,7 +138,9 @@
       "Alarma y conciliación si no llegan webhooks en X minutos",
       "Consulta puntual de envíos con dispositivo silencioso"
     ],
-    "files_affected": ["apps/api/src/reconciliation/"]
+    "files_affected": [
+      "apps/api/src/reconciliation/"
+    ]
   },
   {
     "id": 9,
@@ -131,7 +155,10 @@
       "Roles admin y monitorista con permisos definidos",
       "Cada acción registra quién la hizo"
     ],
-    "files_affected": ["apps/api/src/auth/", "apps/web/"]
+    "files_affected": [
+      "apps/api/src/auth/",
+      "apps/web/"
+    ]
   },
   {
     "id": 10,
@@ -145,7 +172,10 @@
       "Si la API falla se reintenta sin bloquear al usuario",
       "El monitorista puede añadir observaciones a la incidencia; quedan en incident_events con autor y hora"
     ],
-    "files_affected": ["apps/api/src/incidents/", "apps/api/src/tive-api/"]
+    "files_affected": [
+      "apps/api/src/incidents/",
+      "apps/api/src/tive-api/"
+    ]
   },
   {
     "id": 11,
@@ -159,7 +189,9 @@
       "Detalle con mapa y gráfica de temperatura",
       "Se actualiza en vivo sin recargar"
     ],
-    "files_affected": ["apps/web/"]
+    "files_affected": [
+      "apps/web/"
+    ]
   },
   {
     "id": 12,
@@ -226,6 +258,41 @@
     ],
     "files_affected": [
       "apps/api/src/analytics/",
+      "apps/web/"
+    ]
+  },
+  {
+    "id": 16,
+    "name": "ui-console",
+    "issue": "TIV-16",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Front según la maqueta, parte 1: consola de operación de una sola pantalla (franja de KPIs, cola, detalle y contexto con mapa y bitácora), cabecera y pie, tipografía IBM Plex cargada, cambio de tema oscuro/claro, atajos de teclado y el mismo estilo en Analítica, Administración e Iniciar sesión. Sin cambios de API ni de reglas de negocio. Referencia: docs/design/maqueta/ (Main, Analitica, Admin, Login).",
+    "acceptance_criteria": [
+      "La consola reproduce la composición de Main.dc.html (KPIs, cola, detalle, mapa y bitácora en una pantalla)",
+      "Cabecera y pie como la maqueta; IBM Plex cargada; tema oscuro y claro conmutables y persistentes",
+      "Atajos J/K, A, C y / funcionan",
+      "Analítica, Administración e Iniciar sesión usan el mismo estilo",
+      "Capturas de Playwright de cada pantalla comparadas con la maqueta y aprobadas por el reviewer"
+    ],
+    "files_affected": [
+      "apps/web/"
+    ]
+  },
+  {
+    "id": 17,
+    "name": "ui-extensions",
+    "issue": "TIV-17",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Front según la maqueta, parte 2: Modo muro para la pantalla de sala (VideoWall.dc.html), Cierre guiado como diálogo de resolución (CierreGuiado.dc.html) y vista móvil de guardia (Movil.dc.html). Sin cambios de reglas de negocio. Depende de #16.",
+    "acceptance_criteria": [
+      "Modo muro público a 1920×1080 con KPIs grandes, mapa de alertas abiertas, críticas abiertas y últimos eventos en vivo",
+      "Cierre guiado con protocolo, resultado de la atención y notas de cierre, usando la resolución de #10",
+      "Vista móvil (≤ 480 px) con tarjetas, aviso de críticas sin atender y navegación inferior",
+      "Capturas de Playwright comparadas con la maqueta y aprobadas por el reviewer"
+    ],
+    "files_affected": [
       "apps/web/"
     ]
   }

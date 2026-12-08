@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Copia de referencia del tablero CierreGuiado.dc.html (diálogo «Resolver incidencia») del canvas «Gestor de Incidencias — Rediseño Monitoreo» (2026-12-08). Datos de ejemplo. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Resolver incidencia</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E7EBF0}a:hover{color:#FFFFFF}
+.opt:hover{background:#1C222B}
+.ghost:hover{background:#1C222B}
+textarea::placeholder{color:#9AA4B2}
+</style>
+</helmet>
+<div style="width: 960px; height: 800px; box-sizing: border-box; background: #06080B; color: #E7EBF0; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; align-items: center; justify-content: center; padding: 32px">
+  <div role="dialog" aria-modal="true" aria-labelledby="cierreTitle" style="width: 720px; background: #13171D; border: 1px solid #343C49; border-radius: 10px; box-shadow: 0 24px 64px rgba(0,0,0,.5); display: flex; flex-direction: column">
+
+    <div style="padding: 20px 24px 16px; border-bottom: 1px solid #252C36; display: flex; align-items: flex-start; gap: 16px">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px">
+        <h1 id="cierreTitle" style="margin: 0; font-size: 20px; font-weight: 600">Resolver incidencia</h1>
+        <span style="font-size: 13px; color: #9AA4B2">A-7F21 · Temperatura fuera de rango · TIVE-5G-0142 · 18:42 abierta · En Tive: En progreso</span>
+      </div>
+      <a class="ghost" href="Main.dc.html" aria-label="Cancelar y volver a la consola" style="width: 36px; height: 36px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 22px">
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 14px; font-weight: 600">1 · Protocolo</h2>
+          <span style="font-size: 12px; color: #9AA4B2; font-family: 'IBM Plex Mono', monospace">2 de 3 pasos</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+          <div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 4px; background: {{acento}}; display: flex; align-items: center; justify-content: center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></span><span style="color: #9AA4B2">Verificar la lectura del sensor y el rango autorizado</span></div>
+          <div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 4px; background: {{acento}}; display: flex; align-items: center; justify-content: center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></span><span style="color: #9AA4B2">Contactar al responsable del envío</span></div>
+          <div style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #F2B648; box-sizing: border-box"></span><span>Registrar las acciones tomadas</span></div>
+        </div>
+        <div role="note" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 6px; background: rgba(242,182,72,.1); border: 1px solid rgba(242,182,72,.35); font-size: 13px; color: #F2B648">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto; margin-top: 2px"><path d="M12 3 2 20h20L12 3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+          <span>Queda un paso pendiente. Las notas de cierre cubren “Registrar las acciones tomadas”.</span>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 id="resLabel" style="margin: 0; font-size: 14px; font-weight: 600">2 · Resultado de la atención</h2>
+        <div role="radiogroup" aria-labelledby="resLabel" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ opts }}" as="o">
+            <button class="opt" type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; border: 1px solid {{ o.line }}; background: {{ o.bg }}; color: #E7EBF0; font: inherit; text-align: left; cursor: pointer">
+              <span aria-hidden="true" style="flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 1.5px solid {{ o.line }}; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+                <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ o.dot }}"></span>
+              </span>
+              <span style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-weight: 600">{{ o.label }}</span>
+                <span style="font-size: 12px; color: #9AA4B2">{{ o.hint }}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <label for="cierreNotas" style="font-size: 14px; font-weight: 600">3 · Notas de cierre <span style="font-weight: 400; color: #9AA4B2">(obligatorias)</span></label>
+        <textarea id="cierreNotas" rows="4" placeholder="Ej. Responsable confirma falla de refrigeración; unidad desviada a CEDIS León." style="resize: vertical; padding: 10px 12px; border-radius: 6px; border: 1px solid #343C49; background: #191E26; color: #E7EBF0; font: inherit; font-size: 13px"></textarea>
+        <span style="font-size: 12px; color: #9AA4B2">Las notas se guardan en la bitácora de este sistema con tu nombre y hora; no se envían a Tive.</span>
+      </section>
+    </div>
+
+    <div style="padding: 14px 24px; border-top: 1px solid #252C36; display: flex; align-items: center; gap: 10px">
+      <span style="flex: 1 1 auto; font-size: 12px; color: #9AA4B2">Al confirmar, la alerta pasa a Resuelta en Tive y la incidencia queda en Histórico. Requiere sesión de monitorista o admin.</span>
+      <a class="ghost" href="Main.dc.html" style="height: 38px; padding: 0 16px; border-radius: 6px; border: 1px solid #343C49; display: inline-flex; align-items: center; text-decoration: none; font-weight: 500">Cancelar</a>
+      <a href="Main.dc.html" style="height: 38px; padding: 0 16px; border-radius: 6px; background: {{acento}}; color: #FFFFFF; display: inline-flex; align-items: center; text-decoration: none; font-weight: 600">Confirmar resolución</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<!--
+Opciones de «Resultado de la atención» (radio, 2 columnas):
+- resuelta: «Resuelta con el responsable» — «Se tomó una acción y el envío sigue» (por defecto)
+- falsa: «Falsa alarma» — «Lectura o evento no representan riesgo»
+- escalada: «Escalada» — «Pasa a seguridad o al cliente»
+- equipo: «Falla del rastreador» — «Requiere revisión del dispositivo»
+Seleccionada: borde y punto del acento, fondo #1A2130; no seleccionada: borde #343C49, fondo #191E26.
+-->
+</body>
+</html>

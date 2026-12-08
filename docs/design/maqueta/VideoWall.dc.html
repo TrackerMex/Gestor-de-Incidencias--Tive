@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- Copia de referencia del tablero VideoWall.dc.html (Modo muro, pantalla de sala 1920×1080) del canvas «Gestor de Incidencias — Rediseño Monitoreo» (2026-12-08). Datos de ejemplo. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Muro de monitoreo</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E7EBF0}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; background: #0A0D11; color: #E7EBF0; font-family: 'IBM Plex Sans', system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px; padding: 28px 36px">
+
+  <header style="display: flex; align-items: center; gap: 24px">
+    <div aria-hidden="true" style="width: 52px; height: 52px; border-radius: 8px; background: {{acento}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px">TM</div>
+    <div style="display: flex; flex-direction: column; line-height: 1.15">
+      <span style="font-size: 30px; font-weight: 600">Centro de monitoreo</span>
+      <span style="font-size: 18px; color: #9AA4B2">TRACKER MÉXICO GPS · Alertas de Tive</span>
+    </div>
+    <div style="flex: 1 1 auto"></div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 1px solid #252C36; border-radius: 8px; font-size: 20px">
+      <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #5BE08E"></span>
+      Webhook en línea
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 1px solid #252C36; border-radius: 8px; font-size: 20px">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg>
+      Voz activa
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1">
+      <span style="font-size: 48px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; letter-spacing: -.02em">09:59:49</span>
+      <span style="font-size: 16px; color: #9AA4B2">martes 1 dic · hora de México · vista pública</span>
+    </div>
+  </header>
+
+  <section aria-label="Resumen" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+    <div style="padding: 18px 24px; border-radius: 10px; background: #2A1416; border: 1px solid #5A2328">
+      <div style="font-size: 20px; color: #FFB4B4">Críticas sin atender</div>
+      <div style="font-size: 88px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Mono', monospace; color: #FF7D7D">2</div>
+    </div>
+    <div style="padding: 18px 24px; border-radius: 10px; background: #13171D; border: 1px solid #252C36">
+      <div style="font-size: 20px; color: #9AA4B2">Abiertas</div>
+      <div style="font-size: 88px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Mono', monospace">7</div>
+    </div>
+    <div style="padding: 18px 24px; border-radius: 10px; background: #13171D; border: 1px solid #252C36">
+      <div style="font-size: 20px; color: #9AA4B2">Relevantes</div>
+      <div style="font-size: 88px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Mono', monospace; color: #F2B648">2</div>
+    </div>
+    <div style="padding: 18px 24px; border-radius: 10px; background: #13171D; border: 1px solid #252C36">
+      <div style="font-size: 20px; color: #9AA4B2">Más antigua sin atender</div>
+      <div style="font-size: 88px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Mono', monospace; color: #FF7D7D">18:42</div>
+    </div>
+    <div style="padding: 18px 24px; border-radius: 10px; background: #13171D; border: 1px solid #252C36">
+      <div style="font-size: 20px; color: #9AA4B2">Cerradas en el turno</div>
+      <div style="font-size: 88px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Mono', monospace">26</div>
+    </div>
+  </section>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: flex; gap: 20px">
+    <section aria-label="Mapa de alertas" style="flex: 1 1 auto; position: relative; border-radius: 10px; background-color: #0F141A; background-image: linear-gradient(#18202A 1px, transparent 1px), linear-gradient(90deg, #18202A 1px, transparent 1px); background-size: 80px 80px; border: 1px solid #252C36; overflow: hidden">
+      <!-- En la app real: mapa Leaflet con teselas OSM y un pin por alerta abierta. -->
+      <div style="position: absolute; left: 24px; top: 20px; font-size: 22px; font-weight: 600">Alertas abiertas por ubicación</div>
+      <div style="position: absolute; right: 24px; top: 22px; display: flex; gap: 20px; font-size: 18px; color: #9AA4B2">
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #FF7D7D"></span>Crítica</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #F2B648"></span>Relevante</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #A3B4CA"></span>Ordinaria</span>
+      </div>
+      <div style="position: absolute; right: 12px; bottom: 10px; padding: 2px 8px; border-radius: 4px; background: #13171DE6; font-size: 13px; color: #9AA4B2">© OpenStreetMap</div>
+      <sc-for list="{{ pins }}" as="p">
+        <div style="position: absolute; left: {{ p.x }}; top: {{ p.y }}; display: flex; align-items: center; gap: 10px; transform: translate(-{{ p.half }}, -50%)">
+          <span aria-hidden="true" style="width: {{ p.size }}; height: {{ p.size }}; border-radius: 50%; background: {{ p.color }}; box-shadow: 0 0 0 {{ p.halo }} {{ p.haloColor }}"></span>
+          <span style="padding: 6px 12px; border-radius: 6px; background: #13171DE6; border: 1px solid #252C36; font-size: 17px; white-space: nowrap"><strong style="font-weight: 600">{{ p.city }}</strong> <span style="color: #9AA4B2">· {{ p.what }}</span></span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="Críticas" style="flex: 0 0 600px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Críticas abiertas</h2>
+      <sc-for list="{{ crit }}" as="c">
+        <article style="padding: 18px 22px; border-radius: 10px; background: #13171D; border: 1px solid {{ c.line }}; display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="font-size: 15px; font-weight: 600; letter-spacing: .06em; color: #FF7D7D; text-transform: uppercase">Crítica</span>
+            <span style="font-size: 15px; color: #9AA4B2; font-family: 'IBM Plex Mono', monospace">{{ c.id }}</span>
+            <span style="flex: 1 1 auto"></span>
+            <span style="font-size: 36px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; color: {{ c.ageColor }}">{{ c.age }}</span>
+          </div>
+          <div style="font-size: 26px; font-weight: 600">{{ c.event }} <span style="color: #FF7D7D; font-family: 'IBM Plex Mono', monospace">{{ c.reading }}</span></div>
+          <div style="font-size: 18px; color: #9AA4B2">{{ c.device }} · {{ c.place }}</div>
+          <div style="font-size: 18px; color: {{ c.ownColor }}">{{ c.owner }}</div>
+        </article>
+      </sc-for>
+    </section>
+  </div>
+
+  <footer style="display: flex; align-items: center; gap: 24px; padding: 14px 22px; border-radius: 10px; background: #13171D; border: 1px solid #252C36; font-size: 19px">
+    <span style="font-weight: 600; flex: 0 0 auto">Últimos eventos</span>
+    <span style="color: #9AA4B2; font-family: 'IBM Plex Mono', monospace">09:59:01</span><span>Simulación · Ejemplo de datos de alerta</span>
+    <span aria-hidden="true" style="color: #343C49">|</span>
+    <span style="color: #9AA4B2; font-family: 'IBM Plex Mono', monospace">09:58:12</span><span>Batería baja · TIVE-5G-0230</span>
+    <span aria-hidden="true" style="color: #343C49">|</span>
+    <span style="color: #9AA4B2; font-family: 'IBM Plex Mono', monospace">09:58:10</span><span style="color: #5BE08E">Condición cerrada · TIVE-5G-0451</span>
+  </footer>
+</div>
+</x-dc>
+<!--
+Lógica de la maqueta (resumen):
+- Pines por severidad: CRITICA #FF7D7D 18px halo 10px rgba(255,92,92,.22); RELEVANTE #F2B648 14px halo 7px rgba(242,182,72,.2); ORDINARIA #A3B4CA 12px halo 5px rgba(157,176,200,.18). Etiqueta «<ciudad> · <lectura>».
+- Tarjeta crítica sin atender: borde #5A2328, antigüedad #FF7D7D, dueño #FFB4B4 «Sin atender». En progreso: borde #252C36, antigüedad #E7EBF0, dueño #5BE08E «En progreso · <persona>».
+- Es vista pública (sin sesión), sin acciones.
+-->
+</body>
+</html>
