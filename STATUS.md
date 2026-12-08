@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 13/15 (`feature_list.json`)
-**Pendientes**: 1 (#4) · **in_progress**: 1 (#15 `analytics`) · **spec_ready**: 0
+**Features completadas**: 14/15 (`feature_list.json`)
+**Pendientes**: 1 (#4 `webhook-live-test`, espera accesos de Tive) · **in_progress**: 0 · **spec_ready**: 0
 **En producción**: no
 
 ---
@@ -77,7 +77,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 12 | `alert-catalog` | TIV-12 | P2 | ✅ done | Catálogo editable de severidad y protocolo por tipo de alerta |
 | 13 | `audible-alerts` | TIV-13 | P2 | ✅ done | Aviso por voz y sonido al llegar una incidencia, con bitácora |
 | 14 | `dashboard-filters` | TIV-14 | P3 | ✅ done | Filtros, búsqueda, KPIs y exportación a Excel |
-| 15 | `analytics` | TIV-15 | P3 | in_progress | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
+| 15 | `analytics` | TIV-15 | P3 | ✅ done | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -138,7 +138,7 @@ normaliza los eventos crudos a lecturas y alertas sin duplicar y abre incidencia
 solo marca `closed_at` (decisión H1). #9 `auth-roles` terminada: login con cookie firmada, roles
 monitorista y admin, contraseñas con scrypt y tabla `audit_log`. #11 `web-dashboard` terminada: SPA Svelte con lista,
 detalle, mapa OSM, telemetría y actualización en vivo por SSE; pública para los datos del webhook y con horas de México. #12 `alert-catalog` terminada: catálogo de severidad, protocolo y meta
-por tipo de alerta, editable solo por el admin y visible en la cola, el detalle y Administración. #14 `dashboard-filters` terminada: filtros, búsqueda, KPIs y exportación a Excel auditada; severidad en SQL en `alert-catalog`. #8 `gap-detection` terminada: dispara la conciliación al arrancar, ante silencio del webhook o un dispositivo callado, y muestra el estado del webhook en la cabecera. #13 `audible-alerts` terminada: aviso por voz y sonido de cada incidencia nueva, con bitácora; regla única de simulación en `apps/api/src/simulation/`. #7 `reconciliation` terminada:
+por tipo de alerta, editable solo por el admin y visible en la cola, el detalle y Administración. #15 `analytics` terminada: analítica pública por tipo, hora, severidad, top 10, reincidentes y atención. #14 `dashboard-filters` terminada: filtros, búsqueda, KPIs y exportación a Excel auditada; severidad en SQL en `alert-catalog`. #8 `gap-detection` terminada: dispara la conciliación al arrancar, ante silencio del webhook o un dispositivo callado, y muestra el estado del webhook en la cabecera. #13 `audible-alerts` terminada: aviso por voz y sonido de cada incidencia nueva, con bitácora; regla única de simulación en `apps/api/src/simulation/`. #7 `reconciliation` terminada:
 recupera por la API lo que el webhook no entregó, sin duplicar, con un candado exclusivo y la vista de Administración. #10 `alert-status-sync` terminada:
 Atender y Resolver se sincronizan con Tive mediante un outbox con reintentos; resolución guiada; observaciones solo locales. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
@@ -153,7 +153,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: implementar #15 `analytics` (última con spec aprobada). #4 espera los accesos de Tive.
+**Sigue**: todas las features con spec aprobada están terminadas (14/15). Solo falta #4 `webhook-live-test`, que necesita los accesos y credenciales de Tive y un VPS con HTTPS (`progress/explore_webhook-live-test.md`). Con los payloads reales se confirman la equivalencia de AlertId webhook↔REST (#7), el identificador de envío y el campo de simulación (`apps/api/src/simulation/`). Todo está solo en local: falta el push cuando el humano lo autorice.
 
 ---
 

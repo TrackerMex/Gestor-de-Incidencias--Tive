@@ -152,3 +152,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_dashboard-filters.md`, `progress/review_dashboard-filters.md`.
 - **Commits:** `75dbfc3`..`98d518d`, merge `f27c22e`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — analytics (id: 15)
+
+- **Feature:** analítica pública en `GET /api/analytics` y la vista «Analítica»: conteos por tipo y severidad, serie horaria continua en hora de México (con cambio de horario), top 10 de dispositivos, reincidentes (umbral 3, configurable), tiempo medio de atención y tasa dentro de meta a partir de los eventos de #10. Periodos Hoy, 7 y 30 días y rango libre de hasta 90 días. Reutiliza la regla de simulación, la severidad en SQL y los índices de #14. Issue TIV-15.
+- **Spec:** [[specs/analytics/requirements|spec]] (R1–R10 y respuestas del humano, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode → reviewer Antigravity: aprobado sin observaciones.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_analytics.md`, `progress/review_analytics.md`.
+- **Commits:** `0f08407`..`d26ca27`, merge `6087d1b`.
+- **Estado final:** done

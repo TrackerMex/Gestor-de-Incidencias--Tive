@@ -7,21 +7,11 @@
 
 ## Sesión en curso
 
-```
-feature: analytics
-id: 15
-issue: TIV-15
-inicio: 2026-12-08
-rama: TIV-15-analytics (worktree .worktrees/impl-analytics)
-plan:
-  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_analytics.md
-  - reviewer: Antigravity o Codex → progress/review_analytics.md
-estado: in_progress
-modo: supervisor automático
-bloqueos: —
-implementer: en curso
-reviewer: pendiente
-```
+Ninguna feature en curso. Las 14 features con spec aprobada están terminadas.
+
+Esperan al humano:
+- #4 `webhook-live-test`: accesos y credenciales de Tive y un VPS con HTTPS (`progress/explore_webhook-live-test.md`). Con payloads reales se confirman la equivalencia de AlertId webhook↔REST (#7), el identificador de envío y el campo de simulación (`apps/api/src/simulation/`).
+- Push a GitHub: todo está solo en local.
 
 ---
 

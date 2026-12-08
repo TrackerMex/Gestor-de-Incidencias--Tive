@@ -216,7 +216,7 @@
     "id": 15,
     "name": "analytics",
     "issue": "TIV-15",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P3",
     "description": "Analítica de incidencias: por tipo, evolución por hora (hora de México), por severidad, top 10 de dispositivos, dispositivos reincidentes y tasa de atención. Pública, porque usa datos del webhook (decisión humana 2026-12-07).",
     "acceptance_criteria": [
