@@ -15,7 +15,7 @@ const view = {
 describe('R9: el estado público responde sin sesión', () => {
   test('200 con el contrato exacto y sin cabeceras de caché privada', async () => {
     const app = new Hono().route(
-      '/api/dashboard',
+      '/api/dashboard/webhook-status',
       createWebhookStatusRoutes({
         status: () => Promise.resolve(view),
         now: () => new Date('2026-12-08T00:20:00.000Z'),
@@ -30,7 +30,7 @@ describe('R9: el estado público responde sin sesión', () => {
   test('sin evaluación o con fallo de lectura responde 503 unknown con nulos', async () => {
     for (const status of [() => Promise.resolve(null), () => Promise.reject(new Error('base caída'))]) {
       const app = new Hono().route(
-        '/api/dashboard',
+        '/api/dashboard/webhook-status',
         createWebhookStatusRoutes({
           status,
           now: () => new Date('2026-12-08T00:20:00.000Z'),

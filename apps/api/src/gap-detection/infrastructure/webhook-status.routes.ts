@@ -15,7 +15,7 @@ export interface WebhookStatusRouteDeps {
 export function createWebhookStatusRoutes(deps: WebhookStatusRouteDeps): Hono {
   const app = new Hono();
 
-  app.get('/webhook-status', async (c) => {
+  app.get('/', async (c) => {
     let view: WebhookStatusDto | null;
     try {
       view = await deps.status();
@@ -39,4 +39,9 @@ export function createWebhookStatusRoutes(deps: WebhookStatusRouteDeps): Hono {
   });
 
   return app;
+}
+
+/** Stub 503 cuando #8 no está cableado (sin detector no hay estado). */
+export function createDisabledWebhookStatusRoutes(): Hono {
+  return new Hono().all('/*', (c) => c.json({ code: 'unavailable' }, 503));
 }

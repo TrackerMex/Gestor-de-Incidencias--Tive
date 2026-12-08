@@ -1,5 +1,5 @@
 import type { AlertCatalogEntry, IncidentDetail, IncidentSummary, Telemetry } from './types.ts';
-import type { ArrivalPage } from './types.ts';
+import type { ArrivalPage, WebhookStatusView } from './types.ts';
 
 export type DashboardErrorCode = 'invalid_request' | 'not_found' | 'unavailable';
 
@@ -281,3 +281,7 @@ export async function postReconciliationRun(): Promise<ReconciliationRunReceipt>
   if (!res.ok) throw new ApiError('http', res.status);
   return (await res.json()) as ReconciliationRunReceipt;
 }
+
+/** Estado público del webhook para la cabecera (R9 de #8): sin sesión. */
+export const getWebhookStatus = (): Promise<WebhookStatusView> =>
+  fetchJson<WebhookStatusView>('/api/dashboard/webhook-status');

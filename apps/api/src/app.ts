@@ -11,6 +11,11 @@ import {
   createReconciliationRoutes,
   type ReconciliationRouteDeps,
 } from './reconciliation/infrastructure/reconciliation.routes.ts';
+import {
+  createDisabledWebhookStatusRoutes,
+  createWebhookStatusRoutes,
+  type WebhookStatusRouteDeps,
+} from './gap-detection/infrastructure/webhook-status.routes.ts';
 
 export interface AppDependencies {
   readonly checkHealth: CheckHealth;
@@ -26,6 +31,8 @@ export interface AppDependencies {
   readonly operators?: OperatorRouteDeps | undefined;
   /** Conciliación (#7): sin auth responde 503; sin Tive `POST /run` responde 503. */
   readonly reconciliation?: ReconciliationRouteDeps | undefined;
+  /** Estado público del webhook (#8): sin detector responde 503. */
+  readonly gap?: WebhookStatusRouteDeps | undefined;
 }
 
 /** Construye la app HTTP con los casos de uso ya cableados (sin red ni base). */
@@ -47,13 +54,17 @@ export function createApp(deps: AppDependencies): Hono {
     );
   }
   const withDashboard = withAuth.route('/api/dashboard', createDashboardRoutes(deps.dashboard));
+  const withWebhookStatus =
+    deps.gap === undefined
+      ? withDashboard.route('/api/dashboard/webhook-status', createDisabledWebhookStatusRoutes())
+      : withDashboard.route('/api/dashboard/webhook-status', createWebhookStatusRoutes(deps.gap));
   if (deps.alertCatalog === undefined) {
-    return withDashboard.route(
+    return withWebhookStatus.route(
       '/api/alert-catalog',
       new Hono().all('/*', (c) => c.json({ error: 'auth_unavailable' }, 503)),
     );
   }
-  const withCatalog = withDashboard.route('/api/alert-catalog', createAlertCatalogRoutes(deps.alertCatalog));
+  const withCatalog = withWebhookStatus.route('/api/alert-catalog', createAlertCatalogRoutes(deps.alertCatalog));
   const withReconciliation =
     deps.reconciliation === undefined
       ? withCatalog.route('/api/reconciliation', createDisabledReconciliationRoutes())

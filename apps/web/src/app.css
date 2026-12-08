@@ -66,3 +66,19 @@ a {
 .chip[aria-current="true"] {
   border-color: var(--accent);
 }
+
+.warn {
+  color: #f2b648;
+}
+
+.bad {
+  color: #ff7d7d;
+}
+
+[data-theme="light"] .warn {
+  color: #8a4b00;
+}
+
+[data-theme="light"] .bad {
+  color: #b42318;
+}

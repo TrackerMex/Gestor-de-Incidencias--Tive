@@ -5,6 +5,8 @@
   import { login, logout, refreshSession, session } from './lib/auth.svelte.ts';
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
   import { audioSignal, initAudioBoard } from './lib/audio-board.svelte.ts';
+  import { initWebhookStatus, refreshWebhookStatus } from './lib/webhook-status-board.svelte.ts';
+  import WebhookIndicator from './components/WebhookIndicator.svelte';
   import List from './pages/List.svelte';
   import Detail from './pages/Detail.svelte';
   import Admin from './pages/Admin.svelte';
@@ -35,10 +37,12 @@
     window.addEventListener('popstate', onPop);
     void refreshSession();
     initAudioBoard();
+    initWebhookStatus();
     stream = new DashboardStream(
       (signal) => {
         reloadToken += 1;
         audioSignal(signal);
+        void refreshWebhookStatus();
       },
       (status) => {
         streamStatus = status;
@@ -83,6 +87,7 @@
 
 <header>
   <h1>Tive · Gestor de Incidencias</h1>
+  <WebhookIndicator disconnected={streamStatus !== 'conectado'} />
   {#if session.user === null}
     <p>Vista pública · solo lectura</p>
     <button onclick={() => { session.loginOpen = true; }}>Iniciar sesión</button>
