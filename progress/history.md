@@ -107,3 +107,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_alert-catalog.md`, `progress/review_alert-catalog.md`.
 - **Commits:** `c6c464c`..`0ba2186`, merge `aa60d4b`.
 - **Estado final:** done
+
+## Sesión 2026-12-07 — alert-status-sync (id: 10)
+
+- **Feature:** Atender (InProgress) y Resolver (Resolved) con sesión y permiso. El estado, el evento, la auditoría, el recibo de idempotencia y el outbox se guardan en una sola transacción. Un consumidor del outbox llama a `updateAlertStatus` de #5 con reintentos y backoff. Resolución guiada con resultado y notas obligatorias y los pasos del protocolo de #12; reprogramación de fallos definitivos solo para admin. Las observaciones nunca se envían a Tive. Issue TIV-9.
+- **Spec:** [[specs/alert-status-sync/requirements|spec]] (R1–R16, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode (TDD, transporte fake de Tive) → reviewer Antigravity: aprobado sin observaciones. El leader verificó que solo se envía el estado a Tive.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_alert-status-sync.md`, `progress/review_alert-status-sync.md`.
+- **Commits:** `1d0b1fe`..`92c19fb`, merge `e69204f`.
+- **Estado final:** done

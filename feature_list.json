@@ -137,7 +137,7 @@
     "id": 10,
     "name": "alert-status-sync",
     "issue": "TIV-9",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P3",
     "description": "Al cambiar el estado de una incidencia, actualizar la alerta en Tive (PUT /shipments/{id}/alerts/{alertId}/status: NotStarted=0, InProgress=1, Resolved=2). Observaciones del monitorista guardadas SOLO en nuestro sistema (incident_events), sin comentar en Tive (decisión humana 2026-12-07).",
     "acceptance_criteria": [

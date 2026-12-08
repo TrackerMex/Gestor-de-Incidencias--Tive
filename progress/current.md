@@ -7,21 +7,12 @@
 
 ## Sesión en curso
 
-```
-feature: alert-status-sync
-id: 10
-issue: TIV-9
-inicio: 2026-12-07
-rama: TIV-9-alert-status-sync (worktree .worktrees/impl-alert-status-sync)
-plan:
-  - implementer: OpenCode (herdr w2:p3), TDD de R1–R16 → progress/impl_alert-status-sync.md
-  - reviewer: Antigravity o Codex (el que esté libre) → progress/review_alert-status-sync.md
-estado: in_progress
-modo: supervisor automático (el humano está ausente)
-bloqueos: —
-implementer: en curso
-reviewer: pendiente
-```
+Ninguna feature en curso. No queda ninguna spec aprobada sin implementar.
+
+Esperan al humano:
+- Aprobar las specs en borrador de #7, #8, #13, #14 y #15 (ramas `spec/<name>`; resumen y 21 preguntas en `progress/specs_para_aprobar.md`).
+- #4 `webhook-live-test`: accesos y credenciales de Tive y un VPS (`progress/explore_webhook-live-test.md`).
+- Push a GitHub: todo está solo en local.
 
 ---
 
