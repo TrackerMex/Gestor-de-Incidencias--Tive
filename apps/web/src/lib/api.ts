@@ -111,7 +111,7 @@ export interface OperationsEvent {
 export interface OperationsSync {
   operationId: string | null;
   targetStatus: 1 | 2 | null;
-  state: 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked';
+  state: 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked' | 'read_only';
   nextAttemptAt: string | null;
   reasonCode: string | null;
   failedJobId: string | null;

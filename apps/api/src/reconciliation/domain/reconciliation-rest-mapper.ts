@@ -42,7 +42,7 @@ export function mapTrackerReading(point: TrackerDataPoint, shipmentId: string): 
   };
 }
 
-/** Alerta REST → alerta normalizada; `is_closed` desde `reasons` con `Closed`. */
+/** Alerta REST → alerta normalizada. Los detalles dan el cierre en DTOs anteriores. */
 export function mapShipmentAlert(alert: TiveAlert, shipmentId: string, fallbackAt: Date): NormalizedAlert | null {
   if (typeof alert.alertId !== 'string' || alert.alertId === '') return null;
   if (typeof alert.deviceId !== 'string' || alert.deviceId === '') return null;
@@ -50,7 +50,7 @@ export function mapShipmentAlert(alert: TiveAlert, shipmentId: string, fallbackA
     (alert.dateTime === undefined ? null : parseTolerantDate(alert.dateTime)) ?? new Date(fallbackAt.getTime());
   return {
     alertId: alert.alertId,
-    isClosed: (alert.details ?? []).some((detail) => (detail.reasons ?? []).includes('Closed')),
+    isClosed: alert.isClosed ?? (alert.details ?? []).some((detail) => (detail.reasons ?? []).includes('Closed')),
     deviceId: alert.deviceId,
     shipmentId,
     occurredAt,

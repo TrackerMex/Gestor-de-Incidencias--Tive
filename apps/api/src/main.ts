@@ -8,7 +8,7 @@ import { DrizzleAuditLogReader } from './auth/infrastructure/drizzle-audit-log-r
 import { DrizzleTiveLiveReader } from './incidents/infrastructure/drizzle-tive-live-reader.ts';
 import { GetTiveLive } from './incidents/application/get-tive-live.use-case.ts';
 import { loadTiveLiveTimeout } from './config/config.ts';
-import { ConfigError, loadAuthConfig, loadConfig, loadTiveConfig, type Config, type TiveClientConfig } from './config/config.ts';
+import { ConfigError, loadAuthConfig, loadConfig, loadTiveConfig, loadTiveReadOnly, type Config, type TiveClientConfig } from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
 import { createDbClient } from './db/client.ts';
@@ -56,8 +56,10 @@ import { DrizzleDashboardRepository } from './dashboard/infrastructure/drizzle-d
 import { PgChangeFeed } from './dashboard/infrastructure/pg-change-feed.ts';
 
 let config: Config;
+let tiveReadOnly: boolean;
 try {
   config = loadConfig(process.env);
+  tiveReadOnly = loadTiveReadOnly(process.env);
 } catch (error) {
   if (!(error instanceof ConfigError)) throw error;
   process.stderr.write(`Configuración inválida: ${error.message}\n`);
@@ -193,7 +195,7 @@ try {
   if (!(error instanceof ConfigError)) throw error;
   process.stderr.write(`Sincronización con Tive deshabilitada: ${(error as ConfigError).message}\n`);
 }
-const operatorStore = new DrizzleOperatorStore(incidentsDb);
+const operatorStore = new DrizzleOperatorStore(incidentsDb, { tiveReadOnly });
 const catalogRepository = new DrizzleAlertCatalogRepository(incidentsDb);
 const catalogOverrides = new RawCustomFieldSeverityReader();
 const dashboardReader = new DrizzleDashboardRepository(dashboardDb, {
@@ -202,10 +204,10 @@ const dashboardReader = new DrizzleDashboardRepository(dashboardDb, {
 });
 const dashboardFeed = new PgChangeFeed(config.databaseUrl);
 dashboardFeed.start();
-const outboxActive = tiveConfig !== undefined;
+const outboxActive = tiveConfig !== undefined && !tiveReadOnly;
 // Instancia única del cliente de Tive (#5, R2 de #7): la comparten el
 // consumidor de #10 y la conciliación, con su caché de token y su límite.
-const tive = outboxActive && tiveConfig !== undefined ? new HttpTiveApiClient({ config: tiveConfig }) : undefined;
+const tive = tiveConfig === undefined ? undefined : new HttpTiveApiClient({ config: tiveConfig });
 let liveTimeoutMs: number | undefined;
 try {
   liveTimeoutMs = loadTiveLiveTimeout(process.env);

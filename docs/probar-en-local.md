@@ -36,12 +36,18 @@ Abre <http://localhost:5173>.
 
 ## Qué esperar
 
-- **Sincronización con Tive apagada** mientras `TIVE_ACCOUNT_ID` no esté en el `.env`
-  de `main`: la API escribe «Sincronización con Tive deshabilitada» y no llama a Tive.
-  Así puedes resolver incidencias sin tocar alertas reales.
-- **Sin datos reales todavía:** las alertas de Tive llegan cuando el receptor esté
-  publicado en `tive-test.trackersystem.tech` (fase 2 de #4). Para ver incidencias en
-  local se usan los ejemplos firmados de la fase 1 de #4 (ver abajo cuando se integre).
+- Sin credenciales REST configuradas, el tablero local puede usar los ejemplos firmados.
+- Con credenciales y cuenta configuradas, la conciliación de arranque puede recuperar envíos activos y alertas recientes. Las entregas entrantes del webhook real corresponden a la fase 2 de #4.
+
+## Lecturas reales de Tive en local
+
+Configura el Client ID, el Client Secret y el ID de la cuenta autorizada en el `.env` privado. Para probar con datos reales sin enviar cambios a Tive, arranca la API con:
+
+```bash
+TIVE_READ_ONLY=true pnpm --filter @tive/api start
+```
+
+La conciliación y «Consultar en Tive» siguen disponibles. Atender, Resolver y guardar observaciones quedan en el Postgres local. El detalle muestra «Solo lectura: no se envía a Tive» y las acciones realizadas en este modo no generan reintentos. Los trabajos anteriores quedan en pausa mientras el modo está activo. El valor de `TIVE_READ_ONLY` por defecto es `false`.
 
 ## Datos de ejemplo (fase 1 de #4)
 

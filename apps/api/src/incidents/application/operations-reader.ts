@@ -1,4 +1,4 @@
-import type { HumanStatus } from '../domain/operator-actions.ts';
+import type { HumanStatus, SyncDisplayState } from '../domain/operator-actions.ts';
 
 export interface OperationsActor {
   readonly id: string;
@@ -17,7 +17,7 @@ export interface OperationsEvent {
 export interface OperationsSync {
   readonly operationId: string | null;
   readonly targetStatus: 1 | 2 | null;
-  readonly state: 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked';
+  readonly state: SyncDisplayState;
   readonly nextAttemptAt: string | null;
   readonly reasonCode: string | null;
   readonly failedJobId: string | null;

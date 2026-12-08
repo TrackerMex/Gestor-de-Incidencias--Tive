@@ -476,3 +476,39 @@ describe('R16: reprogramar exige admin, fallo vigente y destino válido', () => 
     await clean();
   });
 });
+
+test('A3: Atender, Resolver y observar persisten localmente sin outbox en solo lectura', async () => {
+  const userId = await seedUser('readonly@example.test', 'monitorista');
+  const actor = { userId, role: 'monitorista' as const };
+  const incidentId = await seedIncident({});
+  await seedAlert('A1', 'Temperature');
+  const local = new DrizzleOperatorStore(db, { tiveReadOnly: true });
+  const attend = await local.applyAttend({
+    incidentId, actor, idempotencyKey: KEY, expectedStatus: 'open',
+    content: { action: 'attend', expectedStatus: 'open' }, now: NOW,
+  });
+  assert.equal(attend.status, 'in_progress');
+  assert.equal(attend.syncReason, 'read_only');
+  assert.equal(attend.jobId, null);
+  await local.addObservation({
+    incidentId, actor, idempotencyKey: '22222222-2222-4222-8222-222222222222', text: 'Observación ficticia',
+    content: { action: 'observe', text: 'Observación ficticia' }, now: new Date(NOW.getTime() + 1000),
+  });
+  const resolve = await local.applyResolve({
+    incidentId, actor, idempotencyKey: '33333333-3333-4333-8333-333333333333', expectedStatus: 'in_progress',
+    outcome: 'false_alarm', closingNotes: 'Notas ficticias', protocol: null,
+    content: { action: 'resolve', expectedStatus: 'in_progress', outcome: 'false_alarm', closingNotes: 'Notas ficticias', checklist: [] },
+    now: new Date(NOW.getTime() + 2000),
+  });
+  assert.equal(resolve.status, 'resolved');
+  assert.equal(resolve.syncStatus, 'read_only');
+  assert.equal(resolve.syncReason, 'read_only');
+  assert.equal(resolve.jobId, null);
+  const jobs = await pool.query('SELECT id FROM incident_tive_outbox WHERE incident_id = $1', [incidentId]);
+  assert.equal(jobs.rowCount, 0);
+  const events = await pool.query('SELECT kind FROM incident_events WHERE incident_id = $1 ORDER BY occurred_at', [incidentId]);
+  assert.deepEqual(events.rows.map((r) => r.kind), ['attended', 'observation_added', 'resolved']);
+  const operations = await local.getOperations(incidentId, { before: null, limit: 10 });
+  assert.equal(operations?.sync?.reasonCode, 'read_only');
+  assert.equal(operations?.sync?.nextAttemptAt, null);
+});

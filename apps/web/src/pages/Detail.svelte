@@ -64,6 +64,7 @@ import { onMount } from 'svelte';
       case 'failed': return 'Sincronización fallida';
       case 'not_applicable': return 'No aplicable · Sin alerta de envío vinculada';
       case 'blocked': return 'Bloqueada · Vínculo con Tive sin confirmar';
+      case 'read_only': return 'Solo lectura: no se envía a Tive';
     }
   };
 
@@ -494,7 +495,11 @@ import { onMount } from 'svelte';
         </div>
         <div class="panel card">
           <span>Estado en Tive</span>
-          <strong class="mono card-valor">{ops?.sync === null || ops?.sync === undefined ? '—' : (syncLabel(ops.sync).split(' ·')[0] ?? '—')}</strong>
+          {#if ops?.sync?.state === 'read_only'}
+            <span class="card-note">Solo lectura: no se envía a Tive</span>
+          {:else}
+            <strong class="mono card-valor">{ops?.sync === null || ops?.sync === undefined ? '—' : (syncLabel(ops.sync).split(' ·')[0] ?? '—')}</strong>
+          {/if}
           <span class="card-note">Tipo: {typeLabel(d.alertType)}</span>
         </div>
       </div>
@@ -550,11 +555,15 @@ import { onMount } from 'svelte';
             <p>Cargando operativa…</p>
           {:else if ops !== null}
             {#if ops.sync !== null}
-              <p>
-                Sincronización: {syncLabel(ops.sync)}{#if ops.sync.state === 'retrying' && ops.sync.nextAttemptAt !== null}
-                  · próximo intento <span class="mono" title={ops.sync.nextAttemptAt}>{formatMxDateTime(ops.sync.nextAttemptAt)}</span>{/if}{#if ops.sync.state === 'failed' && ops.sync.reasonCode !== null}
-                  · motivo <span class="mono">{ops.sync.reasonCode}</span>{/if}
-              </p>
+              {#if ops.sync.state === 'read_only'}
+                <p><span class="sync-readonly">Solo lectura: no se envía a Tive</span></p>
+              {:else}
+                <p>
+                  Sincronización: {syncLabel(ops.sync)}{#if ops.sync.state === 'retrying' && ops.sync.nextAttemptAt !== null}
+                    · próximo intento <span class="mono" title={ops.sync.nextAttemptAt}>{formatMxDateTime(ops.sync.nextAttemptAt)}</span>{/if}{#if ops.sync.state === 'failed' && ops.sync.reasonCode !== null}
+                    · motivo <span class="mono">{ops.sync.reasonCode}</span>{/if}
+                </p>
+              {/if}
               {#if ops.sync.state === 'failed' && session.user.role === 'admin' && ops.sync.failedJobId !== null}
                 <button disabled={busy} onclick={requeue}>Reprogramar sincronización</button>
               {/if}
@@ -865,6 +874,9 @@ import { onMount } from 'svelte';
   }
   .ops-card p {
     margin: 0;
+  }
+  .sync-readonly {
+    color: var(--muted);
   }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
   .card-valor {
