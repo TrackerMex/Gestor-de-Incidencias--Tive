@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 17/19 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 2 (#19 `prototype-extras`, spec aprobada e implementación en paralelo; #4 `webhook-live-test`: fase 1 local integrada; fase 2 pendiente)
+**Pendientes**: 0 · **in_progress**: 1 (#19 `prototype-extras`) · **spec_ready**: 1 (#4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -66,7 +66,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 1 | `project-foundation` | TIV-11 | P1 | ✅ done | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
 | 2 | `data-model` | TIV-2 | P1 | ✅ done | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | ✅ done | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
-| 4 | `webhook-live-test` | TIV-1 | P1 | 🚧 in_progress | Prueba con Tive real por HTTPS y payloads reales documentados |
+| 4 | `webhook-live-test` | TIV-1 | P1 | spec_ready | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
 | 6 | `event-worker` | TIV-4 | P2 | ✅ done | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | ✅ done | Recupera por API lo que el webhook no entregó |
