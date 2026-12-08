@@ -14,10 +14,10 @@ tags: [harness, spec]
 | R4 | pendiente | pendiente |
 | R5 | pendiente | pendiente |
 | R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
+| R7 | `apps/api/src/db/dashboard-indexes.integration.test.ts::R7: la migración crea los índices compartidos sin duplicar` | C1 feat(dashboard): permiso incidents:export e índices compartidos (R7,R10) |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
-| R10 | pendiente | pendiente |
+| R10 | `apps/api/src/auth/application/permissions.test.ts::R10: matriz de permisos con incidents:export` + `apps/api/src/architecture.test.ts` | C1 feat(dashboard): permiso incidents:export e índices compartidos (R7,R10) |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
 Convención de commit: `feat(<scope>): <desc> (R1,R2)`.
