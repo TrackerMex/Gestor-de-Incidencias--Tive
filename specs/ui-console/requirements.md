@@ -29,7 +29,7 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 ### Consola de operación en una pantalla (`Main.dc.html`)
 
 - **R1**: WHEN un visitante (con o sin sesión) abre `/` en escritorio (`>= 1280 px`), THE SYSTEM SHALL mostrar la consola de operación de una pantalla según `Main.dc.html`:
-  - **Cabecera**: emblema `TM`, título `Gestor de Incidencias` / `TRACKER MÉXICO GPS`, navegación de vistas (`Monitoreo`, `Histórico`, `Analítica`, `Modo muro` y, solo con rol `admin`, `Administración`), indicador del webhook (`Webhook Tive en línea · último evento hace N s` o estado degradado), selector de voz de #13 (`Críticas y relevantes`, `Solo críticas`, `Todas`, `Silenciada` + activación por gesto), botón `Actualizar`, conmutador de tema, y bloque de sesión (`Exportar Excel` + usuario con iniciales y `rol · turno` + `Salir` con sesión; `Vista pública · solo lectura` + `Iniciar sesión` sin sesión).
+  - **Cabecera**: emblema `TM`, título `Gestor de Incidencias` / `TRACKER MÉXICO GPS`, navegación de vistas (`Monitoreo`, `Histórico`, `Analítica`, `Modo muro` y, solo con rol `admin`, `Administración`), indicador del webhook (`Webhook Tive en línea · último evento hace N s` o estado degradado), selector de voz de #13 (`Críticas y relevantes`, `Solo críticas`, `Todas`, `Silenciada` + activación por gesto), botón `Actualizar`, conmutador de tema, y bloque de sesión (`Exportar Excel` + usuario con iniciales y `rol` + `Salir` (sin «turno»: no existe ese dato) con sesión; `Vista pública · solo lectura` + `Iniciar sesión` sin sesión).
   - **Franja de 6 KPIs**: `Abiertas`, `Críticas` (con conteo `sin atender`), `Relevantes`, `Ordinarias`, `Más antigua sin atender` (comparada contra la meta de #12) y `Cerradas en el turno` (`resolvedInShiftCount`, turno desde `00:00 America/Mexico_City`).
   - **Pie**: estado `En vivo (SSE) · último evento HH:MM:SS · hora de México` (o `Reconectando…`), modo de voz activo y leyenda de atajos (`J`/`K` navegar, `A` atender, `C` resolver, `/` buscar).
   Verificable con tests Playwright con y sin sesión.
@@ -37,11 +37,11 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 - **R2**: WHEN el visitante usa la **Cola de atención** (~`380 px` en escritorio) o la vista `Histórico`, THE SYSTEM SHALL ofrecer búsqueda de texto (`Rastreador, envío, ID o ubicación`), chips de vistas guardadas (`Todas`, `Críticas`, `Sin atender`, `Mías`, `Simulaciones`), lista de filas con severidad, ID, antigüedad, evento, `dispositivo · envío · tipo`, estado (`Sin atender`, `En progreso · <persona>`, `Resuelta`) y etiquetas `Simulación` y `Condición cerrada`, resaltando la fila seleccionada; y en `Histórico` SHALL exponer los filtros combinables y paginación por cursor de #14. Verificable con tests Playwright.
 
 - **R3**: WHEN una incidencia está seleccionada en la consola, THE SYSTEM SHALL mostrar en el **Detalle** y en la columna de **Contexto** (~`360 px` en escritorio):
-  - **Detalle**: severidad, ID, estado, título, `dispositivo · envío · hora de recepción` en `America/Mexico_City`; acciones `Atender`, `Consultar en Tive` y `Resolver incidencia` **solo con sesión** (y aviso `Inicia sesión para atender, resolver o consultar Tive en vivo.` sin sesión); tarjetas `Lectura de la alerta`, `Tiempo sin cerrar` (con indicador de meta de #12) y `Estado en Tive`; `Ubicación` legible; `Protocolo` interactivo de #12 con barra de progreso; y `Observaciones del operador` con formulario solo con sesión (aviso `Las observaciones requieren iniciar sesión.` sin sesión).
+  - **Detalle**: severidad, ID, estado, título, `dispositivo · envío · hora de recepción` en `America/Mexico_City`; acciones `Atender` y `Resolver incidencia` **solo con sesión** (y aviso `Inicia sesión para atender o resolver.` sin sesión); el botón `Consultar en Tive` de la maqueta NO se muestra porque la API no ofrece hoy una consulta en vivo a Tive para el front (ver Fuera de alcance); tarjetas `Lectura de la alerta`, `Tiempo sin cerrar` (con indicador de meta de #12) y `Estado en Tive`; `Ubicación` legible; `Protocolo` interactivo de #12 con barra de progreso; y `Observaciones del operador` con formulario solo con sesión (aviso `Las observaciones requieren iniciar sesión.` sin sesión).
   - **Contexto**: mapa Leaflet con teselas OpenStreetMap, atribución visible `© OpenStreetMap`, coordenadas y pin pulsante del color de severidad; y `Bitácora` en línea de tiempo (omitiendo autores y notas privadas cuando no hay sesión).
   Verificable con tests Playwright con y sin sesión.
 
-- **R4**: WHEN un visitante accede directamente por URL a `/incidents/:id` (deep link), THE SYSTEM SHALL abrir la consola de operación con la incidencia `:id` seleccionada en la cola (o cargada vía `GET /api/incidents/:id` si no figura en el lote inicial de la cola) y mostrar su detalle, mapa y bitácora; IF `:id` no existe, THEN THE SYSTEM SHALL mostrar un estado legible de incidencia no encontrada sin romper la consola. Verificable con test Playwright de navegación directa a `/incidents/:id`.
+- **R4**: WHEN un visitante accede directamente por URL a `/incidents/:id` (deep link), THE SYSTEM SHALL abrir la consola de operación con la incidencia `:id` seleccionada en la cola (o cargada vía `GET /api/dashboard/incidents/:id` si no figura en el lote inicial de la cola) y mostrar su detalle, mapa y bitácora; IF `:id` no existe, THEN THE SYSTEM SHALL mostrar un estado legible de incidencia no encontrada sin romper la consola. Verificable con test Playwright de navegación directa a `/incidents/:id`.
 
 ### Tipografía, tema, atajos y responsividad
 
@@ -57,7 +57,7 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 
 - **R9**: WHEN el visitante abre `Analítica` (`/analytics`) o un administrador abre `Administración` (`/admin`), THE SYSTEM SHALL renderizar ambas vistas con la misma cabecera, tokens de tema e IBM Plex que `Main.dc.html`:
   - `Analítica` sigue `Analitica.dc.html` (selector `Hoy`/`7 días`/`30 días` + rango libre `Desde`/`Hasta`, 4 KPIs con «sin datos» si `null`, paneles `Incidencias por tipo`, `Evolución por hora` con etiqueta `Hora de México`, `Distribución por severidad`, `Top 10 dispositivos`, `Dispositivos reincidentes` y pie público).
-  - `Administración` sigue `Admin.dc.html` (navegación lateral con `Usuarios y roles`, `Catálogo de severidad`, `Auditoría` y `Conciliación con Tive`, manteniendo intactas todas las operaciones de #9, #12 y #7).
+  - `Administración` sigue `Admin.dc.html` (navegación lateral con `Usuarios y roles`, `Catálogo de severidad` y `Conciliación con Tive`, manteniendo intactas todas las operaciones de #9, #12 y #7).
   Verificable con tests Playwright de #15, #9, #12 y #7.
 
 - **R10**: WHEN un visitante abre `Iniciar sesión` (pulsando `Iniciar sesión`, ante un `401` por sesión expirada o navegando a `/login`), THE SYSTEM SHALL presentar la vista de `Login.dc.html` con los tokens del tema activo y sus 4 estados: `normal`, `error` (`Correo o contraseña incorrectos.` con bordes `--crit`), `sesión expirada` (`Tu sesión expiró. Vuelve a iniciar sesión para continuar.` en `role="status"` con `--rel`) y `enviando` (botón `Verificando…` deshabilitado), junto con la tarjeta «No necesitas sesión para ver el tablero» y el enlace de retorno al tablero público. Verificable con test Playwright cubriendo los 4 estados.
@@ -72,13 +72,14 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 
 - Cambios en `apps/api/`, endpoints HTTP, esquema SQL o reglas de negocio.
 - Vista móvil dedicada (`Movil.dc.html`) y cierre guiado completo (`CierreGuiado.dc.html`), que pertenecen a la feature `#17`.
-- Modo muro (`VideoWall.dc.html`), que pertenece a la feature `#18`.
+- Modo muro (`VideoWall.dc.html`), que pertenece a la feature `#17`.
+- Sección `Auditoría` de Administración y botón `Consultar en Tive`: la API no tiene hoy endpoint de lectura de `audit_log` ni de consulta en vivo a Tive para el front. Quedan para una feature aparte con cambios de API.
 - Confirmación de campos reales del webhook en producción (`#4 webhook-live-test`).
 
 ## Preguntas para el humano
 
-1. **Enlace «Modo muro» en la cabecera (`Main.dc.html`)**: `#18` aún no está implementada, pero `Main.dc.html` muestra «Modo muro» en la barra de navegación. ¿Prefieres que el enlace apunte a `/wall` mostrando un aviso limpio («Modo muro disponible en #18 · Volver a Monitoreo») o que quede deshabilitado hasta `#18`?
-   - **Recomendación**: mostrar el enlace en la cabecera apuntando a `/wall` con un estado claro «Próximamente (#18) · Volver a Monitoreo», para respetar la composición de `Main.dc.html` sin enlaces rotos.
+1. **Enlace «Modo muro» en la cabecera (`Main.dc.html`)**: `#17` aún no está implementada, pero `Main.dc.html` muestra «Modo muro» en la barra de navegación. ¿Prefieres que el enlace apunte a `/wall` mostrando un aviso limpio («Modo muro disponible en #17 · Volver a Monitoreo») o que quede deshabilitado hasta `#17`?
+   - **Recomendación**: mostrar el enlace en la cabecera apuntando a `/wall` con un estado claro «Próximamente (#17) · Volver a Monitoreo», para respetar la composición de `Main.dc.html` sin enlaces rotos.
 2. **Carga de fuentes IBM Plex Sans / Mono**:
    - **Recomendación**: empaquetar `@fontsource/ibm-plex-sans` y `@fontsource/ibm-plex-mono` en `apps/web` para garantizar carga real en `document.fonts` sin depender de Google Fonts ni acceso a internet en CI/sandbox.
 3. **Ruta `/login` frente al modal actual**:

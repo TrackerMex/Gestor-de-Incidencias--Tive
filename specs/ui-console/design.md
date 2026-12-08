@@ -22,12 +22,12 @@ tags: [harness, spec]
   - Franja de 6 KPIs (`Abiertas`, `Críticas` + `sin atender`, `Relevantes`, `Ordinarias`, `Más antigua sin atender` contra meta, `Cerradas en el turno`).
   - Layout CSS Grid / Flexbox de 3 columnas a `>= 1280 px` (`~380 px` Cola, `1fr` Detalle, `~360 px` Contexto) y apilado vertical por debajo de `1280 px` sin scroll horizontal hasta `360 px`.
   - **Cola**: búsqueda debounced, chips de vista (`Todas`, `Críticas`, `Sin atender`, `Mías`, `Simulaciones`), selección de fila con `aria-pressed` y foco/scroll sincronizado con `J`/`K`.
-  - **Detalle**: reutiliza la lógica de carga/acciones de `Detail.svelte` (tarjetas de lectura, tiempo sin cerrar, estado en Tive, ubicación, checklist de protocolo de #12, observaciones y acciones `Atender`, `Consultar en Tive`, `Resolver incidencia` condicionadas a `session.user !== null`).
+  - **Detalle**: reutiliza la lógica de carga/acciones de `Detail.svelte` (tarjetas de lectura, tiempo sin cerrar, estado en Tive, ubicación, checklist de protocolo de #12, observaciones y acciones `Atender` y `Resolver incidencia` (sin `Consultar en Tive`: no hay endpoint) condicionadas a `session.user !== null`).
   - **Contexto**: mapa Leaflet con teselas OSM (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), atribución visible `© OpenStreetMap`, marcador pulsante SVG/CSS según severidad y `Bitácora` cronológica (sin datos privados si no hay sesión).
   - **Atajos de teclado**: listener global en `Console.svelte` que ignora eventos cuando `target` es `INPUT`, `TEXTAREA`, `SELECT` o `isContentEditable`; `j`/`k` navegan la cola, `/` enfoca el buscador, `a` dispara `Atender` y `c` abre el panel/acción de resolver.
 - **Vistas hermanas (`Analytics.svelte`, `Admin.svelte`, `Login.svelte`) (R9, R10)**:
   - `Analytics.svelte`: alineada con `Analitica.dc.html` manteniendo los contratos de #15 (`getAnalytics`).
-  - `Admin.svelte`: alineada con `Admin.dc.html` con barra lateral de 4 secciones (`Usuarios y roles`, `Catálogo de severidad`, `Auditoría`, `Conciliación con Tive`), manteniendo los contratos de #9, #12 y #7.
+  - `Admin.svelte`: alineada con `Admin.dc.html` con barra lateral de 3 secciones (`Usuarios y roles`, `Catálogo de severidad`, `Conciliación con Tive`; `Auditoría` queda fuera: no hay endpoint de lectura), manteniendo los contratos de #9, #12 y #7.
   - `Login.svelte`: alineada con `Login.dc.html` con estados `normal`, `error`, `expired` (`role="status"` cuando `401` cerró sesión) y `submitting` (`Verificando…`).
 - **Accesibilidad y capturas Playwright (R11, R12)**:
   - Instalar `@axe-core/playwright` en `apps/web` como `devDependency` para verificar `0` violaciones `serious`/`critical` en consola, analítica, administración y login.
