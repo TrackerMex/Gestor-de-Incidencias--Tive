@@ -51,3 +51,12 @@ spec_author: pendiente / en curso / done
 implementer: pendiente / en curso / done
 reviewer: pendiente / en curso / aprobado / rechazado
 ```
+
+### Nota del leader (2026-12-08): exploración de solo lectura de la cuenta Omnisource
+
+A petición del humano se leyó la cuenta Omnisource con el transporte de solo lectura de la fase 1 (solo GET y /authenticate; 12 peticiones, todas 200). Sin escrituras en Tive y sin datos versionados.
+
+- `GET /Accounts` lista 5 cuentas: Omnisource, Admin Tracker, Test, Tavi Logistics y Kensa Logistics.
+- Omnisource tiene dispositivos y envíos activos con alertas recientes (Test no tiene datos).
+- **Hallazgo:** la alerta REST real trae el tipo y la fecha dentro de `details[].type` / `details[].dateTime` y `trigger.type`, con `accountId`, `isClosed`, `statusChanges[]` y `comments[]`. `TiveAlert` del cliente #5 espera `type` y `dateTime` en la raíz, así que hoy los lee como vacíos. Afecta a la conciliación (#6) y a lo que muestra «Consultar en Tive». Igual que `accountName` vs `name` en `/Accounts`.
+- Cada alerta trae `accountId`: base para la propuesta multi-cuenta.
