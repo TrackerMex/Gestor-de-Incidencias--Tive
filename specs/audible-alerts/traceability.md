@@ -13,10 +13,10 @@ tags: [harness, spec]
 | R3 | `apps/web/src/lib/arrivals-consumer.test.ts::R3: el consumidor avanza el cursor por UUID sin repetir avisos` | C3 feat(web): consumidor, anuncio y modos (R3,R4,R5) |
 | R4 | `apps/api/src/dashboard/infrastructure/incident-arrivals.integration.test.ts::R4: un campo de severidad ajeno al contrato de #12 no cambia el valor resuelto` + `apps/web/src/lib/announcer.test.ts::R4: el anuncio usa severidad y etiqueta del resolvedor` (C3) | C2 feat(dashboard): registro de altas y lectura incremental (R2,R4) + C3 feat(web): consumidor, anuncio y modos (R3,R4,R5) |
 | R5 | `apps/web/src/lib/audio-modes.test.ts::R5: el selector persiste la modalidad y filtra por severidad` | C3 feat(web): consumidor, anuncio y modos (R3,R4,R5) |
-| R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
+| R6 | `apps/web/src/lib/audio-engine.test.ts::R6: el silencio cancela y vacía sin romper lo siguiente` | C4 feat(web): motor de audio con puerta, cola, voces y silencio (R6,R7,R8,R9) |
+| R7 | `apps/web/src/lib/audio-engine.test.ts::R7: la puerta de audio exige gesto y no hace nada antes` | C4 feat(web): motor de audio con puerta, cola, voces y silencio (R6,R7,R8,R9) |
+| R8 | `apps/web/src/lib/audio-engine.test.ts::R8: la cola reproduce de a un ciclo con fin controlado` | C4 feat(web): motor de audio con puerta, cola, voces y silencio (R6,R7,R8,R9) |
+| R9 | `apps/web/src/lib/voice-select.test.ts::R9: la selección de voz prefiere es-MX sin distinguir mayúsculas` + `apps/web/src/lib/audio-engine.test.ts::R9: degradación a sonido y aviso cuando no hay voz` | C4 feat(web): motor de audio con puerta, cola, voces y silencio (R6,R7,R8,R9) |
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
