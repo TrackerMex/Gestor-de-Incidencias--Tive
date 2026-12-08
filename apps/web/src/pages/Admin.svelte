@@ -174,8 +174,20 @@
   {:else if view.kind === 'forbidden'}
     <p role="alert">Permisos insuficientes</p>
   {:else}
-    <p class="mono">Usuarios: {view.users}</p>
-    <h2>Catálogo de severidad</h2>
+    <div class="admin-cols">
+      <nav aria-label="Secciones de administración">
+        <a href="#sec-usuarios">Usuarios y roles <span>Altas, bajas y permisos</span></a>
+        <a href="#sec-catalogo">Catálogo de severidad <span>Severidad y protocolo por tipo</span></a>
+        <a href="#sec-conciliacion">Conciliación con Tive <span>Recuperar alertas faltantes</span></a>
+      </nav>
+      <div class="admin-main">
+        <section id="sec-usuarios" aria-label="Usuarios y roles">
+          <h2>Usuarios y roles</h2>
+          <p class="mono">Usuarios: {view.users}</p>
+          <p class="admin-note">Cada cambio de rol, alta o baja queda en la auditoría.</p>
+        </section>
+        <section id="sec-catalogo" aria-label="Catálogo de severidad">
+          <h2>Catálogo de severidad</h2>
     {#if confirm !== null}<p role="status">{confirm}</p>{/if}
     {#if formError !== null}<p role="alert">{formError}</p>{/if}
     <ul>
@@ -209,7 +221,8 @@
         </li>
       {/each}
     </ul>
-    <section aria-label="Conciliación">
+        </section>
+        <section id="sec-conciliacion" aria-label="Conciliación">
       <h2>Conciliación · {MX_LABEL}</h2>
       {#if recon.kind === 'loading'}
         <p>Cargando conciliación…</p>
@@ -246,5 +259,57 @@
       {/if}
       {#if reconNotice !== null}<p role="status">{reconNotice}</p>{/if}
     </section>
+      </div>
+    </div>
   {/if}
 </section>
+
+<style>
+  .admin-cols {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .admin-cols nav[aria-label='Secciones de administración'] {
+    flex: 0 0 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 12px;
+  }
+  .admin-cols nav a {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .admin-cols nav a small,
+  .admin-cols nav a span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .admin-cols nav a:hover {
+    background: var(--hover);
+  }
+  .admin-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  @media (max-width: 1023.98px) {
+    .admin-cols {
+      flex-direction: column;
+    }
+    .admin-cols nav[aria-label='Secciones de administración'] {
+      flex: 0 0 auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      position: static;
+    }
+  }
+</style>

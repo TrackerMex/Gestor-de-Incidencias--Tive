@@ -3,7 +3,7 @@
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
   import { getAnalytics, type AnalyticsSummary } from '../lib/api.ts';
-  import { MX_LABEL, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
+  import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
 
   type View =
     | { kind: 'loading' }
@@ -100,7 +100,10 @@
 </script>
 
 <section aria-label="Analítica">
-  <h2>Analítica</h2>
+  <div class="an-head">
+    <h1>Analítica de incidencias</h1>
+    <span class="mono an-range" data-testid="rango">{#if view.kind === 'ready'}{formatMxDate(view.summary.from)} – {formatMxDate(view.summary.to)} · hora de México{/if}</span>
+  </div>
 
   <div role="group" aria-label="Periodo">
     {#each PERIODS as [value, label]}
@@ -123,15 +126,16 @@
   {:else if view.summary.totalIncidents === 0}
     <p>Sin incidencias en el periodo</p>
   {:else}
-    <ul aria-label="KPIs">
-      <li>Total: {view.summary.totalIncidents}</li>
-      <li>Tiempo medio de atención: {view.summary.meanAttentionMinutes === null ? 'sin datos' : `${view.summary.meanAttentionMinutes} min`}</li>
-      <li>Tasa dentro de meta: {view.summary.attentionRateWithinTarget === null ? 'sin datos' : `${view.summary.attentionRateWithinTarget} %`}</li>
-      <li>Dispositivos reincidentes: {view.summary.repeatDeviceCount}</li>
-    </ul>
+    <div class="an-kpis" role="list" aria-label="KPIs">
+      <div class="panel kpi-card" role="listitem"><span>Total: <strong class="mono kpi-valor" data-testid="kpi-valor">{view.summary.totalIncidents}</strong></span><span class="kpi-nota">Incidencias en el periodo</span></div>
+      <div class="panel kpi-card" role="listitem"><span>Tiempo medio de atención: {#if view.summary.meanAttentionMinutes === null}sin datos{:else}<strong class="mono kpi-valor">{view.summary.meanAttentionMinutes} min</strong>{/if}</span><span class="kpi-nota">Meta: 5 min</span></div>
+      <div class="panel kpi-card" role="listitem"><span>Tasa dentro de meta: {#if view.summary.attentionRateWithinTarget === null}sin datos{:else}<strong class="mono kpi-valor">{view.summary.attentionRateWithinTarget} %</strong>{/if}</span><span class="kpi-nota">Resueltas dentro de la meta</span></div>
+      <div class="panel kpi-card" role="listitem"><span>Dispositivos reincidentes: <strong class="mono kpi-valor">{view.summary.repeatDeviceCount}</strong></span><span class="kpi-nota">3 o más del mismo tipo</span></div>
+    </div>
 
-    <section aria-label="Evolución por hora">
-      <h3>Evolución por hora ({MX_LABEL})</h3>
+    <div class="an-grid">
+    <section aria-label="Evolución por hora" class="an-card">
+      <h2 id="hHora">Evolución por hora</h2><span class="an-sub">Hora de México</span>
       <div bind:this={chartEl} class="chart"></div>
       <table>
         <caption>Incidencias por hora en {MX_LABEL}</caption>
@@ -144,8 +148,17 @@
       </table>
     </section>
 
-    <section aria-label="Por tipo">
-      <h3>Por tipo</h3>
+    <section aria-label="Por tipo" class="an-card">
+      <h2 id="hTipo">Incidencias por tipo</h2>
+      <ul class="an-bars">
+        {#each view.summary.byType as row (`${row.alertType}`)}
+          <li>
+            <span class="an-bar-label">{row.alertType ?? 'Sin tipo'}</span>
+            <span class="an-bar"><span style={`width: ${(100 * row.count) / Math.max(1, ...view.summary.byType.map((t) => t.count))}%`}></span></span>
+            <span class="mono">{row.count}</span>
+          </li>
+        {/each}
+      </ul>
       <table>
         <thead><tr><th>Tipo</th><th>Etiqueta</th><th>Incidencias</th></tr></thead>
         <tbody>
@@ -156,28 +169,32 @@
       </table>
     </section>
 
-    <section aria-label="Por severidad">
-      <h3>Por severidad</h3>
+    <section aria-label="Por severidad" class="an-card">
+      <h2 id="hSev">Distribución por severidad</h2><span class="an-sub">Según el catálogo</span>
+      {#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}
+        <div class="an-stack" aria-hidden="true"><span class="seg-crit" style={`width: ${(100 * view.summary.bySeverity.critica) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria)}%`}></span><span class="seg-rel" style={`width: ${(100 * view.summary.bySeverity.relevante) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria)}%`}></span><span class="seg-ord" style={`width: ${(100 * view.summary.bySeverity.ordinaria) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria)}%`}></span></div>
+      {/if}
       <ul>
-        <li>Crítica: {view.summary.bySeverity.critica}</li>
-        <li>Relevante: {view.summary.bySeverity.relevante}</li>
-        <li>Ordinaria: {view.summary.bySeverity.ordinaria}</li>
+        <li><span class="sev sev-CRITICA" aria-hidden="true">Crítica</span> <span>Crítica: {view.summary.bySeverity.critica}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0} <span class="mono">{Math.round((100 * view.summary.bySeverity.critica) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
+        <li><span class="sev sev-RELEVANTE" aria-hidden="true">Relevante</span> <span>Relevante: {view.summary.bySeverity.relevante}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0} <span class="mono">{Math.round((100 * view.summary.bySeverity.relevante) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
+        <li><span class="sev sev-ORDINARIA" aria-hidden="true">Ordinaria</span> <span>Ordinaria: {view.summary.bySeverity.ordinaria}</span>{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0} <span class="mono">{Math.round((100 * view.summary.bySeverity.ordinaria) / (view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria))} %</span>{/if}</li>
       </ul>
     </section>
 
-    <section aria-label="Top 10">
-      <h3>Top 10 de dispositivos</h3>
+    <section aria-label="Top 10" class="an-card">
+      <h2 id="hTop">Top 10 de dispositivos</h2>
       {#if view.summary.topDevices.length === 0}
         <p>Sin datos</p>
       {:else}
         <table>
-          <thead><tr><th>Dispositivo</th><th>Tipo</th><th>Incidencias</th><th>Última</th></tr></thead>
+          <thead><tr><th>#</th><th>Dispositivo</th><th>Más frecuente</th><th style="text-align:right">Incidencias</th><th>Última</th></tr></thead>
           <tbody>
-            {#each view.summary.topDevices as row (`${row.deviceId}-${row.alertType}`)}
+            {#each view.summary.topDevices as row, i (`${row.deviceId}-${row.alertType}`)}
               <tr>
+                <td class="mono">{i + 1}</td>
                 <td>{row.deviceId}</td>
                 <td>{row.alertType ?? 'Sin tipo'}</td>
-                <td>{row.count}</td>
+                <td style="text-align:right">{row.count}</td>
                 <td>{formatMxDateTime(row.lastOpenedAt)}</td>
               </tr>
             {/each}
@@ -185,20 +202,22 @@
         </table>
       {/if}
     </section>
+    </div>
 
-    <section aria-label="Reincidentes">
-      <h3>Dispositivos reincidentes</h3>
+    <section aria-label="Reincidentes" class="an-card an-full">
+      <h2 id="hRein">Dispositivos reincidentes</h2><span class="an-sub">3 o más incidencias del mismo tipo en el periodo</span>
       {#if view.summary.repeatDevices.length === 0}
         <p>Sin reincidentes en el periodo</p>
       {:else}
         <table>
-          <thead><tr><th>Dispositivo</th><th>Tipo</th><th>Incidencias</th><th>Última</th></tr></thead>
+          <thead><tr><th>#</th><th>Dispositivo</th><th>Tipo que se repite</th><th style="text-align:right">Veces</th><th>Última</th></tr></thead>
           <tbody>
-            {#each view.summary.repeatDevices as row (`${row.deviceId}-${row.alertType}`)}
+            {#each view.summary.repeatDevices as row, i (`${row.deviceId}-${row.alertType}`)}
               <tr>
+                <td class="mono">{i + 1}</td>
                 <td>{row.deviceId}</td>
                 <td>{row.alertType ?? 'Sin tipo'}</td>
-                <td>{row.count}</td>
+                <td class="mono crit-count" style="text-align:right">{row.count}</td>
                 <td>{formatMxDateTime(row.lastOpenedAt)}</td>
               </tr>
             {/each}
@@ -207,18 +226,38 @@
       {/if}
     </section>
   {/if}
+  <p class="an-foot">Visible sin sesión: se calcula con los datos que llegan por webhook. La exportación a Excel requiere sesión.</p>
 </section>
 
 <style>
   section[aria-label='Analítica'] {
     max-width: 100%;
   }
+  .an-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .an-head h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .an-head .an-range {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+  }
   section[aria-label='Analítica'] .chart {
     max-width: 100%;
     overflow-x: auto;
   }
   section[aria-label='Analítica'] table {
+    display: block;
     max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
   }
   section[aria-label='Analítica'] form,
@@ -227,5 +266,93 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     max-width: 100%;
+  }
+  .an-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .an-kpis .kpi-card {
+    flex: 1 1 220px;
+  }
+  .kpi-nota {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .an-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 1023.98px) {
+    .an-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .an-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 20px;
+    min-width: 0;
+  }
+  .an-card > h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .an-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .an-bars {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .an-bars li {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 8px;
+  }
+  .an-bar {
+    display: block;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--panel2);
+    overflow: hidden;
+  }
+  .an-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .an-stack {
+    display: flex;
+    height: 22px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .an-stack .seg-crit {
+    background: var(--crit);
+  }
+  .an-stack .seg-rel {
+    background: var(--rel);
+  }
+  .an-stack .seg-ord {
+    background: var(--ord);
+  }
+  .crit-count {
+    color: var(--crit);
+    font-weight: 600;
+  }
+  .an-foot {
+    font-size: 12px;
+    color: var(--muted);
   }
 </style>

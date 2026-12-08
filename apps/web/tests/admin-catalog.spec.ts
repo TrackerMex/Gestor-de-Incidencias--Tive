@@ -52,7 +52,7 @@ test.describe('R9: administración del catálogo', () => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
     await expect(page.getByText('Usuarios: 2')).toBeVisible();
-    await expect(page.getByText('Catálogo de severidad')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     await expect(page.getByText(/pendiente/i).first()).toBeVisible();
     const row = page.locator('li', { hasText: 'temperature' });
     await row.getByRole('button', { name: 'Editar' }).click();

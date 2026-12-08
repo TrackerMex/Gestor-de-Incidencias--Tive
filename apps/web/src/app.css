@@ -71,6 +71,21 @@ a {
   outline-offset: 2px;
 }
 
+th {
+  font-weight: 500;
+  color: var(--muted);
+  text-align: left;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
