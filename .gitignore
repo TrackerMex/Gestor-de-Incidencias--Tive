@@ -23,3 +23,6 @@ data/
 graphify-out/
 *.graphify-bak
 apps/web/test-results/
+
+# Credenciales reales (nunca se versionan)
+secrets/
