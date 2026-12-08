@@ -42,5 +42,20 @@ Abre <http://localhost:5173>.
 
 ## Datos de ejemplo (fase 1 de #4)
 
-Pendiente: cuando se integre la fase 1 de `webhook-live-test`, aquí irá el comando
-para enviar al receptor local ejemplos firmados de tracker, envío y alerta.
+Disponible cuando la fase 1 de `webhook-live-test` esté en `main`. Con la API
+arriba (Terminal 1) y el worker activo, en una tercera terminal:
+
+```bash
+pnpm --filter @tive/api webhook:demo
+```
+
+Firma en memoria con la clave del `.env` y envía a `127.0.0.1` un tracker, un envío
+y una alerta (ficticios). Cada ejecución crea una alerta nueva con la hora actual,
+así que en el tablero aparece una incidencia de `demo-device-a`; repítelo para ver
+varias y oír el aviso por voz. Si la API usa otro puerto: `PORT=3001 pnpm --filter @tive/api webhook:demo`.
+
+Para arrancar la API de demostración sin la integración REST de Tive:
+
+```bash
+TIVE_CLIENT_ID= TIVE_CLIENT_SECRET= WORKER_ENABLED=true pnpm --filter ./apps/api start
+```
