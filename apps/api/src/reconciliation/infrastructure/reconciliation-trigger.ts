@@ -32,6 +32,7 @@ export class ReconciliationTriggerService implements ReconciliationTrigger {
   private readonly rounds: ReconciliationRoundRunner;
   private readonly now: () => Date;
   private readonly newId: () => string;
+  private active = 0;
 
   constructor(deps: ReconciliationTriggerDeps) {
     this.enabled = deps.enabled;
@@ -42,15 +43,24 @@ export class ReconciliationTriggerService implements ReconciliationTrigger {
     this.newId = deps.newId ?? randomUUID;
   }
 
+  /** Rondas en curso lanzadas por esta puerta (para `GET /status`). */
+  isRunning(): boolean {
+    return this.active > 0;
+  }
+
   async requestRun(input: ReconciliationTriggerInput): Promise<ReconciliationTriggerResult> {
     if (!this.enabled || this.tive === null) return { status: 'unavailable' };
     const held = await this.lock.tryAcquire();
     if (!held) return { status: 'busy' };
     const runId = this.newId();
     const startedAt = this.now();
+    this.active += 1;
     void this.rounds
       .run({ scope: input.scope, reason: input.reason, runId, startedAt, now: this.now() })
-      .finally(() => this.lock.release().catch(() => {}));
+      .finally(() => {
+        this.active -= 1;
+        this.lock.release().catch(() => {});
+      });
     return { status: 'accepted', runId, startedAt };
   }
 }
