@@ -8,8 +8,8 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | pendiente | pendiente |
-| R2 | pendiente | pendiente |
+| R1 | `apps/api/src/alert-catalog/infrastructure/alert-catalog-severity-sql.integration.test.ts::R1: severitySqlPredicate coincide con ResolveAlertCatalogEntry` (+ `GET /api/dashboard/incidents` en C3) | C2 feat(alert-catalog): expresión SQL de severidad equivalente (R1,R2) + C3 feat(dashboard): filtros, búsqueda y vistas (R1) |
+| R2 | `apps/api/src/alert-catalog/infrastructure/alert-catalog-severity-sql.integration.test.ts::R1` (base de KPIs) + `GET /api/dashboard/kpis` en C4 | C2 feat(alert-catalog): expresión SQL de severidad equivalente (R1,R2) + C4 feat(dashboard): KPIs coherentes con filtros (R2) |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
 | R5 | pendiente | pendiente |
