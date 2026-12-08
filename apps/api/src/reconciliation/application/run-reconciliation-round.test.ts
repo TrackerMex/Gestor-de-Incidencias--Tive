@@ -481,7 +481,128 @@ describe('R4: normalización y ciclo de vida desde datos REST', () => {
   });
 });
 
-/** R9: ni el resumen ni sus errores incluyen secretos aunque el fallo los mencione. */
+/** R10: la ronda admitida refresca la instantánea de activos para #8. */
+describe('R10: instantánea de envíos activos e intervalos por ronda', () => {
+  test('ronda completa publica observedAt, envíos y una sola consulta por dispositivo', async () => {
+    const calls: string[] = [];
+    const { deps, context } = depsOf({
+      calls,
+      active: [
+        { shipmentId: 'S1', publicShipmentId: 'P1', deviceIds: ['D1', 'D2'] },
+        { shipmentId: 'S2', deviceIds: ['D1'] },
+        { publicShipmentId: 'P3' },
+      ],
+      tracker: { S1: [], S2: [], P3: [] },
+      alerts: { S1: [], S2: [], P3: [] },
+      devices: { D1: { deviceId: 'D1', transmissionIntervalMinutes: 15 }, D2: { deviceId: 'D2' } },
+    });
+    const result = await new RunReconciliationRound(deps).execute(roundInput());
+    assert.equal(result.status, 'ok');
+    assert.equal(context.saved.length, 1);
+    const snapshot = context.saved[0] as ActiveShipmentSnapshot;
+    assert.deepEqual(snapshot.observedAt, T0);
+    assert.equal(snapshot.accountId, '7');
+    assert.deepEqual(snapshot.shipments.map((s) => s.shipmentId).sort(), ['P3', 'S1', 'S2']);
+    const s1 = snapshot.shipments.find((s) => s.shipmentId === 'S1');
+    assert.deepEqual(s1?.devices, [
+      { deviceId: 'D1', activeSince: T0, transmissionIntervalMinutes: 15 },
+      { deviceId: 'D2', activeSince: T0, transmissionIntervalMinutes: null },
+    ]);
+    // D1 aparece en dos envíos pero se consulta una sola vez por ronda.
+    assert.equal(calls.filter((c) => c === 'getDevice:D1').length, 1);
+    // El listado activo se comparte entre recuperación y contexto (una llamada).
+    assert.equal(calls.filter((c) => c === 'listShipments:Active').length, 1);
+  });
+
+  test('ronda puntual refresca el contexto completo pero recupera solo el envío pedido', async () => {
+    const calls: string[] = [];
+    const { deps, context } = depsOf({
+      calls,
+      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }, { shipmentId: 'SX', deviceIds: ['DX'] }],
+      tracker: { SX: [] },
+      alerts: { SX: [] },
+    });
+    const result = await new RunReconciliationRound(deps).execute(roundInput({ kind: 'shipment', shipmentId: 'SX' }));
+    assert.equal(result.shipmentsProcessed, 1);
+    assert.equal(context.saved.length, 1);
+    assert.deepEqual((context.saved[0] as ActiveShipmentSnapshot).shipments.map((s) => s.shipmentId).sort(), ['S1', 'SX']);
+    assert.ok(!calls.some((c) => c.startsWith('tracker:S1:')));
+  });
+
+  test('dispositivo sin lista se resuelve por detalle; sin confirmación queda desconocido', async () => {
+    const { deps, context } = depsOf({
+      active: [{ shipmentId: 'S1' }, { shipmentId: 'S2', deviceIds: ['D2'] }],
+      tracker: { S1: [], S2: [] },
+      alerts: { S1: [], S2: [] },
+    });
+    await new RunReconciliationRound(deps).execute(roundInput());
+    const snapshot = context.saved[0] as ActiveShipmentSnapshot;
+    // S1 no trae deviceIds y el detalle tampoco: asociaciones desconocidas.
+    assert.deepEqual(snapshot.shipments.find((s) => s.shipmentId === 'S1'), {
+      shipmentId: 'S1',
+      publicShipmentId: null,
+      startedAt: null,
+      devices: [],
+      devicesUnknown: true,
+    });
+    assert.equal(snapshot.shipments.find((s) => s.shipmentId === 'S2')?.devicesUnknown, false);
+  });
+
+  test('fallo individual de dispositivo o intervalo inválido deja null y publica igual', async () => {
+    const { deps, context } = depsOf({
+      active: [{ shipmentId: 'S1', deviceIds: ['D1', 'D2', 'D3'] }],
+      tracker: { S1: [] },
+      alerts: { S1: [] },
+      devices: { D1: new Error('device caído'), D2: { deviceId: 'D2', transmissionIntervalMinutes: -5 } },
+    });
+    const result = await new RunReconciliationRound(deps).execute(roundInput());
+    assert.equal(result.status, 'ok');
+    const devices = (context.saved[0] as ActiveShipmentSnapshot).shipments[0]?.devices;
+    assert.deepEqual(devices?.map((d) => d.transmissionIntervalMinutes), [null, null, null]);
+  });
+
+  test('si el listado falla se conserva la instantánea y hora previas', async () => {
+    const failure = new Error('tive caído');
+    const seeded = depsOf({ active: [{ shipmentId: 'S1', deviceIds: ['D1'] }], tracker: { S1: [] }, alerts: { S1: [] } });
+    await new RunReconciliationRound(seeded.deps).execute(roundInput());
+    assert.equal(seeded.context.saved.length, 1);
+
+    const failing = depsOf({ active: [], tracker: {}, alerts: {}, failActive: failure });
+    // Reutiliza el mismo contexto con la instantánea previa guardada.
+    (failing.deps.context as unknown as { saved: ActiveShipmentSnapshot[] }).saved.push(...seeded.context.saved);
+    const result = await new RunReconciliationRound(failing.deps).execute(roundInput());
+    assert.equal(result.status, 'failed');
+    const reloaded = await failing.deps.context.loadSnapshot();
+    assert.deepEqual(reloaded?.observedAt, T0);
+    assert.deepEqual(reloaded?.shipments.map((s) => s.shipmentId), ['S1']);
+  });
+
+  test('activeSince se conserva mientras el par siga confirmado y se reinicia al salir', async () => {
+    const old = new Date('2026-12-01T00:00:00.000Z');
+    const first = depsOf({
+      active: [{ shipmentId: 'S1', deviceIds: ['D1', 'D2'] }],
+      tracker: { S1: [] },
+      alerts: { S1: [] },
+    });
+    await first.deps.context.saveSnapshot({
+      accountId: '7',
+      observedAt: old,
+      shipments: [{
+        shipmentId: 'S1', publicShipmentId: null, startedAt: null, devicesUnknown: false,
+        devices: [
+          { deviceId: 'D1', activeSince: old, transmissionIntervalMinutes: 15 },
+          { deviceId: 'D9', activeSince: old, transmissionIntervalMinutes: null },
+        ],
+      }],
+    });
+    await new RunReconciliationRound(first.deps).execute(roundInput());
+    const devices = (first.context.saved[first.context.saved.length - 1] as ActiveShipmentSnapshot).shipments[0]?.devices;
+    // D1 conserva su referencia; D2 es primera observación (now); D9 salió.
+    assert.deepEqual(devices?.find((d) => d.deviceId === 'D1')?.activeSince, old);
+    assert.deepEqual(devices?.find((d) => d.deviceId === 'D2')?.activeSince, T0);
+    assert.equal(devices?.some((d) => d.deviceId === 'D9'), false);
+  });
+});
 describe('R9: el resumen de ronda usa códigos y nunca mensajes con secretos', () => {
   test('un fallo cuyo mensaje trae un secreto queda reducido a código', async () => {
     const secret = 'secreto-canario-R9-xyz';
