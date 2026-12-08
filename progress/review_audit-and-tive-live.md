@@ -1,54 +1,60 @@
 # review: audit-and-tive-live (#18, TIV-18)
 Fecha: 2026-12-08
-Rama: `TIV-18-audit-and-tive-live` (HEAD revisado `e612d17`)
-Veredicto: RECHAZADO
-
-> El backend (`R1`–`R4`, `R6`–`R11`) ya fue aprobado en `progress/review_audit-and-tive-live_backend.md`, `specs/audit-and-tive-live/traceability.md` no tiene filas `pendiente`, ningún test E2E existente fue relajado (`git diff main..HEAD -- apps/web/tests/` solo añade `audit-tive-live.spec.ts`) y `./init.sh` pasa completo en verde (`109` Playwright, `170` API integración, `4` raíz, `0` errores/warnings de `svelte-check`).
-> Sin embargo, al comparar `admin-auditoria-oscuro.png`, `admin-auditoria-claro.png` y `detalle-tive-live.png` con `Admin.dc.html` y `Main.dc.html`, las vistas montadas carecen del estilo de paneles, botones e inputs de la maqueta y presentan solapes visuales.
+Rama: `TIV-18-audit-and-tive-live` (HEAD revisado `55c3f61`)
+Veredicto: APROBADO
 
 ---
 
-## Tabla R-id → evidencia
+## Revisión enfocada (sobre `552228f` / merge `55c3f61`)
+
+### 1. Verificación de correcciones obligatorias (`c763b01`)
+
+| Corrección solicitada | Estado | Evidencia en capturas |
+|---|---|---|
+| **1. Cabecera global en Administración** | Cumplido | `admin-auditoria-oscuro.png` y `admin-auditoria-claro.png` muestran `Administración` completa sin corte (`Administració`) ni solape con la píldora del webhook |
+| **2. Sección Auditoría (`Admin.dc.html`)** | Cumplido | Título `h1` `Auditoría`, campo de búsqueda con borde y fondo `--panel2`, botón `Buscar` estilado y tabla contenida en panel con borde `--line` |
+| **3. Detalle con sesión y `TiveLivePanel`** | Cumplido | `Consultar en Tive` en la barra de acciones de la cabecera junto a `Atender` y `Resolver incidencia`; resultado dentro de tarjeta `Consulta en vivo` con «Resolución en Tive no disponible» y Hora de México; `Exportar Excel` y `Añadir observación` con estilo de botón; eje X de `Lecturas` (`11:53`) sin etiquetas encimadas |
+| **4. Capturas y `./init.sh` en verde** | Cumplido | `admin-auditoria-oscuro/claro.png`, `detalle-tive-live.png` y `main-sesion-oscuro/claro.png` verificadas; `./init.sh` exit `0` |
+
+### 2. Evaluación de los puntos (a)–(d)
+
+- **(a) Etiqueta `Operativa` sobre `Lecturas`**: visible en `detalle-tive-live.png` y `main-sesion-oscuro/claro.png`. Se registra como **observación menor** (no afecta la legibilidad ni la estructura general).
+- **(b) Tarjeta `Consulta en vivo` vacía antes de consultar (`main-sesion-oscuro/claro.png`)**: reserva el contenedor de la región antes de pulsar `Consultar en Tive`; se registra como **observación menor** (opcionalmente podría mostrar un texto guía breve mientras no haya consulta).
+- **(c) Cambio en `apps/web/tests/audit-tive-live.spec.ts` (línea 290)**: cambia `getByText('Consulta en vivo').first().toHaveCount(0)` por `getByRole('region', { name: 'Consulta en vivo a Tive' }).getByText('Resolución en Tive no disponible').toHaveCount(0)`. **No relaja R12**: como el encabezado de la tarjeta `Consulta en vivo` permanece montado, comprobar la ausencia de `Resolución en Tive no disponible` dentro de la región confirma igualmente que el resultado previo se retira al cambiar de incidencia; además el test sin sesión mantiene la verificación de ocultar botón y resultado.
+- **(d) `apps/web/tests/ops-actions.spec.ts`**: únicamente actualiza selectores (`detailSection(page)` para `Atender` y `En progreso · mon@example.com` ubicados en la cabecera del detalle), conservando intactas todas las aserciones de negocio y BD.
+
+---
+
+## Tabla R-id → evidencia (cierre completo R1–R13)
 
 | R-id | Evidencia verificada | Estado |
 |---|---|---|
-| R1–R4, R6–R11 | Aprobados en `progress/review_audit-and-tive-live_backend.md` + `audit-and-tive-live.integration.test.ts` dentro de los `170/170` de `./init.sh` | Cumplido |
-| R5 | Funcionalidad cubierta en `audit-tive-live.spec.ts` (solo admin, búsqueda literal, cursor, hora de México, `Quién` con correo vigente); **rechazo visual** respecto a `Admin.dc.html` en `admin-auditoria-*.png` | Rechazado (visual) |
-| R12 | Funcionalidad cubierta en `audit-tive-live.spec.ts` (solo con sesión, «Resolución en Tive no disponible», espera `429`, descarte por cambio de selección); **rechazo visual** respecto a `Main.dc.html` en `detalle-tive-live.png` | Rechazado (visual) |
-| R13 | `audit-tive-live.spec.ts::R13` pasa axe y genera las 3 capturas; **rechazo visual** en la comparación contra `Admin.dc.html` y `Main.dc.html` | Rechazado (visual) |
+| R1–R4, R6–R11 | Aprobados en `progress/review_audit-and-tive-live_backend.md` + `170/170` integración en `./init.sh` | Aprobado |
+| R5 | `audit-tive-live.spec.ts` + `admin-auditoria-oscuro/claro.png` fieles a `Admin.dc.html` (solo admin, cursor, búsqueda literal, hora MX, `Quién` con correo vigente) | Aprobado |
+| R12 | `audit-tive-live.spec.ts` + `detalle-tive-live.png` + `main-sesion-oscuro/claro.png` (consulta explícita con sesión, «Resolución en Tive no disponible», espera `429`, retiro al cambiar de incidencia) | Aprobado |
+| R13 | `audit-tive-live.spec.ts::R13` (axe sin `serious`/`critical`), `specs/audit-and-tive-live/traceability.md` sin filas `pendiente`, `./init.sh` completo en verde | Aprobado |
 
 ---
 
-## Tabla captura → tablero → diferencias
+## Tabla captura → tablero → diferencias restantes
 
-| Captura | Tablero maqueta | Diferencias observadas |
+| Captura | Tablero maqueta | Diferencias restantes |
 |---|---|---|
-| `admin-auditoria-oscuro.png` | `Admin.dc.html` (oscuro) | 1) En la cabecera global, el enlace `Administración` queda cortado (`Administració`) y el punto rojo del webhook se encima sobre la `o`. 2) En la sección `Auditoría`, el título `Auditoría` aparece en texto plano de 14 px, la etiqueta `Usuario, acción o incidencia` no muestra caja/borde de `<input>` visible y `Buscar` se ve como texto plano sin estilo de botón. 3) La tabla de auditoría no está contenida dentro de un panel con borde (`--panel` / `--line`, `border-radius: 8px`) ni deja visible la paginación/pie como `Admin.dc.html`. |
-| `admin-auditoria-claro.png` | `Admin.dc.html` (claro) | Mismas diferencias que `admin-auditoria-oscuro.png` en tema claro. |
-| `detalle-tive-live.png` | `Main.dc.html` (oscuro, con sesión) | 1) El botón `Consultar en Tive` no está en la cabecera del detalle junto a `Resolver incidencia` con estilo `.ghost`, sino como texto plano sin estilo debajo de las 3 tarjetas. 2) El resultado de `TiveLivePanel` (`Consulta en vivo…`, `Condición activa…`, `Resolución en Tive no disponible`, `Última medición del envío`, `Temperatura`, `Humedad`, `Luz`) se renderiza como texto plano suelto sin tarjeta, borde ni rejilla. 3) Aparece un bloque suelto sin tarjeta `Operativa / Abierta / Atender` debajo de Protocolo/Observaciones. 4) Los botones `Exportar Excel` (en la cola) y `Añadir observación` (en Observaciones) se ven como texto plano sin estilo de botón. 5) En la tarjeta `Lecturas`, las etiquetas del eje X de uPlot (`04-01 00:00`) se enciman entre sí. |
-
----
-
-## Correcciones obligatorias
-
-1. **Cabecera global en Administración (`App.svelte` / `app.css`)**: evitar que `Administración` quede cortada (`Administració`) y pisada por la píldora del webhook.
-2. **Sección Auditoría (`AuditLogView.svelte` / `Admin.svelte`)**: aplicar el diseño de `Admin.dc.html` (encabezado `h1` 22 px, campo de búsqueda con borde y fondo `--panel2`, botón `Buscar` estilado, y tabla dentro de un panel con borde `--line` y radio `8 px`).
-3. **Detalle con sesión y `TiveLivePanel` (`Detail.svelte` / `TiveLivePanel.svelte`)**:
-   - Ubicar `Consultar en Tive` como botón `.ghost` en la barra de acciones de la cabecera del detalle junto a `Resolver incidencia` (como `Main.dc.html`), y mostrar el resultado de la consulta en vivo dentro de una tarjeta/panel con estilo consistente (no texto plano suelto).
-   - Eliminar o integrar en el estilo de tarjetas/cabecera el bloque suelto `Operativa / Abierta / Atender`.
-   - Restaurar el estilo de botón en `Exportar Excel` y `Añadir observación`.
-   - Evitar que las etiquetas del eje X de la gráfica `Lecturas` se encimen entre sí.
-4. Regenerar `admin-auditoria-oscuro.png`, `admin-auditoria-claro.png` y `detalle-tive-live.png` y confirmar `./init.sh` en verde.
+| `admin-auditoria-oscuro.png` | `Admin.dc.html` (oscuro) | Fiel a `Admin.dc.html` |
+| `admin-auditoria-claro.png` | `Admin.dc.html` (claro) | Fiel a `Admin.dc.html` |
+| `detalle-tive-live.png` | `Main.dc.html` (oscuro, con sesión y consulta) | Fiel a `Main.dc.html`; observación menor: etiqueta `Operativa` sobre `Lecturas` |
+| `main-sesion-oscuro.png` | `Main.dc.html` (oscuro, con sesión) | Fiel a `Main.dc.html`; observaciones menores: etiqueta `Operativa` sobre `Lecturas` y tarjeta `Consulta en vivo` vacía antes de consultar |
+| `main-sesion-claro.png` | `Main.dc.html` (claro, con sesión) | Mismas observaciones menores que `main-sesion-oscuro.png` (nota: en `main-sesion-claro.png` el mapa muestra `Cargando mapa...` por el timing de captura de teselas) |
 
 ---
 
 ## Output de ./init.sh
 ```
 Comando: ./init.sh (sin argumentos, en .worktrees/impl-audit-and-tive-live/)
-Código de salida: 0 (Duration: 5m20s)
-Tests: ✅ Tests pasados (313 s)
+Código de salida: 0 (Duration: 5m55s)
+Tests: ✅ Tests pasados (346 s)
   - apps/api integration: 170/170 pass (suites 78, fail 0, skipped 0)
   - root integration: 4/4 pass (suites 2, fail 0, skipped 0)
-  - Playwright E2E: 109 passed (4.4m)
+  - Playwright E2E: 110 passed (4.9m)
 Typecheck: ✅ Typecheck sin errores (tsc --noEmit + svelte-check found 0 errors and 0 warnings)
 ```
