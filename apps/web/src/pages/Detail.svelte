@@ -267,16 +267,43 @@ import { onMount } from 'svelte';
   let resolveOutcomeEl: HTMLSelectElement | null = $state(null);
 
   // Atajos de la consola (R7): `A` atiende y `C` enfoca el resultado del cierre.
-  function onConsoleAttend(): void {
-    if (session.user === null || busy || ops === null || ops.incident.status !== 'open') return;
+  // Si la vista se está recargando (SSE) el primer intento puede fallar;
+  // se reintenta en los próximos frames para no perder la pulsación.
+  function tryAttend(): boolean {
+    if (session.user === null || busy || ops === null || ops.incident.status !== 'open') return false;
     void attend();
+    return true;
+  }
+
+  function onConsoleAttend(): void {
+    if (tryAttend()) return;
+    let attempts = 0;
+    const retry = (): void => {
+      attempts += 1;
+      if (tryAttend() || attempts >= 30) return;
+      requestAnimationFrame(retry);
+    };
+    requestAnimationFrame(retry);
+  }
+
+  function tryFocusResolve(): boolean {
+    if (session.user === null || busy || ops === null) return false;
+    if (ops.incident.status !== 'open' && ops.incident.status !== 'in_progress') return false;
+    if (resolveOutcomeEl === null) return false;
+    resolveOutcomeEl.scrollIntoView({ block: 'center' });
+    resolveOutcomeEl.focus({ preventScroll: true });
+    return document.activeElement === resolveOutcomeEl;
   }
 
   function onConsoleResolve(): void {
-    if (session.user === null || busy || ops === null) return;
-    if (ops.incident.status !== 'open' && ops.incident.status !== 'in_progress') return;
-    resolveOutcomeEl?.scrollIntoView({ block: 'center' });
-    resolveOutcomeEl?.focus({ preventScroll: true });
+    if (tryFocusResolve()) return;
+    let attempts = 0;
+    const retry = (): void => {
+      attempts += 1;
+      if (tryFocusResolve() || attempts >= 30) return;
+      requestAnimationFrame(retry);
+    };
+    requestAnimationFrame(retry);
   }
 
   onMount(() => {

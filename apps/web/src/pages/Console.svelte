@@ -3,7 +3,7 @@
   import { audioUi, dismissAudioNotice, enableAudioBoard, setAudioMode } from '../lib/audio-board.svelte.ts';
   import type { AudioMode } from '../lib/audio-modes.ts';
   import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
-  import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
+  import { formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
   import { session } from '../lib/auth.svelte.ts';
   import AudioLogView from '../components/AudioLogView.svelte';
@@ -433,6 +433,7 @@
                         <span class="tag-cond" title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva">Condición cerrada</span>
                       {/if}
                       {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
+                      <span class="mono row-date" title={item.openedAt}>{formatMxDate(item.openedAt)}</span>
                     </span>
                     <span class="sr">{item.id}</span>
                   </a>
@@ -636,6 +637,11 @@
     color: var(--muted);
   }
   .row-meta.mono {
+    color: var(--muted);
+  }
+  .row-date {
+    margin-left: auto;
+    font-size: 11px;
     color: var(--muted);
   }
   .row-date {
