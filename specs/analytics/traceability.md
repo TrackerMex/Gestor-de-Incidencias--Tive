@@ -12,7 +12,7 @@ tags: [harness, spec]
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
+| R5 | `analytics-config.test.ts::R5` (+ integración en C3) | C1 `0f08407` |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
