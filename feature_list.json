@@ -108,7 +108,7 @@
     "id": 8,
     "name": "gap-detection",
     "issue": "TIV-7",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P3",
     "description": "Dispara la conciliación sin esperar la ronda: al arrancar tras una caída, si no llegan webhooks en X minutos con envíos activos, y para envíos cuyo dispositivo pasó su intervalo de reporte sin datos.",
     "acceptance_criteria": [
@@ -199,7 +199,7 @@
     "id": 14,
     "name": "dashboard-filters",
     "issue": "TIV-14",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P3",
     "description": "Filtros (estado, tipo, severidad, dispositivo, rango de fechas), búsqueda, KPIs (abiertas, atendidas, tiempo de atención) y exportación a Excel (.xlsx). Exportar requiere sesión (monitorista o admin) y queda auditado. Fechas en hora de México.",
     "acceptance_criteria": [

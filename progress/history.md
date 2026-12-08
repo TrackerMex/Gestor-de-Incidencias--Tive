@@ -134,3 +134,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_audible-alerts.md`, `progress/review_audible-alerts.md`.
 - **Commits:** `fea4aa0`..`da8624a`, merge `251095a`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — gap-detection (id: 8)
+
+- **Feature:** detección rápida de huecos. Ronda temprana en cada arranque; silencio global del webhook con envíos activos → ronda completa; dispositivo callado más allá de su intervalo de reporte + margen → ronda de su envío. Todo pasa por `ReconciliationTrigger` de #7, con antirrebote y umbrales `GAP_*` configurables. Indicador público en la cabecera con estado de alerta visible y sin sonido. Issue TIV-7.
+- **Spec:** [[specs/gap-detection/requirements|spec]] (con las respuestas del humano, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode → reviewer Antigravity: aprobado sin observaciones. El leader verificó que #8 no llama a Tive directamente.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_gap-detection.md`, `progress/review_gap-detection.md`.
+- **Commits:** `624b73c`..`6a37ba2`, merge `6a9249c`.
+- **Estado final:** done

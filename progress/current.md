@@ -8,14 +8,14 @@
 ## Sesión en curso
 
 ```
-feature: gap-detection
-id: 8
-issue: TIV-7
+feature: dashboard-filters
+id: 14
+issue: TIV-14
 inicio: 2026-12-08
-rama: TIV-7-gap-detection (worktree .worktrees/impl-gap-detection)
+rama: TIV-14-dashboard-filters (worktree .worktrees/impl-dashboard-filters)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_gap-detection.md
-  - reviewer: Antigravity o Codex → progress/review_gap-detection.md
+  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_dashboard-filters.md
+  - reviewer: Antigravity o Codex → progress/review_dashboard-filters.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
