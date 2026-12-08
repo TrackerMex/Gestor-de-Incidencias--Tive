@@ -179,3 +179,9 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde. Reportes: `progress/impl_ui-extensions.md`, `progress/review_ui-extensions.md`.
 - **Commits:** `af92868`..`3ea81f0`, merge `a37b5c2`.
 - **Estado final:** done
+
+## 2026-12-08 — #18 audit-and-tive-live (TIV-18) ✅
+
+- Backend R1–R4, R6–R11 aprobado; pantallas R5, R12 y R13 aprobadas tras un rechazo solo visual (c763b01) y una revisión enfocada.
+- Implementación: Codex (piezas nuevas) + OpenCode (integración y ajustes visuales en la rama TIV-18-audit-fix).
+- Revisión: Antigravity → progress/review_audit-and-tive-live.md. Merge local 9d2c9b9, sin push.

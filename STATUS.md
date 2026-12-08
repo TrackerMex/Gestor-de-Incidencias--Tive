@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 16/18 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#18 `audit-and-tive-live`) · **spec_ready**: 1 (#4 `webhook-live-test`, fase 1 local en paralelo)
+**Features completadas**: 17/18 (`feature_list.json`)
+**Pendientes**: 0 · **in_progress**: 1 (#4 `webhook-live-test`: fase 1 local entregada y en revisión; fase 2 diferida)
 **En producción**: no
 
 ---
@@ -66,7 +66,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 1 | `project-foundation` | TIV-11 | P1 | ✅ done | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
 | 2 | `data-model` | TIV-2 | P1 | ✅ done | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | ✅ done | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
-| 4 | `webhook-live-test` | TIV-1 | P1 | spec_ready | Prueba con Tive real por HTTPS y payloads reales documentados |
+| 4 | `webhook-live-test` | TIV-1 | P1 | 🚧 in_progress | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
 | 6 | `event-worker` | TIV-4 | P2 | ✅ done | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | ✅ done | Recupera por API lo que el webhook no entregó |
@@ -80,7 +80,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 15 | `analytics` | TIV-15 | P3 | ✅ done | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
 | 16 | `ui-console` | TIV-16 | P1 | ✅ done | Front según la maqueta (1): consola, cabecera, pie, tipografía, tema y atajos |
 | 17 | `ui-extensions` | TIV-17 | P2 | ✅ done | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
-| 18 | `audit-and-tive-live` | TIV-18 | P2 | 🚧 in_progress | Auditoría en Administración y «Consultar en Tive» en vivo (API + front) |
+| 18 | `audit-and-tive-live` | TIV-18 | P2 | ✅ done | Auditoría en Administración y «Consultar en Tive» en vivo (API + front) |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -156,7 +156,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #18 `audit-and-tive-live` en curso: backend aprobado y pantallas montadas por OpenCode; falta su revisión final. #4: spec aprobada (2026-12-08); fase 1 local en curso con Codex en paralelo; la fase 2 (despliegue en tive-test.trackersystem.tech) espera VPS y DNS. Falta el push cuando el humano lo autorice.
+**Sigue**: #18 `audit-and-tive-live` cerrada (2026-12-08). #4: fase 1 local (R1–R6) entregada por Codex y en revisión con OpenCode; la fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales) espera VPS, DNS y permisos. Para probar en local: docs/probar-en-local.md. Falta el push cuando el humano lo autorice.
 
 ---
 

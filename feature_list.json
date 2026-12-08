@@ -62,7 +62,7 @@
     "id": 4,
     "name": "webhook-live-test",
     "issue": "TIV-1",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P1",
     "description": "Prueba con Tive real: exponer el receptor por HTTPS público, configurar el webhook y su secretKey en la plataforma, recibir los 3 flujos (tracker, envío, alerta) y documentar payloads reales anonimizados en docs/payloads/.",
     "acceptance_criteria": [
@@ -300,7 +300,7 @@
     "id": 18,
     "name": "audit-and-tive-live",
     "issue": "TIV-18",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "Sección «Auditoría» de Administración (lectura de audit_log con búsqueda, solo admin) y botón «Consultar en Tive» del detalle (consulta en vivo a la API de Tive desde el backend, con sesión). Incluye los endpoints de API necesarios. Referencia: docs/design/maqueta/Admin.dc.html y Main.dc.html.",
     "acceptance_criteria": [

@@ -8,22 +8,20 @@
 ## Sesión en curso
 
 ```
-feature: audit-and-tive-live
-id: 18
-issue: TIV-18
+feature: webhook-live-test
+id: 4
+issue: TIV-1
 inicio: 2026-12-08
-rama: TIV-18-audit-and-tive-live (worktree .worktrees/impl-audit-and-tive-live); backend aprobado en progress/review_audit-and-tive-live_backend.md
+rama: TIV-1-webhook-live-test (worktree .worktrees/impl-webhook-live-test)
 plan:
-  - implementer: Codex (backend + componentes) y OpenCode (integración en pantalla) → progress/impl_audit-and-tive-live.md
-  - reviewer: Antigravity o Codex → progress/review_audit-and-tive-live.md
+  - implementer: Codex (herdr w2:p1), fase 1 local R1–R6 → progress/impl_webhook-live-test.md (commit 8d29d06)
+  - reviewer: OpenCode (herdr w2:p3) → progress/review_webhook-live-test.md; fase 2 (R7–R12) diferida
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
 implementer: en curso
 reviewer: pendiente
 ```
-
-Accesos de Tive (2026-12-08): el humano entregó la clave del webhook y el Client ID/Secret de la API (guardados en `secrets/tive.md` y `.env`, fuera de git; falta el Account ID). Decidió probar primero en local y desplegar después. Codex redacta la spec de #4 en `.worktrees/spec-webhook-live-test`.
 
 ---
 
