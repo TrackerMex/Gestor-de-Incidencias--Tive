@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 | --- | --- | --- |
-| R1 | pendiente | pendiente |
+| R1 | `apps/api/src/config/gap-config.test.ts::R1: loadGapConfig lee los umbrales GAP_*` | C1 feat(gap-detection): umbrales GAP_* configurables (R1) |
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
