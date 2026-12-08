@@ -22,8 +22,8 @@ Fecha: 2026-12-08 (cierre tras revisión del reviewer: correcciones obligatorias
 - R1: `ui-console.spec.ts::R1` | R2: `ui-console.spec.ts::R2` | R3: `ui-console.spec.ts::R3` | R4: `ui-console.spec.ts::R4`
 - R5/R6: `ui-theme.spec.ts` | R7: `ui-console.spec.ts::R7` + `shortcuts.test.ts::R7` | R8: `ui-responsive.spec.ts`
 - R9: `ui-paginas.spec.ts` + suites #9/#12/#7/#15 | R10: `ui-login.spec.ts::R10` + texto exacto R10
-- R11: suites #9–#15 + ui-* en verde (`./init.sh`), commit `b667da6`
-- R12: `ui-a11y.spec.ts::R12` + capturas `tests/screenshots/`, commit `b667da6`
+- R11: suites #9–#15 + ui-* en verde (`./init.sh`), commit `0145775`
+- R12: `ui-a11y.spec.ts::R12` + capturas `tests/screenshots/`, commit `0145775`
 
 ## Decisiones de diseño (desviaciones documentadas)
 - C: `Mías` siempre visible (clic sin sesión abre el login vía guardia 401); conteos = `openCount` por vista vía `getKpis` (mismo endpoint, sin tocar API); nombres de chips conservados donde los atan tests (`Todas` renombrado desde `Historial completo` con su test actualizado).
@@ -42,3 +42,10 @@ Fecha: 2026-12-08 (cierre tras revisión del reviewer: correcciones obligatorias
 ## Notas para el reviewer
 - R7 (`A`/`C`) es sensible al tiempo en este entorno; lleva reintentos `requestAnimationFrame` y pasó 3/3 + suites completas. Si flakea, reintenta `./init.sh`.
 - `progress/leader_visual_ui-console.md` (notas del leader, untracked) se deja intacto.
+
+## Puntos I–L (segunda revisión, commit `0145775`)
+- I: `3 h 00 m` en una línea — `.kpi-oldest .kpi-valor` (`KpiStrip.svelte`) y `.card-num` (`Detail.svelte`, solo valor de `Tiempo sin cerrar`) con `white-space: nowrap`.
+- J: chips con `display: inline-flex; gap: 6px` (`.views-pills .pill` en `Console.svelte`); etiqueta en `<span>` + conteo en `.chip-count` mono `--muted` (`Todas 2`, `Críticas 2`, …).
+- K: sin `Fases de la alerta` sueltas (ya viven en `Bitácora`); aviso `Inicia sesión para atender o resolver.` solo en `.det-actions` de la cabecera (`.det-notice`, no repetido abajo); telemetría en `section[aria-label=Lecturas].panel.lect-card` con padding `16px 20px`; ejes uPlot legibles vía `cssVar(--muted/--line)` (el canvas no resuelve `var()`), eje X `MM-DD HH:MM`, eje Y numérico; selectores `r8-detail`/`r10-live` intactos (`Última lectura…`, `Gráfica de temperatura`).
+- L: una sola atribución OSM — `<a class="map-osm" href="…/copyright" aria-label="OpenStreetMap contributors">© OpenStreetMap</a>` dentro del mapa; eliminado el enlace `contributors` del pie (`ContextPanel.svelte`, sin `.osm-link`).
+- Verificación: `vite build` ✅ · `svelte-check 0 errors and 0 warnings` ✅ · Playwright afectadas (`ui-a11y`, `ui-console`, `ops-actions`, `r8-detail`, `r7-list`) 35 passed ✅ · capturas `main-*/analitica-*` regeneradas y revisadas contra `docs/design/maqueta/*.dc.html` (KPI/valor en 1 línea, chips con conteos, `Lecturas` con línea, sin `dl`/duplicados, pie visible).
