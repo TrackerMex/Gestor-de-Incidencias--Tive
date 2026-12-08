@@ -1,6 +1,6 @@
 ---
 feature: "ui-extensions"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -53,12 +53,15 @@ tags: [harness, spec]
 - Implementar de nuevo la cabecera, el tema, la consola y los atajos de #16, o rediseñar Analítica, Administración e Iniciar sesión.
 - Crear una bitácora global de eventos, agregar datos protegidos al muro, implementar voz automática de sala o un planificador de horarios y asignaciones.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-08)
 
-1. **Cinta pública.** ¿Basta una cinta de eventos de incidencia y del sensor con los datos ya publicados? **Recomendación.** Mostrar las altas y los cambios de condición disponibles en las incidencias recientes, incluidos los ejemplos etiquetados como simulación. El alcance de lectura propuesto figura en el diseño. Un histórico exhaustivo requeriría otra feature.
-2. **Guardia · Histórico.** ¿Debe abrir filtrado a resueltas o mostrar el historial completo desde el inicio? **Recomendación.** Abrir en resueltas, conservar los filtros de #14 y permitir volver a otras vistas.
-3. **Resultado inicial del cierre.** ¿Se conserva «Resuelta con el responsable» preseleccionado, como en la maqueta y el formulario actual? **Recomendación.** Conservarlo y mantener visibles las cuatro opciones y las notas obligatorias de #10.
+> Vinculantes; prevalecen sobre cualquier otra redacción de esta spec.
+
+1. **Cinta pública:** altas y cambios de condición de las incidencias recientes con los datos ya publicados, incluidas las simulaciones etiquetadas. Un histórico exhaustivo sería otra feature.
+2. **Guardia · Histórico:** abre filtrado a resueltas, conserva los filtros de #14 y permite volver a otras vistas.
+3. **Resultado inicial del cierre:** «Resuelta con el responsable» preseleccionado; las cuatro opciones y las notas obligatorias de #10 siempre visibles.
+4. **«Consultar en Tive»:** no se muestra hasta la feature #18.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-08)
