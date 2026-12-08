@@ -10,6 +10,7 @@ const actor: AuthActor = { userId: 'u-1', role: 'monitorista' };
 
 const resolvedOf = (steps: readonly string[] = ['Paso 1', 'Paso 2']): ResolvedAlertCatalog => ({
   alertType: 'temperature',
+  label: 'Temperatura',
   severity: 'critica',
   protocolSteps: steps,
   responseTargetMinutes: 5,

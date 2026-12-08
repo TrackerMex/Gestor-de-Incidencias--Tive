@@ -338,6 +338,7 @@ const ingestionOff: IngestionRouteDeps = {
 const dashboardOff: DashboardReader = {
   listIncidents: () => Promise.resolve({ items: [], nextCursor: null }),
   getIncident: () => Promise.resolve(null),
+  listArrivals: () => Promise.resolve({ items: [], nextCursor: '0', hasMore: false }),
   resolveTelemetryScope: () => Promise.resolve(null),
   readTelemetry: () => Promise.resolve({ points: [], truncated: false, location: null }),
 };

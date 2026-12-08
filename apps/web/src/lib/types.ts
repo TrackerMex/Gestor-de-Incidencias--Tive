@@ -15,6 +15,8 @@ export interface IncidentSummary {
   protocolSteps: string[];
   responseTargetMinutes: number | null;
   catalogPending: boolean;
+  /** Regla única de simulación (#13): `true` solo si `raw.IsSimulation === true`. */
+  simulation: boolean;
 }
 
 export interface AlertPhase {
@@ -25,6 +27,25 @@ export interface AlertPhase {
 
 export interface IncidentDetail extends IncidentSummary {
   alerts: AlertPhase[];
+}
+
+export type ArrivalOrigin = 'webhook' | 'api' | 'unknown';
+
+/** Alta de incidencia en orden de creación confirmada (`GET /api/dashboard/incident-arrivals`). */
+export interface IncidentArrival {
+  incidentId: string;
+  deviceId: string;
+  alertType: string | null;
+  alertTypeLabel: string | null;
+  severity: AlertSeverity | null;
+  simulation: boolean;
+  origin: ArrivalOrigin;
+}
+
+export interface ArrivalPage {
+  items: IncidentArrival[];
+  nextCursor: string;
+  hasMore: boolean;
 }
 
 export interface TelemetryPoint {

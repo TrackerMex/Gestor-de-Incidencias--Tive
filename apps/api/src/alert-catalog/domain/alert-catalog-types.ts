@@ -30,6 +30,8 @@ export interface NewAlertCatalogEntry {
 /** Severidad resuelta para la proyección pública (R4, R5). */
 export interface ResolvedAlertCatalog {
   readonly alertType: string | null;
+  /** Etiqueta de presentación del tipo (R4 de #13 la usa en el anuncio). */
+  readonly label: string | null;
   readonly severity: AlertSeverity | null;
   readonly protocolSteps: readonly string[];
   readonly responseTargetMinutes: number | null;

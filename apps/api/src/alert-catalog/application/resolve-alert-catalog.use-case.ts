@@ -26,13 +26,14 @@ export class ResolveAlertCatalogEntry {
 
   async execute(input: ResolveInput): Promise<ResolvedAlertCatalog> {
     if (input.alertType === null) {
-      return { alertType: null, severity: null, protocolSteps: [], responseTargetMinutes: null, catalogPending: false };
+      return { alertType: null, label: null, severity: null, protocolSteps: [], responseTargetMinutes: null, catalogPending: false };
     }
     const stored = await this.catalog.findByAlertType(input.alertType);
     if (stored === null) {
       await this.catalog.ensureDefaultPending(input.alertType);
       return {
         alertType: input.alertType,
+        label: input.alertType,
         severity: this.validOverride(input.raw) ?? DEFAULT_CATALOG_ENTRY.severity,
         protocolSteps: [...DEFAULT_CATALOG_ENTRY.protocolSteps],
         responseTargetMinutes: DEFAULT_CATALOG_ENTRY.responseTargetMinutes,
@@ -41,6 +42,7 @@ export class ResolveAlertCatalogEntry {
     }
     return {
       alertType: stored.alertType,
+      label: stored.label,
       severity: this.validOverride(input.raw) ?? stored.severity,
       protocolSteps: [...stored.protocolSteps],
       responseTargetMinutes: stored.responseTargetMinutes,
