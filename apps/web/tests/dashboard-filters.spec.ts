@@ -60,6 +60,7 @@ test.describe('R3: filtros, vistas y KPIs en el Histórico', () => {
     await page.goto(`http://127.0.0.1:${WEB_PORT}/?q=dev-b`);
     await expect(page.getByText('dev-b')).toBeVisible();
     await expect(page.getByText('dev-a')).toHaveCount(0);
+    await page.getByText('Filtros avanzados').click();
     await page.getByLabel('Dispositivo').fill('dev-a');
     await page.getByLabel('Buscar').fill('');
     await page.getByRole('button', { name: 'Aplicar filtros' }).click();

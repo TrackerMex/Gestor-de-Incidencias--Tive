@@ -57,7 +57,7 @@
   ];
 
   const VIEWS: Array<[string, string]> = [
-    ['all', 'Todas'],
+    ['all', 'Historial completo'],
     ['critical', 'Críticas'],
     ['unattended', 'Sin atender'],
     ['mine', 'Mías'],
@@ -261,6 +261,13 @@
 
 <section aria-label="Histórico">
   <h2>Histórico</h2>
+  <div role="group" aria-label="Filtrar por estado">
+    {#each FILTERS as [value, label]}
+      <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
+        {label}
+      </button>
+    {/each}
+  </div>
   <div role="group" aria-label="Vistas guardadas">
     {#each VIEWS as [value, label]}
       {#if value !== 'mine' || session.user !== null}
@@ -272,29 +279,25 @@
   </div>
 
   <form aria-label="Filtros combinables" onsubmit={applyFilters}>
-    <div role="group" aria-label="Filtrar por estado">
-      {#each FILTERS as [value, label]}
-        <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
-          {label}
-        </button>
-      {/each}
-    </div>
-    <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
-    <label>Severidad
-      <select name="severity" bind:value={severity}>
-        <option value="">Todas</option>
-        <option value="critica">Crítica</option>
-        <option value="relevante">Relevante</option>
-        <option value="ordinaria">Ordinaria</option>
-      </select>
-    </label>
-    <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
-    <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
-    <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
-    <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
-    <label>Buscar <input type="search" name="q" bind:value={q} placeholder="dispositivo, envío, id…" /></label>
-    <button type="submit">Aplicar filtros</button>
-    <button type="button" onclick={clearFilters}>Limpiar</button>
+    <details>
+      <summary>Filtros avanzados</summary>
+      <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
+      <label>Severidad
+        <select name="severity" bind:value={severity}>
+          <option value="">Todas</option>
+          <option value="critica">Crítica</option>
+          <option value="relevante">Relevante</option>
+          <option value="ordinaria">Ordinaria</option>
+        </select>
+      </label>
+      <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
+      <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
+      <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
+      <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
+      <label>Buscar <input type="search" name="q" bind:value={q} placeholder="dispositivo, envío, id…" /></label>
+      <button type="submit">Aplicar filtros</button>
+      <button type="button" onclick={clearFilters}>Limpiar</button>
+    </details>
   </form>
 
   <section aria-label="KPIs">
