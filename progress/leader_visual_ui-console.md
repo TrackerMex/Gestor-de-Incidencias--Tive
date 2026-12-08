@@ -48,3 +48,12 @@ E. **Lista cruda debajo del detalle**: «Estado / open / Apertura / … / Dispos
 F. **Fila de la cola**: «Abierta Sin atender» repite el estado; deja solo «Sin atender» / «En progreso · <persona>». La fecha «2026-12-08» al final de la fila sobra: la antigüedad ya está arriba.
 G. **Bitácora**: «Apertura · TEMP_HIGH» muestra el tipo crudo; usa el nombre legible del catálogo.
 H. **Tiempo sin cerrar**: «3:00» para 3 horas se lee como 3 minutos. Usa `3 h 00 m` cuando pase de 60 min (y `mm:ss` debajo de una hora), igual en «Más antigua sin atender».
+
+## Tercera revisión del leader (captura `main-oscuro.png` tras aa3b774)
+
+Ya se parece mucho a la maqueta: cabecera en una fila, chips con «Mías», sin «Volver al listado», sin `<dl>`, mapa con pin de severidad, bitácora y pie visibles. Quedan:
+
+I. **`3 h 00 m` sigue partiéndose** en el KPI «Más antigua sin atender» y en la tarjeta «Tiempo sin cerrar» (`3 h 00` / `m`). Falta `white-space: nowrap` en el valor (o bajar la fuente cuando pasa de una hora).
+J. **Conteos pegados a la etiqueta** en los chips: «Todas2», «Críticas2», «Sin atender1», «Simulaciones0». En la maqueta van separados (`Todas 7`) y el número en mono `--muted`.
+K. **Bloque suelto bajo el detalle**: «Fases de la alerta», «Inicia sesión para atender o resolver.», «Temperatura», «Última lectura…» y la gráfica uPlot van como texto plano sin tarjeta, debajo de Protocolo/Observaciones. La maqueta no los tiene ahí: las fases ya están en la Bitácora (quítalas) y la gráfica, si se conserva, debe ir en una tarjeta «Lecturas» con el mismo estilo que las demás (eje sin `:00:13` cortado).
+L. Atribución duplicada: «© OpenStreetMap» dentro del mapa y además «OpenStreetMap contributors» bajo «Mapa del envío». Basta una.
