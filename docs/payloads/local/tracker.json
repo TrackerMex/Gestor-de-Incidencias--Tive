@@ -1,0 +1,13 @@
+{
+  "EntityName": "Device",
+  "AccountId": 999001,
+  "DeviceId": "demo-device-a",
+  "DeviceName": "Demo A",
+  "EntryTimeUtc": "2026-01-01T12:00:00Z",
+  "EntryTimeEpoch": 1767268800000,
+  "ShipmentId": null,
+  "PublicShipmentId": null,
+  "Shipment": null,
+  "Temperature": { "Celsius": 4, "Fahrenheit": 39.2 },
+  "Location": { "Latitude": 0, "Longitude": 0, "FormattedAddress": null }
+}

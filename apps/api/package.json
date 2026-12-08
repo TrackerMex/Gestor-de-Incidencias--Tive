@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "webhook:demo": "node --env-file=../../.env src/verification/webhook-live-send.ts",
     "test": "node --test 'src/**/!(*.integration).test.ts'",
     "test:integration": "node --env-file-if-exists=../../.env --test --test-concurrency=1 'src/**/*.integration.test.ts'",
     "db:migrate": "node --env-file-if-exists=../../.env src/db/migrate.ts",

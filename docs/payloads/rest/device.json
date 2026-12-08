@@ -1,0 +1,15 @@
+{
+  "deviceId": "muestra-4",
+  "deviceName": "muestra-5",
+  "accountId": 10005,
+  "deviceOwner": "muestra-7",
+  "batteryPercent": "muestra-8",
+  "description": "muestra-9",
+  "powerButtonEnabled": false,
+  "gpsEnabled": true,
+  "wifiEnabled": true,
+  "measurementInterval": 10009,
+  "transmissionInterval": 10009,
+  "estimatedBatteryLifeMinutes": 10010,
+  "alertPresetIds": []
+}
