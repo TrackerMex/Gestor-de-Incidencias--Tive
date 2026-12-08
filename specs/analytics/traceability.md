@@ -15,8 +15,8 @@ tags: [harness, spec]
 | R5 | `analytics-config.test.ts::R5` + `drizzle-analytics-repository.integration.test.ts::R5` (umbral en rankings y `repeatDeviceCount`) | C1 `0f08407` + C3 `eeb786c` |
 | R6 | `drizzle-analytics-repository.integration.test.ts::R6` | C3 `eeb786c` |
 | R7 | `drizzle-analytics-repository.integration.test.ts::R7` | C3 `eeb786c` |
-| R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
+| R8 | `analytics.spec.ts::R8` | C6 `40f2a08` |
+| R9 | `analytics-a11y.spec.ts::R9` | C6 `40f2a08` |
 | R10 | `analytics-module.test.ts::R10` | C2 `3f054c9` |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
