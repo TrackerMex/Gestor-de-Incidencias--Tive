@@ -11,6 +11,7 @@
   import Admin from './pages/Admin.svelte';
   import Analytics from './pages/Analytics.svelte';
   import Console from './pages/Console.svelte';
+  import Login from './pages/Login.svelte';
   import { audioUi, setAudioMode } from './lib/audio-board.svelte.ts';
   import type { AudioMode } from './lib/audio-modes.ts';
 
@@ -104,6 +105,21 @@
     return new URL(href).pathname === '/wall';
   }
 
+  function isLoginPath(): boolean {
+    return new URL(href).pathname === '/login';
+  }
+
+  function loginReturnTo(): string {
+    const current = new URL(href);
+    const back = `${current.pathname}${current.search}`;
+    return back === '/login' || back.startsWith('/login?') ? '/' : back;
+  }
+
+  function openLogin(): void {
+    session.loginError = null;
+    navigate(`/login?next=${encodeURIComponent(loginReturnTo())}`);
+  }
+
   async function submitLogin(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     await login(email, password);
@@ -160,7 +176,7 @@
   </div>
   {#if session.user === null}
     <p>Vista pública · solo lectura</p>
-    <button onclick={() => { session.loginOpen = true; }}>Iniciar sesión</button>
+    <button onclick={() => openLogin()}>Iniciar sesión</button>
   {:else}
     <p class="mono user-chip"><span aria-hidden="true" class="avatar">{(session.user.email[0] ?? '?').toUpperCase()}</span>{session.user.email} · {session.user.role}</p>
     <button onclick={() => void logout()}>Salir</button>
@@ -173,14 +189,19 @@
   {/if}
 </header>
 
-{#if session.loginOpen}
+{#if session.loginOpen && !isLoginPath()}
   <div role="dialog" aria-label="Iniciar sesión">
     <form onsubmit={submitLogin}>
+      {#if session.expired}<p role="status">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</p>{/if}
       <label>Correo <input type="email" name="email" bind:value={email} autocomplete="username" /></label>
       <label>Contraseña <input type="password" name="password" bind:value={password} autocomplete="current-password" /></label>
       {#if session.loginError !== null}<p role="alert">{session.loginError}</p>{/if}
-      <button type="submit">Entrar</button>
-      <button type="button" onclick={() => { session.loginOpen = false; }}>Cancelar</button>
+      {#if session.submitting}
+        <button type="button" disabled>Verificando…</button>
+      {:else}
+        <button type="submit">Entrar</button>
+      {/if}
+      <button type="button" onclick={() => { session.loginOpen = false; session.expired = false; }}>Cancelar</button>
     </form>
   </div>
 {/if}
@@ -188,6 +209,8 @@
 <main>
   {#if isAdminPath()}
     <Admin onNavigate={navigate} refreshToken={adminTick} />
+  {:else if isLoginPath()}
+    <Login onNavigate={navigate} />
   {:else if isAnalyticsPath()}
     <Analytics />
   {:else if isWallPath()}
