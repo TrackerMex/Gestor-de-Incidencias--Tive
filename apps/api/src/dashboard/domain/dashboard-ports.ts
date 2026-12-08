@@ -1,4 +1,6 @@
-import type { IncidentDetail, IncidentFilter, IncidentSummary, Telemetry } from './dashboard-types.ts';
+import type { ArrivalPage, IncidentDetail, IncidentFilter, IncidentSummary, Telemetry } from './dashboard-types.ts';
+
+export type { ArrivalPage };
 
 export interface IncidentPage {
   readonly items: readonly IncidentSummary[];
@@ -19,6 +21,8 @@ export interface DashboardReader {
     cursor: { openedAt: string; id: string } | null;
   }): Promise<IncidentPage>;
   getIncident(id: string): Promise<IncidentDetail | null>;
+  /** Altas posteriores a `after` (seq como decimal) en orden de creación; `null` = línea base. */
+  listArrivals(after: string | null): Promise<ArrivalPage>;
   resolveTelemetryScope(id: string): Promise<TelemetryScope | null>;
   readTelemetry(input: {
     scope: TelemetryScope;

@@ -1,7 +1,18 @@
 <script lang="ts">
   import { getIncidents, type IncidentPage } from '../lib/api.ts';
+  import { audioUi, dismissAudioNotice, enableAudioBoard, setAudioMode } from '../lib/audio-board.svelte.ts';
+  import type { AudioMode } from '../lib/audio-modes.ts';
   import { MX_LABEL, formatMxDate } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
+  import AudioLogView from '../components/AudioLogView.svelte';
+  import AudioNotice from '../components/AudioNotice.svelte';
+
+  const AUDIO_MODES: Array<[AudioMode, string]> = [
+    ['all', 'Todas'],
+    ['critical-relevant', 'Críticas y relevantes'],
+    ['critical', 'Solo críticas'],
+    ['muted', 'Silenciada'],
+  ];
 
   interface Props {
     filter: string;
@@ -82,6 +93,31 @@
     }
   }
 </script>
+
+<section aria-label="Avisos audibles">
+  <div role="group" aria-label="Modalidad de avisos">
+    {#each AUDIO_MODES as [value, label]}
+      <button class="chip" aria-pressed={audioUi.mode === value} onclick={() => setAudioMode(value)}>
+        {label}
+      </button>
+    {/each}
+  </div>
+  {#if !audioUi.audioOn}
+    <button onclick={() => void enableAudioBoard()}>Activar audio</button>
+  {:else}
+    <p>Audio activado</p>
+  {/if}
+  {#if audioUi.denied}<p role="alert">El navegador denegó el audio: vuelve a pulsar «Activar audio».</p>{/if}
+  {#if audioUi.blocked}<p role="alert">Reproducción bloqueada: vuelve a pulsar «Activar audio».</p>{/if}
+  {#if audioUi.feedError}<p role="alert">Avisos no disponibles; el listado sigue en vivo.</p>{/if}
+  <AudioNotice notice={audioUi.notice} onNavigate={onNavigate} onDismiss={dismissAudioNotice} />
+  <button aria-expanded={audioUi.logOpen} onclick={() => { audioUi.logOpen = !audioUi.logOpen; }}>
+    Bitácora de avisos ({audioUi.log.length})
+  </button>
+  {#if audioUi.logOpen}
+    <AudioLogView log={audioUi.log} onNavigate={onNavigate} />
+  {/if}
+</section>
 
 <section aria-label="Lista de incidencias">
   <div role="group" aria-label="Filtrar por estado">

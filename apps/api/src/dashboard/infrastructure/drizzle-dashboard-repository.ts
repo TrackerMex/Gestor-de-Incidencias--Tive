@@ -1,10 +1,14 @@
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alerts, incidents } from '../../db/schema.ts';
 import { readings } from '../../db/schema.ts';
+import { incidentAudioArrivals, incidentEvents } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
 import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
-import type { AlertPhase, IncidentDetail, Telemetry } from '../domain/dashboard-types.ts';
+import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, Telemetry } from '../domain/dashboard-types.ts';
+import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
 import { encodeCursor } from '../application/dashboard-cursor.ts';
+import { INCIDENT_ARRIVAL_PAGE_LIMIT } from '../domain/dashboard-arrivals.ts';
+import { isSimulatedRaw } from '../../simulation/domain/simulation.ts';
 import type { AlertCatalogRepository, SeverityOverrideReader } from '../../alert-catalog/domain/alert-catalog-ports.ts';
 import { ResolveAlertCatalogEntry } from '../../alert-catalog/application/resolve-alert-catalog.use-case.ts';
 import type { ResolvedAlertCatalog } from '../../alert-catalog/domain/alert-catalog-types.ts';
@@ -93,7 +97,8 @@ export class DrizzleDashboardRepository implements DashboardReader {
     const items = await Promise.all(
       page.map(async (row) => {
         const alertType = row.alertId === null ? null : pickAlertType(byAlert.get(row.alertId) ?? []);
-        const resolved = await this.resolveCatalog(alertType, rawOf(row.alertId));
+        const raw = rawOf(row.alertId);
+        const resolved = await this.resolveCatalog(alertType, raw);
         return {
           id: row.id,
           status: row.status as IncidentDetail['status'],
@@ -107,6 +112,7 @@ export class DrizzleDashboardRepository implements DashboardReader {
           protocolSteps: [...resolved.protocolSteps],
           responseTargetMinutes: resolved.responseTargetMinutes,
           catalogPending: resolved.catalogPending,
+          simulation: isSimulatedRaw(raw),
         };
       }),
     );
@@ -154,6 +160,7 @@ export class DrizzleDashboardRepository implements DashboardReader {
       protocolSteps: [...resolved.protocolSteps],
       responseTargetMinutes: resolved.responseTargetMinutes,
       catalogPending: resolved.catalogPending,
+      simulation: isSimulatedRaw(phasesRaw),
     };
   }
 
@@ -164,6 +171,86 @@ export class DrizzleDashboardRepository implements DashboardReader {
       .where(eq(incidents.id, id))
       .limit(1);
     return rows[0] ?? null;
+  }
+
+  /** Altas posteriores a `after` en orden de creación confirmada (R2 de #13). */
+  async listArrivals(after: string | null): Promise<ArrivalPage> {
+    if (after === null) {
+      const top = await this.db
+        .select({ max: sql<string | null>`max(${incidentAudioArrivals.seq})` })
+        .from(incidentAudioArrivals);
+      const max = top[0]?.max;
+      return { items: [], nextCursor: max === null || max === undefined ? '0' : String(max), hasMore: false };
+    }
+    if (!/^\d+$/.test(after)) {
+      throw new InvalidDashboardInputError('cursor inválido');
+    }
+    const rows = await this.db
+      .select({ seq: incidentAudioArrivals.seq, incidentId: incidentAudioArrivals.incidentId })
+      .from(incidentAudioArrivals)
+      .where(sql`${incidentAudioArrivals.seq} > ${after}::bigint`)
+      .orderBy(incidentAudioArrivals.seq)
+      .limit(INCIDENT_ARRIVAL_PAGE_LIMIT + 1);
+    const page = rows.slice(0, INCIDENT_ARRIVAL_PAGE_LIMIT);
+    const hasMore = rows.length > INCIDENT_ARRIVAL_PAGE_LIMIT;
+    const ids = [...new Set(page.map((row) => row.incidentId))];
+    const incidentRows = ids.length === 0
+      ? []
+      : await this.db.select().from(incidents).where(inArray(incidents.id, ids));
+    const byIncident = new Map(incidentRows.map((row) => [row.id, row]));
+    const alertIds = [...new Set(incidentRows.map((row) => row.alertId).filter((id): id is string => id !== null))];
+    const alertRows = alertIds.length === 0
+      ? []
+      : await this.db
+        .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
+        .from(alerts)
+        .where(inArray(alerts.alertId, alertIds));
+    const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
+    for (const row of alertRows) {
+      const list = byAlert.get(row.alertId) ?? [];
+      list.push({ isClosed: row.isClosed, alertType: row.alertType, raw: row.raw });
+      byAlert.set(row.alertId, list);
+    }
+    const eventRows = ids.length === 0
+      ? []
+      : await this.db
+        .select({ incidentId: incidentEvents.incidentId, kind: incidentEvents.kind, detail: incidentEvents.detail })
+        .from(incidentEvents)
+        .where(
+          and(
+            inArray(incidentEvents.incidentId, ids),
+            inArray(incidentEvents.kind, ['opened', 'closed']),
+          ),
+        )
+        .orderBy(incidentEvents.incidentId, incidentEvents.id);
+    const originOf = (incidentId: string): ArrivalOrigin => {
+      const first = eventRows.find((row) => row.incidentId === incidentId);
+      const source = (first?.detail as Record<string, unknown> | null)?.['source'];
+      if (source === 'api') return 'api';
+      if (source === 'webhook') return 'webhook';
+      return 'unknown';
+    };
+    const items: IncidentArrival[] = [];
+    for (const arrival of page) {
+      const incident = byIncident.get(arrival.incidentId);
+      if (incident === undefined) continue;
+      const phases = incident.alertId === null ? [] : (byAlert.get(incident.alertId) ?? []);
+      const alertType = incident.alertId === null ? null : pickAlertType(phases);
+      const raw = phases.find((phase) => !phase.isClosed)?.raw ?? phases[0]?.raw ?? null;
+      const resolved = await this.resolveCatalog(alertType, raw);
+      items.push({
+        seq: String(arrival.seq),
+        incidentId: incident.id,
+        deviceId: incident.deviceId,
+        alertType,
+        alertTypeLabel: resolved.label,
+        severity: resolved.severity,
+        simulation: isSimulatedRaw(raw),
+        origin: originOf(incident.id),
+      });
+    }
+    const last = page[page.length - 1];
+    return { items, nextCursor: last === undefined ? after : String(last.seq), hasMore };
   }
 
   async readTelemetry(input: {

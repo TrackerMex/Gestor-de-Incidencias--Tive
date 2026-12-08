@@ -1,4 +1,5 @@
 import {
+  bigint,
   bigserial,
   boolean,
   check,
@@ -259,6 +260,23 @@ export const incidentTiveOutbox = pgTable(
     index('incident_tive_outbox_incident_created_idx').on(t.incidentId, t.createdAt),
   ],
 );
+
+// Registro de altas para avisos audibles (#13): una fila por incidencia creada,
+// escrita por trigger en la misma transacción. `seq` lo asigna el contador
+// (bloqueado hasta el commit) para no exponer huecos entre transacciones.
+export const incidentAudioArrivals = pgTable('incident_audio_arrivals', {
+  seq: bigint('seq', { mode: 'number' }).primaryKey(),
+  incidentId: uuid('incident_id')
+    .notNull()
+    .unique()
+    .references(() => incidents.id, { onDelete: 'cascade' }),
+  recordedAt: timestamp('recorded_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+});
+
+export const incidentAudioArrivalCounter = pgTable('incident_audio_arrival_counter', {
+  id: integer('id').primaryKey(),
+  nextSeq: bigint('next_seq', { mode: 'number' }).notNull(),
+});
 
 // Cursores de conciliación (ver R10).
 export const syncCheckpoints = pgTable('sync_checkpoints', {

@@ -39,6 +39,7 @@ describe('R3: ResolveAlertCatalogEntry materializa tipos desconocidos como pendi
     assert.deepEqual(ensured, ['tipo-nuevo-xyz']);
     assert.deepEqual(resolved, {
       alertType: 'tipo-nuevo-xyz',
+      label: 'tipo-nuevo-xyz',
       severity: DEFAULT_CATALOG_ENTRY.severity,
       protocolSteps: [...DEFAULT_CATALOG_ENTRY.protocolSteps],
       responseTargetMinutes: DEFAULT_CATALOG_ENTRY.responseTargetMinutes,
@@ -54,6 +55,7 @@ describe('R3: ResolveAlertCatalogEntry materializa tipos desconocidos como pendi
     assert.deepEqual(ensured, []);
     assert.deepEqual(resolved, {
       alertType: 'temperature',
+      label: 'Temperatura',
       severity: 'critica',
       protocolSteps: ['Paso 1', 'Paso 2'],
       responseTargetMinutes: 5,
@@ -69,6 +71,7 @@ describe('R3: ResolveAlertCatalogEntry materializa tipos desconocidos como pendi
     assert.deepEqual(ensured, []);
     assert.deepEqual(resolved, {
       alertType: null,
+      label: null,
       severity: null,
       protocolSteps: [],
       responseTargetMinutes: null,

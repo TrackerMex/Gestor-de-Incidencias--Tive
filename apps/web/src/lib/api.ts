@@ -1,4 +1,5 @@
 import type { AlertCatalogEntry, IncidentDetail, IncidentSummary, Telemetry } from './types.ts';
+import type { ArrivalPage } from './types.ts';
 
 export type DashboardErrorCode = 'invalid_request' | 'not_found' | 'unavailable';
 
@@ -174,6 +175,14 @@ export interface IncidentPage {
 
 export const getIncidents = (params: URLSearchParams): Promise<IncidentPage> =>
   fetchJson<IncidentPage>(`/api/dashboard/incidents?${params.toString()}`);
+
+/** Altas incrementales para avisos audibles (R2 de #13). */
+export const getIncidentArrivals = async (after: string | null): Promise<ArrivalPage> => {
+  const params = new URLSearchParams();
+  if (after !== null) params.set('after', after);
+  const query = params.toString();
+  return fetchJson<ArrivalPage>(`/api/dashboard/incident-arrivals${query === '' ? '' : `?${query}`}`);
+};
 
 export const getIncident = (id: string): Promise<IncidentDetail> =>
   fetchJson<IncidentDetail>(`/api/dashboard/incidents/${id}`);

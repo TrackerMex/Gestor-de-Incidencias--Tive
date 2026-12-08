@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { ChangeFeed, DashboardReader } from '../domain/dashboard-ports.ts';
 import { DashboardNotFoundError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
 import { ListIncidents } from '../application/list-incidents.use-case.ts';
+import { ListIncidentArrivals } from '../application/list-incident-arrivals.use-case.ts';
 import { GetIncidentDetail } from '../application/get-incident-detail.use-case.ts';
 import { GetIncidentTelemetry } from '../application/get-incident-telemetry.use-case.ts';
 
@@ -53,6 +54,16 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): Hono {
     } catch (error) {
       if (error instanceof InvalidDashboardInputError) return c.json({ code: 'invalid_request' }, 400, noStore);
       if (error instanceof DashboardNotFoundError) return c.json({ code: 'not_found' }, 404, noStore);
+      return c.json({ code: 'unavailable' }, 503, noStore);
+    }
+  });
+
+  app.get('/incident-arrivals', async (c) => {
+    try {
+      const page = await new ListIncidentArrivals(deps.reader).execute({ after: c.req.query('after') ?? null });
+      return c.json(page, 200, noStore);
+    } catch (error) {
+      if (error instanceof InvalidDashboardInputError) return c.json({ code: 'invalid_request' }, 400, noStore);
       return c.json({ code: 'unavailable' }, 503, noStore);
     }
   });

@@ -20,6 +20,8 @@ export interface IncidentSummary {
   readonly protocolSteps: readonly string[];
   readonly responseTargetMinutes: number | null;
   readonly catalogPending: boolean;
+  /** Regla única de simulación (#13): `true` solo si `raw.IsSimulation === true`. */
+  readonly simulation: boolean;
 }
 
 export interface AlertPhase {
@@ -30,6 +32,28 @@ export interface AlertPhase {
 
 export interface IncidentDetail extends IncidentSummary {
   readonly alerts: readonly AlertPhase[];
+}
+
+/** Procedencia de la creación para #13 (R14): primer `opened`/`closed` con `detail.source`. */
+export type ArrivalOrigin = 'webhook' | 'api' | 'unknown';
+
+/** Alta de incidencia en orden de creación confirmada (R2 de #13). */
+export interface IncidentArrival {
+  /** Posición de creación confirmada, como decimal exacto (corte de intervalo en R3). */
+  readonly seq: string;
+  readonly incidentId: string;
+  readonly deviceId: string;
+  readonly alertType: string | null;
+  readonly alertTypeLabel: string | null;
+  readonly severity: AlertSeverity | null;
+  readonly simulation: boolean;
+  readonly origin: ArrivalOrigin;
+}
+
+export interface ArrivalPage {
+  readonly items: readonly IncidentArrival[];
+  readonly nextCursor: string;
+  readonly hasMore: boolean;
 }
 
 export interface TelemetryPoint {

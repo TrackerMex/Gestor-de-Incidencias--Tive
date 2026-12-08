@@ -4,6 +4,7 @@
   import { MX_LABEL } from './lib/format-mx.ts';
   import { login, logout, refreshSession, session } from './lib/auth.svelte.ts';
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
+  import { audioSignal, initAudioBoard } from './lib/audio-board.svelte.ts';
   import List from './pages/List.svelte';
   import Detail from './pages/Detail.svelte';
   import Admin from './pages/Admin.svelte';
@@ -33,9 +34,11 @@
     };
     window.addEventListener('popstate', onPop);
     void refreshSession();
+    initAudioBoard();
     stream = new DashboardStream(
-      () => {
+      (signal) => {
         reloadToken += 1;
+        audioSignal(signal);
       },
       (status) => {
         streamStatus = status;

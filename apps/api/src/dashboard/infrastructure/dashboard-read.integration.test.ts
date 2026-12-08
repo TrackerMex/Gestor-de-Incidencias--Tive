@@ -234,7 +234,7 @@ describe('R4: detalle de la incidencia', () => {
     const res = await server.request('/incidents/77777777-7777-4777-8777-777777777777');
     assert.equal(res.status, 200);
     const body = (await res.json()) as Record<string, unknown>;
-    assert.deepEqual(Object.keys(body).sort(), ['alertId', 'alertType', 'alerts', 'catalogPending', 'closedAt', 'deviceId', 'id', 'openedAt', 'protocolSteps', 'responseTargetMinutes', 'severity', 'shipmentId', 'status']);
+    assert.deepEqual(Object.keys(body).sort(), ['alertId', 'alertType', 'alerts', 'catalogPending', 'closedAt', 'deviceId', 'id', 'openedAt', 'protocolSteps', 'responseTargetMinutes', 'severity', 'shipmentId', 'simulation', 'status']);
     assert.equal(body['status'], 'open');
     assert.equal(body['alertType'], 'TEMP_HIGH');
     assert.deepEqual(body['alerts'], [
@@ -346,6 +346,7 @@ describe('R6: validación y errores con solo {code}', () => {
       reader: {
         listIncidents: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         getIncident: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
+        listArrivals: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         resolveTelemetryScope: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
         readTelemetry: () => Promise.reject(new Error('SECRETO-CAIDA-xyz')),
       },
