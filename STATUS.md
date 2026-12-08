@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-07
 **Features completadas**: 16/18 (`feature_list.json`)
-**Pendientes**: 1 (#4 `webhook-live-test`, espera accesos de Tive) · **in_progress**: 1 (#18 `audit-and-tive-live`)
+**Pendientes**: 0 · **in_progress**: 1 (#18 `audit-and-tive-live`) · **spec_ready**: 1 (#4 `webhook-live-test`, fase 1 local en paralelo)
 **En producción**: no
 
 ---
@@ -66,7 +66,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 1 | `project-foundation` | TIV-11 | P1 | ✅ done | Monorepo pnpm, Hono con Clean Architecture, Postgres en Docker, tests y typecheck en `init.sh` |
 | 2 | `data-model` | TIV-2 | P1 | ✅ done | Esquema Drizzle + migraciones: eventos crudos, lecturas, alertas, incidencias, usuarios, checkpoints |
 | 3 | `webhook-receiver` | TIV-3 | P1 | ✅ done | `POST /webhooks/tive` con firma, guardado antes del 200 y respaldo en disco |
-| 4 | `webhook-live-test` | TIV-1 | P1 | pending | Prueba con Tive real por HTTPS y payloads reales documentados |
+| 4 | `webhook-live-test` | TIV-1 | P1 | spec_ready | Prueba con Tive real por HTTPS y payloads reales documentados |
 | 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
 | 6 | `event-worker` | TIV-4 | P2 | ✅ done | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | ✅ done | Recupera por API lo que el webhook no entregó |
@@ -156,7 +156,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #18 `audit-and-tive-live` en curso: backend aprobado y pantallas montadas por OpenCode; falta su revisión final. #4: accesos de Tive recibidos (falta el Account ID); spec en redacción, primero prueba local y después despliegue en tive-test.trackersystem.tech. Falta el push cuando el humano lo autorice.
+**Sigue**: #18 `audit-and-tive-live` en curso: backend aprobado y pantallas montadas por OpenCode; falta su revisión final. #4: spec aprobada (2026-12-08); fase 1 local en curso con Codex en paralelo; la fase 2 (despliegue en tive-test.trackersystem.tech) espera VPS y DNS. Falta el push cuando el humano lo autorice.
 
 ---
 

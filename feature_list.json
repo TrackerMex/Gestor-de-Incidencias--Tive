@@ -62,7 +62,7 @@
     "id": 4,
     "name": "webhook-live-test",
     "issue": "TIV-1",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P1",
     "description": "Prueba con Tive real: exponer el receptor por HTTPS público, configurar el webhook y su secretKey en la plataforma, recibir los 3 flujos (tracker, envío, alerta) y documentar payloads reales anonimizados en docs/payloads/.",
     "acceptance_criteria": [
