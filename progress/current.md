@@ -8,14 +8,14 @@
 ## Sesión en curso
 
 ```
-feature: audible-alerts
-id: 13
-issue: TIV-13
+feature: gap-detection
+id: 8
+issue: TIV-7
 inicio: 2026-12-08
-rama: TIV-13-audible-alerts (worktree .worktrees/impl-audible-alerts)
+rama: TIV-7-gap-detection (worktree .worktrees/impl-gap-detection)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_audible-alerts.md
-  - reviewer: Antigravity o Codex → progress/review_audible-alerts.md
+  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_gap-detection.md
+  - reviewer: Antigravity o Codex → progress/review_gap-detection.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —

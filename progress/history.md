@@ -125,3 +125,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_reconciliation.md`, `progress/review_reconciliation.md`.
 - **Commits:** `0e96444`..`329977a`, merge `bc6c6f3`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — audible-alerts (id: 13)
+
+- **Feature:** aviso por voz y sonido al llegar una incidencia nueva, con modo inicial «Todas», audio inactivo hasta un gesto, voz es-MX (o es-*, o solo pitido), cola, silencio recordado y bitácora en sessionStorage (100 entradas). Las altas durante una desconexión, las simulaciones y lo recuperado por conciliación no suenan. Crea la **regla única de simulación** en `apps/api/src/simulation/` (dominio + SQL equivalente), que reutilizan #8, #14 y #15. Issue TIV-13.
+- **Spec:** [[specs/audible-alerts/requirements|spec]] (con las respuestas del humano, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode → reviewer Antigravity: aprobado sin observaciones.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_audible-alerts.md`, `progress/review_audible-alerts.md`.
+- **Commits:** `fea4aa0`..`da8624a`, merge `251095a`.
+- **Estado final:** done

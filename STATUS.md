@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 10/15 (`feature_list.json`)
-**Pendientes**: 1 (#4) · **in_progress**: 1 (#13 `audible-alerts`) · **spec_ready**: 3 (#8, #14, #15)
+**Features completadas**: 11/15 (`feature_list.json`)
+**Pendientes**: 1 (#4) · **in_progress**: 1 (#8 `gap-detection`) · **spec_ready**: 2 (#14, #15)
 **En producción**: no
 
 ---
@@ -70,12 +70,12 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 5 | `tive-api-client` | TIV-5 | P2 | ✅ done | Cliente de la API: token, paginación, límite 100 req/min |
 | 6 | `event-worker` | TIV-4 | P2 | ✅ done | Normaliza eventos a lecturas/alertas y abre/cierra incidencias |
 | 7 | `reconciliation` | TIV-6 | P2 | ✅ done | Recupera por API lo que el webhook no entregó |
-| 8 | `gap-detection` | TIV-7 | P3 | spec_ready | Dispara la conciliación ante caídas o silencios |
+| 8 | `gap-detection` | TIV-7 | P3 | in_progress | Dispara la conciliación ante caídas o silencios |
 | 9 | `auth-roles` | TIV-8 | P2 | ✅ done | Login solo para acciones con la API; roles admin y monitorista |
 | 10 | `alert-status-sync` | TIV-9 | P3 | ✅ done | Devuelve a Tive el estado de las alertas; observaciones solo en nuestro sistema |
 | 11 | `web-dashboard` | TIV-10 | P2 | ✅ done | Tablero Svelte: incidencias, mapa, gráficas, tiempo real |
 | 12 | `alert-catalog` | TIV-12 | P2 | ✅ done | Catálogo editable de severidad y protocolo por tipo de alerta |
-| 13 | `audible-alerts` | TIV-13 | P2 | in_progress | Aviso por voz y sonido al llegar una incidencia, con bitácora |
+| 13 | `audible-alerts` | TIV-13 | P2 | ✅ done | Aviso por voz y sonido al llegar una incidencia, con bitácora |
 | 14 | `dashboard-filters` | TIV-14 | P3 | spec_ready | Filtros, búsqueda, KPIs y exportación a Excel |
 | 15 | `analytics` | TIV-15 | P3 | spec_ready | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
 
@@ -138,7 +138,7 @@ normaliza los eventos crudos a lecturas y alertas sin duplicar y abre incidencia
 solo marca `closed_at` (decisión H1). #9 `auth-roles` terminada: login con cookie firmada, roles
 monitorista y admin, contraseñas con scrypt y tabla `audit_log`. #11 `web-dashboard` terminada: SPA Svelte con lista,
 detalle, mapa OSM, telemetría y actualización en vivo por SSE; pública para los datos del webhook y con horas de México. #12 `alert-catalog` terminada: catálogo de severidad, protocolo y meta
-por tipo de alerta, editable solo por el admin y visible en la cola, el detalle y Administración. #7 `reconciliation` terminada:
+por tipo de alerta, editable solo por el admin y visible en la cola, el detalle y Administración. #13 `audible-alerts` terminada: aviso por voz y sonido de cada incidencia nueva, con bitácora; regla única de simulación en `apps/api/src/simulation/`. #7 `reconciliation` terminada:
 recupera por la API lo que el webhook no entregó, sin duplicar, con un candado exclusivo y la vista de Administración. #10 `alert-status-sync` terminada:
 Atender y Resolver se sincronizan con Tive mediante un outbox con reintentos; resolución guiada; observaciones solo locales. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
@@ -153,7 +153,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: implementar #13 `audible-alerts` → #8 `gap-detection` → #14 `dashboard-filters` → #15 `analytics`. #4 espera los accesos de Tive.
+**Sigue**: implementar #8 `gap-detection` → #14 `dashboard-filters` → #15 `analytics`. #4 espera los accesos de Tive.
 
 ---
 
