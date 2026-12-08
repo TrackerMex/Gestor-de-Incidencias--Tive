@@ -59,16 +59,7 @@ export function makeReadOnlyTransport(fetcher: (url: string, init: RequestInit) 
 }
 
 export async function discoverTestAccount(config: TiveClientConfig, fetchFn: FetchFn): Promise<number> {
-  const accountFetch: FetchFn = async (url, init) => {
-    const response = await fetchFn(url, init);
-    if (new URL(url).pathname !== '/public/v3/Accounts' || !response.ok) return response;
-    const page = await response.json() as { data?: Record<string, unknown>[] };
-    if (!Array.isArray(page.data)) return Response.json(page, { status: response.status });
-    // La respuesta real usa accountName. Adaptar solo la prueba de descubrimiento.
-    const data = page.data.map((row) => ({ ...row, name: row.accountName ?? row.name }));
-    return Response.json({ ...page, data }, { status: response.status });
-  };
-  const accounts = await new HttpTiveApiClient({ config, fetchFn: accountFetch }).listAccounts();
+  const accounts = await new HttpTiveApiClient({ config, fetchFn }).listAccounts();
   const matches = accounts.filter((account) => account.name?.trim().toLowerCase() === 'test');
   const id = matches[0]?.accountId;
   if (matches.length !== 1 || id === undefined || !Number.isInteger(id) || id <= 0 || id > 2_147_483_647) {

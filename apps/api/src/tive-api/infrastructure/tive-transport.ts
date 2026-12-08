@@ -8,6 +8,7 @@ export type FetchFn = (
     readonly headers: Record<string, string>;
     readonly body?: string | FormData | undefined;
     readonly signal?: AbortSignal | undefined;
+    readonly redirect?: RequestInit['redirect'] | undefined;
   },
 ) => Promise<Response>;
 

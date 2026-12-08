@@ -10,6 +10,7 @@ export const CONFIG_ENV_VARS = [
   'TIVE_CLIENT_ID',
   'TIVE_CLIENT_SECRET',
   'TIVE_ACCOUNT_ID',
+  'TIVE_READ_ONLY',
   'TIVE_API_BASE_URL',
   'TIVE_API_TIMEOUT_MS',
   'TIVE_LIVE_LOOKUP_TIMEOUT_MS',
@@ -139,6 +140,7 @@ export interface TiveClientConfig {
   /** Cuenta de Tive (`x-tive-account-id`), entero positivo int32. */
   readonly accountId: number;
   readonly baseUrl: string;
+  readonly readOnly?: boolean;
   readonly timeoutMs: number;
   /** Segundos antes del vencimiento en que se renueva el token. */
   readonly tokenRefreshMarginS: number;
@@ -189,6 +191,10 @@ export function loadSeedAdminConfig(env: Env): SeedAdminConfig {
   return { adminEmail, adminPassword };
 }
 
+export function loadTiveReadOnly(env: Env): boolean {
+  return booleanFlag('TIVE_READ_ONLY', env.TIVE_READ_ONLY, false);
+}
+
 /** Lee y valida la configuración del cliente de Tive (R1 de #5). No toca `loadConfig`. */
 export function loadTiveConfig(env: Env): TiveClientConfig {
   const clientId = requiredSecret('TIVE_CLIENT_ID', env.TIVE_CLIENT_ID);
@@ -210,6 +216,7 @@ export function loadTiveConfig(env: Env): TiveClientConfig {
     clientSecret,
     accountId,
     baseUrl,
+    readOnly: loadTiveReadOnly(env),
     timeoutMs: integerInRange('TIVE_API_TIMEOUT_MS', env.TIVE_API_TIMEOUT_MS, 10000, 1, 600_000),
     tokenRefreshMarginS: integerInRange('TIVE_TOKEN_REFRESH_MARGIN_S', env.TIVE_TOKEN_REFRESH_MARGIN_S, 60, 0, 3600),
   };

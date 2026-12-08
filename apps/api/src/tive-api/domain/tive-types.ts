@@ -118,6 +118,8 @@ export interface AlertDetail {
 }
 
 export interface TiveAlert {
+  readonly accountId?: number;
+  readonly isClosed?: boolean;
   readonly alertId?: string;
   readonly deviceId?: string;
   readonly shipmentId?: string;

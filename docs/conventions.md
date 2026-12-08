@@ -110,6 +110,7 @@ requisitos de `specs/<feature>/requirements.md` que ese commit satisface.
 | `TIVE_CLIENT_ID` | ID de cliente OAuth2 de Tive (obligatorio para el cliente REST) | #5 tive-api-client |
 | `TIVE_CLIENT_SECRET` | Secreto de cliente OAuth2 de Tive (obligatorio; nunca se registra ni se incluye en errores) | #5 tive-api-client |
 | `TIVE_ACCOUNT_ID` | Cuenta de Tive (`x-tive-account-id`), entero positivo (obligatoria) | #5 tive-api-client |
+| `TIVE_READ_ONLY` | Por defecto `false`. Con `true`, conserva las lecturas REST y guarda las acciones humanas solo en local. | #4 webhook-live-test |
 | `TIVE_API_BASE_URL` | Base de la API de Tive (por defecto `https://api.tive.com/public/v3`) | #5 tive-api-client |
 | `TIVE_API_TIMEOUT_MS` | Plazo de cada petición HTTP en ms (por defecto `10000`) | #5 tive-api-client |
 | `TIVE_LIVE_LOOKUP_TIMEOUT_MS` | Plazo total de una consulta en vivo en ms (por defecto `8000`) | #18 audit-and-tive-live |

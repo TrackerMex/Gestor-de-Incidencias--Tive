@@ -1,3 +1,4 @@
+import { parseTolerantDate } from '../../processing/domain/tolerant-date.ts';
 import type { TiveClientConfig } from '../../config/config.ts';
 import type { TiveApiClient, TiveReadControl } from '../domain/tive-api-client.ts';
 import type {
@@ -72,7 +73,7 @@ const mapAlertDetail = (value: unknown): AlertDetail => {
   const reasons = record['reasons'];
   return {
     type: asString(record['type']),
-    value: asUnknown(record['value']),
+    value: asUnknown(record['value'] === undefined ? record['details'] : record['value']),
     dateTime: asString(record['dateTime']),
     reasons: Array.isArray(reasons) ? reasons.filter((item): item is string => typeof item === 'string') : undefined,
     location: mapLocation(record['location']),
@@ -81,27 +82,45 @@ const mapAlertDetail = (value: unknown): AlertDetail => {
 
 const mapAlert = (value: unknown): TiveAlert => {
   const record = recordOf(value) ?? {};
-  const details = record['details'];
+  const details = Array.isArray(record['details']) ? record['details'].map(mapAlertDetail) : undefined;
+  let latestDate: string | undefined;
+  let latestTime = -Infinity;
+  let latestType: string | undefined;
+  let latestTypedTime = -Infinity;
+  for (const detail of details ?? []) {
+    const time = parseTolerantDate(detail.dateTime)?.getTime() ?? NaN;
+    if (time > latestTime) {
+      latestTime = time;
+      latestDate = detail.dateTime;
+    }
+    if (detail.type?.trim() && (latestType === undefined || time > latestTypedTime)) {
+      latestType = detail.type;
+      latestTypedTime = Number.isFinite(time) ? time : -Infinity;
+    }
+  }
   return {
+    accountId: asNumber(record['accountId']),
+    isClosed: asBoolean(record['isClosed']),
     alertId: asString(record['alertId'] ?? record['id']),
     deviceId: asString(record['deviceId']),
     shipmentId: asString(record['shipmentId']),
-    type: asString(record['type']),
+    type: latestType ?? asString(recordOf(record['trigger'])?.['type']) ?? asString(record['type']),
     value: asUnknown(record['value']),
-    dateTime: asString(record['dateTime']),
-    details: Array.isArray(details) ? details.map(mapAlertDetail) : undefined,
+    dateTime: latestDate ?? asString(record['dateTime']),
+    details,
   };
 };
 
 const mapShipment = (value: unknown): Shipment => {
   const record = recordOf(value) ?? {};
+  const delayMinutes = asNumber(record['autoCompleteMinutesDelay']);
   return {
     shipmentId: asString(record['shipmentId']),
     publicShipmentId: asString(record['publicShipmentId']),
     description: asString(record['description']),
     deviceIds: asStringArray(record['deviceIds']),
     autoComplete: asBoolean(record['autoComplete']),
-    autoCompleteHoursDelay: asNumber(record['autoCompleteHoursDelay']),
+    autoCompleteHoursDelay: asNumber(record['autoCompleteHoursDelay']) ?? (delayMinutes === undefined ? undefined : delayMinutes / 60),
     sharedUrl: asString(record['sharedUrl']),
     isShared: asBoolean(record['isShared']),
     isStarted: asBoolean(record['isStarted']),
@@ -130,12 +149,12 @@ const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
   const record = recordOf(value) ?? {};
   return {
     deviceId: asString(record['deviceId']),
-    entryTime: asString(record['entryTime'] ?? record['dateTime']),
+    entryTime: asString(record['entryTime'] ?? record['measurementTime'] ?? record['dateTime']),
     temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature']),
     humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
     lightLux: asNumber(record['lightLux'] ?? record['light']),
-    batteryPercent: asNumber(record['batteryPercent']),
+    batteryPercent: asNumber(record['batteryPercent'] ?? record['battery']),
     latitude: asNumber(record['latitude']),
     longitude: asNumber(record['longitude']),
   };
@@ -173,7 +192,7 @@ const mapAccount = (value: unknown): Account => {
   const record = recordOf(value) ?? {};
   return {
     accountId: asNumber(record['accountId'] ?? record['id']),
-    name: asString(record['name']),
+    name: asString(record['accountName']) ?? asString(record['name']),
   };
 };
 
@@ -199,6 +218,7 @@ export class HttpTiveApiClient implements TiveApiClient {
   private readonly baseUrl: string;
   private readonly accountId: number;
   private readonly timeoutMs: number;
+  private readonly readOnly: boolean;
   private readonly provider: TiveTokenProvider;
   private readonly limiter: TiveRateLimiter;
   private readonly fetchFn: FetchFn;
@@ -208,7 +228,9 @@ export class HttpTiveApiClient implements TiveApiClient {
     this.baseUrl = deps.config.baseUrl;
     this.accountId = deps.config.accountId;
     this.timeoutMs = deps.config.timeoutMs;
-    this.fetchFn = deps.fetchFn ?? defaultFetch;
+    this.readOnly = deps.config.readOnly ?? false;
+    const fetchFn = deps.fetchFn ?? defaultFetch;
+    this.fetchFn = this.readOnly ? (url, init) => fetchFn(url, { ...init, redirect: 'error' }) : fetchFn;
     this.clock = deps.clock ?? systemClock;
     this.provider = new TiveTokenProvider({
       baseUrl: deps.config.baseUrl,
@@ -228,6 +250,9 @@ export class HttpTiveApiClient implements TiveApiClient {
     query: Readonly<Record<string, QueryValue>> = {},
     opts: { account?: boolean; body?: string; absoluteUrl?: string; control?: TiveReadControl | undefined } = {},
   ): Promise<Response> {
+    if (this.readOnly && method !== 'GET') {
+      return Promise.reject(new TiveApiError('Escrituras de Tive deshabilitadas en modo solo lectura'));
+    }
     const url = new URL(opts.absoluteUrl ?? this.baseUrl + path);
     if (opts.absoluteUrl === undefined) {
       for (const [key, value] of Object.entries(query)) {

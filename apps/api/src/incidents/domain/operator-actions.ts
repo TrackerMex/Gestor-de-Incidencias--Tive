@@ -15,7 +15,7 @@ export const RESOLVE_OUTCOMES: readonly ResolveOutcome[] = [
 export type OperatorAction = 'attend' | 'resolve' | 'observe' | 'requeue';
 
 /** Estado de sincronización visible de la proyección operativa. */
-export type SyncDisplayState = 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked';
+export type SyncDisplayState = 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked' | 'read_only';
 
 /** Estado interno de un trabajo del outbox. */
 export type OutboxJobState = 'pending' | 'retrying' | 'synced' | 'failed' | 'superseded';

@@ -17,7 +17,7 @@ import type {
   ResolveCommand,
   TransitionResult,
 } from '../domain/operator-action-ports.ts';
-import type { HumanStatus } from '../domain/operator-actions.ts';
+import type { HumanStatus, SyncDisplayState } from '../domain/operator-actions.ts';
 import { allowedTransition } from '../domain/transition-policy.ts';
 import { OperatorConflictError, OperatorNotFoundError, InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
 import { encodeOperationsCursor } from '../application/operations-cursor.ts';
@@ -53,8 +53,11 @@ interface StoredReceipt {
 export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, OperationsReader {
   private readonly db: DbClient;
 
-  constructor(db: DbClient) {
+  private readonly tiveReadOnly: boolean;
+
+  constructor(db: DbClient, options: { tiveReadOnly?: boolean } = {}) {
     this.db = db;
+    this.tiveReadOnly = options.tiveReadOnly ?? false;
   }
 
   async getIncidentContext(incidentId: string): Promise<IncidentOperatorContext | null> {
@@ -221,6 +224,7 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
   async requeue(input: RequeueCommand): Promise<TransitionResult> {
     return this.db.transaction(async (tx) => {
       const incident = await this.lockIncident(tx, input.incidentId);
+      if (this.tiveReadOnly) throw new OperatorConflictError(incident.status);
       const hash = fingerprintContent(input.content);
       const replay = await this.findReceipt(tx, input.incidentId, input.actor.userId, input.idempotencyKey);
       if (replay !== null) {
@@ -328,16 +332,13 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
       .orderBy(desc(incidentActionReceipts.occurredAt), desc(incidentActionReceipts.id))
       .limit(1);
     const latest = latestReceipts[0];
-    type SyncState = 'pending' | 'retrying' | 'synced' | 'failed' | 'not_applicable' | 'blocked';
-    let sync: {
-      operationId: string;
-      targetStatus: 1 | 2 | null;
-      state: SyncState;
-      nextAttemptAt: string | null;
-      reasonCode: string | null;
-      failedJobId: string | null;
-    } | null = null;
-    if (latest !== undefined) {
+    let sync: OperationsView['sync'] = null;
+    if (this.tiveReadOnly) {
+      sync = {
+        operationId: latest?.id ?? null, targetStatus: null, state: 'read_only',
+        nextAttemptAt: null, reasonCode: 'read_only', failedJobId: null,
+      };
+    } else if (latest !== undefined) {
       const jobRows = await this.db
         .select({
           id: incidentTiveOutbox.id,
@@ -354,7 +355,7 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
         sync = {
           operationId: latest.id,
           targetStatus: null,
-          state: (latest.syncStatus ?? 'not_applicable') as SyncState,
+          state: (latest.syncStatus ?? 'not_applicable') as SyncDisplayState,
           nextAttemptAt: null,
           reasonCode: latest.syncReason,
           failedJobId: null,
@@ -363,7 +364,7 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
         sync = {
           operationId: latest.id,
           targetStatus: job.targetStatus === 1 || job.targetStatus === 2 ? job.targetStatus : null,
-          state: job.state as SyncState,
+          state: job.state as SyncDisplayState,
           nextAttemptAt: job.nextAttemptAt === null ? null : (job.nextAttemptAt as Date).toISOString(),
           reasonCode: job.lastErrorCode,
           failedJobId: job.state === 'failed' ? job.id : null,
@@ -580,9 +581,9 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     return {
       receiptId: replay.id,
       status: toHumanStatus(currentStatus),
-      syncStatus: (replay.resultBody['syncStatus'] as TransitionResult['syncStatus']) ?? 'pending',
-      syncReason: (replay.resultBody['syncReason'] as string | null) ?? null,
-      jobId: (replay.resultBody['jobId'] as string | null) ?? null,
+      syncStatus: this.tiveReadOnly ? 'read_only' : (replay.resultBody['syncStatus'] as TransitionResult['syncStatus']) ?? 'pending',
+      syncReason: this.tiveReadOnly ? 'read_only' : (replay.resultBody['syncReason'] as string | null) ?? null,
+      jobId: this.tiveReadOnly ? null : (replay.resultBody['jobId'] as string | null) ?? null,
       reused: true,
     };
   }
@@ -616,11 +617,14 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
       })
       .returning({ id: incidentEvents.id });
     if (event === undefined) throw new Error('no se pudo registrar el evento');
-    const destination = await this.resolveDestination(tx, input.incident);
+    const destination = this.tiveReadOnly ? null : await this.resolveDestination(tx, input.incident);
     let syncStatus: TransitionResult['syncStatus'];
     let syncReason: string | null = null;
     let jobId: string | null = null;
-    if (destination === null) {
+    if (this.tiveReadOnly) {
+      syncStatus = 'read_only';
+      syncReason = 'read_only';
+    } else if (destination === null) {
       if (input.incident.shipmentId === null || input.incident.alertId === null) {
         syncStatus = 'not_applicable';
         syncReason = 'missing_ids';
@@ -655,8 +659,8 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
         now: input.occurredAt,
       });
       await this.updateReceiptBody(tx, receiptId, (body) => ({ ...body, jobId }));
-      await this.supersedeExcept(tx, input.incident.id, jobId);
     }
+    if (jobId !== null || this.tiveReadOnly) await this.supersedeExcept(tx, input.incident.id, jobId);
     await this.insertAudit(tx, {
       actorId: input.actor.userId,
       action: input.action === 'attend' ? 'incidents:attend' : 'incidents:resolve',
@@ -768,12 +772,12 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     return row.id;
   }
 
-  private async supersedeExcept(tx: Tx, incidentId: string, jobId: string): Promise<void> {
+  private async supersedeExcept(tx: Tx, incidentId: string, jobId: string | null): Promise<void> {
     await tx
       .update(incidentTiveOutbox)
       .set({ state: 'superseded' })
       .where(
-        sql`${incidentTiveOutbox.incidentId} = ${incidentId} AND ${incidentTiveOutbox.id} <> ${jobId}::uuid AND ${incidentTiveOutbox.state} IN ('pending', 'retrying')`,
+        sql`${incidentTiveOutbox.incidentId} = ${incidentId} AND ${incidentTiveOutbox.id} IS DISTINCT FROM ${jobId}::uuid AND ${incidentTiveOutbox.state} IN ('pending', 'retrying')`,
       );
   }
 

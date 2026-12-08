@@ -17,6 +17,7 @@ describe('R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido'
       baseUrl: 'https://api.tive.com/public/v3',
       timeoutMs: 10000,
       tokenRefreshMarginS: 60,
+      readOnly: false,
     });
   });
 
@@ -72,4 +73,10 @@ describe('R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido'
       );
     }
   });
+});
+
+test('A3: TIVE_READ_ONLY es false por defecto, admite true y rechaza valores inválidos', () => {
+  assert.equal(loadTiveConfig(BASE_ENV).readOnly, false);
+  assert.equal(loadTiveConfig({ ...BASE_ENV, TIVE_READ_ONLY: 'true' }).readOnly, true);
+  assert.throws(() => loadTiveConfig({ ...BASE_ENV, TIVE_READ_ONLY: 'invalid' }), /TIVE_READ_ONLY/);
 });

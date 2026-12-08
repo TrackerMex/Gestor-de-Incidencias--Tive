@@ -208,3 +208,63 @@ describe('R10: actualización del estado de resolución (PUT …/alerts/{id}/sta
     assert.equal((await bareClient.getDevice('D2')).transmissionIntervalMinutes, undefined);
   });
 });
+
+test('A1: normaliza detalles REST reales anonimizados, fecha más reciente y fallback de trigger', async () => {
+  const details = [
+    { type: 'Temperature', details: { value: 18 }, dateTime: '2026-01-02T03:00:00-06:00', reasons: ['Latest'] },
+    { type: 'Temperature', dateTime: '2026-01-02T08:00:00Z', reasons: ['Created'] },
+    { dateTime: 'fecha-inválida' },
+  ];
+  const api = makeApi(() => jsonRes(200, { data: [
+    { alertId: 'alert-example', accountId: 123, deviceId: 'device-example', shipmentId: 'shipment-example',
+      isClosed: false, details, trigger: { type: 'Fallback' }, statusChanges: [], comments: [] },
+    { alertId: 'trigger-example', isClosed: true, details: [{ dateTime: '2026-01-02T07:00:00Z' }], trigger: { type: 'Light' } },
+    { alertId: 'legacy-example', type: 'Legacy', dateTime: '2026-01-01T12:00:00Z', details: [{ value: 3 }] },
+  ] }));
+  const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+  const [actual, triggered, legacy] = await client.getShipmentAlerts('shipment-example');
+  assert.equal(actual?.type, 'Temperature');
+  assert.equal(actual.dateTime, '2026-01-02T03:00:00-06:00');
+  assert.equal(actual.accountId, 123);
+  assert.equal(actual.isClosed, false);
+  assert.deepEqual(actual.details?.[0]?.value, { value: 18 });
+  assert.equal(triggered?.type, 'Light');
+  assert.equal(triggered.isClosed, true);
+  assert.equal(legacy?.type, 'Legacy');
+  assert.equal(legacy.dateTime, '2026-01-01T12:00:00Z');
+  assert.equal(legacy.details?.[0]?.value, 3);
+});
+
+test('A2: normaliza accountName, measurementTime, battery e intervalo real sin perder campos previos', async () => {
+  const api = makeApi((url) => {
+    if (url.includes('/Accounts')) return jsonRes(200, { data: [{ accountId: 123, accountName: 'Cuenta ficticia' }, { id: 321, name: 'Anterior' }] });
+    if (url.includes('/trackerData')) return jsonRes(200, { data: [
+      { deviceId: 'D1', measurementTime: '2026-01-02T03:00:00Z', processTime: '2026-01-02T03:05:00Z', temperature: 14, humidity: 32, light: 5, battery: 80 },
+      { deviceId: 'D2', dateTime: '2026-01-01T03:00:00Z', batteryPercent: 34 },
+    ] });
+    if (url.includes('/Devices/')) return jsonRes(200, { deviceId: 'D1', accountId: 123, batteryPercent: '80', transmissionInterval: 25 });
+    return jsonRes(200, { shipmentId: 'S1', publicShipmentId: 'P1', deviceIds: ['D1'], autoCompleteMinutesDelay: 90, shipmentLegs: [] });
+  });
+  const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+  assert.deepEqual((await client.listAccounts()).map((a) => a.name), ['Cuenta ficticia', 'Anterior']);
+  const [point, previous] = await client.getShipmentTrackerData('P1');
+  assert.equal(point?.entryTime, '2026-01-02T03:00:00Z');
+  assert.equal(point.batteryPercent, 80);
+  assert.equal(previous?.batteryPercent, 34);
+  const shipment = await client.getShipment('P1');
+  assert.equal(shipment.publicShipmentId, 'P1');
+  assert.equal(shipment.autoCompleteHoursDelay, 1.5);
+  const device = await client.getDevice('D1');
+  assert.equal(device.batteryPercent, 80);
+  assert.equal(device.transmissionIntervalMinutes, 25);
+});
+
+test('A3: solo lectura corta el PUT antes del transporte y conserva lecturas autenticadas', async () => {
+  const api = makeApi(() => jsonRes(200, { data: [] }));
+  const config = { ...CONFIG, readOnly: true };
+  const client = new HttpTiveApiClient({ config, fetchFn: api.fetchFn, clock: api.clock });
+  await assert.rejects(client.updateAlertStatus('S1', 'A1', 1), TiveApiError);
+  assert.deepEqual(api.calls, []);
+  await client.listShipments();
+  assert.deepEqual(api.calls.map(({ method }) => method), ['POST', 'GET']);
+});

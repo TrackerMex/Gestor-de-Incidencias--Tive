@@ -61,8 +61,8 @@ function asAlert(alert: TiveAlert): TiveLiveView['alert'] {
     if (date !== null && Number.isFinite(date.getTime()) && (latest === null || date > latest)) latest = date;
   }
   return {
-    condition: reasons.includes('Closed') ? 'closed'
-      : reasons.includes('Created') || reasons.includes('Latest') ? 'active'
+    condition: alert.isClosed === true || (alert.isClosed === undefined && reasons.includes('Closed')) ? 'closed'
+      : alert.isClosed === false || reasons.includes('Created') || reasons.includes('Latest') ? 'active'
         : 'unknown',
     observedAt: latest?.toISOString() ?? null,
     resolutionStatus: null,
