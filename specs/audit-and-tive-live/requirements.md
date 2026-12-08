@@ -1,6 +1,6 @@
 ---
 feature: "audit-and-tive-live"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -43,12 +43,14 @@ tags: [harness, spec]
 - Consultar alertas de otros envíos o dispositivos por aproximación, confirmar los formatos reales pendientes de #4 o simular un GET de resolución utilizando un PUT.
 - Rediseñar la consola y Administración de #16, incorporar notificaciones o cambiar la proyección pública de #11.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-08)
 
-1. **Presupuesto de la consulta interactiva.** ¿Son adecuados 8 s de plazo total, seis consultas admitidas por minuto y una simultánea por operador? **Recomendación.** Empezar con estos valores y un máximo de cuatro consultas activas por proceso para proteger el cliente compartido.
-2. **Disponibilidad del estado de resolución.** Si #4 no confirma que la API REST devuelve la resolución operativa de la alerta, ¿basta mostrar su condición y la última medición del envío con «Resolución en Tive no disponible»? **Recomendación.** Ofrecer esa consulta útil con una indicación explícita y añadir el campo de resolución solo al verificar un contrato de lectura. Mantener separado el estado local de #10.
-3. **Identidad histórica en Auditoría.** ¿Basta el correo actual del actor registrado en #9? **Recomendación.** Mostrarlo como «Quién». La tabla conserva el ID del actor y la fecha del evento. Una identidad histórica completa requeriría una decisión y persistencia propias.
+> Vinculantes; prevalecen sobre cualquier otra redacción de esta spec.
+
+1. **Presupuesto de la consulta interactiva:** 8 s de plazo total, 6 consultas admitidas por minuto y 1 simultánea por operador, con un máximo de 4 consultas activas por proceso.
+2. **Estado de resolución:** si no hay un contrato de lectura verificado, se muestran la condición de la alerta y la última medición del envío con «Resolución en Tive no disponible». El estado local de #10 se mantiene separado.
+3. **«Quién» en Auditoría:** el correo actual del actor de #9; la tabla conserva el ID del actor y la fecha del evento.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-08)
