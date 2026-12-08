@@ -23,6 +23,8 @@ implementer: en curso
 reviewer: pendiente
 ```
 
+Accesos de Tive (2026-12-08): el humano entregó la clave del webhook y el Client ID/Secret de la API (guardados en `secrets/tive.md` y `.env`, fuera de git; falta el Account ID). Decidió probar primero en local y desplegar después. Codex redacta la spec de #4 en `.worktrees/spec-webhook-live-test`.
+
 ---
 
 ## Plantilla (sesión sin iniciar)

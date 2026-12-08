@@ -156,7 +156,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #18 `audit-and-tive-live` en curso: backend aprobado y pantallas montadas por OpenCode; falta su revisión final. #4 espera los accesos de Tive y un VPS con HTTPS. Falta el push cuando el humano lo autorice.
+**Sigue**: #18 `audit-and-tive-live` en curso: backend aprobado y pantallas montadas por OpenCode; falta su revisión final. #4: accesos de Tive recibidos (falta el Account ID); spec en redacción, primero prueba local y después despliegue en tive-test.trackersystem.tech. Falta el push cuando el humano lo autorice.
 
 ---
 
