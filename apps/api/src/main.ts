@@ -35,6 +35,8 @@ import { DrizzleActiveShipmentContextStore } from './reconciliation/infrastructu
 import { PostgresReconciliationLock } from './reconciliation/infrastructure/postgres-reconciliation-lock.ts';
 import { ReconciliationTriggerService } from './reconciliation/infrastructure/reconciliation-trigger.ts';
 import { loadGapConfig } from './config/config.ts';
+import { loadDashboardExportConfig } from './config/config.ts';
+import { ExcelExportWorkbook } from './incidents/infrastructure/excel-export-workbook.ts';
 import { GapDetector } from './gap-detection/application/gap-detector.ts';
 import { GetWebhookStatus } from './gap-detection/application/get-webhook-status.use-case.ts';
 import { DrizzleWebhookReceptionStore } from './gap-detection/infrastructure/drizzle-webhook-reception-store.ts';
@@ -388,6 +390,17 @@ const server = serve(
               operations: operatorStore,
               catalog: (alertType, raw) =>
                 new ResolveAlertCatalogEntry(catalogRepository, catalogOverrides).execute({ alertType, raw }),
+              sessions: authDeps.sessions,
+              users: authDeps.users,
+            },
+      incidentExport:
+        authDeps === undefined
+          ? undefined
+          : {
+              reader: dashboardReader,
+              workbook: new ExcelExportWorkbook(),
+              audit: authDeps.audit,
+              maxRows: loadDashboardExportConfig(process.env).maxRows,
               sessions: authDeps.sessions,
               users: authDeps.users,
             },

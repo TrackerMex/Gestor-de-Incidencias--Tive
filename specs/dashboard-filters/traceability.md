@@ -8,8 +8,8 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | severidad-sql `::R1` + `incident-filters.integration.test.ts::R1` + cursor `::R1` | C2 severidad SQL + C3 `20c45cd` filtros y vistas (R1) |
-| R2 | severidad-sql `::R1` (base) + `kpis.integration.test.ts::R2` | C2 severidad SQL + C4 KPIs (R2) |
+| R1 | `alert-catalog-severity-sql.integration.test.ts::R1` + `incident-filters.integration.test.ts::R1` + `dashboard-cursor.test.ts::R1` | C2 + C3 `20c45cd` |
+| R2 | severidad-sql `::R1` (base) + `dashboard-kpis.integration.test.ts::R2` | C2 + C4 `3350db4` |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
 | R5 | pendiente | pendiente |

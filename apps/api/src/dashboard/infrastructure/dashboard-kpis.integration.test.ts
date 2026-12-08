@@ -47,7 +47,7 @@ const app = (): Hono =>
     }),
   );
 
-const get = (path: string): Promise<Response> => app().request(path);
+const get = (path: string): Promise<Response> => Promise.resolve(app().request(path));
 
 /** R2: KPIs coherentes con filtros en SQL agregado. */
 describe('R2: los KPIs agregan sin duplicar y respetan filtros y turno', () => {

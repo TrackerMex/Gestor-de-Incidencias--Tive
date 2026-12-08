@@ -5,6 +5,7 @@ import { incidentAudioArrivals, incidentEvents } from '../../db/schema.ts';
 import type { DbClient } from '../../db/client.ts';
 import type { DashboardKpis } from '../domain/dashboard-types.ts';
 import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
+import type { ExportSourceRow, IncidentExportReader } from '../../incidents/domain/incident-export.ts';
 import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, IncidentFilters, Telemetry } from '../domain/dashboard-types.ts';
 import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
 import { encodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
@@ -39,7 +40,7 @@ const pickAlertType = (phases: Array<{ isClosed: boolean; alertType: string | nu
 };
 
 /** Lectura local de la proyección del webhook sobre Postgres (R2–R5 de #11), enriquecida con el catálogo (R5 de #12). */
-export class DrizzleDashboardRepository implements DashboardReader {
+export class DrizzleDashboardRepository implements DashboardReader, IncidentExportReader {
   private readonly db: DbClient;
   private readonly catalog: DashboardCatalogDeps;
 
@@ -276,6 +277,115 @@ export class DrizzleDashboardRepository implements DashboardReader {
                 Math.max(0, Math.floor((input.now.getTime() - oldestOpenedAt.getTime()) / 60000)) >= row.oldestTarget,
             },
     };
+  }
+
+  /** Filas de exportación (R4): mismas condiciones que lista/KPIs, más recientes primero. */
+  async listExportRows(filters: IncidentFilters, limit: number): Promise<{ rows: ExportSourceRow[]; hasMore: boolean }> {
+    interface BaseRow extends Record<string, unknown> {
+      id: string;
+      status: string;
+      deviceId: string;
+      shipmentId: string | null;
+      alertId: string | null;
+      openedAt: Date;
+      closedAt: Date | null;
+    }
+    const fetched = (
+      await this.db.execute<BaseRow>(sql`
+        SELECT "i"."id" AS "id", "i"."status" AS "status",
+               "i"."device_id" AS "deviceId", "i"."shipment_id" AS "shipmentId",
+               "i"."alert_id" AS "alertId",
+               "i"."opened_at" AS "openedAt", "i"."closed_at" AS "closedAt"
+        ${this.filteredFromWhere(filters)}
+        ORDER BY "i"."opened_at" DESC, "i"."id" DESC
+        LIMIT ${limit}
+      `)
+    ).rows;
+    const hasMore = fetched.length >= limit;
+    const page = fetched.slice(0, Math.max(0, limit - 1));
+    if (page.length === 0) return { rows: [], hasMore };
+    const ids = page.map((r) => r.id);
+    const alertIds = [...new Set(page.map((r) => r.alertId).filter((id): id is string => id !== null))];
+    const alertRows =
+      alertIds.length === 0
+        ? []
+        : await this.db
+            .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
+            .from(alerts)
+            .where(inArray(alerts.alertId, alertIds));
+    const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
+    for (const row of alertRows) {
+      const list = byAlert.get(row.alertId) ?? [];
+      list.push({ isClosed: row.isClosed, alertType: row.alertType, raw: row.raw });
+      byAlert.set(row.alertId, list);
+    }
+    interface EventRow extends Record<string, unknown> {
+      incidentId: string;
+      actorId: string | null;
+      occurredAt: Date | null;
+      detail: unknown;
+    }
+    const latestBy = async (kind: string): Promise<Map<string, EventRow>> => {
+      const rows = (
+        await this.db.execute<EventRow>(sql`
+          SELECT DISTINCT ON ("incident_id") "incident_id" AS "incidentId",
+                 "actor_user_id" AS "actorId", "occurred_at" AS "occurredAt", "detail" AS "detail"
+          FROM "incident_events"
+          WHERE "incident_id" IN ${sql`(${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`} AND "kind" = ${kind}
+          ORDER BY "incident_id", "occurred_at" DESC NULLS LAST, "id" DESC
+        `)
+      ).rows;
+      return new Map(rows.map((r) => [r.incidentId, r]));
+    };
+    const [attended, resolved, observed] = await Promise.all([
+      latestBy('attended'),
+      latestBy('resolved'),
+      latestBy('observation_added'),
+    ]);
+    const actorIds = [...new Set([...attended.values()].map((r) => r.actorId).filter((id): id is string => id !== null))];
+    const emailByUser = new Map<string, string>();
+    if (actorIds.length > 0) {
+      const userRows = await this.db.execute<{ id: string; email: string }>(
+        sql`SELECT "id" AS "id", "email" AS "email" FROM "users" WHERE "id" IN ${sql`(${sql.join(actorIds.map((id) => sql`${id}::uuid`), sql`, `)})`}`,
+      );
+      for (const u of userRows.rows) emailByUser.set(u.id, u.email);
+    }
+    const detailText = (detail: unknown, key: string): string | null => {
+      if (detail === null || typeof detail !== 'object') return null;
+      const value = (detail as Record<string, unknown>)[key];
+      return typeof value === 'string' && value !== '' ? value : null;
+    };
+    const rows: ExportSourceRow[] = await Promise.all(
+      page.map(async (row) => {
+        const phases = row.alertId === null ? [] : (byAlert.get(row.alertId) ?? []);
+        const alertType = row.alertId === null ? null : pickAlertType(phases);
+        const raw = phases.find((p) => !p.isClosed)?.raw ?? phases[0]?.raw ?? null;
+        const resolvedCatalog = await this.resolveCatalog(alertType, raw);
+        const attendedRow = attended.get(row.id);
+        const resolvedRow = resolved.get(row.id);
+        const observedRow = observed.get(row.id);
+        return {
+          id: row.id,
+          status: row.status,
+          severity: resolvedCatalog.severity,
+          alertType,
+          deviceId: row.deviceId,
+          shipmentId: row.shipmentId,
+          openedAt: asDate(row.openedAt),
+          closedAt: row.closedAt === null ? null : asDate(row.closedAt),
+          attendedByEmail:
+            attendedRow?.actorId === undefined || attendedRow.actorId === null
+              ? null
+              : (emailByUser.get(attendedRow.actorId) ?? null),
+          resolvedAt:
+            resolvedRow?.occurredAt === undefined || resolvedRow.occurredAt === null ? null : asDate(resolvedRow.occurredAt),
+          outcome: resolvedRow === undefined ? null : detailText(resolvedRow.detail, 'outcome'),
+          closingNotes: resolvedRow === undefined ? null : detailText(resolvedRow.detail, 'closingNotes'),
+          lastObservation: observedRow === undefined ? null : detailText(observedRow.detail, 'text'),
+        };
+      }),
+    );
+    return { rows, hasMore };
   }
 
   async getIncident(id: string): Promise<IncidentDetail | null> {
