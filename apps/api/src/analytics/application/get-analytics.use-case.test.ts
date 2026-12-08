@@ -23,10 +23,13 @@ const summaryOf = (period: AnalyticsSummary['period'] = '7d'): AnalyticsSummary 
 /** R1: el caso de uso valida y resuelve el rango antes de consultar. */
 describe('R1: GetAnalytics valida period y rango libre', () => {
   test('delega con el rango resuelto en MX y el umbral', async () => {
-    let seen: { from: Date; to: Date; period: string; repeatThreshold: number } | null = null;
+    const seen: Record<string, unknown> = {};
     const repository: AnalyticsRepository = {
       getSummary: (input) => {
-        seen = { from: input.from, to: input.to, period: input.period, repeatThreshold: input.repeatThreshold };
+        seen['from'] = input.from;
+        seen['to'] = input.to;
+        seen['period'] = input.period;
+        seen['repeatThreshold'] = input.repeatThreshold;
         return Promise.resolve(summaryOf());
       },
     };
@@ -36,10 +39,10 @@ describe('R1: GetAnalytics valida period y rango libre', () => {
       repeatThreshold: 3,
     });
     assert.equal(result.period, '7d');
-    assert.equal(seen?.period, 'today');
-    assert.equal(seen?.from.toISOString(), '2026-12-08T06:00:00.000Z');
-    assert.equal(seen?.to.toISOString(), '2026-12-09T06:00:00.000Z');
-    assert.equal(seen?.repeatThreshold, 3);
+    assert.equal(seen['period'], 'today');
+    assert.equal((seen['from'] as Date).toISOString(), '2026-12-08T06:00:00.000Z');
+    assert.equal((seen['to'] as Date).toISOString(), '2026-12-09T06:00:00.000Z');
+    assert.equal(seen['repeatThreshold'], 3);
   });
 
   test('period inválido, rango incompleto y umbral inválido dan 400', async () => {

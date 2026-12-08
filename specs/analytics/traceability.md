@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | pendiente | pendiente |
+| R1 | `analytics-period.test.ts::R1` + `get-analytics.use-case.test.ts::R1` (+ endpoint en C5) | C2 `3f054c9` |
 | R2 | pendiente | pendiente |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
@@ -17,7 +17,7 @@ tags: [harness, spec]
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
-| R10 | pendiente | pendiente |
+| R10 | `analytics-module.test.ts::R10` | C2 `3f054c9` |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
 Convención de commit: `feat(<scope>): <desc> (R1,R2)`.
