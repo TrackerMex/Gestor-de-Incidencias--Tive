@@ -1,100 +1,69 @@
-# review: ui-console
+# review: ui-console (segunda revisión)
 Fecha: 2026-12-08
+Rama: `TIV-16-ui-console` (HEAD revisado `aa3b774`)
 Veredicto: RECHAZADO
 
-## Checklist C2 — Estado coherente
-- [x] Solo 1 feature `in_progress` (`ui-console` id 16 en `feature_list.json`)
-- [x] `progress/current.md` actualizado
-
-## Checklist C3 — Arquitectura y alcance
-- [x] Solo cambió `apps/web/` (+ `pnpm-lock.yaml`, `specs/`, `progress/`, `STATUS.md`, `feature_list.json`), sin cambios en `apps/api/`
-- [ ] `svelte-check` sin warnings: queda 1 warning (`Unused CSS selector ".admin-cols nav a small"` en `Admin.svelte`)
-
-## Checklist C4 — TDD
-- [x] Cada `R1`–`R12` tiene al menos un test que lo nombra (`ui-console.spec.ts::R1/R2/R3/R4/R7`, `ui-theme.spec.ts::R5/R6`, `shortcuts.test.ts::R7`, `ui-responsive.spec.ts::R8`, `ui-paginas.spec.ts::R9`, `ui-login.spec.ts::R10`, `ui-a11y.spec.ts::R12`)
-
-## Checklist C5 — Trazabilidad
-- [x] `specs/ui-console/traceability.md` sin filas `"pendiente"`
-
-## Checklist C6 — Spec aprobada
-- [x] `specs/ui-console/requirements.md` con `status: approved` y `- [x] Aprobado por humano (fecha: 2026-12-08)`
-
-## Checklist C7 — Sin código huérfano
-- [x] `apps/web/src/pages/List.svelte` eliminado al unificarse en `Console.svelte`
+> Gran avance en Analítica, Administración, Login, cabecera y eliminación de la `<dl>` y chips duplicados; todas las suites pasan sin relajar aserciones de negocio y `svelte-check` reporta `0 errors and 0 warnings`. Sin embargo, en `main-oscuro.png` y `main-claro.png` persisten los puntos **I**, **J** y sobre todo **K** (bloque suelto sin tarjeta con texto plano y gráfica uPlot con eje cortado debajo de Protocolo/Observaciones), que impiden que la consola se vea como `Main.dc.html`.
 
 ---
 
-## Tabla R-id → evidencia
+## Tabla de correcciones obligatorias anteriores → estado
 
-| R-id | Evidencia en tests y código | Estado |
+| Corrección solicitada (1.ª revisión) | Estado | Evidencia |
 |---|---|---|
-| R1 | `ui-console.spec.ts::R1` + `App.svelte` + `KpiStrip.svelte` | Parcial: cabecera se desborda en `/login`; KPI `3 h 00 m` parte en 2 líneas; pie fuera de vista en captura `main-*.png` |
-| R2 | `ui-console.spec.ts::R2` + `Console.svelte` | Parcial: mantiene 2 filas de chips + `Filtros avanzados` sin `Mías` ni conteos; fila resuelta duplica `Resuelta Resuelta` |
-| R3 | `ui-console.spec.ts::R3` + `Detail.svelte` + `ContextPanel.svelte` | Parcial: conserva `<dl>` cruda bajo el detalle y `Volver al listado` visible en escritorio; `3 h 00 m` parte en 2 líneas |
-| R4 | `ui-console.spec.ts::R4` + `App.svelte` + `Console.svelte` | Cubierto en tests |
-| R5 | `ui-theme.spec.ts::R5` + `@fontsource/ibm-plex-*` | Cubierto en tests |
-| R6 | `ui-theme.spec.ts::R6` + `theme.svelte.ts` | Cubierto en tests |
-| R7 | `ui-console.spec.ts::R7` + `shortcuts.test.ts::R7` | Cubierto en tests (con reintento `requestAnimationFrame`) |
-| R8 | `ui-responsive.spec.ts::R8` + `app.css` | Cubierto en tests |
-| R9 | `ui-paginas.spec.ts::R9` + `Analytics.svelte` + `Admin.svelte` | **No cumple visualmente**: `Analytics` muestra `267 %`/`133 %` y KPIs aplastados; `Admin` muestra todas las secciones en texto plano sin tablas/tarjetas |
-| R10 | `ui-login.spec.ts::R10` + `Login.svelte` | Parcial: mensaje de error dice `Credenciales inválidas.` en vez de `Correo o contraseña incorrectos.` (R10) y cabecera desborda en `/login` |
-| R11 | `./init.sh` (95 Playwright, 164 API integración, 4 root) | Verde en ejecución; sin cambios en `apps/api/` |
-| R12 | `ui-a11y.spec.ts::R12` + 10 capturas en `apps/web/tests/screenshots/` | Capturas generadas, pero la comparación visual contra `docs/design/maqueta/*.dc.html` falla en puntos críticos |
+| **Analítica**: corregir porcentajes `267 %`/`133 %` | Cumplido | `analitica-oscuro.png` y `analitica-claro.png` muestran `Crítica: 2 67 %`, `Relevante: 1 33 %`, `Ordinaria: 0 0 %` |
+| **Analítica**: KPIs verticales como `Analitica.dc.html` | Cumplido | Las 4 tarjetas muestran etiqueta arriba, valor mono grande en medio y nota abajo |
+| **Analítica**: evitar duplicar gráfica + tabla y corte de `Dispositivos reincidentes` | Cumplido | Tablas ocultas accesibles (`sr-only`); `Dispositivos reincidentes` visible |
+| **Administración**: mostrar solo sección activa, tabla/tarjetas `Admin.dc.html`, sin `Volver al listado` | Cumplido | `admin-oscuro.png` y `admin-claro.png` reproducen `Admin.dc.html` con tabla, `.sev` y `role=note` |
+| **Administración**: eliminar warning de `svelte-check` | Cumplido | `./init.sh` reporta `svelte-check found 0 errors and 0 warnings` |
+| **Cabecera en `/login`**: sin desborde ni corte de `Iniciar sesión` | Cumplido | En las 4 capturas de `login-*.png`, `Iniciar sesión` queda completo dentro del viewport (nota menor: `Modo muro` salta a segunda línea dentro de `<nav>`) |
+| **Login error (R10)**: texto `Correo o contraseña incorrectos.` | Cumplido | `login-error.png` muestra exactamente `Correo o contraseña incorrectos.` |
+| **Consola (C)**: una fila de chips con conteos y `Mías`; filtros avanzados en `/history` | Parcial (punto **J**) | Una fila con `Todas2`, `Críticas2`, `Sin atender1`, `Mías`, `Simulaciones0`; faltan espacios entre etiqueta y conteo |
+| **Consola (D)**: ocultar `Volver al listado` en `>= 1280 px` | Cumplido | Oculto en `main-*.png` y `admin-*.png` |
+| **Consola (E)**: eliminar `<dl>` cruda bajo el detalle | Cumplido | Eliminada; `r8-detail.spec.ts` verifica `Envío ship-map` y `Recibida 2026-11-30 23:30:00` en el detalle |
+| **Consola (F)**: quitar `Resuelta Resuelta` y fecha suelta al final de la fila | Cumplido | Fila resuelta muestra `Resuelta · Pendiente de revisión`; `r7-list.spec.ts` verifica la fecha MX en el detalle |
+| **Consola**: `white-space: nowrap` en `3 h 00 m` (KPI y `Tiempo sin cerrar`) | **Pendiente (punto I)** | Sigue partiéndose en dos líneas (`3 h 00` / `m`) en `main-oscuro.png` y `main-claro.png` |
+| **Consola**: pie de página visible en captura | Cumplido | Visible y legible en `main-oscuro.png` y `main-claro.png` |
+| **Integridad de tests ajustados (`4caf6ad..HEAD`)** | Cumplido | Diff revisado en `apps/web/tests/`: los ajustes solo actualizan rutas (`/history`) o selectores sin relajar aserciones de negocio ni DB |
 
 ---
 
-## Tabla captura → tablero → diferencias
+## Tabla captura → tablero → diferencias restantes
 
-| Captura | Tablero maqueta | Diferencias observadas |
+| Captura | Tablero maqueta | Diferencias restantes |
 |---|---|---|
-| `main-oscuro.png` | `Main.dc.html` (oscuro) | 1) KPI `Más antigua sin atender` y tarjeta `Tiempo sin cerrar` parten `3 h 00 m` en dos líneas (`3 h 00` / `m`). 2) Cola con 2 filas de chips (`Todos/Abiertas/En progreso/Resueltas` + `Historial completo/Críticas/Sin atender/Simulaciones`) + `Filtros avanzados`, sin chip `Mías` ni conteos. 3) 3ª fila duplica `Resuelta Resuelta · Pendiente de revisión` y muestra fecha `2026-12-08` al final. 4) Botón `Volver al listado` visible arriba del detalle a 1440 px. 5) Lista `<dl>` cruda (`Estado / Apertura / Dispositivo / Envío`) debajo de Protocolo/Observaciones. 6) Pie de página no visible en la captura. |
-| `main-claro.png` | `Main.dc.html` (claro) | Mismas 6 diferencias que `main-oscuro.png` en tema claro. |
-| `analitica-oscuro.png` | `Analitica.dc.html` (oscuro) | 1) **Bug de cálculo**: `Distribución por severidad` muestra `Crítica: 267 %`, `Relevante: 133 %`, `Ordinaria: 00 %`. 2) **KPIs aplastados en 1 línea**: valor y nota pegados sin espacio (`Total: 3Incidencias en el periodo`, `20 minMeta: 5 min`, `0 %Resueltas...`, `03 o más...`) en vez de tarjetas verticales. 3) `Incidencias por tipo` y `Evolución por hora` duplican gráfica/barras + tabla debajo, desalineando la grilla y cortando `Dispositivos reincidentes` y el pie. |
-| `analitica-claro.png` | `Analitica.dc.html` (claro) | Mismas diferencias que `analitica-oscuro.png` en tema claro. |
-| `admin-oscuro.png` | `Admin.dc.html` (oscuro) | 1) Muestra `Volver al listado` suelto arriba a la izquierda. 2) Renderiza las 3 secciones apiladas a la vez en lugar de mostrar la sección activa de la barra lateral. 3) `Usuarios y roles` solo muestra `Usuarios: 2` sin tarjetas de rol ni tabla. 4) `Catálogo de severidad` es una lista de botones redondeados en texto corrido en vez de una tabla en panel. 5) `Conciliación con Tive` es texto plano sin las 2 tarjetas de `Admin.dc.html`. |
-| `admin-claro.png` | `Admin.dc.html` (claro) | Mismas diferencias que `admin-oscuro.png` en tema claro. |
-| `login-normal.png` | `Login.dc.html` (normal) | Tarjeta de login fiel a la maqueta, pero la cabecera compartida se desborda por la derecha (el botón `Iniciar sesión` queda cortado y `Modo muro` roza con el webhook). |
-| `login-error.png` | `Login.dc.html` (error) | Mismo desborde en cabecera; además el mensaje dice `Credenciales inválidas.` en lugar de `Correo o contraseña incorrectos.` (R10). |
-| `login-expirada.png` | `Login.dc.html` (expirada) | Mismo desborde en cabecera; tarjeta y aviso `--rel` correctos. |
-| `login-enviando.png` | `Login.dc.html` (enviando) | Mismo desborde en cabecera; botón `Verificando...` correcto. |
+| `main-oscuro.png` | `Main.dc.html` (oscuro) | **I)** `3 h 00 m` se parte en 2 líneas en KPI `Más antigua sin atender` y tarjeta `Tiempo sin cerrar`. **J)** Conteos pegados en chips (`Todas2`, `Críticas2`, `Sin atender1`, `Simulaciones0`). **K)** Bloque suelto sin tarjeta debajo de Protocolo/Observaciones (`Fases de la alerta`, `Inicia sesión para atender o resolver.`, `Temperatura`, `Última lectura…` y gráfica uPlot con eje `:00:13` cortado). **L)** Atribución duplicada (`© OpenStreetMap` dentro del mapa y `OpenStreetMap contributors` debajo de `Mapa del envío`). |
+| `main-claro.png` | `Main.dc.html` (claro) | Mismas 4 diferencias (**I, J, K, L**) que `main-oscuro.png` en tema claro. |
+| `analitica-oscuro.png` | `Analitica.dc.html` (oscuro) | Sin diferencias bloqueantes; observación menor: espacio visual entre conteo y porcentaje (`Crítica: 2 67 %`). |
+| `analitica-claro.png` | `Analitica.dc.html` (claro) | Igual que `analitica-oscuro.png`. |
+| `admin-oscuro.png` | `Admin.dc.html` (oscuro) | Fiel a `Admin.dc.html` (sin diferencias bloqueantes). |
+| `admin-claro.png` | `Admin.dc.html` (claro) | Fiel a `Admin.dc.html` (sin diferencias bloqueantes). |
+| `login-normal.png` | `Login.dc.html` (normal) | Fiel a `Login.dc.html`; observación menor: en la cabecera `Modo muro` envuelve a segunda línea dentro de `<nav>`. |
+| `login-error.png` | `Login.dc.html` (error) | Fiel a `Login.dc.html` con `Correo o contraseña incorrectos.`. |
+| `login-expirada.png` | `Login.dc.html` (expirada) | Fiel a `Login.dc.html`. |
+| `login-enviando.png` | `Login.dc.html` (enviando) | Fiel a `Login.dc.html`. |
 
 ---
 
-## Evaluación de desviaciones justificadas (C, D, E, F)
+## Correcciones obligatorias (puntos I, J, K de `main-oscuro.png` / `main-claro.png`)
 
-- **C (dos filas de chips + Filtros avanzados sin conteos)**: **No aceptable**. Deja la cola de `Monitoreo` sobrecargada respecto a `Main.dc.html` y sin el chip `Mías` ni conteos. Los tests de filtros completos (`dashboard-filters`, `r11-states`) deben ejercerse sobre `Histórico` (`/history`) manteniendo intactas sus aserciones de negocio, mientras `Monitoreo` (`/`) muestra la fila única de chips de `Main.dc.html` (`Todas`, `Críticas`, `Sin atender`, `Mías`, `Simulaciones`).
-- **D (`Volver al listado` visible en escritorio)**: **No aceptable**. En `>= 1280 px` rompe `Main.dc.html` y además aparece suelto en `Admin`. Debe ocultarse en escritorio (`>= 1280 px`) y ajustar los tests de escritorio (`r1-spa`, `r12-keyboard`, `ui-console`) para usar la navegación de cabecera (`Monitoreo`) en desktop y `Volver` bajo `1280 px`.
-- **E (lista `<dl>` cruda debajo del detalle)**: **No aceptable**. Repite datos ya visibles en la cabecera y tarjetas del detalle; debe eliminarse ajustando el selector en `r8-detail` para comprobar `Envío ship-map` en el detalle sin perder su intención.
-- **F (fila de la cola)**: **Parcialmente no aceptable**. Debe corregirse el duplicado `Resuelta Resuelta · Pendiente de revisión` y quitar la fecha suelta `2026-12-08` al final de la fila (ajustando `r7-list` para verificar la fecha MX en la cabecera/tarjeta de recepción del detalle o en `Histórico`).
-
----
-
-## Correcciones obligatorias
-
-1. **Analítica (`Analytics.svelte`)**:
-   - Corregir el cálculo de porcentajes en `Distribución por severidad` (no puede superar `100 %`; actualmente muestra `267 %` y `133 %`).
-   - Maquetar las 4 tarjetas KPI en vertical (etiqueta 12 px `--muted` arriba, valor 28 px mono en medio, nota 12 px abajo) según `Analitica.dc.html`.
-   - Evitar duplicar gráfica + tabla en `Incidencias por tipo` y `Evolución por hora` (mantener la tabla accesible sin romper la composición de la maqueta ni cortar `Dispositivos reincidentes` y el pie).
-2. **Administración (`Admin.svelte`)**:
-   - Mostrar únicamente la sección activa seleccionada en la navegación lateral (`Usuarios y roles`, `Catálogo de severidad`, `Conciliación con Tive`), quitar `Volver al listado` en escritorio y maquetar tablas/tarjetas con paneles y bordes iguales a `Admin.dc.html`.
-   - Eliminar el warning de `svelte-check` (`Unused CSS selector ".admin-cols nav a small"`).
-3. **Cabecera y Login (`App.svelte`, `app.css`, `Login.svelte`)**:
-   - Corregir el desborde horizontal de la cabecera en `/login` (evitar que `Iniciar sesión` se corte a la derecha y que `Modo muro` choque con la píldora del webhook).
-   - En `Login.svelte` / `auth.svelte.ts`, mostrar el texto exacto de R10 y `Login.dc.html`: `Correo o contraseña incorrectos.` en estado de error.
-4. **Consola (`Console.svelte`, `KpiStrip.svelte`, `Detail.svelte`) y ajuste de selectores en tests**:
-   - Evitar el salto de línea en `3 h 00 m` (`white-space: nowrap`) en KPI y tarjeta `Tiempo sin cerrar`.
-   - Aplicar las correcciones de los puntos **C**, **D**, **E** y **F** (una sola fila de chips en `Monitoreo` con `Todas`, `Críticas`, `Sin atender`, `Mías`, `Simulaciones` y conteos; filtros avanzados/estado en `Histórico`; ocultar `Volver al listado` en `>= 1280 px`; eliminar la `<dl>` cruda bajo el detalle; corregir `Resuelta Resuelta` y quitar la fecha suelta al final de la fila), actualizando únicamente los selectores afectados en `r1-spa`, `r7-list`, `r8-detail`, `r11-states`, `r12-keyboard`, `dashboard-filters` y `dashboard-a11y` sin relajar aserciones de negocio.
-   - Asegurar que el `<footer>` sea visible y legible en las capturas de `Main` y regenerar todas las capturas en `apps/web/tests/screenshots/`.
+1. **I — Evitar salto de línea en `3 h 00 m`**: en `KpiStrip.svelte` (`Más antigua sin atender`) y `Detail.svelte` (`Tiempo sin cerrar`), aplicar `white-space: nowrap` al valor (y reducir el tamaño de fuente cuando supere una hora si hace falta) para que `3 h 00 m` quede en una sola línea.
+2. **J — Separar conteos de los chips**: en `Console.svelte`, separar la etiqueta del número (`Todas 2`, `Críticas 2`, `Sin atender 1`, `Simulaciones 0`) con el número en fuente mono y color `--muted`, como en `Main.dc.html`.
+3. **K — Eliminar bloque suelto bajo el detalle**: en `Detail.svelte`:
+   - Quitar `Fases de la alerta` debajo de Protocolo/Observaciones (las fases ya viven en la `Bitácora` de la columna Contexto).
+   - Ubicar el aviso `Inicia sesión para atender o resolver.` únicamente en la zona de acciones de la cabecera del detalle (como en `Main.dc.html`), no repetido debajo.
+   - Si se conserva la gráfica uPlot de telemetría en `#16`, encapsularla en una tarjeta con borde/fondo `.panel` («Lecturas») con padding suficiente para que no se corte el eje izquierdo (`:00:13`) y manteniendo los selectores de `r8-detail` / `r10-live`.
+4. **Observación menor (L)**: dejar una sola atribución de OpenStreetMap en `ContextPanel.svelte` (bastante con `© OpenStreetMap` dentro del mapa).
 
 ---
 
 ## Output de ./init.sh
 ```
 Comando: ./init.sh (sin argumentos, en .worktrees/impl-ui-console/)
-Código de salida: 0 (Duration: 4m30s)
-Tests: ✅ Tests pasados (264 s)
+Código de salida: 0 (Duration: 4m45s)
+Tests: ✅ Tests pasados (278 s)
   - apps/api integration: 164/164 pass (suites 78, fail 0, skipped 0)
   - root integration: 4/4 pass (suites 2, fail 0, skipped 0)
-  - Playwright E2E: 95 passed (3.7m)
-Typecheck: ✅ Typecheck sin errores (tsc --noEmit + svelte-check found 0 errors and 1 warning in 1 file)
+  - Playwright E2E: 95 passed (3.9m)
+Typecheck: ✅ Typecheck sin errores (tsc --noEmit + svelte-check found 0 errors and 0 warnings)
 ```
