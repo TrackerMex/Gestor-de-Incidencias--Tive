@@ -16,8 +16,11 @@ Terminal 1 — API (puerto 3000):
 ```bash
 pnpm --filter ./apps/api db:migrate
 ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='elige-una-clave' pnpm --filter ./apps/api auth:seed-admin
-pnpm --filter ./apps/api start
+INGESTION_SPOOL_DIR="$PWD/data/spool" pnpm --filter ./apps/api start
 ```
+
+`INGESTION_SPOOL_DIR` es obligatoria porque el receptor del webhook está activo
+(`data/` está fuera de git).
 
 Terminal 2 — Front:
 
@@ -42,7 +45,7 @@ Abre <http://localhost:5173>.
 
 ## Datos de ejemplo (fase 1 de #4)
 
-Disponible cuando la fase 1 de `webhook-live-test` esté en `main`. Con la API
+Ya está en `main`. Con la API
 arriba (Terminal 1) y el worker activo, en una tercera terminal:
 
 ```bash
@@ -57,5 +60,5 @@ varias y oír el aviso por voz. Si la API usa otro puerto: `PORT=3001 pnpm --fil
 Para arrancar la API de demostración sin la integración REST de Tive:
 
 ```bash
-TIVE_CLIENT_ID= TIVE_CLIENT_SECRET= WORKER_ENABLED=true pnpm --filter ./apps/api start
+TIVE_CLIENT_ID= TIVE_CLIENT_SECRET= INGESTION_SPOOL_DIR="$PWD/data/spool" pnpm --filter ./apps/api start
 ```
