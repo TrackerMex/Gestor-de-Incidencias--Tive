@@ -1,5 +1,5 @@
 # impl: ui-console
-Fecha: 2026-12-08 (cierre tras revisión del reviewer: correcciones obligatorias + evaluación C–F, ahora obligatorias)
+Fecha: 2026-12-08 (cierre tras revisión del reviewer: correcciones obligatorias + evaluación C–F, ahora obligatorias; segunda pasada A–H verificada)
 
 ## Archivos creados
 - `apps/web/tests/ui-a11y.spec.ts` — R12: axe sin `serious`/`critical` en Main (oscuro/claro), Analítica (oscuro/claro), Admin y Login (normal/error/expirada/enviando), foco visible, capturas deterministas (`fullPage` en Main para que el pie quede visible).
@@ -22,8 +22,8 @@ Fecha: 2026-12-08 (cierre tras revisión del reviewer: correcciones obligatorias
 - R1: `ui-console.spec.ts::R1` | R2: `ui-console.spec.ts::R2` | R3: `ui-console.spec.ts::R3` | R4: `ui-console.spec.ts::R4`
 - R5/R6: `ui-theme.spec.ts` | R7: `ui-console.spec.ts::R7` + `shortcuts.test.ts::R7` | R8: `ui-responsive.spec.ts`
 - R9: `ui-paginas.spec.ts` + suites #9/#12/#7/#15 | R10: `ui-login.spec.ts::R10` + texto exacto R10
-- R11: suites #9–#15 + ui-* en verde (`./init.sh`), commit `ea280fc`
-- R12: `ui-a11y.spec.ts::R12` + capturas `tests/screenshots/`, commit `ea280fc`
+- R11: suites #9–#15 + ui-* en verde (`./init.sh`), commit `b667da6`
+- R12: `ui-a11y.spec.ts::R12` + capturas `tests/screenshots/`, commit `b667da6`
 
 ## Decisiones de diseño (desviaciones documentadas)
 - C: `Mías` siempre visible (clic sin sesión abre el login vía guardia 401); conteos = `openCount` por vista vía `getKpis` (mismo endpoint, sin tocar API); nombres de chips conservados donde los atan tests (`Todas` renombrado desde `Historial completo` con su test actualizado).
