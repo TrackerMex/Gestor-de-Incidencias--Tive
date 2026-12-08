@@ -161,3 +161,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_analytics.md`, `progress/review_analytics.md`.
 - **Commits:** `0f08407`..`d26ca27`, merge `6087d1b`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — ui-console (id: 16)
+
+- **Feature:** el front ahora se ve como la maqueta (`docs/design/maqueta/`): consola de una pantalla (cabecera en una fila, KPIs, cola con chips y conteos, detalle con tarjetas, mapa con pin de severidad, bitácora y pie), tema oscuro/claro, IBM Plex empaquetada, atajos J/K/A/C//, Histórico con filtros completos, y Analítica, Administración y Login al mismo estilo. Issue TIV-16.
+- **Spec:** [[specs/ui-console/requirements|spec]] (R1–R12 y respuestas del humano, aprobada el 2026-12-08).
+- **Acciones:** implementer OpenCode → reviewer Antigravity con comparación de capturas contra la maqueta: dos rechazos (diferencias visuales) y aprobado en la tercera revisión. El leader añadió tres rondas de notas visuales.
+- **Resultado:** `./init.sh` en verde. Reportes: `progress/impl_ui-console.md`, `progress/review_ui-console.md`, `progress/leader_visual_ui-console.md`.
+- **Commits:** `7c3198f`..`d54e910`, merge `f825ef4`.
+- **Estado final:** done

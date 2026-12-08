@@ -146,14 +146,20 @@ test.describe('avisos audibles en el tablero público', () => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByLabel('Avisos audibles')).toBeVisible();
+    // Los controles viven en el menú «Avisos» de la cabecera (maqueta):
+    // se abre una vez y queda abierto en la visita.
+    if ((await page.getByRole('button', { name: 'Activar audio' }).count()) === 0) {
+      await page.getByRole('button', { name: 'Avisos' }).click();
+    }
   }
 
   test('R1/R12: selector, activación y bitácora visibles sin sesión y sin Tive', async ({ page }) => {
     await gotoBoard(page);
-    await expect(page.getByRole('button', { name: 'Todas' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Críticas y relevantes' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Solo críticas' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Silenciada' })).toBeVisible();
+    const modos = page.getByRole('group', { name: 'Modalidad de avisos' });
+    await expect(modos.getByRole('button', { name: 'Todas' })).toBeVisible();
+    await expect(modos.getByRole('button', { name: 'Críticas y relevantes' })).toBeVisible();
+    await expect(modos.getByRole('button', { name: 'Solo críticas' })).toBeVisible();
+    await expect(modos.getByRole('button', { name: 'Silenciada' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Activar audio' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Bitácora de avisos/ })).toBeVisible();
     await expect(page.getByLabel('Último aviso')).toHaveCount(0);
@@ -182,7 +188,7 @@ test.describe('avisos audibles en el tablero público', () => {
     await insertArrival('33333333-3333-4333-8333-333333333333', 'dev-1', 'AL-E2E-3', 'webhook');
     await page.waitForTimeout(1500);
     expect(await spokenOf(page)).toHaveLength(0);
-    await page.getByRole('button', { name: 'Todas' }).click();
+    await page.getByRole('group', { name: 'Modalidad de avisos' }).getByRole('button', { name: 'Todas' }).click();
     await insertArrival('44444444-4444-4333-8444-444444444444', 'dev-1', 'AL-E2E-4', 'webhook');
     await expect(page.getByLabel('Último aviso')).toContainText('dev-1');
     const spoken = await spokenOf(page);
@@ -217,6 +223,7 @@ test.describe('avisos audibles en el tablero público', () => {
     await page.reload();
     await stubTiles(page);
     await expect(page.getByLabel('Avisos audibles')).toBeVisible();
+    await page.getByRole('button', { name: 'Avisos' }).click();
     await page.getByRole('button', { name: /Bitácora de avisos/ }).click();
     await expect(page.getByLabel('Bitácora de avisos').getByText(/^Aviso emitido$/)).toBeVisible();
     expect(await spokenOf(page)).toHaveLength(0);
