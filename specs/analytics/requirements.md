@@ -1,6 +1,6 @@
 ---
 feature: "analytics"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -61,19 +61,16 @@ Criterios de aceptación de `feature_list.json` → requisitos:
 5. **Zona horaria**: los límites de periodo (`hoy`, `7d`, `30d`, rango libre) y la evolución por hora se calculan y muestran en hora de México (`America/Mexico_City`).
 6. **Índices compartidos con #14**: #14 crea `incidents(opened_at)` e `incidents(device_id, opened_at)` con `CREATE INDEX IF NOT EXISTS`; #15 los reutiliza sin duplicar migraciones.
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-07)
 
-1. **¿Cómo se reconoce una simulación de Tive?** (regla compartida con #13 y #14):
-   - `docs/tive/webhook.md` no documenta todavía un campo de simulación (pendiente de #4 `webhook-live-test`).
-   - **Recomendación**: Usar una única regla compartida entre #13, #14 y #15 (`COALESCE((alerts.raw->>'IsSimulation')::boolean, false) = true`), actualizable en un único sitio cuando #4 capture muestras reales.
-2. **Granularidad de la serie horaria en `7d` y `30d`**:
-   - **Recomendación**: Devolver la serie cronológica continua por hora (`168` puntos en `7d` y `720` en `30d`) usando `generate_series` en instantes UTC convertidos a `America/Mexico_City` para respetar transiciones de horario.
-3. **Umbral de dispositivos reincidentes (`ANALYTICS_REPEAT_THRESHOLD`)**:
-   - **Recomendación**: Fijar `ANALYTICS_REPEAT_THRESHOLD = 3` incidencias del mismo `alert_type` en el periodo como variable de entorno en `loadAnalyticsConfig(env)`, contando dispositivos distintos en `repeatDeviceCount`.
-4. **Rango de fechas configurable en `GET /api/analytics`**:
-   - `feature_list.json` #15 pide «Rango de fechas configurable».
-   - **Recomendación**: Ofrecer los tres periodos fijos (`Hoy`, `7 días`, `30 días`) más un rango libre `desde`/`hasta` (máximo `90` días, R1 y R8).
+> El humano aprobó la spec y aceptó todas las recomendaciones. Estas respuestas son vinculantes y prevalecen sobre cualquier redacción anterior de esta spec.
+
+1. **Regla única de simulación (compartida por #8, #13, #14 y #15).** Vive en un solo módulo: una función de dominio y una expresión SQL equivalente, con un test que compruebe que dan lo mismo. La crea la primera de #13, #14 o #15 que se implemente y las demás la reutilizan. Hasta que #4 confirme el campo real, una alerta es simulación solo si `raw.IsSimulation` es `true`. En cualquier otro caso (falso, ausente o indeterminado) se trata como real: se muestra, se cuenta y suena. Cuando #4 lo confirme, se cambia solo en ese módulo.
+2. Serie horaria continua: 168 puntos en 7 días y 720 en 30, calculados en `America/Mexico_City` respetando los cambios de horario.
+3. Reincidentes: `ANALYTICS_REPEAT_THRESHOLD = 3` incidencias del mismo tipo en el periodo, configurable y contando dispositivos distintos.
+4. Periodos: Hoy, 7 días y 30 días, más un rango libre Desde/Hasta de hasta 90 días.
+5. **Severidad en SQL.** La primera de #14 o #15 que se implemente crea la expresión o vista SQL de severidad dentro del módulo de #12 (`alert-catalog`), con un test que la compare con la regla de dominio de #12. La otra la reutiliza.
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-07)
