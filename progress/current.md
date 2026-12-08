@@ -7,13 +7,10 @@
 
 ## Sesión en curso
 
-Ninguna feature en curso. Las 14 features con spec aprobada están terminadas.
-
-Esperan al humano:
-- #4 `webhook-live-test`: accesos y credenciales de Tive y un VPS con HTTPS (`progress/explore_webhook-live-test.md`). Con payloads reales se confirman la equivalencia de AlertId webhook↔REST (#7), el identificador de envío y el campo de simulación (`apps/api/src/simulation/`).
-- Push a GitHub: todo está solo en local.
-
----
+- **Feature**: #16 `ui-console` (TIV-16) · in_progress · implementer OpenCode (herdr w2:p3) en `.worktrees/impl-ui-console`, rama `TIV-16-ui-console`. Reviewer previsto: Antigravity (w2:p4).
+- **Spec**: `specs/ui-console/requirements.md` (aprobada 2026-12-08). Referencia visual: `docs/design/maqueta/*.dc.html`. Exploración: `progress/explore_ui-maqueta.md`.
+- **En cola**: #17 `ui-extensions` (spec aprobada 2026-12-08). Spec de #18 `audit-and-tive-live` en redacción (Codex, w2:p1).
+- **Espera al humano**: #4 (accesos de Tive y VPS) y el push.
 
 ## Plantilla (sesión sin iniciar)
 

@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 14/17 (`feature_list.json`)
-**Pendientes**: 3 (#4 `webhook-live-test`, espera accesos de Tive; #16 `ui-console` y #17 `ui-extensions`, specs en redacción) · **in_progress**: 0 · **spec_ready**: 0
+**Features completadas**: 14/18 (`feature_list.json`)
+**Pendientes**: 2 (#4 `webhook-live-test`, espera accesos de Tive; #18 `audit-and-tive-live`, spec en redacción) · **in_progress**: 1 (#16 `ui-console`) · **spec_ready**: 1 (#17 `ui-extensions`)
 **En producción**: no
 
 ---
@@ -78,8 +78,9 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 13 | `audible-alerts` | TIV-13 | P2 | ✅ done | Aviso por voz y sonido al llegar una incidencia, con bitácora |
 | 14 | `dashboard-filters` | TIV-14 | P3 | ✅ done | Filtros, búsqueda, KPIs y exportación a Excel |
 | 15 | `analytics` | TIV-15 | P3 | ✅ done | Analítica: por tipo, por hora, severidad, top 10 y reincidentes |
-| 16 | `ui-console` | TIV-16 | P1 | pending | Front según la maqueta (1): consola, cabecera, pie, tipografía, tema y atajos |
-| 17 | `ui-extensions` | TIV-17 | P2 | pending | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
+| 16 | `ui-console` | TIV-16 | P1 | 🚧 in_progress | Front según la maqueta (1): consola, cabecera, pie, tipografía, tema y atajos |
+| 17 | `ui-extensions` | TIV-17 | P2 | spec_ready | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
+| 18 | `audit-and-tive-live` | TIV-18 | P2 | pending | Auditoría en Administración y «Consultar en Tive» en vivo (API + front) |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -155,7 +156,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: todas las features con spec aprobada están terminadas (14/15). Solo falta #4 `webhook-live-test`, que necesita los accesos y credenciales de Tive y un VPS con HTTPS (`progress/explore_webhook-live-test.md`). Con los payloads reales se confirman la equivalencia de AlertId webhook↔REST (#7), el identificador de envío y el campo de simulación (`apps/api/src/simulation/`). Todo está solo en local: falta el push cuando el humano lo autorice.
+**Sigue**: #16 `ui-console` en curso (OpenCode, `.worktrees/impl-ui-console`); después #17 `ui-extensions` (spec aprobada 2026-12-08). Spec de #18 `audit-and-tive-live` en redacción. #4 espera los accesos de Tive y un VPS con HTTPS. Falta el push cuando el humano lo autorice.
 
 ---
 
