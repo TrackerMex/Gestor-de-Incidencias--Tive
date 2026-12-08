@@ -119,3 +119,7 @@ Montaje de los dos componentes aprobados sobre la consola de #16 ya fusionada.
   de suite. Causa ambiental, no regresión (los mismos specs pasan aislados).
   Tras fusionar `main` (#17 dentro) se repiten abajo los E2E afectados
   (`ui-*`, `audit`) ya sin paralelo.
+- Post-fusión (`6f226d5`, sin conflictos): `pnpm typecheck` 0 errores, build
+  Vite verde y E2E afectados 43/43 en verde (`ui-a11y`, `ui-console`,
+  `ui-extensions`, `ui-login`, `ui-paginas`, `ui-responsive`, `ui-theme`,
+  `audit-tive-live` 8/8). Capturas regeneradas con la UI fusionada.
