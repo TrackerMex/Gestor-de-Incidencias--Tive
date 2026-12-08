@@ -283,7 +283,7 @@
     "id": 17,
     "name": "ui-extensions",
     "issue": "TIV-17",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "Front según la maqueta, parte 2: Modo muro para la pantalla de sala (VideoWall.dc.html), Cierre guiado como diálogo de resolución (CierreGuiado.dc.html) y vista móvil de guardia (Movil.dc.html). Sin cambios de reglas de negocio. Depende de #16.",
     "acceptance_criteria": [
@@ -300,7 +300,7 @@
     "id": 18,
     "name": "audit-and-tive-live",
     "issue": "TIV-18",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P2",
     "description": "Sección «Auditoría» de Administración (lectura de audit_log con búsqueda, solo admin) y botón «Consultar en Tive» del detalle (consulta en vivo a la API de Tive desde el backend, con sesión). Incluye los endpoints de API necesarios. Referencia: docs/design/maqueta/Admin.dc.html y Main.dc.html.",
     "acceptance_criteria": [
