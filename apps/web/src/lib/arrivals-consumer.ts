@@ -45,6 +45,11 @@ export class ArrivalConsumer {
     this.events = events;
   }
 
+  /** Cursor procesado (para reintentos puntuales de R4). */
+  getCursor(): string | null {
+    return this.cursor;
+  }
+
   /** Primer `ready`: solo fija la línea base, sin anunciar el histórico. */
   async ready(): Promise<void> {
     if (this.baseline !== null) return;
