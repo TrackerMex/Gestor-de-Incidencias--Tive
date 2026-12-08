@@ -66,14 +66,25 @@ import type { Telemetry } from '../lib/types.ts';
     }
     if (el === null || ready === null || ready.location === null) return;
     const sev = (ready.severity ?? 'ordinaria').toUpperCase();
-    const instance = L.map(el).setView([ready.location.latitude, ready.location.longitude], 13);
+    const instance = L.map(el, {
+      zoomControl: false,
+      attributionControl: false,
+      keyboard: false,
+      dragging: false,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+      touchZoom: false,
+    }).setView([ready.location.latitude, ready.location.longitude], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      attribution: '',
     }).addTo(instance);
     L.circleMarker([ready.location.latitude, ready.location.longitude], {
       radius: 8,
+      interactive: false,
       className: `pin-pulse pin-${sev}`,
     }).addTo(instance);
+    el.removeAttribute('tabindex');
     map = instance;
     return () => {
       instance.remove();
@@ -98,7 +109,7 @@ import type { Telemetry } from '../lib/types.ts';
       · <span title={view.location.entryTime}>{formatMxDateTime(view.location.entryTime)}</span>
     </p>
     <div bind:this={mapEl} style="height: 240px;" role="img" aria-label="Mapa de la ubicación" data-lat={view.location.latitude} data-lng={view.location.longitude}></div>
-    <p><span>Mapa del envío</span> <span class="mono">{MX_LABEL}</span></p>
+    <p><span>Mapa del envío</span> <span class="mono">{MX_LABEL}</span> <span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span></p>
   {/if}
 </section>
 

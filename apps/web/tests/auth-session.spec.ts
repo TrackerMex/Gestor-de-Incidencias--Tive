@@ -64,7 +64,8 @@ test.describe('R11 de #9: sesión y guardias en la SPA', () => {
     await loginAs(page, 'mon@example.com', 'mon-12345678');
     await expect(page.getByText('mon@example.com · monitorista')).toBeVisible();
     // 403: monitorista sin permiso → aviso sin ejecutar ni abrir login.
-    await page.getByRole('button', { name: 'Administración' }).click();
+    // La cabecera solo muestra Administración con rol admin (maqueta): se ejerce por URL.
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
     await expect(page.getByText('Permisos insuficientes')).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Iniciar sesión' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Salir' }).click();

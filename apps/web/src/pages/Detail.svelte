@@ -389,7 +389,20 @@ import { onMount } from 'svelte';
     {#if d !== null}
       {@const lastCard = lastReading()}
       {@const age = ageMinutes()}
-      <h2 class="mono">{d.id}</h2>
+      <div class="det-head">
+        <div class="det-title">
+          <span class="det-top">
+            {#if d.severity !== null}
+              <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
+            {/if}
+            <span class="mono det-id">ID {d.id}</span>
+            <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}>· {statusLabel(d)}</span>
+          </span>
+          <h2 class="det-event">{d.alertType ?? 'Sin tipo'}</h2>
+          <span class="det-sub">{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span>
+        </div>
+      </div>
+      <h2 class="mono sr">{d.id}</h2>
       <p>{statusLabel(d)} · {MX_LABEL}</p>
       {#if d.severity !== null}
         <p>Severidad: {severityLabel(d.severity)}{#if d.catalogPending} · Pendiente de revisión{/if}</p>
@@ -562,6 +575,69 @@ import { onMount } from 'svelte';
     flex-direction: column;
     gap: 16px;
     min-width: 0;
+  }
+  .det-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 20px;
+  }
+  .det-title {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .det-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .det-id {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .det-event {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .det-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .det-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .attend-btn {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 6px;
+    border: 0;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .attend-btn kbd {
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+    margin-left: 6px;
+  }
+  .resolve-btn {
+    height: 38px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
   }
   .cards {
     display: flex;

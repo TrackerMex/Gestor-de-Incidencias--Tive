@@ -14,22 +14,22 @@
     <p>{error}</p>
   {:else if kpis !== null}
     <div class="kpi-grid">
-      <div class="panel kpi-card">
+      <div class="kpi-card">
         <span>Abiertas: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.openCount}</strong></span>
       </div>
-      <div class="panel kpi-card">
+      <div class="kpi-card">
         <span
           >Críticas: <strong class="mono kpi-valor kpi-crit" data-testid="kpi-valor">{kpis.criticalCount}</strong></span
         >
         <span class="kpi-nota kpi-crit-note">{kpis.criticalUnattendedCount} sin atender</span>
       </div>
-      <div class="panel kpi-card">
+      <div class="kpi-card">
         <span>Relevantes: <strong class="mono kpi-valor kpi-rel" data-testid="kpi-valor">{kpis.relevantCount}</strong></span>
       </div>
-      <div class="panel kpi-card">
+      <div class="kpi-card">
         <span>Ordinarias: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.ordinaryCount}</strong></span>
       </div>
-      <div class="panel kpi-card">
+      <div class="kpi-card">
         {#if kpis.oldestUnattended === null}
           <span>Más antigua sin atender: <strong class="mono kpi-valor" data-testid="kpi-valor">—</strong></span>
         {:else}
@@ -45,7 +45,7 @@
           >
         {/if}
       </div>
-      <div class="panel kpi-card">
+      <div class="kpi-card">
         <span>Resueltas en turno: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.resolvedInShiftCount}</strong></span>
       </div>
     </div>
@@ -55,12 +55,19 @@
 </section>
 
 <style>
+  section[aria-label='Resumen del turno'] {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
   .kpi-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0;
+    background: var(--panel);
   }
-  .kpi-card {
+  .kpi-grid .kpi-card {
     flex: 1 1 160px;
     display: flex;
     flex-direction: column;
@@ -69,6 +76,13 @@
     padding: 14px 20px;
     font-size: 12px;
     color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .kpi-grid .kpi-card:last-child {
+    border-right: 0;
   }
   .kpi-card .kpi-valor {
     font-size: 26px;

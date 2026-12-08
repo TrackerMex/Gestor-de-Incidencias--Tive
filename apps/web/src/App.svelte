@@ -162,27 +162,31 @@
   <div class="head-tools">
     <WebhookIndicator disconnected={streamStatus !== 'conectado'} />
     <label class="only-wide voice-select">
-      <span aria-hidden="true">🔊</span><span class="sr">Voz</span>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a10 10 0 0 1 0 14"></path></svg>
+      <span>Voz</span>
       <select aria-label="Voz" value={audioUi.mode} onchange={(e) => setAudioMode((e.currentTarget as HTMLSelectElement).value as AudioMode)}>
         {#each AUDIO_MODES as [value, label]}
           <option value={value}>{label}</option>
         {/each}
       </select>
     </label>
-    <button type="button" class="only-wide ghost" aria-label="Actualizar ahora" title="Actualizar ahora" onclick={() => refreshNow()}>⟳</button>
-    <button type="button" class="ghost" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
+    <button type="button" class="only-wide ghost icon-btn" aria-label="Actualizar ahora" title="Actualizar ahora" onclick={() => refreshNow()}>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+    </button>
+    <button type="button" class="ghost icon-btn" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
       {#if theme.name === 'dark'}☾{:else}☀{/if}
     </button>
   </div>
   {#if session.user === null}
-    <p>Vista pública · solo lectura</p>
-    <button onclick={() => openLogin()}>Iniciar sesión</button>
+    <div class="head-session">
+      <span class="session-public">Vista pública · solo lectura</span>
+      <button class="login-btn" onclick={() => openLogin()}>Iniciar sesión</button>
+    </div>
   {:else}
-    <p class="mono user-chip"><span aria-hidden="true" class="avatar">{(session.user.email[0] ?? '?').toUpperCase()}</span>{session.user.email} · {session.user.role}</p>
-    <button onclick={() => void logout()}>Salir</button>
-    {#if session.user.role !== 'admin'}
-      <button onclick={() => void openAdmin()}>Administración</button>
-    {/if}
+    <div class="head-session">
+      <p class="mono user-chip"><span aria-hidden="true" class="avatar">{(session.user.email[0] ?? '?').toUpperCase()}</span><span class="user-meta"><span class="user-email">{session.user.email} · {session.user.role}</span></span></p>
+      <button class="ghost session-exit" onclick={() => void logout()}>Salir</button>
+    </div>
   {/if}
   {#if session.forbiddenNotice}
     <p role="alert">Permisos insuficientes <button onclick={() => { session.forbiddenNotice = false; }}>Cerrar</button></p>

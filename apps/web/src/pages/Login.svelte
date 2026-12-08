@@ -175,5 +175,6 @@
   }
   .login-note a {
     font-weight: 600;
+    color: var(--text);
   }
 </style>

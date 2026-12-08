@@ -320,8 +320,16 @@
         {/if}
       </section>
 
-      <section aria-label="Histórico">
-        <h2>Cola de atención</h2>
+      <section aria-label="Histórico" class="queue-panel">
+        <div class="queue-head">
+          <h2>Cola de atención</h2>
+          <span class="queue-sub">Severidad · antigüedad</span>
+        </div>
+        <label class="queue-search">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="sr">Buscar incidencias</span>
+          <input type="search" name="q" id="cola-buscar" bind:value={q} placeholder="Rastreador, envío, ID o ubicación" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); syncUrl(); } }} />
+        </label>
         <div role="group" aria-label="Filtrar por estado">
           {#each FILTERS as [value, label]}
             <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
@@ -329,10 +337,10 @@
             </button>
           {/each}
         </div>
-        <div role="group" aria-label="Vistas guardadas">
+        <div role="group" aria-label="Vistas guardadas" class="views-pills">
           {#each VIEWS as [value, label]}
             {#if value !== 'mine' || session.user !== null}
-              <button class="chip" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+              <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
                 {label}
               </button>
             {/if}
@@ -355,7 +363,6 @@
             <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
             <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
             <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
-            <label>Buscar <input type="search" name="q" id="cola-buscar" bind:value={q} placeholder="dispositivo, envío, id…" /></label>
             <button type="submit">Aplicar filtros</button>
             <button type="button" onclick={clearFilters}>Limpiar</button>
           </details>
@@ -466,6 +473,69 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .col-queue > section {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-queue > section:last-child {
+    border-bottom: 0;
+  }
+  .queue-panel h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .queue-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .queue-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .queue-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line2);
+    border-radius: 6px;
+    background: var(--panel2);
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .queue-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    outline-offset: 4px;
+  }
+  .views-pills .pill {
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .views-pills .pill[aria-pressed='true'] {
+    background: var(--hover);
+    border-color: var(--line2);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .views-pills .pill[aria-pressed='false'] {
+    background: transparent;
+    color: var(--muted);
   }
   .col-detail {
     grid-area: detalle;
