@@ -19,7 +19,7 @@ tags: [harness, spec]
 | R9 | `ui-paginas.spec.ts::R9` + suites #9/#12/#7/#15 en verde | C5 `528fa79` |
 | R10 | `ui-login.spec.ts::R10` | C6 `6fffbdf` |
 | R11 | pendiente | pendiente |
-| R12 | pendiente | pendiente |
+| R12 | `ui-a11y.spec.ts::R12` | C7 `b9689e6` |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
 Convención de commit: `feat(<scope>): <desc> (R1,R2)`.
