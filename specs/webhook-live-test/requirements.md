@@ -1,6 +1,6 @@
 ---
 feature: "webhook-live-test"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -42,6 +42,13 @@ El humano confirma que en Tive existe el webhook **Gestor de Incidencias - Prueb
 4. **DNS (fase 2).** ¿Quién administra `trackersystem.tech` y puede confirmar o actualizar el destino de `tive-test.trackersystem.tech`? Propuesta: apuntar al ingreso aprobado del VPS y publicar `AAAA` solo si la ruta IPv6 está operativa.
 5. **Permisos y equipo de prueba (fase 2).** ¿Quién puede ejecutar Run Test y habilitar tracker y envío, y qué equipo y alerta descartable de Test se autorizan? Propuesta: mantener el webhook existente y efectuar las activaciones de los flujos con alcance Test. Confirmar previamente si se puede aislar ese alcance sin ampliar la suscripción de Omnisource o Kensa Logistics.
 
+## Respuestas del humano (2026-12-08)
+
+1. **Account ID:** que lo descubra la aplicación en local con `GET /Accounts` usando el Client ID/Secret y use la cuenta «Test». El ID se guarda solo en `.env` (y `secrets/tive.md`), nunca en git.
+2. **Túnel en fase 1:** no por ahora. La fase 1 se limita al bucle local firmado y a las lecturas REST reales; los eventos reales de Tive llegan en la fase 2.
+3. **VPS, DNS y permisos (preguntas 3–5):** se resuelven antes de la fase 2; la fase 1 no depende de ellas.
+4. **Orden:** primero todo en local; el despliegue en `tive-test.trackersystem.tech` va después.
+
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-08)
