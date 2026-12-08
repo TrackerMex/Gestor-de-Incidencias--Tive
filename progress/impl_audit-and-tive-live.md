@@ -177,3 +177,14 @@ estilos y reubicación del botón, sin cambiar reglas ni relajar aserciones.
   `r8-detail`, `dashboard-export` — todas en verde (una corrida intermedia
   con un `beforeAll` caído por carga se repitió en verde; sin relajar nada).
 - NO se corrió `./init.sh` completo (indicación del leader).
+
+### Colchón visual por si Antigravity lo pide (2026-12-08, rama TIV-18-audit-fix)
+
+- `Detail.svelte`: la sección «Acciones operativas» ahora es tarjeta `.panel`
+  (ya no etiqueta suelta sobre Lecturas; conserva sincronización y bitácora).
+- `TiveLivePanel.svelte`: la tarjeta «Consulta en vivo» sin consultar muestra
+  guía en `--muted`: «Pulsa «Consultar en Tive» para ver el estado en vivo.»
+- Verificación: `pnpm typecheck` 0 errores, build Vite verde y 46/46 en verde
+  (`audit-tive-live` 9/9, `ui-a11y`, `ui-console`, `ui-extensions`,
+  `ops-actions`, `r8-detail`). Capturas regeneradas
+  (`main-sesion-*.png`, `detalle-tive-live.png`). Sin relajar aserciones.
