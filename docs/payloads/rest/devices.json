@@ -1,0 +1,73 @@
+{
+  "totalRecords": 10000,
+  "pageNumber": 10001,
+  "pageSize": 10002,
+  "data": [
+    {
+      "deviceId": "muestra-4",
+      "deviceName": "muestra-5",
+      "accountId": 10005,
+      "deviceOwner": "muestra-7",
+      "batteryPercent": "muestra-8",
+      "description": "muestra-9",
+      "powerButtonEnabled": false,
+      "gpsEnabled": true,
+      "wifiEnabled": false,
+      "measurementInterval": 10009,
+      "transmissionInterval": 10009,
+      "estimatedBatteryLifeMinutes": 10010,
+      "alertPresetIds": []
+    },
+    {
+      "deviceId": "muestra-12",
+      "deviceName": "muestra-13",
+      "accountId": 10005,
+      "deviceOwner": "muestra-7",
+      "batteryPercent": "muestra-8",
+      "description": "muestra-14",
+      "powerButtonEnabled": false,
+      "gpsEnabled": true,
+      "wifiEnabled": false,
+      "measurementInterval": 10009,
+      "transmissionInterval": 10009,
+      "estimatedBatteryLifeMinutes": 10010,
+      "alertPresetIds": []
+    },
+    {
+      "deviceId": "muestra-15",
+      "deviceName": "muestra-16",
+      "accountId": 10005,
+      "deviceOwner": "muestra-7",
+      "batteryPercent": "muestra-8",
+      "description": "muestra-17",
+      "powerButtonEnabled": false,
+      "gpsEnabled": true,
+      "wifiEnabled": false,
+      "measurementInterval": 10017,
+      "transmissionInterval": 10018,
+      "estimatedBatteryLifeMinutes": 10010,
+      "alertPresetIds": [
+        10019
+      ],
+      "lastLocation": {
+        "coordinates": {
+          "latitude": 0,
+          "longitude": 0
+        },
+        "address": {
+          "street": "muestra-21",
+          "sublocality": "muestra-22",
+          "locality": "muestra-23",
+          "state": "muestra-24",
+          "country": "muestra-25",
+          "postalCode": "muestra-26"
+        },
+        "locationMethod": "muestra-27",
+        "shareLocation": false,
+        "shareLocationExternally": false,
+        "includeCollaboratorsWhenSharing": false,
+        "labels": []
+      }
+    }
+  ]
+}

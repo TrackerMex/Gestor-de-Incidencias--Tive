@@ -1,0 +1,25 @@
+{
+  "EntityName": "Device",
+  "AccountId": 999001,
+  "DeviceId": "demo-device-a",
+  "DeviceName": "Demo A",
+  "ShipmentId": "demo-shipment-a",
+  "AlertDate": "2026-01-01T12:02:00Z",
+  "RealDate": "2026-01-01T12:02:00Z",
+  "Alert": {
+    "AccountId": 999001,
+    "AlertId": "00000000-0000-4000-8000-000000000001",
+    "DeviceId": "demo-device-a",
+    "ShipmentId": "demo-shipment-a",
+    "IsClosed": false,
+    "Trigger": { "type": "Temperature" },
+    "Details": [
+      {
+        "DateTime": "2026-01-01T12:02:00Z",
+        "Value": { "Celsius": 25 },
+        "Reasons": ["Created"],
+        "Location": { "Latitude": 0, "Longitude": 0 }
+      }
+    ]
+  }
+}

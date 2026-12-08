@@ -1,0 +1,18 @@
+{
+  "EntityName": "Device",
+  "AccountId": 999001,
+  "DeviceId": "demo-device-a",
+  "DeviceName": "Demo A",
+  "EntryTimeUtc": "2026-01-01T12:01:00Z",
+  "EntryTimeEpoch": 1767268860000,
+  "ShipmentId": "demo-shipment-a",
+  "PublicShipmentId": null,
+  "Shipment": {
+    "Id": "demo-shipment-a",
+    "Description": "Traslado ficticio",
+    "DeviceId": "demo-device-a",
+    "DeviceIds": ["demo-device-a"]
+  },
+  "Temperature": { "Celsius": 5, "Fahrenheit": 41 },
+  "Location": { "Latitude": 0, "Longitude": 0, "FormattedAddress": null }
+}
