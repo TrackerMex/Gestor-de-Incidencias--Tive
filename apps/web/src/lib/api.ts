@@ -358,6 +358,9 @@ export interface AnalyticsSummary {
   from: string;
   to: string;
   totalIncidents: number;
+  monitoredDeviceCount: number;
+  devicesWithIncidentsCount: number;
+  devicesWithoutIncidentsCount: number;
   meanAttentionMinutes: number | null;
   attentionRateWithinTarget: number | null;
   repeatDeviceCount: number;

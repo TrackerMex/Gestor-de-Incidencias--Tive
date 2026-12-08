@@ -90,3 +90,40 @@ describe('R1: la app expone /api/analytics sin sesión', () => {
     assert.equal((await stub.request('/api/analytics')).status, 503);
   });
 });
+
+test('R1: cuenta dispositivos únicos de lecturas e incidencias en el mismo periodo público', async () => {
+  await pool.query(`
+    INSERT INTO readings (device_id, entry_time, source) VALUES
+      ('both', '2026-12-04T06:00:00Z', 'webhook'),
+      ('both', '2026-12-04T07:00:00Z', 'api'),
+      ('reading-only', '2026-12-04T06:00:00Z', 'api'),
+      ('sim-with-reading', '2026-12-04T09:00:00Z', 'webhook'),
+      ('before', '2026-12-04T05:59:59.999Z', 'webhook'),
+      ('at-end', '2026-12-05T06:00:00Z', 'webhook');
+    INSERT INTO incidents (status, device_id, alert_id, opened_at) VALUES
+      ('open', 'both', 'kpi-1', '2026-12-04T06:00:00Z'),
+      ('in_progress', 'both', 'kpi-2', '2026-12-04T08:00:00Z'),
+      ('resolved', 'incident-only', 'kpi-3', '2026-12-04T09:00:00Z'),
+      ('open', 'sim-only', 'kpi-sim-1', '2026-12-04T10:00:00Z'),
+      ('open', 'sim-with-reading', 'kpi-sim-2', '2026-12-04T10:00:00Z'),
+      ('open', 'older-incident', 'kpi-4', '2026-12-04T05:59:59.999Z'),
+      ('open', 'end-incident', 'kpi-5', '2026-12-05T06:00:00Z');
+    INSERT INTO alerts (alert_id, is_closed, device_id, raw) VALUES
+      ('kpi-sim-1', false, 'sim-only', '{"IsSimulation":true}'),
+      ('kpi-sim-2', false, 'sim-with-reading', '{"IsSimulation":true}');
+  `);
+
+  const counts = async (from: string, to: string) => {
+    const request = new URLSearchParams({ from, to });
+    const response = await app().request(`/api/analytics?${request}`);
+    assert.equal(response.status, 200);
+    const body = await response.json() as Record<string, unknown>;
+    return [
+      body['monitoredDeviceCount'], body['devicesWithIncidentsCount'],
+      body['devicesWithoutIncidentsCount'], body['totalIncidents'],
+    ];
+  };
+
+  assert.deepEqual(await counts('2026-12-04T06:00:00Z', '2026-12-05T06:00:00Z'), [4, 2, 2, 3]);
+  assert.deepEqual(await counts('2026-12-06T06:00:00Z', '2026-12-07T06:00:00Z'), [0, 0, 0, 0]);
+});

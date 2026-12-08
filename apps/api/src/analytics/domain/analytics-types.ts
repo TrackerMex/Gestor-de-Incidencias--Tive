@@ -41,6 +41,9 @@ export interface AnalyticsSummary {
   readonly from: string;
   readonly to: string;
   readonly totalIncidents: number;
+  readonly monitoredDeviceCount: number;
+  readonly devicesWithIncidentsCount: number;
+  readonly devicesWithoutIncidentsCount: number;
   /** `null` sin eventos humanos en el periodo: la UI muestra «sin datos». */
   readonly meanAttentionMinutes: number | null;
   /** `null` sin atendidas/resueltas ni vencidas sin atender: «sin datos». */

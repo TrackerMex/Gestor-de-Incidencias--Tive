@@ -46,6 +46,7 @@ test.describe('R8: Analítica pública sin sesión', () => {
       `INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ('22222222-2222-4222-8222-222222222222', 'resolved', $1, '{}')`,
       [iso(now - 2 * 24 * hour + hour + 20 * 60_000)],
     );
+    await queryDb(dbUrl, "INSERT INTO readings (device_id, entry_time) VALUES ('dev-lectura', '2026-09-10T18:00:00Z')");
     await queryDb(dbUrl, `UPDATE alerts SET raw = '{"IsSimulation":true}' WHERE alert_id = 'AL-SIM'`);
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -91,4 +92,76 @@ test.describe('R8: Analítica pública sin sesión', () => {
     await expect(page.getByText('No se pudo cargar')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
   });
+
+  test('R2: tres KPIs con solo lecturas, dos temas y teclado a 360 px', async ({ page }) => {
+    await stubTiles(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/analytics`);
+    await expect(page.getByRole('list', { name: 'KPIs' }).getByText('Dispositivos monitoreados: 2', { exact: true })).toBeVisible();
+
+    await page.getByLabel('Desde (MX)').fill('2026-09-10');
+    await page.getByLabel('Hasta (MX)').fill('2026-09-10');
+    const apply = page.getByRole('button', { name: 'Aplicar rango' });
+    await apply.focus();
+    await page.keyboard.press('Enter');
+
+    const kpis = page.getByRole('list', { name: 'KPIs' });
+    await expect(page.getByText('Sin incidencias en el periodo')).toBeVisible();
+    await expect(kpis.getByText('Dispositivos monitoreados: 1', { exact: true })).toBeVisible();
+    await expect(kpis.getByText('Con incidencias: 0', { exact: true })).toBeVisible();
+    await expect(kpis.getByText('Sin incidencias: 1', { exact: true })).toBeVisible();
+    await expect(apply).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: 'Cambiar a tema claro' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(kpis.getByText('Sin incidencias: 1', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test('R2: una respuesta atrasada no pisa los KPIs vigentes y un error no muestra ceros', async ({ page }) => {
+    const delayed = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const delivered = Promise.withResolvers<void>();
+    await page.route('**/api/analytics?**', async (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period');
+      if (period === 'today') {
+        delayed.resolve();
+        await release.promise;
+        await route.fulfill({ json: {
+          period: 'today', from: '2026-09-10T06:00:00Z', to: '2026-09-11T06:00:00Z',
+          totalIncidents: 0, monitoredDeviceCount: 99, devicesWithIncidentsCount: 0, devicesWithoutIncidentsCount: 99,
+          byType: [], bySeverity: { critica: 0, relevante: 0, ordinaria: 0 }, hourly: [], topDevices: [], repeatDevices: [],
+          meanAttentionMinutes: null, attentionRateWithinTarget: null, repeatDeviceCount: 0,
+        } });
+        delivered.resolve();
+      } else if (period === '30d') {
+        await route.fulfill({ status: 503, json: { code: 'unavailable' } });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/analytics`);
+    const kpis = page.getByRole('list', { name: 'KPIs' });
+    const count = kpis.getByText('Dispositivos monitoreados: 2', { exact: true });
+    await expect(count).toBeVisible();
+
+    await page.getByRole('button', { name: 'Hoy' }).click();
+    await delayed.promise;
+    try {
+      await expect(page.getByText('Cargando…')).toBeVisible();
+      await expect(kpis).toHaveCount(0);
+      await page.getByRole('button', { name: '7 días' }).click();
+      await expect(count).toBeVisible();
+    } finally {
+      release.resolve();
+      await delivered.promise;
+    }
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(count).toBeVisible();
+    await expect(kpis.getByText(/99/)).toHaveCount(0);
+    await page.getByRole('button', { name: '30 días' }).click();
+    await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+    await expect(kpis).toHaveCount(0);
+  });
+
 });
