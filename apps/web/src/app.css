@@ -12,6 +12,17 @@
   --text: #e7ebf0;
   --muted: #9aa4b2;
   --accent: #2563eb;
+  --crit: #ff7d7d;
+  --crit-bg: rgba(255, 92, 92, 0.14);
+  --rel: #f2b648;
+  --rel-bg: rgba(242, 182, 72, 0.13);
+  --ord: #a3b4ca;
+  --ord-bg: rgba(157, 176, 200, 0.12);
+  --ok: #5be08e;
+  --ok-bg: rgba(74, 222, 128, 0.12);
+  --map: #0f141a;
+  --road: #212934;
+  --road2: #2b3442;
   color-scheme: dark;
 }
 
@@ -25,6 +36,17 @@
   --text: #101318;
   --muted: #535d6c;
   --accent: #2563eb;
+  --crit: #b42318;
+  --crit-bg: #fdecea;
+  --rel: #8a4b00;
+  --rel-bg: #fff3dc;
+  --ord: #3f4f66;
+  --ord-bg: #ebf0f6;
+  --ok: #166534;
+  --ok-bg: #e5f5ea;
+  --map: #e8ecf1;
+  --road: #ffffff;
+  --road2: #d3d9e1;
   color-scheme: light;
 }
 
@@ -65,6 +87,143 @@ a {
 
 .chip[aria-current="true"] {
   border-color: var(--accent);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.sev::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sev-CRITICA {
+  color: var(--crit);
+  background: var(--crit-bg);
+}
+
+.sev-RELEVANTE {
+  color: var(--rel);
+  background: var(--rel-bg);
+}
+
+.sev-ORDINARIA {
+  color: var(--ord);
+  background: var(--ord-bg);
+}
+
+.age-late {
+  color: var(--crit);
+}
+
+.age-ok {
+  color: var(--muted);
+}
+
+.own-free {
+  color: var(--muted);
+}
+
+.own-taken {
+  color: var(--ok);
+}
+
+.q-row {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.q-row:hover {
+  background: var(--hover);
+}
+
+.q-row[aria-current="true"] {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.nav-btn:hover,
+.ghost:hover {
+  background: var(--hover);
+}
+
+.chk:hover {
+  background: var(--hover);
+}
+
+.pin-CRITICA {
+  fill: var(--crit);
+}
+
+.pin-RELEVANTE {
+  fill: var(--rel);
+}
+
+.pin-ORDINARIA {
+  fill: var(--ord);
+}
+
+.ring-CRITICA {
+  stroke: var(--crit);
+}
+
+.ring-RELEVANTE {
+  stroke: var(--rel);
+}
+
+.ring-ORDINARIA {
+  stroke: var(--ord);
+}
+
+kbd {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: var(--muted);
+}
+
+.kpi-valor {
+  font-size: 26px;
+  font-weight: 600;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Oculto bajo 1280px para no alterar el orden de tabulación móvil (r12). */
+@media (max-width: 1279.98px) {
+  .only-wide {
+    display: none !important;
+  }
 }
 
 .warn {
