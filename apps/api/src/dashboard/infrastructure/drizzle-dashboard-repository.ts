@@ -239,6 +239,7 @@ export class DrizzleDashboardRepository implements DashboardReader {
       const raw = phases.find((phase) => !phase.isClosed)?.raw ?? phases[0]?.raw ?? null;
       const resolved = await this.resolveCatalog(alertType, raw);
       items.push({
+        seq: String(arrival.seq),
         incidentId: incident.id,
         deviceId: incident.deviceId,
         alertType,

@@ -33,6 +33,8 @@ export type ArrivalOrigin = 'webhook' | 'api' | 'unknown';
 
 /** Alta de incidencia en orden de creación confirmada (`GET /api/dashboard/incident-arrivals`). */
 export interface IncidentArrival {
+  /** Posición de creación confirmada, como decimal exacto (corte de intervalo en R3). */
+  seq: string;
   incidentId: string;
   deviceId: string;
   alertType: string | null;

@@ -10,9 +10,9 @@ tags: [harness, spec]
 | --- | --- | --- |
 | R1 | pendiente | pendiente |
 | R2 | `apps/api/src/dashboard/infrastructure/incident-arrivals-register.integration.test.ts::R2: el registro de altas nace con la incidencia y muere con el rollback` + `apps/api/src/dashboard/infrastructure/incident-arrivals.integration.test.ts::R2: las altas se leen por cursor con severidad, simulación y procedencia` | C2 feat(dashboard): registro de altas y lectura incremental (R2,R4) |
-| R3 | pendiente | pendiente |
+| R3 | `apps/web/src/lib/arrivals-consumer.test.ts::R3: el consumidor avanza el cursor por UUID sin repetir avisos` | C3 feat(web): consumidor, anuncio y modos (R3,R4,R5) |
 | R4 | `apps/api/src/dashboard/infrastructure/incident-arrivals.integration.test.ts::R4: un campo de severidad ajeno al contrato de #12 no cambia el valor resuelto` + `apps/web/src/lib/announcer.test.ts::R4: el anuncio usa severidad y etiqueta del resolvedor` (C3) | C2 feat(dashboard): registro de altas y lectura incremental (R2,R4) + C3 feat(web): consumidor, anuncio y modos (R3,R4,R5) |
-| R5 | pendiente | pendiente |
+| R5 | `apps/web/src/lib/audio-modes.test.ts::R5: el selector persiste la modalidad y filtra por severidad` | C3 feat(web): consumidor, anuncio y modos (R3,R4,R5) |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |

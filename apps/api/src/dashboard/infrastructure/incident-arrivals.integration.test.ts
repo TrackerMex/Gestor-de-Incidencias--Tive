@@ -80,7 +80,10 @@ describe('R2: las altas se leen por cursor con severidad, simulación y proceden
     const body = (await page.json()) as { items: Array<Record<string, unknown>>; nextCursor: string; hasMore: boolean };
     assert.equal(body.items.length, 2);
     assert.equal(body.hasMore, false);
-    assert.deepEqual(body.items[0], {
+    const first = body.items[0] as Record<string, unknown>;
+    assert.match(first['seq'] as string, /^\d+$/);
+    assert.deepEqual({ ...first, seq: '<seq>' }, {
+      seq: '<seq>',
       incidentId: i1['id'],
       deviceId: 'dev-1',
       alertType: 'TEMP_HIGH',
@@ -89,7 +92,11 @@ describe('R2: las altas se leen por cursor con severidad, simulación y proceden
       simulation: false,
       origin: 'webhook',
     });
-    assert.deepEqual(body.items[1], {
+    const second = body.items[1] as Record<string, unknown>;
+    assert.match(second['seq'] as string, /^\d+$/);
+    assert.ok((second['seq'] as string) > (first['seq'] as string));
+    assert.deepEqual({ ...second, seq: '<seq>' }, {
+      seq: '<seq>',
       incidentId: i2['id'],
       deviceId: 'dev-2',
       alertType: 'TEMP_HIGH',
