@@ -100,7 +100,7 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${ATTEND_ID}`);
     await expect(page.getByText('dev-ops').first()).toBeVisible();
     await expect(page.getByLabel('Acciones operativas')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Atender' })).toHaveCount(0);
+    await expect(opsSection(page).getByRole('button', { name: 'Atender', exact: true })).toHaveCount(0);
   });
 
   test('R12/R14: atender muestra En progreso · persona, sync pendiente y bitácora', async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${ATTEND_ID}`);
     const ops = opsSection(page);
     await expect(ops).toBeVisible();
-    await page.getByRole('button', { name: 'Atender' }).click();
+    await ops.getByRole('button', { name: 'Atender', exact: true }).click();
     await expect(ops.getByText('En progreso · mon@example.com')).toBeVisible();
     await expect(ops.getByText('Pendiente de sincronizar')).toBeVisible();
     await expect(ops.getByText(/Atendida.*mon@example\.com/)).toBeVisible();

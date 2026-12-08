@@ -263,6 +263,131 @@ input::placeholder {
   }
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 10px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+header nav[aria-label='Vistas'] {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+header nav[aria-label='Vistas'] a,
+header nav[aria-label='Vistas'] button {
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+header nav[aria-label='Vistas'] .nav-current {
+  background: var(--hover);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.head-spacer {
+  flex: 1 1 0;
+}
+
+.head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  height: 32px;
+  background: transparent;
+  color: var(--text);
+}
+
+.voice-select select {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  font: inherit;
+  height: 30px;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--panel2);
+  border: 1px solid var(--line2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+footer nav[aria-label='Vistas'] {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+button.linklike {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 .warn {
   color: #f2b648;
 }

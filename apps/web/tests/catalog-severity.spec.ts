@@ -54,7 +54,7 @@ test.describe('R8: severidad y protocolo en el tablero', () => {
   test('el detalle muestra protocolo, meta y hora de México', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${KNOWN_ID}`);
-    await expect(page.getByText('Crítica')).toBeVisible();
+    await expect(page.getByLabel('Detalle de la incidencia').getByText('Crítica')).toBeVisible();
     await expect(page.getByText(/Revisar la evolución de la gráfica/)).toBeVisible();
     await expect(page.getByText(/Meta de atención.*5 min/)).toBeVisible();
     await expect(page.getByText('Hora de México').first()).toBeVisible();

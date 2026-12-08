@@ -8,10 +8,11 @@
   import { audioSignal, initAudioBoard } from './lib/audio-board.svelte.ts';
   import { initWebhookStatus, refreshWebhookStatus } from './lib/webhook-status-board.svelte.ts';
   import WebhookIndicator from './components/WebhookIndicator.svelte';
-  import List from './pages/List.svelte';
-  import Detail from './pages/Detail.svelte';
   import Admin from './pages/Admin.svelte';
   import Analytics from './pages/Analytics.svelte';
+  import Console from './pages/Console.svelte';
+  import { audioUi, setAudioMode } from './lib/audio-board.svelte.ts';
+  import type { AudioMode } from './lib/audio-modes.ts';
 
   let href = $state(window.location.href);
   let reloadToken = $state(0);
@@ -34,7 +35,30 @@
     return new URL(href).search;
   }
 
+  const AUDIO_MODES: Array<[AudioMode, string]> = [
+    ['all', 'Todas'],
+    ['critical-relevant', 'Críticas y relevantes'],
+    ['critical', 'Solo críticas'],
+    ['muted', 'Silenciada'],
+  ];
+
   let stream: DashboardStream | null = null;
+
+  const VOICE_LABEL: Record<AudioMode, string> = {
+    all: 'Todas',
+    'critical-relevant': 'Críticas y relevantes',
+    critical: 'Solo críticas',
+    muted: 'Silenciada',
+  };
+
+  function refreshNow(): void {
+    reloadToken += 1;
+    void refreshWebhookStatus();
+  }
+
+  function isActivePath(path: string): boolean {
+    return new URL(href).pathname === path;
+  }
 
   onMount(() => {
     const onPop = (): void => {
@@ -76,6 +100,10 @@
     return new URL(href).pathname === '/analytics';
   }
 
+  function isWallPath(): boolean {
+    return new URL(href).pathname === '/wall';
+  }
+
   async function submitLogin(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     await login(email, password);
@@ -97,7 +125,7 @@
 </script>
 
 <header>
-  <div style="display: flex; align-items: center; gap: 12px">
+  <div class="brand">
     <div aria-hidden="true" class="brand-mark">TM</div>
     <div class="brand-text">
       <strong>Gestor de Incidencias</strong>
@@ -105,17 +133,40 @@
     </div>
   </div>
   <h1 class="sr">Tive · Gestor de Incidencias</h1>
-  <WebhookIndicator disconnected={streamStatus !== 'conectado'} />
-  <button type="button" class="only-wide ghost" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
-    {#if theme.name === 'dark'}☾{:else}☀{/if}
-  </button>
+  <nav aria-label="Vistas" class="only-wide">
+    <a href="/" aria-current={isActivePath('/') ? 'page' : undefined} class:nav-current={isActivePath('/')} onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
+    <a href="/history" aria-current={isActivePath('/history') ? 'page' : undefined} class:nav-current={isActivePath('/history')} onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
+    <a href="/analytics" aria-current={isAnalyticsPath() ? 'page' : undefined} class:nav-current={isAnalyticsPath()} onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
+    <a href="/wall" aria-current={isActivePath('/wall') ? 'page' : undefined} class:nav-current={isActivePath('/wall')} onclick={(e) => { e.preventDefault(); navigate('/wall'); }}>Modo muro</a>
+    {#if session.user?.role === 'admin'}
+      <button type="button" aria-current={isAdminPath() ? 'page' : undefined} class:nav-current={isAdminPath()} onclick={() => void openAdmin()}>Administración</button>
+    {/if}
+  </nav>
+  <div class="head-spacer only-wide" aria-hidden="true"></div>
+  <div class="head-tools">
+    <WebhookIndicator disconnected={streamStatus !== 'conectado'} />
+    <label class="only-wide voice-select">
+      <span aria-hidden="true">🔊</span><span class="sr">Voz</span>
+      <select aria-label="Voz" value={audioUi.mode} onchange={(e) => setAudioMode((e.currentTarget as HTMLSelectElement).value as AudioMode)}>
+        {#each AUDIO_MODES as [value, label]}
+          <option value={value}>{label}</option>
+        {/each}
+      </select>
+    </label>
+    <button type="button" class="only-wide ghost" aria-label="Actualizar ahora" title="Actualizar ahora" onclick={() => refreshNow()}>⟳</button>
+    <button type="button" class="ghost" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
+      {#if theme.name === 'dark'}☾{:else}☀{/if}
+    </button>
+  </div>
   {#if session.user === null}
     <p>Vista pública · solo lectura</p>
     <button onclick={() => { session.loginOpen = true; }}>Iniciar sesión</button>
   {:else}
-    <p class="mono">{session.user.email} · {session.user.role}</p>
+    <p class="mono user-chip"><span aria-hidden="true" class="avatar">{(session.user.email[0] ?? '?').toUpperCase()}</span>{session.user.email} · {session.user.role}</p>
     <button onclick={() => void logout()}>Salir</button>
-    <button onclick={() => void openAdmin()}>Administración</button>
+    {#if session.user.role !== 'admin'}
+      <button onclick={() => void openAdmin()}>Administración</button>
+    {/if}
   {/if}
   {#if session.forbiddenNotice}
     <p role="alert">Permisos insuficientes <button onclick={() => { session.forbiddenNotice = false; }}>Cerrar</button></p>
@@ -139,23 +190,31 @@
     <Admin onNavigate={navigate} refreshToken={adminTick} />
   {:else if isAnalyticsPath()}
     <Analytics />
+  {:else if isWallPath()}
+    <section aria-label="Modo muro">
+      <h2>Modo muro</h2>
+      <p>Próximamente · <a href="/" onclick={(e) => { e.preventDefault(); navigate('/'); }}>Volver a Monitoreo</a></p>
+    </section>
   {:else if detailId() !== null}
     {@const currentId = detailId()}
     {#if currentId !== null}
-      <Detail id={currentId} reloadToken={reloadToken} onBack={() => navigate('/')} />
+      <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={currentId} onNavigate={navigate} />
     {/if}
   {:else}
-    <List filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} onNavigate={navigate} />
+    <Console filter={filterFromUrl()} search={searchFromUrl()} reloadToken={reloadToken} selectedId={null} onNavigate={navigate} />
   {/if}
 </main>
 
 <footer>
   <nav aria-label="Vistas">
     <a href="/" onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
+    <a href="/history" onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
     <a href="/analytics" onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
+    <a href="/wall" onclick={(e) => { e.preventDefault(); navigate('/wall'); }}>Modo muro</a>
   </nav>
   <p class="mono">
     {#if streamStatus === 'reconectando'}Reconectando · {:else}En vivo (SSE) · {/if}
-    {MX_LABEL}
+    {MX_LABEL} · Voz: {VOICE_LABEL[audioUi.mode]}
   </p>
+  <p class="mono atajos">Atajos <kbd>J</kbd>/<kbd>K</kbd> navegar <kbd>A</kbd> atender <kbd>C</kbd> resolver <kbd>/</kbd> buscar</p>
 </footer>

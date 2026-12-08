@@ -45,7 +45,7 @@ test.describe('R3: filtros, vistas y KPIs en el Histórico', () => {
   test('chips sincronizan la URL y los KPIs siguen al filtro', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
-    await expect(page.getByRole('heading', { name: 'Histórico' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cola de atención' })).toBeVisible();
     await expect(page.getByText('Abiertas: 1')).toBeVisible();
     await page.getByRole('group', { name: 'Vistas guardadas' }).getByRole('button', { name: 'Críticas' }).click();
     await expect(page).toHaveURL(/view=critical/);

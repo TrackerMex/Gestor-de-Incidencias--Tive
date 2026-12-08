@@ -1,0 +1,543 @@
+<script lang="ts">
+  import { getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
+  import { audioUi, dismissAudioNotice, enableAudioBoard, setAudioMode } from '../lib/audio-board.svelte.ts';
+  import type { AudioMode } from '../lib/audio-modes.ts';
+  import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
+  import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
+  import { session } from '../lib/auth.svelte.ts';
+  import AudioLogView from '../components/AudioLogView.svelte';
+  import AudioNotice from '../components/AudioNotice.svelte';
+  import KpiStrip from '../components/KpiStrip.svelte';
+  import ContextPanel from '../components/ContextPanel.svelte';
+  import Detail from './Detail.svelte';
+
+  const AUDIO_MODES: Array<[AudioMode, string]> = [
+    ['all', 'Todas'],
+    ['critical-relevant', 'Críticas y relevantes'],
+    ['critical', 'Solo críticas'],
+    ['muted', 'Silenciada'],
+  ];
+
+  interface Props {
+    filter: string;
+    search: string;
+    reloadToken: number;
+    selectedId: string | null;
+    onNavigate: (path: string) => void;
+  }
+  let { filter, search, reloadToken, selectedId, onNavigate }: Props = $props();
+
+  type State =
+    | { kind: 'loading'; items: IncidentSummary[] }
+    | { kind: 'ready'; page: IncidentPage }
+    | { kind: 'error'; message: string; items: IncidentSummary[] };
+
+  let view: State = $state({ kind: 'loading', items: [] });
+  let requestId = 0;
+  let seen = $state({ search: '∅', token: -1 });
+
+  // Filtros combinables: estado clásico + vistas + búsqueda + rango MX.
+  let viewChip = $state('all');
+  let alertType = $state('');
+  let severity = $state('');
+  let deviceId = $state('');
+  let shipmentId = $state('');
+  let fromDay = $state('');
+  let toDay = $state('');
+  let q = $state('');
+  let statusFromUrl = $state('');
+
+  let kpis: DashboardKpis | null = $state(null);
+  let kpisError: string | null = $state(null);
+  let exportNotice: string | null = $state(null);
+  let exportError: string | null = $state(null);
+  let exporting = $state(false);
+
+  const FILTERS: Array<[string, string]> = [
+    ['', 'Todos'],
+    ['open', 'Abiertas'],
+    ['in_progress', 'En progreso'],
+    ['resolved', 'Resueltas'],
+  ];
+
+  const VIEWS: Array<[string, string]> = [
+    ['all', 'Historial completo'],
+    ['critical', 'Críticas'],
+    ['unattended', 'Sin atender'],
+    ['mine', 'Mías'],
+    ['simulations', 'Simulaciones'],
+  ];
+
+  function parseSearch(value: string): void {
+    const params = new URLSearchParams(value.startsWith('?') ? value.slice(1) : value);
+    statusFromUrl = params.get('status') ?? '';
+    viewChip = params.get('view') ?? 'all';
+    alertType = params.get('alertType') ?? '';
+    severity = params.get('severity') ?? '';
+    deviceId = params.get('deviceId') ?? '';
+    shipmentId = params.get('shipmentId') ?? '';
+    q = params.get('q') ?? '';
+    fromDay = params.get('fromDay') ?? '';
+    toDay = params.get('toDay') ?? '';
+  }
+
+  function listParams(cursor: string | null): URLSearchParams {
+    const params = new URLSearchParams();
+    const status = statusFromUrl;
+    if (status !== '') params.set('status', status);
+    if (viewChip !== 'all') params.set('view', viewChip);
+    if (alertType.trim() !== '') params.set('alertType', alertType.trim());
+    if (severity !== '') params.set('severity', severity);
+    if (deviceId.trim() !== '') params.set('deviceId', deviceId.trim());
+    if (shipmentId.trim() !== '') params.set('shipmentId', shipmentId.trim());
+    if (q.trim() !== '') params.set('q', q.trim());
+    if (fromDay !== '') params.set('from', mxDayStartUtc(fromDay));
+    if (toDay !== '') params.set('to', mxDayEndUtc(toDay));
+    params.set('limit', '25');
+    if (cursor !== null) params.set('cursor', cursor);
+    return params;
+  }
+
+  function kpiParams(): URLSearchParams {
+    const params = listParams(null);
+    params.delete('limit');
+    params.delete('cursor');
+    return params;
+  }
+
+  function exportParams(): URLSearchParams {
+    return kpiParams();
+  }
+
+  function currentPath(): string {
+    const params = new URLSearchParams();
+    if (statusFromUrl !== '') params.set('status', statusFromUrl);
+    if (viewChip !== 'all') params.set('view', viewChip);
+    if (alertType.trim() !== '') params.set('alertType', alertType.trim());
+    if (severity !== '') params.set('severity', severity);
+    if (deviceId.trim() !== '') params.set('deviceId', deviceId.trim());
+    if (shipmentId.trim() !== '') params.set('shipmentId', shipmentId.trim());
+    if (q.trim() !== '') params.set('q', q.trim());
+    if (fromDay !== '') params.set('fromDay', fromDay);
+    if (toDay !== '') params.set('toDay', toDay);
+    const query = params.toString();
+    return query === '' ? '/' : `/?${query}`;
+  }
+
+  function ageText(item: IncidentSummary): { text: string; late: boolean; title: string } {
+    const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(item.openedAt)) / 60000));
+    const late = item.responseTargetMinutes !== null && minutes > item.responseTargetMinutes;
+    const text = minutes < 60 ? `hace ${minutes} min` : minutes < 2880 ? `hace ${Math.floor(minutes / 60)} h` : `hace ${Math.floor(minutes / 1440)} d`;
+    return { text, late, title: formatMxDateTime(item.openedAt) };
+  }
+
+  function ownerOf(item: IncidentSummary): { text: string; taken: boolean } {
+    if (item.status === 'in_progress') return { text: 'En progreso', taken: true };
+    if (item.status === 'resolved') return { text: 'Resuelta', taken: false };
+    return { text: 'Sin atender', taken: false };
+  }
+
+  function previousItems(): IncidentSummary[] {
+    if (view.kind === 'ready') return [...view.page.items];
+    return [...view.items];
+  }
+
+  const items: IncidentSummary[] = $derived.by(() => {
+    if (view.kind === 'ready') return view.page.items;
+    return view.items;
+  });
+
+  async function load(cursor: string | null, append: boolean): Promise<void> {
+    const id = ++requestId;
+    const params = listParams(cursor);
+    const previous = previousItems();
+    if (!append) view = { kind: 'loading', items: previous };
+    try {
+      const page = await getIncidents(params);
+      if (id !== requestId) return; // Respuesta tardía: no reemplaza el filtro actual.
+      view = {
+        kind: 'ready',
+        page: append ? { items: [...previous, ...page.items], nextCursor: page.nextCursor } : page,
+      };
+    } catch {
+      if (id !== requestId) return;
+      view = { kind: 'error', message: 'No se pudo cargar · Reintentar', items: previous };
+    }
+    try {
+      if (viewChip === 'mine' && session.user === null) {
+        kpis = null;
+        kpisError = 'Inicia sesión para ver Mis incidencias';
+      } else {
+        kpis = await getKpis(kpiParams());
+        kpisError = null;
+      }
+    } catch {
+      kpisError = 'No se pudieron cargar los KPIs';
+    }
+  }
+
+  function syncUrl(): void {
+    onNavigate(currentPath());
+  }
+
+  function setFilter(next: string): void {
+    statusFromUrl = next;
+    syncUrl();
+  }
+
+  function setView(next: string): void {
+    viewChip = next;
+    syncUrl();
+  }
+
+  function applyFilters(event: SubmitEvent): void {
+    event.preventDefault();
+    syncUrl();
+  }
+
+  function clearFilters(): void {
+    statusFromUrl = '';
+    viewChip = 'all';
+    alertType = '';
+    severity = '';
+    deviceId = '';
+    shipmentId = '';
+    fromDay = '';
+    toDay = '';
+    q = '';
+    syncUrl();
+  }
+
+  async function exportExcel(): Promise<void> {
+    exportNotice = null;
+    exportError = null;
+    exporting = true;
+    try {
+      const { truncated } = await downloadExport(exportParams());
+      exportNotice = truncated
+        ? 'Exportación truncada a las 5000 más recientes'
+        : 'Exportación descargada';
+    } catch (error) {
+      exportError = (error as { status?: number }).status === 401
+        ? 'Inicia sesión para exportar'
+        : 'No se pudo exportar · Reintentar';
+    } finally {
+      exporting = false;
+    }
+  }
+
+  function retry(): void {
+    void load(null, false);
+  }
+
+  function more(): void {
+    if (view.kind === 'ready' && view.page.nextCursor !== null) {
+      void load(view.page.nextCursor, true);
+    }
+  }
+
+  // Recarga por filtro, token SSE o primera carga.
+  $effect(() => {
+    const currentSearch = search;
+    const currentFilter = filter;
+    const currentToken = reloadToken;
+    // `filter` es el estado clásico (?status=) para compatibilidad con #11.
+    const combined = currentSearch !== '' ? currentSearch : currentFilter !== '' ? `?status=${currentFilter}` : '';
+    if (combined !== seen.search || currentToken !== seen.token) {
+      seen = { search: combined, token: currentToken };
+      parseSearch(combined);
+      void load(null, false);
+    }
+  });
+</script>
+
+<div class={`console ${selectedId === null ? 'no-selection' : 'has-selection'}`}>
+  <KpiStrip {kpis} error={kpisError} />
+
+  <div class="console-cols">
+    <section aria-label="Cola de incidencias" class="col-queue">
+      <section aria-label="Avisos audibles">
+        <div role="group" aria-label="Modalidad de avisos">
+          {#each AUDIO_MODES as [value, label]}
+            <button class="chip" aria-pressed={audioUi.mode === value} onclick={() => setAudioMode(value)}>
+              {label}
+            </button>
+          {/each}
+        </div>
+        {#if !audioUi.audioOn}
+          <button onclick={() => void enableAudioBoard()}>Activar audio</button>
+        {:else}
+          <p>Audio activado</p>
+        {/if}
+        {#if audioUi.denied}<p role="alert">El navegador denegó el audio: vuelve a pulsar «Activar audio».</p>{/if}
+        {#if audioUi.blocked}<p role="alert">Reproducción bloqueada: vuelve a pulsar «Activar audio».</p>{/if}
+        {#if audioUi.feedError}<p role="alert">Avisos no disponibles; el listado sigue en vivo.</p>{/if}
+        <AudioNotice notice={audioUi.notice} onNavigate={onNavigate} onDismiss={dismissAudioNotice} />
+        <button aria-expanded={audioUi.logOpen} onclick={() => { audioUi.logOpen = !audioUi.logOpen; }}>
+          Bitácora de avisos ({audioUi.log.length})
+        </button>
+        {#if audioUi.logOpen}
+          <AudioLogView log={audioUi.log} onNavigate={onNavigate} />
+        {/if}
+      </section>
+
+      <section aria-label="Histórico">
+        <h2>Cola de atención</h2>
+        <div role="group" aria-label="Filtrar por estado">
+          {#each FILTERS as [value, label]}
+            <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
+              {label}
+            </button>
+          {/each}
+        </div>
+        <div role="group" aria-label="Vistas guardadas">
+          {#each VIEWS as [value, label]}
+            {#if value !== 'mine' || session.user !== null}
+              <button class="chip" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                {label}
+              </button>
+            {/if}
+          {/each}
+        </div>
+
+        <form aria-label="Filtros combinables" onsubmit={applyFilters}>
+          <details>
+            <summary>Filtros avanzados</summary>
+            <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
+            <label>Severidad
+              <select name="severity" bind:value={severity}>
+                <option value="">Todas</option>
+                <option value="critica">Crítica</option>
+                <option value="relevante">Relevante</option>
+                <option value="ordinaria">Ordinaria</option>
+              </select>
+            </label>
+            <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
+            <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
+            <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
+            <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
+            <label>Buscar <input type="search" name="q" id="cola-buscar" bind:value={q} placeholder="dispositivo, envío, id…" /></label>
+            <button type="submit">Aplicar filtros</button>
+            <button type="button" onclick={clearFilters}>Limpiar</button>
+          </details>
+        </form>
+
+        {#if session.user !== null}
+          <button onclick={() => void exportExcel()} disabled={exporting}>Exportar Excel</button>
+        {/if}
+        {#if exportNotice !== null}<p role="status">{exportNotice}</p>{/if}
+        {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
+      </section>
+
+      <section aria-label="Lista de incidencias">
+        <p class="mono">Apertura en {MX_LABEL}</p>
+
+        {#if view.kind === 'loading' && view.items.length === 0}
+          <p>Cargando…</p>
+        {:else if view.kind === 'error' && view.items.length === 0}
+          <p>{view.message}</p>
+          <button onclick={retry}>Reintentar</button>
+        {:else}
+          {#if view.kind === 'error'}
+            <p>{view.message} (puede estar desactualizado)</p>
+            <button onclick={retry}>Reintentar</button>
+          {/if}
+          {#if items.length === 0}
+            <p>Sin incidencias</p>
+          {:else}
+            <ul>
+              {#each items as item (item.id)}
+                {@const age = ageText(item)}
+                {@const owner = ownerOf(item)}
+                <li class="panel">
+                  <a
+                    href={`/incidents/${item.id}`}
+                    class="q-row"
+                    aria-current={selectedId === item.id ? 'page' : undefined}
+                    onclick={(e) => { e.preventDefault(); onNavigate(`/incidents/${item.id}`); }}
+                  >
+                    <span class="row-top">
+                      {#if item.severity !== null}
+                        <span class={`sev sev-${item.severity.toUpperCase()}`}>{severityLabel(item.severity)}</span>
+                      {/if}
+                      <span class="mono">{item.id}</span>
+                      <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}>{age.text}</span>
+                    </span>
+                    <span class="row-title">{item.alertType ?? 'Sin tipo'}</span>
+                    <span class="row-meta mono">{item.deviceId}{#if item.shipmentId !== null} · {item.shipmentId}{/if}</span>
+                    <span class="row-meta">
+                      <span>{statusLabel(item)}</span>
+                      <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
+                      {#if item.simulation}<span class="tag-sim">Simulación</span>{/if}
+                      {#if item.status === 'open' && item.closedAt !== null}
+                        <span class="tag-cond" title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva">Condición cerrada</span>
+                      {/if}
+                      {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
+                    </span>
+                    <span class="mono row-date" title={item.openedAt}>{formatMxDate(item.openedAt)}</span>
+                  </a>
+                </li>
+              {/each}
+            </ul>
+            {#if view.kind === 'ready' && view.page.nextCursor !== null}
+              <button onclick={more}>Siguiente</button>
+            {/if}
+          {/if}
+        {/if}
+      </section>
+    </section>
+
+    <section aria-label="Detalle" class="col-detail">
+      {#if selectedId === null}
+        <div class="panel placeholder">
+          <p>Selecciona una incidencia de la cola para ver el detalle.</p>
+        </div>
+      {:else}
+        <Detail id={selectedId} {reloadToken} onBack={() => onNavigate('/')} />
+      {/if}
+    </section>
+
+    <div class="col-context">
+      <ContextPanel incidentId={selectedId} {reloadToken} />
+    </div>
+  </div>
+</div>
+
+<style>
+  .console {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px 20px;
+    box-sizing: border-box;
+  }
+  .console-cols {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr) minmax(300px, 400px);
+    grid-template-areas: 'cola detalle contexto';
+  }
+  .col-queue {
+    grid-area: cola;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .col-detail {
+    grid-area: detalle;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .col-context {
+    grid-area: contexto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    max-width: 100%;
+  }
+  form label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+  }
+  form input,
+  form select {
+    max-width: 100%;
+  }
+  div[role='group'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    max-width: 100%;
+  }
+  ul {
+    max-width: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  li.panel {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    padding: 0;
+  }
+  .q-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    text-decoration: none;
+  }
+  .row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .row-top .mono {
+    font-size: 11px;
+  }
+  .row-top .row-age {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .row-title {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .row-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .row-meta.mono {
+    color: var(--muted);
+  }
+  .row-date {
+    font-size: 12px;
+  }
+  .tag-sim {
+    font-size: 11px;
+    padding: 1px 6px;
+    border: 1px dashed var(--line2);
+    border-radius: 4px;
+    color: var(--muted);
+  }
+  .tag-cond {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ok);
+    background: var(--ok-bg);
+  }
+  @media (max-width: 1279.98px) {
+    .console-cols {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'cola' 'detalle' 'contexto';
+    }
+    .console.has-selection .col-queue {
+      display: none;
+    }
+  }
+</style>

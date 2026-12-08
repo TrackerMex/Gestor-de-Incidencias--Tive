@@ -57,7 +57,7 @@ test.describe('R8: mapa y gráficas del detalle', () => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INCIDENT_ID}`);
     await expect(page.getByText('dev-map').first()).toBeVisible();
-    await expect(page.getByText('ship-map')).toBeVisible();
+    await expect(page.getByLabel('Detalle de la incidencia').getByText('ship-map')).toBeVisible();
     await expect(page.getByText('al-map')).toBeVisible();
     await expect(page.getByText('Av. Juárez 123, CDMX')).toBeVisible();
     await expect(page.getByText('Hora de México').first()).toBeVisible();

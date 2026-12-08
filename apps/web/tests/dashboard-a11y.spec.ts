@@ -55,7 +55,7 @@ test.describe('R9: accesibilidad y responsive del Histórico', () => {
     await stubTiles(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
-    await expect(page.getByRole('heading', { name: 'Histórico' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cola de atención' })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   });
