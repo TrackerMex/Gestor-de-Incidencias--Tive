@@ -370,7 +370,15 @@ import { onMount } from 'svelte';
     return 'ev-dot-muted';
   };
 
-  // Gráfica uPlot: nulos como huecos, ceros conservados, eje en Hora de México.
+  // Los ejes del canvas no resuelven var(--*): se leen una vez del documento.
+  const cssVar = (name: string, fallback: string): string => {
+    try {
+      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return value === '' ? fallback : value;
+    } catch {
+      return fallback;
+    }
+  };
   $effect(() => {
     const points = telemetry()?.points ?? [];
     const el = chartEl;
@@ -384,6 +392,8 @@ import { onMount } from 'svelte';
     const xs = points.map((p) => Date.parse(p.entryTime) / 1000);
     const ys = points.map((p) => p[current.key]);
     const tooltip = tooltipEl;
+    const muted = cssVar('--muted', '#9aa4b2');
+    const hairline = cssVar('--line', '#252c36');
     const tooltipPlugin = (): uPlot.Plugin => ({
       hooks: {
         setCursor: (u) => {
@@ -411,9 +421,16 @@ import { onMount } from 'svelte';
           },
         ],
         axes: [
-          {},
           {
-            values: (_u, ticks) => ticks.map((t) => formatMxDateTime(new Date(Number(t) * 1000).toISOString())),
+            stroke: muted,
+            grid: { stroke: hairline, width: 1 },
+            values: (_u, ticks) =>
+              ticks.map((t) => formatMxDateTime(new Date(Number(t) * 1000).toISOString()).slice(5, 16)),
+          },
+          {
+            stroke: muted,
+            grid: { stroke: hairline, width: 1 },
+            values: (_u, ticks) => ticks.map(String),
           },
         ],
         plugins: [tooltipPlugin()],
@@ -455,11 +472,13 @@ import { onMount } from 'svelte';
           <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
           <span class="det-sub">{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span>
         </div>
-        {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-          <div class="det-actions">
+        <div class="det-actions">
+          {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
             <button type="button" class="ghost resolve-btn" onclick={() => onConsoleResolve()}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
-          </div>
-        {/if}
+          {:else if session.user === null}
+            <span class="det-notice">Inicia sesión para atender o resolver.</span>
+          {/if}
+        </div>
       </div>
       <h2 class="mono sr">{d.id}</h2>
       {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
@@ -471,7 +490,7 @@ import { onMount } from 'svelte';
         </div>
         <div class="panel card">
           <span>Tiempo sin cerrar</span>
-          <strong class="mono card-valor" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}>{ageInfo.value}</strong>
+          <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}>{ageInfo.value}</strong>
           <span class="card-note">{ageInfo.note}</span>
         </div>
         <div class="panel card">
@@ -521,18 +540,6 @@ import { onMount } from 'svelte';
           {/if}
         </section>
       </div>
-      {#if d.alerts.length > 0}
-        <h3>Fases de la alerta</h3>
-        <ul>
-          {#each d.alerts as phase}
-            <li>
-              {phase.isClosed ? 'Cierre' : 'Apertura'} ·
-              {typeLabel(phase.alertType)} ·
-              <span class="mono">{phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span>
-            </li>
-          {/each}
-        </ul>
-      {/if}
       {#if session.user !== null}
         <section aria-label="Acciones operativas">          <h3>Operativa</h3>
           {#if opsLoading && ops === null}
@@ -597,37 +604,38 @@ import { onMount } from 'svelte';
           {/if}
           {#if actionError !== null}<p role="alert">{actionError}</p>{/if}
         </section>
-      {:else}
-        <p>Inicia sesión para atender o resolver.</p>
-      {/if}
     {/if}
 
     {@const t = telemetry()}
-    {#if t === null}
-      <p>No se pudo cargar · Reintentar</p>
-      <button onclick={retry}>Reintentar</button>
-    {:else}
-      {#if t.truncated}<p>Mostrando las 1000 lecturas más recientes del rango.</p>{/if}
-
-      {#if t.points.length === 0}
-        <p>Sin datos para este sensor</p>
+    <section aria-label="Lecturas" class="panel lect-card">
+      <h3>Lecturas</h3>
+      {#if t === null}
+        <p>No se pudo cargar · Reintentar</p>
+        <button onclick={retry}>Reintentar</button>
       {:else}
-        <div role="group" aria-label="Elegir sensor">
-          {#each availableSensors() as option}
-            <button aria-pressed={sensor === option.key} onclick={() => { sensor = option.key; }}>{option.label}</button>
-          {/each}
-        </div>
-        {@const last = lastReading()}
-        {#if last === null}
+        {#if t.truncated}<p>Mostrando las 1000 lecturas más recientes del rango.</p>{/if}
+
+        {#if t.points.length === 0}
           <p>Sin datos para este sensor</p>
         {:else}
-          <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
+          <div role="group" aria-label="Elegir sensor">
+            {#each availableSensors() as option}
+              <button aria-pressed={sensor === option.key} onclick={() => { sensor = option.key; }}>{option.label}</button>
+            {/each}
+          </div>
+          {@const last = lastReading()}
+          {#if last === null}
+            <p>Sin datos para este sensor</p>
+          {:else}
+            <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
+          {/if}
+          <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
+          <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
         {/if}
-        <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
-        <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
       {/if}
-    {/if}
+    </section>
   {/if}
+{/if}
 </section>
 
 <style>
@@ -683,6 +691,11 @@ import { onMount } from 'svelte';
     align-items: center;
     gap: 6px;
     font-weight: 500;
+  }
+  .det-notice {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 260px;
   }
   .back-btn {
     align-self: flex-start;
@@ -788,6 +801,18 @@ import { onMount } from 'svelte';
     font: inherit;
     font-size: 13px;
   }
+  .lect-card {
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lect-card h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
   .card-valor {
     font-size: 32px;
@@ -798,6 +823,10 @@ import { onMount } from 'svelte';
   .card-note {
     font-size: 12px;
     color: var(--muted);
+  }
+  /* Punto I: el valor nunca se parte en dos líneas. */
+  .card-num {
+    white-space: nowrap;
   }
   .proto-bar {
     height: 4px;

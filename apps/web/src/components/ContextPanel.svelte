@@ -126,9 +126,9 @@ import type { Telemetry } from '../lib/types.ts';
       <div class="map-wrap">
         <div bind:this={mapEl} class="map-leaf" role="img" aria-label="Mapa de la ubicación" data-lat={view.location.latitude} data-lng={view.location.longitude}></div>
         <div class="map-coords mono">Ubicación: {view.location.latitude}, {view.location.longitude}</div>
-        <div class="map-osm">© OpenStreetMap</div>
+        <a class="map-osm" href="https://www.openstreetmap.org/copyright" aria-label="OpenStreetMap contributors">© OpenStreetMap</a>
       </div>
-      <p class="map-foot"><span>Mapa del envío</span> <a href={osmUrl} target="_blank" rel="noreferrer">Abrir mapa completo</a> <a href="https://www.openstreetmap.org/copyright" class="mono osm-link">OpenStreetMap contributors</a></p>
+      <p class="map-foot"><span>Mapa del envío</span> <a href={osmUrl} target="_blank" rel="noreferrer">Abrir mapa completo</a></p>
     </div>
   {/if}
   {#if view.kind === 'ready'}
@@ -200,6 +200,10 @@ import type { Telemetry } from '../lib/types.ts';
     background: var(--panel);
     font-size: 10px;
     color: var(--muted);
+    text-decoration: none;
+  }
+  .map-osm:hover {
+    text-decoration: underline;
   }
   .map-foot {
     display: flex;
@@ -216,10 +220,6 @@ import type { Telemetry } from '../lib/types.ts';
   }
   .map-foot a {
     font-weight: 600;
-  }
-  .osm-link {
-    font-size: 11px;
-    font-weight: 400;
   }
   .bitacora {
     padding: 16px 18px;

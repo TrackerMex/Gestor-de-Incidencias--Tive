@@ -367,7 +367,7 @@
             {#each VIEWS as [value, label]}
               {@const count = viewCounts[value] ?? null}
               <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
-                {label}{#if count !== null} <span class="mono chip-count">{count}</span>{/if}
+                <span>{label}</span>{#if count !== null}<span class="mono chip-count">{count}</span>{/if}
               </button>
             {/each}
           </div>
@@ -563,6 +563,9 @@
     border-radius: 999px;
     padding: 5px 10px;
     font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .views-pills .pill[aria-pressed='true'] {
     background: var(--hover);
