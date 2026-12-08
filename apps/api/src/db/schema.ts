@@ -244,6 +244,7 @@ export const incidentTiveOutbox = pgTable(
     lastErrorCode: text('last_error_code'),
     syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'date' }),
     requeuedFromJobId: uuid('requeued_from_job_id'),
+    seq: bigserial('seq', { mode: 'number' }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),

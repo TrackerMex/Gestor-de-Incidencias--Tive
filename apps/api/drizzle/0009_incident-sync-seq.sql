@@ -1,0 +1,1 @@
+ALTER TABLE "incident_tive_outbox" ADD COLUMN "seq" bigserial NOT NULL;
