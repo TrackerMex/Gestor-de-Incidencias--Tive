@@ -17,7 +17,7 @@ tags: [harness, spec]
 | R7 | `ui-console.spec.ts::R7` + `shortcuts.test.ts::R7` | C3 `8175d76` |
 | R8 | `ui-responsive.spec.ts::R8` | C4 `f429c1a` |
 | R9 | `ui-paginas.spec.ts::R9` + suites #9/#12/#7/#15 en verde | C5 `528fa79` |
-| R10 | pendiente | pendiente |
+| R10 | `ui-login.spec.ts::R10` | C6 `6fffbdf` |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
 
