@@ -35,12 +35,12 @@
         {:else}
           {@const oldestMins = kpis.oldestUnattended.elapsedMinutes}
           {@const oldestH = Math.floor(oldestMins / 60)}
-          {@const oldestMM = String(oldestMins % 60).padStart(2, '0')}
+          {@const oldestM = oldestMins % 60}
           {@const oldestOver = kpis.oldestUnattended.overTarget}
           <span class="kpi-top">Más antigua sin atender</span>
           <span class="kpi-oldest"
             ><strong class="mono kpi-valor" class:kpi-crit={oldestOver} data-testid="kpi-valor"
-              >{oldestH}:{oldestMM}</strong
+              >{oldestH > 0 ? `${oldestH} h ${String(oldestM).padStart(2, '0')} m` : `${oldestM}:00`}</strong
             >{#if kpis.oldestUnattended.targetMinutes !== null}
               <span class="kpi-meta">meta [{kpis.oldestUnattended.targetMinutes} min]</span>{/if}</span
           >

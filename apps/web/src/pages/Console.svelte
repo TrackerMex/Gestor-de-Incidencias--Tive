@@ -1,23 +1,12 @@
 <script lang="ts">
   import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
-  import { audioUi, dismissAudioNotice, enableAudioBoard, setAudioMode } from '../lib/audio-board.svelte.ts';
-  import type { AudioMode } from '../lib/audio-modes.ts';
   import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
   import { formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
   import { session } from '../lib/auth.svelte.ts';
-  import AudioLogView from '../components/AudioLogView.svelte';
-  import AudioNotice from '../components/AudioNotice.svelte';
   import KpiStrip from '../components/KpiStrip.svelte';
   import ContextPanel from '../components/ContextPanel.svelte';
   import Detail from './Detail.svelte';
-
-  const AUDIO_MODES: Array<[AudioMode, string]> = [
-    ['all', 'Todas'],
-    ['critical-relevant', 'Críticas y relevantes'],
-    ['critical', 'Solo críticas'],
-    ['muted', 'Silenciada'],
-  ];
 
   interface Props {
     filter: string;
@@ -129,7 +118,11 @@
   function ageText(item: IncidentSummary): { text: string; late: boolean; title: string } {
     const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(item.openedAt)) / 60000));
     const late = item.responseTargetMinutes !== null && minutes > item.responseTargetMinutes;
-    const text = minutes < 60 ? `hace ${minutes} min` : minutes < 2880 ? `hace ${Math.floor(minutes / 60)} h` : `hace ${Math.floor(minutes / 1440)} d`;
+    // Punto H: `hace 3 h 05 m` / `hace 42 min` (el `hace N (min|h|d)` lo exige R2).
+    let text: string;
+    if (minutes < 60) text = `hace ${minutes} min`;
+    else if (minutes < 2880) text = `hace ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} m`;
+    else text = `hace ${Math.floor(minutes / 1440)} d`;
     return { text, late, title: formatMxDateTime(item.openedAt) };
   }
 
@@ -310,31 +303,6 @@
 
   <div class="console-cols">
     <section aria-label="Cola de incidencias" class="col-queue">
-      <section aria-label="Avisos audibles">
-        <div role="group" aria-label="Modalidad de avisos">
-          {#each AUDIO_MODES as [value, label]}
-            <button class="chip" aria-pressed={audioUi.mode === value} onclick={() => setAudioMode(value)}>
-              {label}
-            </button>
-          {/each}
-        </div>
-        {#if !audioUi.audioOn}
-          <button onclick={() => void enableAudioBoard()}>Activar audio</button>
-        {:else}
-          <p>Audio activado</p>
-        {/if}
-        {#if audioUi.denied}<p role="alert">El navegador denegó el audio: vuelve a pulsar «Activar audio».</p>{/if}
-        {#if audioUi.blocked}<p role="alert">Reproducción bloqueada: vuelve a pulsar «Activar audio».</p>{/if}
-        {#if audioUi.feedError}<p role="alert">Avisos no disponibles; el listado sigue en vivo.</p>{/if}
-        <AudioNotice notice={audioUi.notice} onNavigate={onNavigate} onDismiss={dismissAudioNotice} />
-        <button aria-expanded={audioUi.logOpen} onclick={() => { audioUi.logOpen = !audioUi.logOpen; }}>
-          Bitácora de avisos ({audioUi.log.length})
-        </button>
-        {#if audioUi.logOpen}
-          <AudioLogView log={audioUi.log} onNavigate={onNavigate} />
-        {/if}
-      </section>
-
       <section aria-label="Histórico" class="queue-panel">
         <div class="queue-head">
           <h2>Cola de atención</h2>
@@ -345,21 +313,23 @@
           <span class="sr">Buscar incidencias</span>
           <input type="search" name="q" id="cola-buscar" bind:value={q} placeholder="Rastreador, envío, ID o ubicación" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); syncUrl(); } }} />
         </label>
-        <div role="group" aria-label="Filtrar por estado">
-          {#each FILTERS as [value, label]}
-            <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
-              {label}
-            </button>
-          {/each}
-        </div>
-        <div role="group" aria-label="Vistas guardadas" class="views-pills">
-          {#each VIEWS as [value, label]}
-            {#if value !== 'mine' || session.user !== null}
-              <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+        <div class="chip-row">
+          <div role="group" aria-label="Filtrar por estado">
+            {#each FILTERS as [value, label]}
+              <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
                 {label}
               </button>
-            {/if}
-          {/each}
+            {/each}
+          </div>
+          <div role="group" aria-label="Vistas guardadas" class="views-pills">
+            {#each VIEWS as [value, label]}
+              {#if value !== 'mine' || session.user !== null}
+                <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                  {label}
+                </button>
+              {/if}
+            {/each}
+          </div>
         </div>
 
         <form aria-label="Filtros combinables" onsubmit={applyFilters}>
@@ -426,7 +396,9 @@
                     <span class="row-title">{typeLabel(item.alertType)}</span>
                     <span class="row-meta mono">{item.deviceId}{#if item.shipmentId !== null} · {item.shipmentId}{/if} · {typeLabel(item.alertType)}</span>
                     <span class="row-meta">
-                      <span>{statusLabel(item)}</span>
+                      {#if !(item.status === 'open' && item.closedAt === null)}
+                        <span>{statusLabel(item)}</span>
+                      {/if}
                       <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
                       {#if item.simulation}<span class="tag-sim">Simulación</span>{/if}
                       {#if item.status === 'open' && item.closedAt !== null}
@@ -459,7 +431,7 @@
     </section>
 
     <div class="col-context">
-      <ContextPanel incidentId={selectedId} {reloadToken} />
+      <ContextPanel incidentId={selectedId} {reloadToken} alertLabels={catalogLabels} />
     </div>
   </div>
 </div>
@@ -510,6 +482,14 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+  }
+  /* Punto C: los dos grupos de chips fluyen en una sola fila. */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+    margin-top: 10px;
   }
   .queue-sub {
     font-size: 12px;

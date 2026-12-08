@@ -325,15 +325,16 @@ import { onMount } from 'svelte';
     return catalog.find((e) => e.alertType === alertType)?.label ?? alertType;
   };
 
-  /** Duración `H:MM` y nota de meta para la tarjeta «Tiempo sin cerrar». */
+  /** Duración `H h MM m` (o `M:SS` bajo la hora) y nota de meta. */
   const ageParts = (minutes: number | null, target: number | null): { value: string; note: string; late: boolean } => {
     if (minutes === null) return { value: '—', note: 'Sin datos', late: false };
     const h = Math.floor(minutes / 60);
-    const mm = String(minutes % 60).padStart(2, '0');
-    if (target === null) return { value: `${h}:${mm}`, note: 'Sin meta definida', late: false };
+    const m = minutes % 60;
+    const value = h > 0 ? `${h} h ${String(m).padStart(2, '0')} m` : `${m}:00`;
+    if (target === null) return { value, note: 'Sin meta definida', late: false };
     const late = minutes > target;
     return {
-      value: `${h}:${mm}`,
+      value,
       note: late ? `Excede la meta de atención [${target} min]` : `Dentro de la meta [${target} min]`,
       late,
     };
@@ -520,8 +521,8 @@ import { onMount } from 'svelte';
           {/if}
         </section>
       </div>
-      <dl>
-        <div><dt>Estado</dt><dd>{d.status}</dd></div>
+      <dl class="det-dl">
+        <div><dt>Estado</dt><dd>{statusLabel(d)}</dd></div>
         <div><dt>Apertura</dt><dd class="mono" title={d.openedAt}>{formatMxDateTime(d.openedAt)}</dd></div>
         {#if d.closedAt !== null}
           <div><dt>Cierre de la condición</dt><dd class="mono" title={d.closedAt}>{formatMxDateTime(d.closedAt)}</dd></div>
@@ -537,7 +538,7 @@ import { onMount } from 'svelte';
           {#each d.alerts as phase}
             <li>
               {phase.isClosed ? 'Cierre' : 'Apertura'} ·
-              {phase.alertType ?? 'sin tipo'} ·
+              {typeLabel(phase.alertType)} ·
               <span class="mono">{phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span>
             </li>
           {/each}
@@ -797,6 +798,26 @@ import { onMount } from 'svelte';
     color: var(--text);
     font: inherit;
     font-size: 13px;
+  }
+  /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
+  .det-dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .det-dl > div {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .det-dl dt {
+    flex: 0 0 96px;
+    color: var(--muted);
+  }
+  .det-dl dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .card-valor {
     font-size: 32px;

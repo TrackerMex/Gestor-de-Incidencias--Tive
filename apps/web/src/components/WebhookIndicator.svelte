@@ -36,19 +36,18 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
+    padding: 6px 8px;
     border: 1px solid var(--line);
     border-radius: 6px;
     font-size: 12px;
     margin: 0;
+    white-space: nowrap;
+    flex: none;
   }
   .wh-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     flex: 0 0 auto;
-  }
-  .wh-time {
-    color: var(--muted);
   }
 </style>

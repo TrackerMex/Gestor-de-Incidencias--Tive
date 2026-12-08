@@ -9,8 +9,9 @@ import type { Telemetry } from '../lib/types.ts';
   interface Props {
     incidentId: string | null;
     reloadToken: number;
+    alertLabels: Record<string, string>;
   }
-  let { incidentId, reloadToken }: Props = $props();
+  let { incidentId, reloadToken, alertLabels }: Props = $props();
 
   type View =
     | { kind: 'idle' }
@@ -141,7 +142,7 @@ import type { Telemetry } from '../lib/types.ts';
             <li>
               <span aria-hidden="true" class="tl-dot"></span>
               <span>
-                <span>{phase.isClosed ? 'Cierre' : 'Apertura'} · {phase.alertType ?? 'sin tipo'}</span>
+                <span>{phase.isClosed ? 'Cierre' : 'Apertura'} · {phase.alertType === null ? 'sin tipo' : (alertLabels[phase.alertType] ?? phase.alertType)}</span>
                 <span class="mono"> · {phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span>
               </span>
             </li>

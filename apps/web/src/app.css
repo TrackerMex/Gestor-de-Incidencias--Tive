@@ -143,6 +143,25 @@ td {
   color: var(--muted);
 }
 
+/* Punto A: en una sola fila a 1440 px, sin partir etiquetas. */
+.brand-text strong,
+.brand-text span,
+.session-public,
+.login-btn {
+  white-space: nowrap;
+}
+
+header nav[aria-label='Vistas'],
+.head-tools,
+.head-session {
+  min-width: 0;
+}
+
+header nav[aria-label='Vistas'] a,
+header nav[aria-label='Vistas'] button {
+  white-space: nowrap;
+}
+
 .ghost {
   background: transparent;
   color: var(--text);
@@ -282,8 +301,8 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
-  padding: 10px 20px;
+  gap: 6px 8px;
+  padding: 10px 12px 10px 8px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -297,6 +316,13 @@ header {
   .head-session {
     margin-left: 0;
   }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 header nav[aria-label='Vistas'] {
@@ -331,7 +357,7 @@ header nav[aria-label='Vistas'] .nav-current {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .icon-btn {
@@ -340,6 +366,38 @@ header nav[aria-label='Vistas'] .nav-current {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
+}
+
+/* Punto B: avisos audibles en un menú junto al selector de voz. */
+.audio-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.audio-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  min-width: 260px;
+  max-width: min(340px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.audio-panel div[role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .head-session {
@@ -397,14 +455,22 @@ header nav[aria-label='Vistas'] .nav-current {
 .voice-select {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 4px 0 10px;
+  gap: 6px;
+  padding: 0 4px 0 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
   font-size: 12px;
   height: 32px;
   background: transparent;
   color: var(--text);
+}
+
+.voice-select select {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  font: inherit;
+  height: 30px;
 }
 
 .voice-select select {
@@ -492,4 +558,19 @@ main {
 
 [data-theme="light"] .bad {
   color: #b42318;
+}
+
+/* Punto A: todo cabe en una fila a 1440 px. Va al final para imponerse
+   a las reglas base (misma especificidad, la última gana). */
+@media (min-width: 1280px) {
+  .head-tools {
+    flex-wrap: nowrap;
+  }
+  header nav[aria-label='Vistas'] {
+    flex-wrap: nowrap;
+  }
+  header nav[aria-label='Vistas'] a,
+  header nav[aria-label='Vistas'] button {
+    padding: 8px 8px;
+  }
 }

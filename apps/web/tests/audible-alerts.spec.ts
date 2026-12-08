@@ -146,6 +146,11 @@ test.describe('avisos audibles en el tablero público', () => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByLabel('Avisos audibles')).toBeVisible();
+    // Los controles viven en el menú «Avisos» de la cabecera (maqueta):
+    // se abre una vez y queda abierto en la visita.
+    if ((await page.getByRole('button', { name: 'Activar audio' }).count()) === 0) {
+      await page.getByRole('button', { name: 'Avisos' }).click();
+    }
   }
 
   test('R1/R12: selector, activación y bitácora visibles sin sesión y sin Tive', async ({ page }) => {
@@ -217,6 +222,7 @@ test.describe('avisos audibles en el tablero público', () => {
     await page.reload();
     await stubTiles(page);
     await expect(page.getByLabel('Avisos audibles')).toBeVisible();
+    await page.getByRole('button', { name: 'Avisos' }).click();
     await page.getByRole('button', { name: /Bitácora de avisos/ }).click();
     await expect(page.getByLabel('Bitácora de avisos').getByText(/^Aviso emitido$/)).toBeVisible();
     expect(await spokenOf(page)).toHaveLength(0);

@@ -5,9 +5,11 @@
   import { login, logout, refreshSession, session } from './lib/auth.svelte.ts';
   import { initTheme, theme, toggleTheme } from './lib/theme.svelte.ts';
   import { DashboardStream, type StreamStatus } from './lib/sse.ts';
-  import { audioSignal, initAudioBoard } from './lib/audio-board.svelte.ts';
+  import { audioSignal, dismissAudioNotice, enableAudioBoard, initAudioBoard } from './lib/audio-board.svelte.ts';
   import { initWebhookStatus, refreshWebhookStatus, webhookUi } from './lib/webhook-status-board.svelte.ts';
   import WebhookIndicator from './components/WebhookIndicator.svelte';
+  import AudioLogView from './components/AudioLogView.svelte';
+  import AudioNotice from './components/AudioNotice.svelte';
   import Admin from './pages/Admin.svelte';
   import Analytics from './pages/Analytics.svelte';
   import Console from './pages/Console.svelte';
@@ -44,6 +46,7 @@
   ];
 
   let stream: DashboardStream | null = null;
+  let audioMenuOpen = $state(false);
 
   const VOICE_LABEL: Record<AudioMode, string> = {
     all: 'Todas',
@@ -180,6 +183,37 @@
     <button type="button" class="only-wide ghost icon-btn" aria-label="Actualizar ahora" title="Actualizar ahora" onclick={() => refreshNow()}>
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
     </button>
+    <section aria-label="Avisos audibles" class="audio-menu">
+      <button type="button" class="ghost icon-btn" aria-label="Avisos" aria-expanded={audioMenuOpen} title="Avisos audibles" onclick={() => { audioMenuOpen = !audioMenuOpen; }}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+      </button>
+      {#if audioMenuOpen}
+        <div class="audio-panel">
+          <div role="group" aria-label="Modalidad de avisos">
+            {#each AUDIO_MODES as [value, label]}
+              <button class="chip" aria-pressed={audioUi.mode === value} onclick={() => setAudioMode(value)}>
+                {label}
+              </button>
+            {/each}
+          </div>
+          {#if !audioUi.audioOn}
+            <button onclick={() => void enableAudioBoard()}>Activar audio</button>
+          {:else}
+            <p>Audio activado</p>
+          {/if}
+          {#if audioUi.denied}<p role="alert">El navegador denegó el audio: vuelve a pulsar «Activar audio».</p>{/if}
+          {#if audioUi.blocked}<p role="alert">Reproducción bloqueada: vuelve a pulsar «Activar audio».</p>{/if}
+          {#if audioUi.feedError}<p role="alert">Avisos no disponibles; el listado sigue en vivo.</p>{/if}
+          <AudioNotice notice={audioUi.notice} onNavigate={navigate} onDismiss={dismissAudioNotice} />
+          <button aria-expanded={audioUi.logOpen} onclick={() => { audioUi.logOpen = !audioUi.logOpen; }}>
+            Bitácora de avisos ({audioUi.log.length})
+          </button>
+          {#if audioUi.logOpen}
+            <AudioLogView log={audioUi.log} onNavigate={navigate} />
+          {/if}
+        </div>
+      {/if}
+    </section>
     <button type="button" class="ghost icon-btn" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
       {#if theme.name === 'dark'}☾{:else}☀{/if}
     </button>
