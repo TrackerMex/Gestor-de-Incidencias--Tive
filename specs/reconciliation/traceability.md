@@ -13,7 +13,7 @@ tags: [harness, spec]
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
 | R5 | pendiente | pendiente |
-| R6 | pendiente | pendiente |
+| R6 | `apps/api/src/config/reconciliation-config.test.ts::R6: loadReconciliationConfig lee las variables RECONCILIATION_*` + `apps/api/src/reconciliation/infrastructure/reconciliation-loop.test.ts::R6: el bucle programa rondas scheduled sin ráfaga inicial` | C2 feat(reconciliation): configuración RECONCILIATION_* y bucle automático (R6) |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |

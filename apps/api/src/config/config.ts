@@ -21,6 +21,12 @@ export const CONFIG_ENV_VARS = [
   'AUTH_SESSION_TTL_HOURS',
   'ADMIN_EMAIL',
   'ADMIN_PASSWORD',
+  'RECONCILIATION_ENABLED',
+  'RECONCILIATION_INTERVAL_MS',
+  'RECONCILIATION_OVERLAP_MINUTES',
+  'RECONCILIATION_INITIAL_LOOKBACK_HOURS',
+  'RECONCILIATION_MAX_SHIPMENT_FAILURES',
+  'RECONCILIATION_PARKED_RETRY_MINUTES',
 ] as const;
 
 export interface IngestionConfig {
@@ -198,5 +204,50 @@ export function loadTiveConfig(env: Env): TiveClientConfig {
     baseUrl,
     timeoutMs: integerInRange('TIVE_API_TIMEOUT_MS', env.TIVE_API_TIMEOUT_MS, 10000, 1, 600_000),
     tokenRefreshMarginS: integerInRange('TIVE_TOKEN_REFRESH_MARGIN_S', env.TIVE_TOKEN_REFRESH_MARGIN_S, 60, 0, 3600),
+  };
+}
+
+export interface ReconciliationConfig {
+  /** Maestro del bucle automático; en `false` no arranca (por defecto `true`). */
+  readonly enabled: boolean;
+  /** Milisegundos entre el fin de un ciclo y el inicio del siguiente (por defecto `900000` = 15 min). */
+  readonly intervalMs: number;
+  /** Solape en minutos restado al checkpoint de cada envío (por defecto `30`). */
+  readonly overlapMinutes: number;
+  /** Ventana inicial en horas sin checkpoint propio (por defecto `24`). */
+  readonly initialLookbackHours: number;
+  /** Fallos consecutivos antes de apartar un envío (por defecto `5`). */
+  readonly maxShipmentFailures: number;
+  /** Minutos antes de reintentar solo un envío apartado (por defecto `60`). */
+  readonly parkedRetryMinutes: number;
+}
+
+/** Lee la configuración de conciliación (R6 de #7). No toca `loadConfig`. */
+export function loadReconciliationConfig(env: Env): ReconciliationConfig {
+  return {
+    enabled: booleanFlag('RECONCILIATION_ENABLED', env.RECONCILIATION_ENABLED, true),
+    intervalMs: integerInRange('RECONCILIATION_INTERVAL_MS', env.RECONCILIATION_INTERVAL_MS, 900_000, 1, 3_600_000),
+    overlapMinutes: integerInRange('RECONCILIATION_OVERLAP_MINUTES', env.RECONCILIATION_OVERLAP_MINUTES, 30, 1, 10_080),
+    initialLookbackHours: integerInRange(
+      'RECONCILIATION_INITIAL_LOOKBACK_HOURS',
+      env.RECONCILIATION_INITIAL_LOOKBACK_HOURS,
+      24,
+      1,
+      720,
+    ),
+    maxShipmentFailures: integerInRange(
+      'RECONCILIATION_MAX_SHIPMENT_FAILURES',
+      env.RECONCILIATION_MAX_SHIPMENT_FAILURES,
+      5,
+      1,
+      100,
+    ),
+    parkedRetryMinutes: integerInRange(
+      'RECONCILIATION_PARKED_RETRY_MINUTES',
+      env.RECONCILIATION_PARKED_RETRY_MINUTES,
+      60,
+      1,
+      10_080,
+    ),
   };
 }
