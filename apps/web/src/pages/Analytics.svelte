@@ -164,10 +164,10 @@
       <div class="sr">
         <table>
           <caption>Incidencias por tipo</caption>
-          <thead><tr><th>Tipo</th><th>Etiqueta</th><th>Incidencias</th></tr></thead>
+          <thead><tr><th>Tipo</th><th>Incidencias</th></tr></thead>
           <tbody>
             {#each view.summary.byType as row (`${row.alertType}`)}
-              <tr><td>{row.alertType ?? 'Sin tipo'}</td><td>{row.label}</td><td>{row.count}</td></tr>
+              <tr><td>{row.alertType ?? 'Sin tipo'}</td><td>{row.count}</td></tr>
             {/each}
           </tbody>
         </table>
