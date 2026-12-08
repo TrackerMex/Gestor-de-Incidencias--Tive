@@ -2,6 +2,7 @@
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
   import { ApiError, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, postResolve, type OperationsSync, type OperationsView } from '../lib/api.ts';
+import { onMount } from 'svelte';
   import { session } from '../lib/auth.svelte.ts';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentDetail, type Telemetry } from '../lib/types.ts';
@@ -257,6 +258,30 @@
     void load();
   }
 
+  let resolveOutcomeEl: HTMLSelectElement | null = $state(null);
+
+  // Atajos de la consola (R7): `A` atiende y `C` enfoca el resultado del cierre.
+  function onConsoleAttend(): void {
+    if (session.user === null || busy || ops === null || ops.incident.status !== 'open') return;
+    void attend();
+  }
+
+  function onConsoleResolve(): void {
+    if (session.user === null || busy || ops === null) return;
+    if (ops.incident.status !== 'open' && ops.incident.status !== 'in_progress') return;
+    resolveOutcomeEl?.scrollIntoView({ block: 'center' });
+    resolveOutcomeEl?.focus({ preventScroll: true });
+  }
+
+  onMount(() => {
+    window.addEventListener('ui-console:attend', onConsoleAttend);
+    window.addEventListener('ui-console:open-resolve', onConsoleResolve);
+    return () => {
+      window.removeEventListener('ui-console:attend', onConsoleAttend);
+      window.removeEventListener('ui-console:open-resolve', onConsoleResolve);
+    };
+  });
+
   const telemetry = (): Telemetry | null => (view.kind === 'ready' ? view.telemetry : view.kind === 'error' ? view.telemetry : null);
   const detail = (): IncidentDetail | null =>
     view.kind === 'ready' ? view.detail : view.kind === 'error' ? view.detail : null;
@@ -446,7 +471,7 @@
               <form onsubmit={resolve}>
                 <h4>Resolver incidencia</h4>
                 <label>Resultado
-                  <select bind:value={outcome}>
+                  <select id="resolver-outcome" bind:value={outcome} bind:this={resolveOutcomeEl}>
                     {#each OUTCOMES as option}
                       <option value={option.value}>{option.label}</option>
                     {/each}

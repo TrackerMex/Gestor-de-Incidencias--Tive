@@ -2,11 +2,13 @@ import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '../../api/src/db/test-helpers.ts';
+import { ScryptPasswordHasher } from '../../api/src/auth/infrastructure/scrypt-password-hasher.ts';
 import { queryDb, seedDashboard, startApi, startWeb } from './helpers/servers.ts';
 import { stubTiles } from './helpers/tiles.ts';
 
 const API_PORT = 47234;
 const WEB_PORT = 57234;
+const SECRET = 'web-ui-console-secret-que-supera-32-chars!!';
 const dbUrl = scratchDatabaseUrl('web-ui-console');
 const distDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
@@ -22,6 +24,12 @@ test.describe('ui-console: consola de operación', () => {
   test.beforeAll(async () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
+    const hasher = new ScryptPasswordHasher();
+    await queryDb(
+      dbUrl,
+      `INSERT INTO users (email, password_hash, role) VALUES ('mon@example.com', $1, 'monitorista')`,
+      [await hasher.hash('mon-12345678')],
+    );
     await queryDb(
       dbUrl,
       `INSERT INTO alert_catalog (alert_type, label, severity, protocol_steps, response_target_minutes) VALUES ('TEMP_HIGH', 'Temperatura alta', 'critica', '["Revisar la lectura"]', 30)`,
@@ -51,9 +59,10 @@ test.describe('ui-console: consola de operación', () => {
       `INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ('22222222-2222-4222-8222-222222222222', 'resolved', $1, '{"outcome":"false_alarm","closingNotes":"nada que hacer"}')`,
       [iso(NOW - 26 * HOUR + 20 * 60_000)],
     );
-    ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
+    ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
   });
+
 
   test.afterAll(async () => {
     await stopWeb?.();
@@ -179,6 +188,40 @@ test.describe('ui-console: consola de operación', () => {
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/99999999-9999-4999-8999-999999999999`);
     await expect(page.getByText('Incidencia no encontrada')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Cola de incidencias' })).toBeVisible();
+  });
+
+  /** R7: atajos de teclado J/K/A/C//. */
+  test('R7: J/K navegan y / enfoca el buscador', async ({ page }) => {
+    await stubTiles(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/incidents/11111111-1111-4111-8111-111111111111`);
+    await expect(page.getByRole('link', { name: '33333333-3333-4333-8333-333333333333' })).toBeVisible();
+    await page.keyboard.press('j');
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/incidents/33333333-3333-4333-8333-333333333333`);
+    await page.keyboard.press('k');
+    await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/incidents/11111111-1111-4111-8111-111111111111`);
+    await page.keyboard.press('/');
+    await expect(page.locator('#cola-buscar')).toBeFocused();
+  });
+
+  test('R7: A atiende con sesión y C enfoca el cierre', async ({ page }) => {
+    await stubTiles(page);
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+    await page.getByLabel('Correo').fill('mon@example.com');
+    await page.getByLabel('Contraseña').fill('mon-12345678');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.getByText('mon@example.com · monitorista')).toBeVisible();
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/11111111-1111-4111-8111-111111111111`);
+    await expect(page.getByRole('button', { name: 'Atender' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
+    await page.keyboard.press('a');
+    await expect(page.getByText('En progreso · mon@example.com')).toBeVisible();
+    await page.keyboard.press('c');
+    await expect(page.locator('#resolver-outcome')).toBeFocused();
   });
 });
 

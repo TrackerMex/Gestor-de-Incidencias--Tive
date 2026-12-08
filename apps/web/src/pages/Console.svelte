@@ -2,6 +2,7 @@
   import { getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
   import { audioUi, dismissAudioNotice, enableAudioBoard, setAudioMode } from '../lib/audio-board.svelte.ts';
   import type { AudioMode } from '../lib/audio-modes.ts';
+  import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
   import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
   import { session } from '../lib/auth.svelte.ts';
@@ -236,6 +237,43 @@
     }
   }
 
+  function selectedItem(): IncidentSummary | null {
+    if (selectedId === null) return null;
+    return items.find((item) => item.id === selectedId) ?? null;
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey || session.loginOpen) return;
+    const selected = selectedItem();
+    const action = resolveShortcut(event.key, {
+      inField: isEditableTarget(event.target),
+      hasSelection: selectedId !== null,
+      canAttend: selected !== null && selected.status === 'open' && session.user !== null,
+      canResolve: selected !== null && selected.status !== 'resolved' && session.user !== null,
+    });
+    if (action === null) return;
+    event.preventDefault();
+    if (action === 'next') {
+      const ids = items.map((item) => item.id);
+      const next = selectedId === null ? ids[0] : (ids[(ids.indexOf(selectedId) + 1) % Math.max(ids.length, 1)] as string | undefined);
+      if (next !== undefined) onNavigate(`/incidents/${next}`);
+    } else if (action === 'prev') {
+      const ids = items.map((item) => item.id);
+      const index = ids.indexOf(selectedId ?? '');
+      const prev = index > 0 ? ids[index - 1] : undefined;
+      if (prev !== undefined) onNavigate(`/incidents/${prev}`);
+    } else if (action === 'focus-search') {
+      const input = document.getElementById('cola-buscar');
+      const details = input?.closest('details');
+      if (details instanceof HTMLDetailsElement && !details.open) details.open = true;
+      (input as HTMLElement | null)?.focus();
+    } else if (action === 'attend') {
+      window.dispatchEvent(new CustomEvent('ui-console:attend'));
+    } else if (action === 'open-resolve') {
+      window.dispatchEvent(new CustomEvent('ui-console:open-resolve'));
+    }
+  }
+
   // Recarga por filtro, token SSE o primera carga.
   $effect(() => {
     const currentSearch = search;
@@ -251,6 +289,7 @@
   });
 </script>
 
+<svelte:window onkeydown={onKeydown} />
 <div class={`console ${selectedId === null ? 'no-selection' : 'has-selection'}`}>
   <KpiStrip {kpis} error={kpisError} />
 
