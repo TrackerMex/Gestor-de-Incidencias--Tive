@@ -143,3 +143,12 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_gap-detection.md`, `progress/review_gap-detection.md`.
 - **Commits:** `624b73c`..`6a37ba2`, merge `6a9249c`.
 - **Estado final:** done
+
+## Sesión 2026-12-08 — dashboard-filters (id: 14)
+
+- **Feature:** filtros combinables, búsqueda y KPIs de la maqueta (turno desde las 00:00 en hora de México) y exportación a Excel con `exceljs` 4.4.0. Exportar exige sesión, queda auditado y neutraliza fórmulas; con más de 5 000 filas se recorta con aviso. Crea la **severidad en SQL** en `apps/api/src/alert-catalog/domain/alert-catalog-severity-sql.ts` (`severitySqlPredicate`) y los índices compartidos (migración 0012). Reutiliza la regla única de simulación. Issue TIV-14.
+- **Spec:** [[specs/dashboard-filters/requirements|spec]] (R1–R10 y respuestas del humano, aprobada el 2026-12-07).
+- **Acciones:** implementer OpenCode → reviewer Antigravity: aprobado.
+- **Resultado:** `./init.sh` en verde en main. Reportes: `progress/impl_dashboard-filters.md`, `progress/review_dashboard-filters.md`.
+- **Commits:** `75dbfc3`..`98d518d`, merge `f27c22e`.
+- **Estado final:** done

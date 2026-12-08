@@ -199,7 +199,7 @@
     "id": 14,
     "name": "dashboard-filters",
     "issue": "TIV-14",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P3",
     "description": "Filtros (estado, tipo, severidad, dispositivo, rango de fechas), búsqueda, KPIs (abiertas, atendidas, tiempo de atención) y exportación a Excel (.xlsx). Exportar requiere sesión (monitorista o admin) y queda auditado. Fechas en hora de México.",
     "acceptance_criteria": [
@@ -216,7 +216,7 @@
     "id": 15,
     "name": "analytics",
     "issue": "TIV-15",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P3",
     "description": "Analítica de incidencias: por tipo, evolución por hora (hora de México), por severidad, top 10 de dispositivos, dispositivos reincidentes y tasa de atención. Pública, porque usa datos del webhook (decisión humana 2026-12-07).",
     "acceptance_criteria": [

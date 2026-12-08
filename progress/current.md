@@ -8,14 +8,14 @@
 ## Sesión en curso
 
 ```
-feature: dashboard-filters
-id: 14
-issue: TIV-14
+feature: analytics
+id: 15
+issue: TIV-15
 inicio: 2026-12-08
-rama: TIV-14-dashboard-filters (worktree .worktrees/impl-dashboard-filters)
+rama: TIV-15-analytics (worktree .worktrees/impl-analytics)
 plan:
-  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_dashboard-filters.md
-  - reviewer: Antigravity o Codex → progress/review_dashboard-filters.md
+  - implementer: OpenCode (herdr w2:p3), TDD + respuestas del humano → progress/impl_analytics.md
+  - reviewer: Antigravity o Codex → progress/review_analytics.md
 estado: in_progress
 modo: supervisor automático
 bloqueos: —
