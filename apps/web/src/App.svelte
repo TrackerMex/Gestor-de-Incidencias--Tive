@@ -10,6 +10,7 @@
   import List from './pages/List.svelte';
   import Detail from './pages/Detail.svelte';
   import Admin from './pages/Admin.svelte';
+  import Analytics from './pages/Analytics.svelte';
 
   let href = $state(window.location.href);
   let reloadToken = $state(0);
@@ -69,6 +70,10 @@
     return pathname === '/admin' || pathname.startsWith('/admin/');
   }
 
+  function isAnalyticsPath(): boolean {
+    return new URL(href).pathname === '/analytics';
+  }
+
   async function submitLogin(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     await login(email, password);
@@ -120,6 +125,8 @@
 <main>
   {#if isAdminPath()}
     <Admin onNavigate={navigate} refreshToken={adminTick} />
+  {:else if isAnalyticsPath()}
+    <Analytics />
   {:else if detailId() !== null}
     {@const currentId = detailId()}
     {#if currentId !== null}
@@ -131,6 +138,10 @@
 </main>
 
 <footer>
+  <nav aria-label="Vistas">
+    <a href="/" onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
+    <a href="/analytics" onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
+  </nav>
   <p class="mono">
     {#if streamStatus === 'reconectando'}Reconectando · {:else}En vivo (SSE) · {/if}
     {MX_LABEL}
