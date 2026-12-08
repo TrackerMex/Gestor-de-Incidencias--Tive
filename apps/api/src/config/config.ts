@@ -33,6 +33,7 @@ export const CONFIG_ENV_VARS = [
   'GAP_CONTEXT_MAX_AGE_MS',
   'GAP_TRIGGER_COOLDOWN_MS',
   'EXPORT_MAX_ROWS',
+  'ANALYTICS_REPEAT_THRESHOLD',
 ] as const;
 
 export interface IngestionConfig {
@@ -292,5 +293,17 @@ export interface DashboardExportConfig {
 export function loadDashboardExportConfig(env: Env): DashboardExportConfig {
   return {
     maxRows: integerInRange('EXPORT_MAX_ROWS', env.EXPORT_MAX_ROWS, 5000, 1, 1_000_000),
+  };
+}
+
+export interface AnalyticsConfig {
+  /** Incidencias del mismo tipo en el periodo para marcar un dispositivo como reincidente (por defecto `3`). */
+  readonly repeatThreshold: number;
+}
+
+/** Lee el umbral de reincidentes (R5 de #15). No toca `loadConfig`. */
+export function loadAnalyticsConfig(env: Env): AnalyticsConfig {
+  return {
+    repeatThreshold: integerInRange('ANALYTICS_REPEAT_THRESHOLD', env.ANALYTICS_REPEAT_THRESHOLD, 3, 2, 1_000_000),
   };
 }
