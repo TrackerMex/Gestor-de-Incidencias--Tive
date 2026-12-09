@@ -11,11 +11,11 @@ tags: [harness, spec]
 | R1 | `apps/api/src/dashboard/infrastructure/dashboard-kpis.integration.test.ts::R1 (#21): oldestUnattended es la incidencia open más antigua del conjunto filtrado` (4 tests: in_progress/resueltas/simulación más antiguas, filtro `alertType`, empate por `id`, sin open → `null`) | `993ed2f` fix(console-triage-fixes): «Más antigua sin atender» es la open más antigua, con su propia meta (R1,R2,R3) |
 | R2 | `apps/api/src/dashboard/infrastructure/dashboard-kpis.integration.test.ts::R2 (#21): targetMinutes y overTarget salen de la incidencia elegida; la meta no elige` (3 tests: meta amplia frente a corta vencida, sin entrada en catálogo, vencida con su propia meta) | `993ed2f` fix(console-triage-fixes): «Más antigua sin atender» es la open más antigua, con su propia meta (R1,R2,R3) |
 | R3 | `apps/web/tests/console-triage-fixes.spec.ts::R3 (#21): franja de Monitoreo, Modo muro y Guardia muestran unas 3 h y la meta de esa incidencia` | `993ed2f` fix(console-triage-fixes): «Más antigua sin atender» es la open más antigua, con su propia meta (R1,R2,R3) |
-| R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
-| R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
+| R4 | `apps/web/tests/console-triage-fixes.spec.ts::R4 (#21): una señal SSE actualiza el detalle en su sitio, sin «Cargando…» y sin mover el foco` | `fc7af8b` fix(console-triage-fixes): el refresco del detalle no pasa por «Cargando…» ni borra los pasos marcados (R4,R5,R6,R7,R8) |
+| R5 | `apps/web/src/lib/protocol-marks.test.ts::R5 (#21): reconcileProtocolMarks concilia las marcas por texto y ordinal` (8 casos); `apps/web/tests/console-triage-fixes.spec.ts::R5 (#21): si el catálogo cambia los pasos, una señal concilia las marcas por texto`; `apps/web/tests/console-triage-fixes.spec.ts::R5 (#21): una marca hecha mientras la respuesta del detalle está retenida sobrevive` | `fc7af8b` fix(console-triage-fixes): el refresco del detalle no pasa por «Cargando…» ni borra los pasos marcados (R4,R5,R6,R7,R8) |
+| R6 | `apps/web/tests/console-triage-fixes.spec.ts::R6 (#21): otra incidencia empieza sin marcas y al volver a la anterior tampoco las hay` | `fc7af8b` fix(console-triage-fixes): el refresco del detalle no pasa por «Cargando…» ni borra los pasos marcados (R4,R5,R6,R7,R8) |
+| R7 | `apps/web/tests/console-triage-fixes.spec.ts::R7 (#21): si el refresco del detalle falla se conservan datos y marcas, con aviso que se retira al recuperar`; `apps/web/tests/console-triage-fixes.spec.ts::R7 (#21): un error de la telemetría también conserva lo anterior y «Reintentar» lo recupera`; `apps/web/tests/console-triage-fixes.spec.ts::R7 (#21): un 404 del detalle durante el refresco muestra «Incidencia no encontrada»` | `fc7af8b` fix(console-triage-fixes): el refresco del detalle no pasa por «Cargando…» ni borra los pasos marcados (R4,R5,R6,R7,R8) |
+| R8 | `apps/web/tests/console-triage-fixes.spec.ts::R8 (#21): el cierre guiado recibe y envía las marcas conservadas tras una señal` | `fc7af8b` fix(console-triage-fixes): el refresco del detalle no pasa por «Cargando…» ni borra los pasos marcados (R4,R5,R6,R7,R8) |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
 | R11 | pendiente | pendiente |

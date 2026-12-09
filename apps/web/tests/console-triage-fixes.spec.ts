@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { Client } from 'pg';
 import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '../../api/src/db/test-helpers.ts';
 import { ScryptPasswordHasher } from '../../api/src/auth/infrastructure/scrypt-password-hasher.ts';
 import { queryDb, seedDashboard, startApi, startWeb } from './helpers/servers.ts';
@@ -77,7 +78,7 @@ test.describe('R3 (#21): las vistas muestran la antigüedad de la open más anti
   });
 });
 
-// ─── R4–R8: refresco del detalle sin perder el protocolo ─────────────────────────
+// ─── R4–R10: refresco del detalle y fila seleccionada ─────────────────────────
 
 const API_PORT = 47262;
 const WEB_PORT = 57262;
@@ -182,7 +183,7 @@ async function loginAsMonitor(page: Page): Promise<void> {
   await expect(page.getByText('mon@example.com ·')).toBeVisible();
 }
 
-test.describe('R4–R8 (#21): refresco del detalle sin perder el protocolo', () => {
+test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => {
   let stopApi: (() => Promise<void>) | undefined;
   let stopWeb: (() => Promise<void>) | undefined;
 
@@ -394,4 +395,230 @@ test.describe('R4–R8 (#21): refresco del detalle sin perder el protocolo', () 
       { id: 'step-2', checked: true },
     ]);
   });
+
+  for (const theme of ['dark', 'light'] as const) {
+    test(`R9 (#21): solo la fila abierta lleva aria-current, fondo --selected y barra de 4 px de --accent (${theme})`, async ({ page }) => {
+      await page.addInitScript((name) => localStorage.setItem('tive.theme', name), theme);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openDetail(page, ID.r9);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const tokens = await resolvedTokens(page);
+      // Contraste de la barra (≥3:1) frente a --selected y frente a --panel.
+      expect(contrast(tokens.accent, tokens.selected)).toBeGreaterThanOrEqual(3);
+      expect(contrast(tokens.accent, tokens.panel)).toBeGreaterThanOrEqual(3);
+      await page.mouse.move(0, 0);
+      await expectOnlySelected(page, ID.r9, tokens);
+      // Tras una señal SSE la cola se relee y la marca sigue en la misma fila.
+      const listReload = page.waitForResponse((r) => pathOf(r.url()) === '/api/dashboard/incidents', { timeout: 15_000 });
+      await signalWithReading(DEVICE.r9, 29);
+      await listReload;
+      await expectOnlySelected(page, ID.r9, tokens);
+    });
+
+    test(`R10 (#21): la selección se distingue del puntero, el foco y el resaltado de alta (${theme})`, async ({ page }) => {
+      await page.addInitScript((name) => localStorage.setItem('tive.theme', name), theme);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openDetail(page, ID.r10);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const tokens = await resolvedTokens(page);
+      const selected = queueRow(page, ID.r10);
+      const other = queueRow(page, ID.r9);
+
+      // :hover se aplica en el siguiente fotograma: se reintenta la lectura.
+      const hovered = async (row: RowLocator) => {
+        const style = await rowStyle(row);
+        return { hover: await row.evaluate((el) => el.matches(':hover')), background: style.background, boxShadow: style.boxShadow };
+      };
+      // Puntero sobre la seleccionada: conserva --selected y la barra.
+      await selected.hover();
+      await expect.poll(() => hovered(selected)).toEqual({ hover: true, background: tokens.selected, boxShadow: tokens.bar });
+      // Puntero sobre otra fila: --hover y sin barra.
+      await other.hover();
+      await expect.poll(() => hovered(other)).toEqual({ hover: true, background: tokens.hover, boxShadow: 'none' });
+      await page.mouse.move(0, 0);
+
+      // Foco: contorno de 2 px de --focus separado 2 px; en la no seleccionada no añade barra ni --selected.
+      await page.keyboard.press('Shift');
+      await other.focus();
+      const focusedOther = await rowStyle(other);
+      expect(focusedOther).toMatchObject({ outline: `${tokens.focus} solid 2px`, outlineOffset: '2px', boxShadow: 'none' });
+      expect(focusedOther.background).not.toBe(tokens.selected);
+      await selected.focus();
+      expect(await rowStyle(selected)).toMatchObject({
+        outline: `${tokens.focus} solid 2px`,
+        outlineOffset: '2px',
+        background: tokens.selected,
+        boxShadow: tokens.bar,
+      });
+      await page.locator('body').focus();
+
+      // Resaltado de alta (#19) en una fila no seleccionada: anillo de 2 px, sin --selected ni barra.
+      // Con un detalle abierto, una alta real se selecciona (#19 R4), así que el resaltado
+      // se aplica con la clase que pone la consola para comprobar sus reglas.
+      await other.evaluate((el) => el.classList.add('new-arrival'));
+      const arrival = await rowStyle(other);
+      expect(arrival.boxShadow).toBe(tokens.ring);
+      expect(arrival.background).not.toBe(tokens.selected);
+      // Alta y selección a la vez: se ven las dos marcas.
+      await selected.evaluate((el) => el.classList.add('new-arrival'));
+      expect(await rowStyle(selected)).toMatchObject({ background: tokens.selected, boxShadow: tokens.barAndRing });
+    });
+  }
+
+  test('R10 (#21): una alta real sin detalle abierto solo se resalta con el anillo, sin marca de selección', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await stubTiles(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const baseline = page.waitForResponse(
+      (r) => r.url().includes('/api/dashboard/incident-arrivals') && !r.url().includes('after=') && r.ok(),
+      { timeout: 15_000 },
+    );
+    await page.goto(`${ROOT}/`);
+    await baseline;
+    const arrivalId = '3a210000-0000-4000-8000-0000000000a1';
+    const seen = page.waitForResponse(
+      async (r) => {
+        if (!r.url().includes('/api/dashboard/incident-arrivals?after=')) return false;
+        try {
+          const body = (await r.json()) as { items?: Array<{ incidentId?: string }> };
+          return body.items?.some((item) => item.incidentId === arrivalId) ?? false;
+        } catch {
+          return false;
+        }
+      },
+      { timeout: 15_000 },
+    );
+    await insertArrival(arrivalId, 'dev-arrival');
+    await seen;
+    const row = page.locator('.q-row.new-arrival');
+    await expect(row).toHaveAttribute('aria-label', arrivalId);
+    await page.mouse.move(0, 0);
+    const tokens = await resolvedTokens(page);
+    const style = await rowStyle(row);
+    expect(style.boxShadow).toBe(tokens.ring);
+    expect(style.background).not.toBe(tokens.selected);
+    await expect(page.locator('.q-row[aria-current]')).toHaveCount(0);
+  });
 });
+
+/** Alta con su evento `opened` de origen webhook, como la registra el worker (#19). */
+async function insertArrival(incidentId: string, deviceId: string): Promise<void> {
+  const client = new Client({ connectionString: dbUrl });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type, raw) VALUES ($1, false, $2, now(), 'PROTO_A', '{"n":1}')`,
+      [`AL-${incidentId.slice(0, 8)}`, deviceId],
+    );
+    await client.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`, [
+      incidentId,
+      deviceId,
+      `AL-${incidentId.slice(0, 8)}`,
+    ]);
+    await client.query(`INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`, [
+      incidentId,
+      JSON.stringify({ source: 'webhook' }),
+    ]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+interface Tokens {
+  selected: string;
+  hover: string;
+  panel: string;
+  accent: string;
+  focus: string;
+  /** `box-shadow` calculado de la barra de 4 px de `--accent`. */
+  bar: string;
+  /** `box-shadow` calculado del anillo de 2 px de `--accent` del resaltado de alta. */
+  ring: string;
+  barAndRing: string;
+}
+
+/** Resuelve los tokens del tema activo con una sonda, en el mismo formato que `getComputedStyle`. */
+async function resolvedTokens(page: Page): Promise<Tokens> {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    document.body.append(probe);
+    const color = (name: string): string => {
+      probe.style.backgroundColor = `var(${name})`;
+      return getComputedStyle(probe).backgroundColor;
+    };
+    const shadow = (value: string): string => {
+      probe.style.boxShadow = value;
+      return getComputedStyle(probe).boxShadow;
+    };
+    const tokens = {
+      selected: color('--selected'),
+      hover: color('--hover'),
+      panel: color('--panel'),
+      accent: color('--accent'),
+      focus: color('--focus'),
+      bar: shadow('inset 4px 0 0 var(--accent)'),
+      ring: shadow('inset 0 0 0 2px var(--accent)'),
+      barAndRing: shadow('inset 4px 0 0 var(--accent), inset 0 0 0 2px var(--accent)'),
+    };
+    probe.remove();
+    return tokens;
+  });
+}
+
+type RowLocator = ReturnType<Page['locator']>;
+
+async function rowStyle(row: RowLocator) {
+  return row.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const top = el.querySelector('.row-top')?.getBoundingClientRect().left ?? 0;
+    return {
+      background: style.backgroundColor,
+      boxShadow: style.boxShadow,
+      outline: `${style.outlineColor} ${style.outlineStyle} ${style.outlineWidth}`,
+      outlineOffset: style.outlineOffset,
+      paddingLeft: style.paddingLeft,
+      borderLeft: style.borderLeftWidth,
+      contentInset: Math.round(top - el.getBoundingClientRect().left),
+      current: el.getAttribute('aria-current'),
+    };
+  });
+}
+
+async function expectOnlySelected(page: Page, id: string, tokens: Tokens): Promise<void> {
+  const rows = page.getByLabel('Cola de incidencias').locator('.q-row');
+  await expect(rows.first()).toBeVisible();
+  const count = await rows.count();
+  expect(count).toBeGreaterThan(1);
+  const selected = await rowStyle(queueRow(page, id));
+  expect(selected).toMatchObject({ current: 'page', background: tokens.selected, boxShadow: tokens.bar });
+  for (let i = 0; i < count; i += 1) {
+    const row = rows.nth(i);
+    if ((await row.getAttribute('aria-label')) === id) continue;
+    const style = await rowStyle(row);
+    expect(style.current).toBeNull();
+    expect(style.background).not.toBe(tokens.selected);
+    expect(style.boxShadow).toBe('none');
+    // La barra es una sombra interior: no desplaza el contenido de la fila seleccionada.
+    expect(style.contentInset).toBe(selected.contentInset);
+    expect(style.paddingLeft).toBe(selected.paddingLeft);
+    expect(style.borderLeft).toBe(selected.borderLeft);
+  }
+}
+
+/** Contraste WCAG entre dos colores `rgb(r, g, b)`. */
+function contrast(a: string, b: string): number {
+  const luminance = (rgb: string): number => {
+    const [r, g, bl] = (rgb.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map((v) => {
+      const c = Number(v) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (bl ?? 0);
+  };
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+}
