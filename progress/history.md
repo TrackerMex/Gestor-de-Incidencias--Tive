@@ -197,3 +197,8 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 
 - R1–R2 Analítica (Codex) y R3–R9 consola, voz y sonidos (OpenCode, con diagnóstico de R4–R5 de Codex).
 - Revisión: Antigravity → progress/review_prototype-extras.md (parcial R1–R2 y final). Merge local 1e34421, sin push.
+
+## 2026-12-08 — #20 ui-redesign (TIV-20) ✅
+
+- Parte A (Codex: tokens, navegación, Analítica, Admin, Login, Muro) y parte B (OpenCode: Monitoreo, detalle, Histórico, Guardia móvil). Guía: skill design-taste-frontend adaptada a tablero.
+- Revisión: Antigravity → progress/review_ui-redesign.md (rechazo por color de prueba y trazabilidad; corregido y aprobado). 136 capturas; aprobadas por el humano. Merge local 58416f8, sin push.

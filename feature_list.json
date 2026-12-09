@@ -336,7 +336,7 @@
     "id": 20,
     "name": "ui-redesign",
     "issue": "TIV-20",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P1",
     "description": "Rediseño visual de todas las pantallas (Monitoreo y detalle, Histórico, Analítica, Administración, Login, Modo muro y móvil): jerarquía clara y fácil de entender, todos los datos visibles, responsivo al 100% de 360 a 1920 px y sin aspecto genérico «hecho por IA». Guía: skill design-taste-frontend (.claude/skills/design-taste-frontend) adaptada a un tablero de operaciones. Sustituye a la maqueta como referencia visual una vez aprobado.",
     "acceptance_criteria": [
