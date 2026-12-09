@@ -11,6 +11,13 @@ import { DrizzleIncidentRecords } from '@/incidents/infrastructure/drizzle-incid
 import { createIncidentLifecycle } from '@/incidents/application/manage-incident.use-case.ts';
 import { RunReconciliationRound } from '@/reconciliation/application/run-reconciliation-round.use-case.ts';
 import { DrizzleCheckpointStore } from './drizzle-checkpoint-store.ts';
+import { HttpTiveApiClient } from '@/tive-api/infrastructure/http-tive-api-client.ts';
+import type { FetchFn } from '@/tive-api/infrastructure/tive-transport.ts';
+import { DrizzleDashboardRepository } from '@/dashboard/infrastructure/drizzle-dashboard-repository.ts';
+import { GetIncidentTelemetry } from '@/dashboard/application/get-incident-telemetry.use-case.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { restSampleText } from '@/test-support/rest-samples.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('reconciliation-round');
@@ -300,5 +307,69 @@ describe('R7 (#24): la ronda guarda la ubicación de las lecturas api', () => {
       },
       { source: 'api', latitude: null, longitude: null, location_address: null, location_method: null },
     ]);
+  });
+});
+
+describe('R17 (#24): de trackerData real a la telemetría de la consola', () => {
+  test('cliente con la muestra, ronda, almacén y telemetría con rango explícito dan la ubicación', async () => {
+    const fetchFn: FetchFn = (url) => {
+      const target = new URL(url);
+      const path = target.pathname;
+      if (path.endsWith('/authenticate'))
+        return Promise.resolve(Response.json({ access_token: 'tok', expires_in: 3600 }));
+      if (path.endsWith('/trackerData')) {
+        return Promise.resolve(new Response(restSampleText('shipment-tracker-data.json'), { status: 200 }));
+      }
+      if (path.endsWith('/alerts')) return Promise.resolve(Response.json({ data: [] }));
+      if (path === '/public/v3/Shipments') {
+        const completed = target.searchParams.getAll('States').includes('Completed');
+        return Promise.resolve(
+          Response.json({ data: completed ? [] : [{ shipmentId: 'muestra-200', deviceIds: ['muestra-201'] }] }),
+        );
+      }
+      if (path.startsWith('/public/v3/Devices/')) {
+        return Promise.resolve(new Response(restSampleText('device-last-location.json'), { status: 200 }));
+      }
+      return Promise.resolve(new Response('', { status: 404 }));
+    };
+    const tive = new HttpTiveApiClient({
+      config: {
+        clientId: 'cid',
+        clientSecret: 'test-secret',
+        accountId: 7,
+        baseUrl: 'https://tive.fixture.test/public/v3',
+        timeoutMs: 10_000,
+        tokenRefreshMarginS: 60,
+        readOnly: true,
+      },
+      fetchFn,
+      clock: { now: () => Date.now(), sleep: () => Promise.resolve() },
+    });
+    const result = await runRound(tive, 'run-r17-24', new Date('2025-11-04T20:00:00.000Z'));
+    assert.equal(result.readingsRecovered, 3);
+
+    const incidentId = '17171717-1717-4717-8717-171717171717';
+    await pool.query(
+      `INSERT INTO incidents (id, status, device_id, shipment_id, opened_at)
+       VALUES ($1, 'open', 'muestra-201', 'muestra-200', '2025-11-04T16:00:00Z')`,
+      [incidentId],
+    );
+    const telemetry = await new GetIncidentTelemetry(
+      new DrizzleDashboardRepository(db, {
+        repository: new DrizzleAlertCatalogRepository(db),
+        overrides: new RawCustomFieldSeverityReader(),
+      }),
+    ).execute(
+      incidentId,
+      { from: '2025-11-04T15:00:00.000Z', to: '2025-11-04T20:00:00.000Z' },
+      new Date('2025-11-04T20:00:00.000Z'),
+    );
+    assert.equal(telemetry.points.length, 3);
+    assert.deepEqual(telemetry.location, {
+      entryTime: '2025-11-04T18:59:38.000Z',
+      latitude: 10.027,
+      longitude: -20.024,
+      address: 'muestra-206',
+    });
   });
 });

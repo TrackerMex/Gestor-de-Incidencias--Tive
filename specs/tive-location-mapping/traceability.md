@@ -22,7 +22,7 @@ tags: [harness, spec]
 | R12 | `apps/api/src/reconciliation/infrastructure/backfill-reading-locations.test.ts::R12 (#24): guardas del comando antes de cualquier petición`; `apps/api/src/reconciliation/infrastructure/guarded-tive-fetch.test.ts::R12 (#24): transporte del relleno con rutas permitidas, sin redirecciones y con tope`; `apps/api/src/reconciliation/infrastructure/backfill-reading-locations.integration.test.ts::R12 (#24): el tope corta el relleno sin escribir el envío en curso`; `apps/api/src/reconciliation/application/backfill-reading-locations.use-case.test.ts::R12 (#24): el presupuesto de peticiones corta el relleno` | `e24e8f1` feat(tive-location-mapping): readings:backfill-locations command with read-only guard and request cap (R11,R12,R13) |
 | R13 | `apps/api/src/reconciliation/infrastructure/backfill-reading-locations.integration.test.ts::R13 (#24): atomicidad por envío, señales, fallos parciales e idempotencia`; `apps/api/src/reconciliation/application/backfill-reading-locations.use-case.test.ts::R13 (#24): fallos por envío y continuación` | `e24e8f1` feat(tive-location-mapping): readings:backfill-locations command with read-only guard and request cap (R11,R12,R13) |
 | R14 | pendiente | pendiente |
-| R15 | pendiente | pendiente |
+| R15 | `apps/api/src/dashboard/infrastructure/incident-location-search.integration.test.ts::R15 (#24): la búsqueda usa la última dirección conocida del dispositivo` | `5ff93cd` fix(tive-location-mapping): search the latest known device address (R15) |
 | R16 | pendiente | pendiente |
 | R17 | pendiente | pendiente |
 | R18 | pendiente | pendiente |
