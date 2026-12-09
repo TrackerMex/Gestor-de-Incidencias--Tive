@@ -48,6 +48,21 @@ type JsonRecord = Record<string, unknown>;
 const recordOf = (value: unknown): JsonRecord | undefined =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as JsonRecord) : undefined;
 
+/** Texto no vacío (#24): vacío, solo espacios o no string es `undefined`; se devuelve sin recortar. */
+const asText = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? value : undefined;
+
+interface Coordinates {
+  readonly latitude?: number;
+  readonly longitude?: number;
+}
+
+/** Coordenadas de un registro de Tive (#24): `coordinates.latitude` y `coordinates.longitude`. */
+const coordinatesOf = (record: JsonRecord): Coordinates => {
+  const nested = recordOf(record['coordinates']) ?? {};
+  return { latitude: asNumber(nested['latitude']), longitude: asNumber(nested['longitude']) };
+};
+
 /** `YYYY-MM-DDTHH:mm:ssZ` sin milisegundos (`docs/tive/api.md` § Fechas de la API). */
 export const formatTiveDate = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -154,8 +169,9 @@ const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
     lightLux: asNumber(record['lightLux'] ?? record['light']),
     batteryPercent: asNumber(record['batteryPercent'] ?? record['battery']),
-    latitude: asNumber(record['latitude']),
-    longitude: asNumber(record['longitude']),
+    ...coordinatesOf(record),
+    locationAddress: asText(record['location']),
+    locationMethod: asText(record['locationMethod']),
   };
 };
 

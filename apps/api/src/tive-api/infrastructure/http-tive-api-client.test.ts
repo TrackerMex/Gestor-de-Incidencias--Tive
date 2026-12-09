@@ -4,6 +4,7 @@ import { TiveApiError } from '@/tive-api/domain/tive-errors.ts';
 import type { TiveClientConfig } from '@/config/config.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { HttpTiveApiClient, formatTiveDate } from './http-tive-api-client.ts';
+import { restSampleText, type RestSampleName } from '@/test-support/rest-samples.ts';
 
 const CONFIG: TiveClientConfig = {
   clientId: 'cid',
@@ -332,4 +333,27 @@ test('A3: solo lectura corta el PUT antes del transporte y conserva lecturas aut
     api.calls.map(({ method }) => method),
     ['POST', 'GET'],
   );
+});
+
+/** Respuesta 200 con el texto de una muestra real de `docs/payloads/rest/`, sin transformar. */
+const sampleRes = (name: RestSampleName): Response =>
+  new Response(restSampleText(name), { status: 200, headers: { 'content-type': 'application/json' } });
+
+describe('R1 (#24): trackerData con la forma real (coordinates, location string, locationMethod)', () => {
+  test('el segundo punto expone la ubicación y el primero, sin ubicación, conserva sus medidas', async () => {
+    const api = makeApi(() => sampleRes('shipment-tracker-data.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const [first, second] = await client.getShipmentTrackerData('muestra-200');
+    assert.equal(second?.latitude, 10.002);
+    assert.equal(second.longitude, -20.002);
+    assert.equal(second.locationAddress, 'muestra-204');
+    assert.equal(second.locationMethod, 'wifi');
+    assert.equal(first?.entryTime, '2025-11-04T15:26:02Z');
+    assert.equal(first.latitude, undefined);
+    assert.equal(first.longitude, undefined);
+    assert.equal(first.locationAddress, undefined);
+    assert.equal(first.locationMethod, undefined);
+    assert.equal(first.temperatureCelsius, 20002.5);
+    assert.equal(first.batteryPercent, 20010);
+  });
 });

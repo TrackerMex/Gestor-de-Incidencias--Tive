@@ -76,6 +76,10 @@ export interface TrackerDataPoint {
   readonly batteryPercent?: number;
   readonly latitude?: number;
   readonly longitude?: number;
+  /** Dirección formateada (`location` string en `trackerData`), tal como llega (#24). */
+  readonly locationAddress?: string;
+  /** Método de ubicación (`gps`, `wifi`, `cel`…), tal como llega, sin normalizar el caso (#24). */
+  readonly locationMethod?: string;
 }
 
 export interface Device {
