@@ -15,9 +15,9 @@ tags: [harness, spec]
 | R5 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R5 (#24): estado del envío con la forma real` | `964028d` fix(tive-location-mapping): read shipment status measures and location from the real shape (R5) |
 | R6 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R6 (#24): publicShipmentId en las alertas REST` | `72547d8` feat(tive-location-mapping): expose publicShipmentId on REST alerts (R6) |
 | R7 | `apps/api/src/reconciliation/domain/reconciliation-rest-mapper.test.ts::R7 (#24): la lectura api copia la ubicación del punto y guarda el JSON original`; `apps/api/src/reconciliation/infrastructure/tracker-reading-location.test.ts::R7 (#24): de la muestra real de trackerData a la lectura normalizada`; `apps/api/src/reconciliation/infrastructure/run-reconciliation-round.integration.test.ts::R7 (#24): la ronda guarda la ubicación de las lecturas api` | `6d8c476` feat(tive-location-mapping): api readings copy location and keep the original Tive point (R7) |
-| R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
-| R10 | pendiente | pendiente |
+| R8 | `apps/api/src/processing/infrastructure/drizzle-reading-store.integration.test.ts::R8 (#24): el upsert completa una lectura api sin ubicación` | `d4c29a7` feat(tive-location-mapping): reading upsert fills missing api location in one statement (R8,R9,R10) |
+| R9 | `apps/api/src/processing/infrastructure/drizzle-reading-store.integration.test.ts::R9 (#24): casos sin cambios y semántica de inserted`; #7 R4 sigue en `apps/api/src/reconciliation/infrastructure/run-reconciliation-round.integration.test.ts` | `d4c29a7` feat(tive-location-mapping): reading upsert fills missing api location in one statement (R8,R9,R10) |
+| R10 | `apps/api/src/processing/infrastructure/drizzle-reading-store.integration.test.ts::R10 (#24): señales dashboard_invalidate del upsert` | `d4c29a7` feat(tive-location-mapping): reading upsert fills missing api location in one statement (R8,R9,R10) |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
 | R13 | pendiente | pendiente |
