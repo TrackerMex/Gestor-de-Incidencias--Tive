@@ -244,40 +244,86 @@ header nav[aria-label='Vistas'] button {
   border-radius: 6px;
 }
 
+/* Etiqueta de severidad (#25 R4): punto y nombre, la misma en todas las vistas. */
 .sev {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border-radius: 4px;
+  gap: 0.375rem;
+  justify-self: start;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-label);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
   white-space: nowrap;
 }
 
 .sev::before {
   content: '';
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
 
-.sev-CRITICA {
+.sev[data-severity='critica'] {
   color: var(--crit);
   background: var(--crit-bg);
 }
 
-.sev-RELEVANTE {
+.sev[data-severity='relevante'] {
   color: var(--rel);
   background: var(--rel-bg);
 }
 
-.sev-ORDINARIA {
+.sev[data-severity='ordinaria'] {
   color: var(--ord);
   background: var(--ord-bg);
+}
+
+/* Píldora de estado y de condición (#25 R4): borde decorativo, texto con nombre. */
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-label);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Atención: cada estado con su icono de 12 px y el mismo tamaño y peso (C-04). */
+.tag-status::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  mask: var(--attention-icon) center / contain no-repeat;
+}
+.tag-status[data-attention='open'] {
+  --attention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.75' fill='none' stroke='black' stroke-width='1.5' stroke-dasharray='2.2 1.6'/%3E%3C/svg%3E");
+}
+.tag-status[data-attention='in_progress'] {
+  --attention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.75' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M6 1.25a4.75 4.75 0 0 1 0 9.5z'/%3E%3C/svg%3E");
+}
+.tag-status[data-attention='resolved'] {
+  --attention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.4l2.3 2.3 4.7-5' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tag-status[data-attention='resolved']::before {
+  background: var(--ok);
 }
 
 .age-late {

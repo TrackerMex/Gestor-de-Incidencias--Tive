@@ -103,9 +103,9 @@
         {#each critical as item (item.id)}
           <li class:unattended={item.status === 'open'}>
             <div
-              ><strong>Crítica</strong><span class="mono">{item.alertId ?? item.id}</span><span class="mono"
-                >{duration(item.openedAt, now)}</span
-              ></div
+              ><span class="sev" data-severity="critica">Crítica</span><span class="mono"
+                >{item.alertId ?? item.id}</span
+              ><span class="mono">{duration(item.openedAt, now)}</span></div
             >
             <h3>{item.alertType ?? 'Tipo de alerta no disponible'}</h3>
             <p>{item.deviceId} · {attentionLabel(item)}</p>
@@ -295,9 +295,6 @@
     border-top: 1px solid var(--line);
     padding: var(--space-2);
     overflow-wrap: anywhere;
-  }
-  .critical-list li strong {
-    color: var(--crit);
   }
   .critical-list li.unattended {
     border-inline-start: 3px solid var(--crit);

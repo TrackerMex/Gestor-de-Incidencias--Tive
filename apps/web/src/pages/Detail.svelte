@@ -517,7 +517,7 @@
         <div class="det-title">
           <span class="det-top">
             {#if d.severity !== null}
-              <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
+              <span class="sev" data-severity={d.severity}>{severityLabel(d.severity)}</span>
             {/if}
             <span class="mono det-id">ID {d.id}</span>
             <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}

@@ -147,7 +147,7 @@
 <div class="open-map" class:room>
   <ul class="legend" aria-label="Leyenda de severidad">
     {#each Object.entries(SEVERITY_LABELS) as [key, label]}
-      <li><i data-severity={key} aria-hidden="true"></i>{label}</li>
+      <li><span class="sev" data-severity={key}>{label}</span></li>
     {/each}
   </ul>
   <div class="map-frame">
@@ -245,26 +245,6 @@
     align-items: center;
     gap: 0.35rem;
     min-height: 24px;
-  }
-  i {
-    display: inline-block;
-    border-radius: 50%;
-    width: 0.65rem;
-    height: 0.65rem;
-    flex: none;
-  }
-  i[data-severity='critica'] {
-    background: var(--crit, #d83242);
-    width: 0.9rem;
-    height: 0.9rem;
-  }
-  i[data-severity='relevante'] {
-    background: var(--rel, #c27809);
-    width: 0.75rem;
-    height: 0.75rem;
-  }
-  i[data-severity='ordinaria'] {
-    background: var(--ord, #657c9a);
   }
   .locations {
     overflow-wrap: anywhere;

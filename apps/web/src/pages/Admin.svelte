@@ -293,8 +293,7 @@
                       >
                       <td role="cell"
                         ><span class="cell-label" aria-hidden="true">Severidad</span><div class="cell-value"
-                          ><span class={`sev sev-${entry.severity.toUpperCase()}`}
-                            >{SEVERITY_LABELS[entry.severity]}</span
+                          ><span class="sev" data-severity={entry.severity}>{SEVERITY_LABELS[entry.severity]}</span
                           ></div
                         ></td
                       >

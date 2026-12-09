@@ -266,7 +266,7 @@
         {/if}
         <ul class="an-sev">
           <li
-            ><span class="sev sev-CRITICA" aria-hidden="true">Crítica</span>
+            ><span class="sev" data-severity="critica" aria-hidden="true">Crítica</span>
             <span>Crítica: {view.summary.bySeverity.critica}</span
             >{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span
                 class="mono"
@@ -279,7 +279,7 @@
               >{/if}</li
           >
           <li
-            ><span class="sev sev-RELEVANTE" aria-hidden="true">Relevante</span>
+            ><span class="sev" data-severity="relevante" aria-hidden="true">Relevante</span>
             <span>Relevante: {view.summary.bySeverity.relevante}</span
             >{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span
                 class="mono"
@@ -292,7 +292,7 @@
               >{/if}</li
           >
           <li
-            ><span class="sev sev-ORDINARIA" aria-hidden="true">Ordinaria</span>
+            ><span class="sev" data-severity="ordinaria" aria-hidden="true">Ordinaria</span>
             <span>Ordinaria: {view.summary.bySeverity.ordinaria}</span
             >{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span
                 class="mono"

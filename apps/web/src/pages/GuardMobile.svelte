@@ -206,9 +206,11 @@
           {@const detailHref = `/incidents/${encodeURIComponent(item.id)}`}
           <li class="card" class:unattended={item.severity === 'critica' && item.status === 'open'}>
             <div class="card-top">
-              <p class="severity" data-severity={item.severity ?? undefined}
-                >{severityLabel(item.severity) ?? 'Severidad no disponible'}</p
-              >
+              {#if item.severity !== null}
+                <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
+              {:else}
+                <p class="no-severity">Severidad no disponible</p>
+              {/if}
               <time class="mono" datetime={item.openedAt} title={formatMxDateTime(item.openedAt) + ' · Hora de México'}>
                 {duration(item.openedAt, Date.now())}
               </time>
@@ -219,7 +221,9 @@
               >{#if item.shipmentId}
                 <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
             </p>
-            <p class="card-state">{attentionLabel(item)}</p>
+            <p class="card-state"
+              ><span class="tag tag-status" data-attention={item.status}>{attentionLabel(item)}</span></p
+            >
             <div class="actions">
               {#if actor !== null && canAttend(actor.role, item.status)}
                 <button
@@ -404,26 +408,10 @@
     color: var(--muted);
     font-size: 12px;
   }
-  .severity {
-    justify-self: start;
-    border: 1px solid var(--line2);
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .severity[data-severity='critica'] {
-    color: var(--crit, #ff7d7d);
-  }
-  .severity[data-severity='relevante'] {
-    color: var(--rel, #f2b648);
-  }
-  :global([data-theme='light']) .severity[data-severity='critica'] {
-    color: var(--crit, #b42318);
-  }
-  :global([data-theme='light']) .severity[data-severity='relevante'] {
-    color: var(--rel, #8a4b00);
+  .no-severity {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
   }
   .actions {
     display: flex;

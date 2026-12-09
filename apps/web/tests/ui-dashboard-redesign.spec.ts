@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { contrastRatio } from './helpers/contrast.ts';
 import { startWeb } from './helpers/servers.ts';
-import { fixture, type Role } from './helpers/visual/fixture.ts';
+import { fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
 
 /**
  * #25 `ui-dashboard-redesign` (TIV-25). Requisitos de la fase 1 (R1–R16) y las partes de
@@ -27,11 +27,13 @@ async function open(
   page: Page,
   route: string,
   { width = 1440, height = 900, theme = 'dark', role = null }: Partial<Viewport> = {},
+  setup?: (page: Page) => Promise<void>,
 ) {
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
   const data = await fixture(page, theme);
   data.identify(role);
+  await setup?.(page);
   await page.goto(`${root}${route}`);
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   return data;
@@ -214,5 +216,98 @@ test('R3 (#25): contraste de los pares de token en ambos temas', async ({ page }
       check(sev, '--pin-halo', 3);
     }
     expect(failures).toEqual([]);
+  }
+});
+
+/** Añade una incidencia resuelta a la cola para ver los tres estados de atención. */
+async function withResolved(page: Page) {
+  const resolved = {
+    ...rows[2],
+    id: '44445555-4444-4444-8444-444455556666',
+    status: 'resolved',
+    closedAt: now,
+    simulation: false,
+    deviceId: 'GPS-DE-PRUEBA-04',
+  };
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) => route.fulfill({ json: { items: [rows[0], rows[1], resolved], nextCursor: null } }),
+  );
+}
+
+const SEVERITY_TEXT: Record<string, string> = { critica: 'Crítica', relevante: 'Relevante', ordinaria: 'Ordinaria' };
+
+test('R4 (#25): severidad y atención con nombre visible y aspecto único', async ({ page }) => {
+  test.setTimeout(90_000);
+  type Tag = { view: string; text: string; sev: string | null; look: string };
+  const tags: Tag[] = [];
+  const collect = async (view: string) => {
+    await expect(page.locator('.sev').first()).toBeVisible();
+    const found = await page.locator('.sev').evaluateAll(
+      (elements, name) =>
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          return {
+            view: name,
+            text: element.textContent?.trim() ?? '',
+            sev: element.getAttribute('data-severity'),
+            look: [style.borderRadius, style.fontSize, style.fontWeight, style.backgroundColor, style.color].join(' '),
+          };
+        }),
+      view,
+    );
+    tags.push(...found);
+  };
+
+  const data = await open(page, '/', {}, withResolved);
+  await expect(page.getByRole('link', { name: id })).toBeVisible();
+  await collect('Monitoreo');
+  const pills = await page.locator('.q-row .tag-status').evaluateAll((elements) =>
+    elements.map((element) => {
+      const style = getComputedStyle(element);
+      const icon = getComputedStyle(element, '::before');
+      return {
+        text: element.textContent?.trim() ?? '',
+        look: [style.fontSize, style.fontWeight, element.getBoundingClientRect().height].join(' '),
+        icon: icon.content !== 'none' && parseFloat(icon.width) >= 10,
+      };
+    }),
+  );
+  expect(new Set(pills.map(({ text }) => text))).toEqual(new Set(['Sin atender', 'En progreso', 'Resuelta']));
+  expect(pills.every(({ icon }) => icon)).toBe(true);
+  expect(new Set(pills.map(({ look }) => look)).size).toBe(1);
+
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.locator('#detTitle')).toBeVisible();
+  await collect('Detalle');
+  await page.goto(`${root}/analytics`);
+  await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+  await collect('Analítica');
+  await page.goto(`${root}/muro`);
+  await expect(page.locator('.wall .kpi')).toHaveCount(5);
+  await collect('Modo muro');
+  data.identify('admin');
+  await page.goto(`${root}/admin`);
+  await page
+    .getByRole('navigation', { name: 'Secciones de administración' })
+    .getByRole('link', { name: /Catálogo de severidad/ })
+    .click();
+  await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+  await collect('Catálogo');
+  data.identify(null);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/`);
+  await expect(page.getByRole('heading', { name: 'Alertas' })).toBeVisible();
+  await collect('Guardia');
+
+  for (const view of ['Monitoreo', 'Detalle', 'Analítica', 'Modo muro', 'Catálogo', 'Guardia'])
+    expect(
+      tags.some((tag) => tag.view === view),
+      view,
+    ).toBe(true);
+  expect(tags.filter(({ sev, text }) => sev === null || SEVERITY_TEXT[sev] !== text)).toEqual([]);
+  for (const sev of Object.keys(SEVERITY_TEXT)) {
+    const looks = new Set(tags.filter((tag) => tag.sev === sev).map(({ look }) => look));
+    expect([...looks], sev).toHaveLength(1);
   }
 });

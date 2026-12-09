@@ -73,7 +73,8 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
       const style = (element: Element | null) => (element === null ? null : getComputedStyle(element));
       // La fila de prueba no tiene severidad: la etiqueta se mide con un elemento real de la misma clase.
       const sev = document.createElement('span');
-      sev.className = 'sev sev-CRITICA';
+      sev.className = 'sev';
+      sev.dataset.severity = 'critica';
       sev.textContent = 'Crítica';
       document.querySelector('main')?.append(sev);
       const kpi = style(document.querySelector('[data-testid="kpi-valor"]'));

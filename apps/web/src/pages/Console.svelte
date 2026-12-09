@@ -646,7 +646,7 @@
                     >
                       <span class="row-top">
                         {#if item.severity !== null}
-                          <span class={`sev sev-${item.severity.toUpperCase()}`}>{severityLabel(item.severity)}</span>
+                          <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
                         {/if}
                         <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
                         <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
@@ -674,11 +674,11 @@
                         {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
                           <span>{statusLabel(item)}</span>
                         {/if}
-                        <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
-                        {#if item.simulation}<span class="tag-sim">Simulación</span>{/if}
+                        <span class="tag tag-status" data-attention={item.status}>{owner.text}</span>
+                        {#if item.simulation}<span class="tag">Simulación</span>{/if}
                         {#if item.status === 'open' && item.closedAt !== null}
                           <span
-                            class="tag-cond"
+                            class="tag"
                             title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
                             >Condición cerrada</span
                           >
@@ -711,14 +711,12 @@
               {@const selOwner = ownerOf(sel)}
               <section aria-label="Incidencia seleccionada" class="sel-strip panel">
                 {#if sel.severity !== null}
-                  <span class={`sev sev-${sel.severity.toUpperCase()}`}
-                    >{severityLabel(sel.severity) ?? sel.severity}</span
-                  >
+                  <span class="sev" data-severity={sel.severity}>{severityLabel(sel.severity) ?? sel.severity}</span>
                 {/if}
                 <span class="mono sel-device">{sel.deviceId}</span>
                 <span class="sel-event">{typeLabel(sel.alertType)}</span>
                 <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
-                {#if sel.simulation}<span class="tag-sim">Simulación</span>{/if}
+                {#if sel.simulation}<span class="tag">Simulación</span>{/if}
               </section>
             {/if}
             <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
@@ -1131,20 +1129,6 @@
   .col-queue button {
     min-height: 44px;
     min-width: 44px;
-  }
-  .tag-sim {
-    font-size: 11px;
-    padding: 1px 6px;
-    border: 1px dashed var(--line2);
-    border-radius: 4px;
-    color: var(--muted);
-  }
-  .tag-cond {
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: var(--ok);
-    background: var(--ok-bg);
   }
   @media (max-width: 1279.98px) {
     .console.has-selection .col-queue {
