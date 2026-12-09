@@ -510,6 +510,13 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
             {/each}
           </div>
         </div>
+        <p class="active-criterion" role="status">
+          {#if view.kind === 'ready'}
+            {items.length} en lista{#if viewChip !== 'all'} · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''} · con búsqueda{/if}{#if statusFromUrl !== ''} · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
+          {:else}
+            Criterio aplicado a la cola
+          {/if}
+        </p>
 
         {#if history}
           <form aria-label="Filtros combinables" onsubmit={applyFilters}>
@@ -582,7 +589,11 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
                       <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{age.text}</span>
                     </span>
                     <span class="row-title">{typeLabel(item.alertType)}</span>
-                    <span class="row-meta mono">{item.deviceId}{#if item.shipmentId !== null} · {item.shipmentId}{/if} · {typeLabel(item.alertType)}</span>
+                    <span class="row-meta mono">
+                      <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span>{#if item.shipmentId !== null}
+                        <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                      <span class="field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span>
+                    </span>
                     <span class="row-meta">
                       {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
                         <span>{statusLabel(item)}</span>
@@ -618,12 +629,14 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
         {#key selectedId}
           {@const sel = selectedItem()}
           {#if sel !== null}
+            {@const selOwner = ownerOf(sel)}
             <section aria-label="Incidencia seleccionada" class="sel-strip panel">
               {#if sel.severity !== null}
                 <span class={`sev sev-${sel.severity.toUpperCase()}`}>{severityLabel(sel.severity) ?? sel.severity}</span>
               {/if}
-              <span class="mono">{sel.deviceId}</span>
-              <span>{typeLabel(sel.alertType)}</span>
+              <span class="mono sel-device">{sel.deviceId}</span>
+              <span class="sel-event">{typeLabel(sel.alertType)}</span>
+              <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
               {#if sel.simulation}<span class="tag-sim">Simulación</span>{/if}
             </section>
           {/if}
@@ -646,20 +659,67 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 1680px;
+    max-width: 1840px;
     width: 100%;
     margin: 0 auto;
-    padding: 16px 20px;
+    padding: 16px 16px;
     box-sizing: border-box;
+    min-width: 0;
   }
   .console-cols {
     display: grid;
     gap: 16px;
     align-items: start;
-    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr) minmax(300px, 400px);
-    grid-template-areas: 'cola detalle contexto';
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'cola' 'detalle' 'contexto';
+  }
+  /* 1024: cola fija de 300 px, detalle fluido y contexto debajo. */
+  @media (min-width: 1024px) and (max-width: 1439.98px) {
+    .console {
+      padding-inline: 24px;
+    }
+    .console-cols {
+      grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
+      grid-template-areas: 'cola detalle' 'cola contexto';
+    }
+  }
+  /* 768: cola y detalle en dos regiones cuando hay ancho para operar. */
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .console {
+      padding-inline: 24px;
+    }
+    .console-cols {
+      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+      grid-template-areas: 'cola detalle' 'contexto contexto';
+    }
+  }
+  @media (max-width: 767.98px) {
+    .console {
+      padding: 12px;
+    }
+  }
+  /* 1440: tres columnas para cola, detalle y contexto. */
+  @media (min-width: 1440px) {
+    .console {
+      padding-inline: 32px;
+    }
+    .console-cols {
+      grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) minmax(300px, 320px);
+      grid-template-areas: 'cola detalle contexto';
+    }
+  }
+  /* 1920: cola y contexto hasta 380 px; el resto para telemetría y mapa. */
+  @media (min-width: 1920px) {
+    .console {
+      padding-inline: 40px;
+    }
+    .console-cols {
+      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
+    }
   }
   .single-pane { padding: 0; }
+  .single-pane .console { padding: 0; }
   .single-pane .console-cols { display: block; }
   .single-pane .col-queue { display: flex; }
   .col-queue {
@@ -667,15 +727,16 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 0;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 8px;
     overflow: hidden;
   }
   .col-queue > section {
-    padding: 14px 14px 10px;
+    padding: 14px 14px 12px;
     border-bottom: 1px solid var(--line);
+    min-width: 0;
   }
   .col-queue > section:last-child {
     border-bottom: 0;
@@ -684,36 +745,52 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     margin: 0;
     font-size: 15px;
     font-weight: 600;
+    line-height: 24px;
   }
   .queue-head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
   }
   /* Punto C: los dos grupos de chips fluyen en una sola fila. */
   .chip-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    gap: 8px;
     align-items: center;
     margin-top: 10px;
+    min-width: 0;
   }
   .queue-sub {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
+  }
+  .active-criterion {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .queue-search {
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 36px;
+    min-height: 44px;
     padding: 0 10px;
     border: 1px solid var(--line2);
     border-radius: 6px;
     background: var(--panel2);
     color: var(--muted);
     margin-top: 10px;
+    min-width: 0;
+    transition: border-color 140ms ease-out, background-color 140ms ease-out;
+  }
+  .queue-search:hover {
+    background: var(--hover);
   }
   .queue-search input {
     flex: 1 1 auto;
@@ -722,19 +799,40 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 20px;
     outline-offset: 4px;
+    min-height: 44px;
+  }
+  .chip {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+  .chip:hover {
+    background: var(--hover);
+  }
+  .chip:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
   }
   .views-pills .pill {
     border-radius: 999px;
-    padding: 5px 10px;
-    font-size: 12px;
+    padding: 6px 12px;
+    font-size: 13px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-height: 44px;
   }
   .views-pills .pill[aria-pressed='true'] {
-    background: var(--hover);
+    background: var(--selected, var(--hover));
     border-color: var(--line2);
     color: var(--text);
     font-weight: 600;
@@ -749,14 +847,20 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     margin-top: 10px;
   }
   .export-btn {
-    height: 30px;
-    padding: 0 10px;
+    min-height: 44px;
+    padding: 0 14px;
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 120ms ease-out;
+  }
+  .export-btn:hover {
+    background: var(--hover);
   }
   .chip-count {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
   }
   .q-row.new-arrival {
@@ -766,18 +870,39 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     .sel-strip {
       animation: none;
     }
+    .chip, .queue-search, .export-btn, .q-row, .new-arrival-pill button, .col-queue button {
+      transition: none;
+    }
+    .chip:active {
+      transform: none;
+    }
   }
   .sel-strip {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 20px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sel-strip .sel-device,
+  .sel-strip .sel-event {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .new-arrival-pill {
     display: flex;
     justify-content: flex-end;
     padding: 8px 0 0;
+  }
+  .new-arrival-pill button {
+    transition: background-color 120ms ease-out;
+  }
+  .new-arrival-pill button:hover {
+    background: var(--hover);
   }
   .col-detail {
     grid-area: detalle;
@@ -855,16 +980,47 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
   .row-title {
     font-weight: 600;
     font-size: 14px;
+    line-height: 20px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .row-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--muted);
+    min-width: 0;
   }
   .row-meta.mono {
     color: var(--muted);
+  }
+  .row-meta .field {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .field-label {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .q-row {
+    transition: background-color 120ms ease-out;
+  }
+  .q-row:hover {
+    background: var(--hover);
+  }
+  .q-row:active {
+    transform: none;
+  }
+  .col-detail button,
+  .col-queue button {
+    min-height: 44px;
+    min-width: 44px;
   }
   .tag-sim {
     font-size: 11px;
@@ -881,10 +1037,6 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     background: var(--ok-bg);
   }
   @media (max-width: 1279.98px) {
-    .console-cols {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'cola' 'detalle' 'contexto';
-    }
     .console.has-selection .col-queue {
       display: none;
     }

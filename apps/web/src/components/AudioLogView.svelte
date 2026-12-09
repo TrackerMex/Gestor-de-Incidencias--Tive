@@ -21,21 +21,22 @@ const noteText = (note: StoredLogEntry['note']): string => {
 };
 </script>
 
-<section aria-label="Bitácora de avisos">
+<section aria-label="Bitácora de avisos" class="audio-log">
   {#if log.length === 0}
-    <p>Sin avisos registrados</p>
+    <p class="log-empty">Sin avisos registrados</p>
   {:else}
     <ul>
       {#each log as entry, index (index)}
         <li>
           {#if entry.kind === 'info'}
-            <span>{noteText(entry.note)}</span>
+            <span class="log-kind">{noteText(entry.note)}</span>
           {:else}
-            <span>Aviso emitido{#if entry.outcome !== null && entry.outcome !== 'ended'} · {entry.outcome}{/if}</span>
+            <span class="log-kind">Aviso emitido{#if entry.outcome !== null && entry.outcome !== 'ended'} · {entry.outcome}{/if}</span>
           {/if}
-          · <span class="mono" title={entry.at}>{formatMxDateTime(entry.at)}</span>
-          · <span class="mono">{entry.deviceId}</span>
+          <span class="log-meta">· <span class="mono" title={entry.at}>{formatMxDateTime(entry.at)}</span>
+          · <span class="mono log-device">{entry.deviceId}</span></span>
           <a
+            class="log-link"
             href={`/incidents/${entry.incidentId}`}
             onclick={(event) => {
               event.preventDefault();
@@ -46,3 +47,57 @@ const noteText = (note: StoredLogEntry['note']): string => {
     </ul>
   {/if}
 </section>
+
+<style>
+  .audio-log {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .audio-log p,
+  .audio-log ul {
+    margin: 0;
+  }
+  .log-empty {
+    color: var(--muted);
+  }
+  .audio-log ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .audio-log li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .audio-log li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .log-kind {
+    font-weight: 600;
+  }
+  .log-meta {
+    color: var(--muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .log-device {
+    overflow-wrap: anywhere;
+  }
+  .log-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    margin: -6px 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -41,6 +41,7 @@
   }
 
   function navigate(to: string, opts?: { replace?: boolean }): void {
+    document.querySelector<HTMLDetailsElement>('#site-menu[open]')?.removeAttribute('open');
     const current = new URL(guardUrl, window.location.origin);
     const returnTo = mobile && to.startsWith('/incidents/') && (current.pathname === '/' || current.pathname === '/history')
       ? current.pathname + current.search : null;
@@ -54,8 +55,25 @@
     else navigate('/');
   }
 
-  function focusLogin(input: HTMLInputElement): void {
-    input.focus();
+  function showSessionDialog(dialog: HTMLDialogElement) {
+    const previous = document.activeElement;
+    dialog.showModal();
+    return {
+      destroy() {
+        dialog.close();
+        if (previous instanceof HTMLElement && previous.isConnected && !dialog.contains(previous)) {
+          previous.focus();
+        } else {
+          document.querySelector<HTMLButtonElement>('.login-btn')?.focus();
+        }
+      },
+    };
+  }
+
+  function cancelSessionDialog(event?: Event): void {
+    event?.preventDefault();
+    session.loginOpen = false;
+    session.expired = false;
   }
 
   function filterFromUrl(): string {
@@ -201,7 +219,20 @@
 {#if isWallPath()}
   <Wall {reloadToken} {streamStatus} />
 {:else}
-<header class="app-header" class:guard-shell={mobile && (isActivePath('/') || isHistoryPath())}>
+<a class="skip-content" href="#app-content">Ir al contenido</a>
+{#snippet globalNav(cssClass: string)}
+  <nav aria-label="Vistas" class={cssClass}>
+    <a href="/" aria-current={isActivePath('/') || detailId() !== null ? 'page' : undefined} class:nav-current={isActivePath('/') || detailId() !== null} onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
+    <a href="/history" aria-current={isHistoryPath() ? 'page' : undefined} class:nav-current={isHistoryPath()} onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
+    <a href="/analytics" aria-current={isAnalyticsPath() ? 'page' : undefined} class:nav-current={isAnalyticsPath()} onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
+    <a href="/muro" onclick={(e) => { e.preventDefault(); navigate('/muro'); }}>Modo muro</a>
+    {#if session.user?.role === 'admin'}
+      <button type="button" aria-current={isAdminPath() ? 'page' : undefined} class:nav-current={isAdminPath()} onclick={() => void openAdmin()}>Administración</button>
+    {/if}
+  </nav>
+{/snippet}
+<header class="app-header">
+  <div class="shell-bar">
   <div class="brand">
     <div aria-hidden="true" class="brand-mark">TM</div>
     <div class="brand-text">
@@ -210,16 +241,11 @@
     </div>
   </div>
   <h1 class="sr">Tive · Gestor de Incidencias</h1>
-  <nav aria-label="Vistas" class="only-wide">
-    <a href="/" aria-current={isActivePath('/') ? 'page' : undefined} class:nav-current={isActivePath('/')} onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
-    <a href="/history" aria-current={isActivePath('/history') ? 'page' : undefined} class:nav-current={isActivePath('/history')} onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
-    <a href="/analytics" aria-current={isAnalyticsPath() ? 'page' : undefined} class:nav-current={isAnalyticsPath()} onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
-    <a href="/muro" onclick={(e) => { e.preventDefault(); navigate('/muro'); }}>Modo muro</a>
-    {#if session.user?.role === 'admin'}
-      <button type="button" aria-current={isAdminPath() ? 'page' : undefined} class:nav-current={isAdminPath()} onclick={() => void openAdmin()}>Administración</button>
-    {/if}
-  </nav>
-  <div class="head-spacer only-wide" aria-hidden="true"></div>
+  {@render globalNav('desktop-nav')}
+  <details id="site-menu">
+    <summary>Vistas</summary>
+    <div class="site-menu-panel">{@render globalNav('')}</div>
+  </details>
   <div class="head-tools">
     <WebhookIndicator disconnected={streamStatus !== 'conectado'} />
     <label class="only-wide voice-select" title="Voz">
@@ -231,7 +257,7 @@
         {/each}
       </select>
     </label>
-    <button type="button" class="only-wide ghost icon-btn" aria-label="Actualizar ahora" title="Actualizar ahora" onclick={() => refreshNow()}>
+    <button type="button" class="ghost icon-btn" aria-label="Actualizar ahora" title="Actualizar ahora" onclick={() => refreshNow()}>
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
     </button>
     <section aria-label="Avisos audibles" class="audio-menu">
@@ -278,7 +304,10 @@
       {/if}
     </section>
     <button type="button" class="ghost icon-btn" aria-label={theme.name === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title="Tema oscuro/claro" onclick={() => toggleTheme()}>
-      {#if theme.name === 'dark'}☾{:else}☀{/if}
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        {#if theme.name === 'dark'}<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>
+        {:else}<path d="M20 15a8 8 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z"/>{/if}
+      </svg>
     </button>
   </div>
   {#if session.user === null}
@@ -295,26 +324,30 @@
   {#if session.forbiddenNotice}
     <p role="alert">Permisos insuficientes <button onclick={() => { session.forbiddenNotice = false; }}>Cerrar</button></p>
   {/if}
+  </div>
 </header>
 
 {#if session.loginOpen && !isLoginPath()}
-  <div role="dialog" aria-label="Iniciar sesión">
+  <dialog aria-labelledby="session-dialog-title" class="session-dialog panel" use:showSessionDialog oncancel={cancelSessionDialog}>
     <form onsubmit={submitLogin}>
+      <h2 id="session-dialog-title">Iniciar sesión</h2>
+      <p>Para atender y resolver incidencias, consultar Tive en vivo y exportar.</p>
       {#if session.expired}<p role="status">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</p>{/if}
-      <label>Correo <input type="email" name="email" bind:value={email} autocomplete="username" use:focusLogin /></label>
-      <label>Contraseña <input type="password" name="password" bind:value={password} autocomplete="current-password" /></label>
-      {#if session.loginError !== null}<p role="alert">{session.loginError}</p>{/if}
+      <!-- svelte-ignore a11y_autofocus (Foco inicial al abrir el diálogo de sesión) -->
+      <label>Correo <input type="email" name="email" bind:value={email} autocomplete="username" autofocus aria-invalid={session.loginError !== null} aria-describedby={session.loginError === null ? undefined : 'session-dialog-error'} /></label>
+      <label>Contraseña <input type="password" name="password" bind:value={password} autocomplete="current-password" aria-invalid={session.loginError !== null} aria-describedby={session.loginError === null ? undefined : 'session-dialog-error'} /></label>
+      {#if session.loginError !== null}<p role="alert" id="session-dialog-error">{session.loginError}</p>{/if}
       {#if session.submitting}
         <button type="button" disabled>Verificando…</button>
       {:else}
         <button type="submit">Entrar</button>
       {/if}
-      <button type="button" onclick={() => { session.loginOpen = false; session.expired = false; }}>Cancelar</button>
+      <button type="button" class="ghost" onclick={() => cancelSessionDialog()}>Cancelar</button>
     </form>
-  </div>
+  </dialog>
 {/if}
 
-<main>
+<main id="app-content" tabindex="-1">
   {#if isAdminPath()}
     <Admin onNavigate={navigate} refreshToken={adminTick} />
   {:else if isLoginPath()}
@@ -341,10 +374,11 @@
 
 {#if !mobile || detailId() !== null || isAnalyticsPath() || isAdminPath() || isLoginPath()}
 <footer class="app-footer">
+  <div class="shell-footer">
   <nav aria-label="Vistas">
-    <a href="/" onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
-    <a href="/history" onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
-    <a href="/analytics" onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
+    <a href="/" aria-current={isActivePath('/') || detailId() !== null ? 'page' : undefined} onclick={(e) => { e.preventDefault(); navigate('/'); }}>Monitoreo</a>
+    <a href="/history" aria-current={isHistoryPath() ? 'page' : undefined} onclick={(e) => { e.preventDefault(); navigate('/history'); }}>Histórico</a>
+    <a href="/analytics" aria-current={isAnalyticsPath() ? 'page' : undefined} onclick={(e) => { e.preventDefault(); navigate('/analytics'); }}>Analítica</a>
     <a href="/muro" onclick={(e) => { e.preventDefault(); navigate('/muro'); }}>Modo muro</a>
   </nav>
   <p class="mono">
@@ -352,6 +386,7 @@
     hora de México · Voz: {VOICE_LABEL[audioUi.mode]}
   </p>
   <p class="mono atajos">Atajos <kbd>J</kbd>/<kbd>K</kbd> navegar <kbd>A</kbd> atender <kbd>C</kbd> resolver <kbd>/</kbd> buscar</p>
+  </div>
 </footer>
 {/if}
 {/if}

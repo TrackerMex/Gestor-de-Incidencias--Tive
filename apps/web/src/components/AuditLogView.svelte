@@ -76,8 +76,8 @@
 </script>
 
 {#if canRead && actorId !== null && owner === actorId}
-  <section aria-labelledby="audit-log-title" class="panel audit-panel">
-    <h1 id="audit-log-title" class="audit-title">Auditoría</h1>
+  <section aria-labelledby="audit-log-title" class="audit-panel">
+    <h2 id="audit-log-title">Auditoría</h2>
     <form role="search" class="audit-search" onsubmit={search}>
       <label class="sr" for="audit-log-search">Usuario, acción o incidencia</label>
       <input id="audit-log-search" type="search" bind:value={query} maxlength="160" placeholder="Usuario, acción o incidencia" />
@@ -94,23 +94,28 @@
       {#if page.items.length === 0}
         <p>Sin resultados</p>
       {:else}
-        <div class="audit-table">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Fecha y hora (México)</th>
-                <th scope="col">Quién</th>
-                <th scope="col">Acción</th>
-                <th scope="col">Detalle</th>
+        <div class="panel adaptive-data">
+          <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+          <table class="adaptive-table" role="table">
+            <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+            <thead role="rowgroup">
+              <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+              <tr role="row">
+                <th role="columnheader" scope="col">Fecha y hora (México)</th>
+                <th role="columnheader" scope="col">Quién</th>
+                <th role="columnheader" scope="col">Acción</th>
+                <th role="columnheader" scope="col">Detalle</th>
               </tr>
             </thead>
-            <tbody>
+            <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+            <tbody role="rowgroup">
               {#each page.items as item (item.id)}
-                <tr>
-                  <td class="mono"><time datetime={item.occurredAt}>{formatMxDateTime(item.occurredAt)}</time></td>
-                  <td>{item.actor.email}</td>
-                  <td>{item.action.label}</td>
-                  <td>{formatAuditDetail(item.incidentId, item.detail).join(' · ') || '—'}</td>
+                <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                <tr role="row">
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Fecha y hora (México)</span><div class="cell-value"><time datetime={item.occurredAt}>{formatMxDateTime(item.occurredAt)}</time></div></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Quién</span><div class="cell-value">{item.actor.email}</div></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Acción</span><div class="cell-value">{item.action.label}</div></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Detalle</span><div class="cell-value">{formatAuditDetail(item.incidentId, item.detail).join(' · ') || '—'}</div></td>
                 </tr>
               {/each}
             </tbody>
@@ -126,50 +131,10 @@
 {/if}
 
 <style>
-  .audit-panel {
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-  }
-  .audit-panel h1 {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .audit-search {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .audit-search input {
-    flex: 1 1 280px;
-    min-width: 0;
-    height: 36px;
-    padding: 0 10px;
-    border-radius: 6px;
-    border: 1px solid var(--line2);
-    background: var(--panel2);
-    color: var(--text);
-    font: inherit;
-    font-size: 13px;
-  }
-  .audit-search-btn {
-    height: 36px;
-    padding: 0 14px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  nav { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-  .audit-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 8px 10px; font-size: 13px; text-align: start; overflow-wrap: anywhere; }
-  th { border-bottom: 1px solid var(--line, currentColor); white-space: nowrap; }
-  tbody tr:last-child td { border-bottom: 0; }
-  td:last-child { color: var(--muted, inherit); }
+  .audit-panel { display: grid; gap: var(--space-3); min-width: 0; }
+  h2 { margin: 0; font: 600 var(--type-section) 'IBM Plex Sans', sans-serif; }
+  .audit-search { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  .audit-search input { flex: 1 1 14rem; min-width: 0; max-width: 29rem; }
+  nav { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  td:last-child { color: var(--muted); }
 </style>

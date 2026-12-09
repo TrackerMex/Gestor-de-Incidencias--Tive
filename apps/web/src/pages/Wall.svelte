@@ -49,12 +49,14 @@
     </div>
     <div class="wall-status">
       <WebhookIndicator disconnected={streamStatus === 'reconectando'}/>
-      {#if streamStatus === 'reconectando'}
-        <p role="status">Reconectando · Datos posiblemente desactualizados</p>
-      {:else if (summary.state.loading && summary.state.value !== null) ||
-        (active.state.loading && active.state.value !== null) || (ticker.state.loading && ticker.state.value !== null)}
-        <p role="status">Actualizando datos</p>
-      {/if}
+      <p class="wall-update" role="status">
+        {#if streamStatus === 'reconectando'}
+          Reconectando · Datos posiblemente desactualizados
+        {:else if (summary.state.loading && summary.state.value !== null) ||
+          (active.state.loading && active.state.value !== null) || (ticker.state.loading && ticker.state.value !== null)}
+          Actualizando datos
+        {/if}
+      </p>
     </div>
     <p class="clock">
       <time class="mono" datetime={new Date(now).toISOString()}>{clock.time}</time>
@@ -80,12 +82,6 @@
   </section>
 
   <div class="wall-body">
-    <section class="wall-panel map-panel" aria-labelledby="wall-map-title">
-      <h2 id="wall-map-title">Alertas abiertas por ubicación</h2>
-      {#if active.state.value !== null}<OpenAlertsMap incidents={active.state.value} room />
-      {:else if active.state.error}<p role="status">No se pudieron cargar las alertas abiertas.</p>
-      {:else}<p role="status">Cargando alertas…</p>{/if}
-    </section>
     <section class="wall-panel critical" aria-labelledby="wall-critical-title">
       <h2 id="wall-critical-title">Críticas abiertas</h2>
       {#if active.state.error}<p role="status">{active.state.value === null ? 'No se pudieron cargar las críticas' : 'Críticas desactualizadas'}</p>{/if}
@@ -101,6 +97,12 @@
         {/each}
       </ul>
       {#if critical.length > 0}<p>Total: {critical.length}</p>{/if}
+    </section>
+    <section class="wall-panel map-panel" aria-labelledby="wall-map-title">
+      <h2 id="wall-map-title">Alertas abiertas por ubicación</h2>
+      {#if active.state.value !== null}<OpenAlertsMap incidents={active.state.value} room />
+      {:else if active.state.error}<p role="status">No se pudieron cargar las alertas abiertas.</p>
+      {:else}<p role="status">Cargando alertas…</p>{/if}
     </section>
   </div>
 
@@ -125,46 +127,62 @@
 </main>
 
 <style>
-  .wall { box-sizing: border-box; block-size: 100dvh; min-height: 46rem; padding: 1.7rem 2.25rem; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 1.25rem; background: var(--bg); }
+  .wall { box-sizing: border-box; width: var(--shell-width); margin-inline: auto; min-height: 100dvh; padding-block: var(--space-4); display: grid; align-content: start; gap: var(--space-4); }
   h1, h2, h3, p, ul, dl, dd { margin: 0; }
   ul { padding: 0; list-style: none; }
-  h1 { font-size: 1.875rem; font-weight: 600; }
-  h2 { font-size: 1.3rem; font-weight: 600; }
-  .wall-header { display: flex; align-items: center; gap: 1.5rem; }
-  .logo { flex: none; display: grid; place-items: center; inline-size: 3.25rem; block-size: 3.25rem; border-radius: .5rem; background: var(--accent); color: white; font-weight: 700; }
-  .wall-status { margin-inline-start: auto; text-align: end; }
-  .clock { display: grid; justify-items: end; line-height: 1.15; }
-  .clock time { font-size: 3rem; font-weight: 600; }
-  .clock span, .hint { color: var(--muted); }
-  .summary dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
-  .kpi, .wall-panel, .ticker { background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; }
-  .kpi { padding: .9rem 1.25rem; min-width: 0; }
-  .kpi dt { font-size: 1.25rem; color: var(--muted); }
-  .kpi dd.mono { font-size: clamp(2.3rem, 4.6vw, 5.5rem); line-height: 1.1; font-weight: 600; overflow-wrap: anywhere; }
-  .kpi[data-tone="critica"] dd.mono { color: var(--crit, #ff7d7d); }
-  .kpi[data-tone="relevante"] dd.mono { color: var(--rel, #f2b648); }
-  .kpi[data-tone="ok"] dd.mono { color: var(--ok, #5be08e); }
-  :global([data-theme="light"]) .kpi[data-tone="critica"] dd.mono { color: var(--crit, #b42318); }
-  :global([data-theme="light"]) .kpi[data-tone="relevante"] dd.mono { color: var(--rel, #8a4b00); }
-  :global([data-theme="light"]) .kpi[data-tone="ok"] dd.mono { color: var(--ok, #166534); }
-  .wall-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; min-height: 0; }
-  .wall-panel { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .8rem; padding: 1rem; overflow: auto; }
-  .critical { display: flex; flex-direction: column; }
-  .critical-list { min-height: 0; overflow: auto; display: grid; align-content: start; gap: .6rem; }
-  .critical-list li { border: 1px solid var(--line2); background: var(--panel2); border-radius: .45rem; padding: .6rem .75rem; overflow-wrap: anywhere; }
-  .critical-list li.unattended { border-inline-start: .25rem solid var(--crit, #d83242); }
-  .critical-list li div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  h1 { font: 600 var(--type-title) 'IBM Plex Sans', sans-serif; }
+  h2 { font: 600 var(--type-section) 'IBM Plex Sans', sans-serif; }
+  h3 { font-size: 1rem; }
+  .wall-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .logo { flex: none; display: grid; place-items: center; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-panel); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .wall-status { display: grid; grid-template-rows: minmax(2rem, auto) auto; gap: var(--space-1); }
+  .wall-update { min-height: 1.25rem; grid-row: 2; }
+  .clock { display: grid; line-height: 1.15; }
+  .clock time { font-size: 2rem; font-weight: 600; }
+  .clock span, .hint, .wall-header > div > p { color: var(--muted); }
+  .summary { min-height: 20rem; }
+  .summary dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; }
+  .kpi, .wall-panel, .ticker { background: var(--panel); }
+  .kpi { padding: var(--space-3); min-width: 0; }
+  .kpi dt { color: var(--muted); }
+  .kpi dd.mono { font: 600 var(--type-wall-kpi) 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+  .kpi[data-tone='critica'] dd.mono { color: var(--crit); }
+  .kpi[data-tone='relevante'] dd.mono { color: var(--rel); }
+  .kpi[data-tone='ok'] dd.mono { color: var(--ok); }
+  .wall-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-height: 0; }
+  .wall-panel, .ticker { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: var(--space-3); min-width: 0; }
+  .wall-panel { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); }
+  .map-panel { min-height: 24rem; }
+  .critical { display: flex; flex-direction: column; min-height: 10rem; }
+  .critical-list { min-height: 0; overflow: auto; }
+  .critical-list li { border-top: 1px solid var(--line); padding: var(--space-2); overflow-wrap: anywhere; }
+  .critical-list li strong { color: var(--crit); }
+  .critical-list li.unattended { border-inline-start: 3px solid var(--crit); }
+  .critical-list li div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .critical-list li div span:last-child { margin-inline-start: auto; }
-  .ticker { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; padding: .6rem 1rem; }
-  .ticker ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; flex: 1; }
-  .ticker li { min-width: 0; overflow-wrap: anywhere; }
-  @media (max-width: 760px) {
-    .wall { height: auto; padding: 1rem; }
-    .wall-header { flex-wrap: wrap; gap: .5rem 1rem; }
-    .clock { justify-items: start; }
-    .summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .wall-body { grid-template-columns: minmax(0, 1fr); }
-    .map-panel { min-height: 24rem; }
-    .ticker ul { grid-template-columns: 1fr; flex-basis: 100%; }
+  .ticker { display: grid; gap: var(--space-2); }
+  .ticker ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-2) var(--space-4); }
+  .ticker li { min-width: 0; border-top: 1px solid var(--line); padding-block: var(--space-1); overflow-wrap: anywhere; }
+  .ticker time { color: var(--muted); margin-inline-end: var(--space-1); }
+  @media (prefers-reduced-motion: reduce) {
+    /* Leaflet establece la opacidad del fundido de las teselas en el elemento. */
+    .wall :global(.leaflet-tile-loaded) { opacity: 1 !important; }
   }
+  @media (max-width: 767.98px) {
+    .wall-header { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+    .wall-status, .clock { grid-column: 1 / -1; }
+    .wall-status { grid-template-rows: minmax(3.5rem, auto) auto; justify-items: start; align-items: start; }
+  }
+  @media (min-width: 768px) {
+    .summary { min-height: 7.5rem; }
+    .clock { margin-inline-start: auto; justify-items: end; }
+    .summary dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .wall { grid-template-rows: auto auto minmax(25rem, 1fr) auto; }
+    h1 { font-size: 1.75rem; }
+    .wall-body { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); }
+    .critical-list { max-height: 40vh; }
+  }
+  @media (min-width: 1440px) { .wall { padding-block: var(--space-6); } .wall-panel, .ticker, .kpi { padding: var(--space-4); } }
 </style>

@@ -82,9 +82,9 @@ test.describe('A3: estado read_only en el detalle', () => {
     const labels = page.getByText('Solo lectura: no se envía a Tive');
     await expect(labels).toHaveCount(2);
     await expect(page.getByRole('button', { name: 'Reprogramar sincronización' })).toHaveCount(0);
-    // --muted en tema oscuro por defecto (#9aa4b2).
+    // --muted en tema oscuro por defecto (#b1c0bf).
     const opsLabel = page.getByLabel('Acciones operativas').getByText('Solo lectura: no se envía a Tive');
-    expect(await opsLabel.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(154, 164, 178)');
+    expect(await opsLabel.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(177, 192, 191)');
     // La operativa local sigue activa.
     await expect(page.getByRole('button', { name: 'Atender', exact: true })).toBeVisible();
     await page.unrouteAll({ behavior: 'wait' });

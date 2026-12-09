@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
   import { getAnalytics, type AnalyticsSummary } from '../lib/api.ts';
@@ -18,7 +17,6 @@
   let toDay = $state('');
 
   let chartEl: HTMLElement | null = $state(null);
-  let chart: uPlot | null = $state(null);
 
   const PERIODS: Array<['today' | '7d' | '30d', string]> = [
     ['today', 'Hoy'],
@@ -70,30 +68,46 @@
     void load();
   }
 
-  function drawChart(summary: AnalyticsSummary): void {
-    if (chart !== null) {
-      chart.destroy();
-      chart = null;
-    }
-    const el = chartEl;
-    if (el === null || summary.hourly.length === 0) return;
-    const xs = summary.hourly.map((b) => Date.parse(b.hour) / 1000);
-    const ys = summary.hourly.map((b) => b.count);
-    chart = new uPlot({
-      width: Math.max(Math.min(el.clientWidth, 720), 280),
-      height: 220,
-      series: [{}, { label: 'Incidencias', stroke: '#2563eb', points: { show: false } }],
-      axes: [{}, { label: `Hora (${MX_LABEL})` }],
-    }, [xs, ys], el);
-  }
-
-  $effect(() => {
-    if (view.kind === 'ready') drawChart(view.summary);
+  const chartTime = new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const chartDate = new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   });
 
-  onDestroy(() => {
-    chart?.destroy();
-    chart = null;
+  $effect(() => {
+    const el = chartEl;
+    if (el === null || view.kind !== 'ready' || view.summary.hourly.length === 0) return;
+    const hourly = view.summary.hourly;
+    const timestamps = hourly.map((bucket) => Date.parse(bucket.hour) / 1000);
+    const axisTime = (timestamps.at(-1) ?? 0) - (timestamps[0] ?? 0) < 86400 ? chartTime : chartDate;
+    const palette = () => getComputedStyle(el);
+    const chart = new uPlot({
+      width: Math.max(el.clientWidth, 1),
+      height: 216,
+      tzDate: (timestamp) => uPlot.tzDate(new Date(timestamp * 1000), 'America/Mexico_City'),
+      series: [
+        { label: 'Hora (MX)', value: (_plot, value) => value == null ? '—' : formatMxDateTime(new Date(value * 1000).toISOString()) },
+        { label: 'Incidencias', stroke: () => palette().getPropertyValue('--accent'), points: { show: false } },
+      ],
+      axes: [
+        { stroke: () => palette().getPropertyValue('--muted'), values: (_plot, ticks) => ticks.map((tick) => axisTime.format(tick * 1000)), space: 84 },
+        { label: 'Incidencias', stroke: () => palette().getPropertyValue('--muted') },
+      ],
+    }, [timestamps, hourly.map((bucket) => bucket.count)], el);
+    const resize = new ResizeObserver(() => {
+      if (el.clientWidth > 0 && chart.width !== el.clientWidth) {
+        chart.setSize({ width: el.clientWidth, height: 216 });
+      }
+    });
+    const theme = new MutationObserver(() => chart.redraw());
+    resize.observe(el);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      resize.disconnect();
+      theme.disconnect();
+      chart.destroy();
+    };
   });
 
   void load();
@@ -105,6 +119,7 @@
     <span class="mono an-range" data-testid="rango">{#if view.kind === 'ready'}{formatMxDate(view.summary.from)} – {formatMxDate(view.summary.to)} · hora de México{/if}</span>
   </div>
 
+  <div class="an-controls">
   <div role="group" aria-label="Periodo" class="periodo">
     {#each PERIODS as [value, label]}
       <button class="chip pill" aria-pressed={period === value} onclick={() => choose(value)}>
@@ -118,6 +133,7 @@
     <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
     <button type="submit" disabled={!validCustom()}>Aplicar rango</button>
   </form>
+  </div>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -125,17 +141,17 @@
     <p>No se pudo cargar · <button onclick={retry}>Reintentar</button></p>
   {:else}
     <div class="an-kpis" role="list" aria-label="KPIs">
-      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Total: <strong class="mono an-kpi-valor">{view.summary.totalIncidents}</strong></span><span class="kpi-nota">Incidencias en el periodo</span></div>
-      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Tiempo medio de atención: {#if view.summary.meanAttentionMinutes === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.meanAttentionMinutes} min</strong>{/if}</span><span class="kpi-nota">Meta: 5 min</span></div>
-      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Tasa dentro de meta: {#if view.summary.attentionRateWithinTarget === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.attentionRateWithinTarget} %</strong>{/if}</span><span class="kpi-nota">Resueltas dentro de la meta</span></div>
-      <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Dispositivos reincidentes: <strong class="mono an-kpi-valor">{view.summary.repeatDeviceCount}</strong></span><span class="kpi-nota">3 o más del mismo tipo</span></div>
-      <div class="panel an-kpi" role="listitem">
+      <div class="an-kpi" role="listitem"><span class="an-kpi-top">Total: <strong class="mono an-kpi-valor">{view.summary.totalIncidents}</strong></span><span class="kpi-nota">Incidencias en el periodo</span></div>
+      <div class="an-kpi" role="listitem"><span class="an-kpi-top">Tiempo medio de atención: {#if view.summary.meanAttentionMinutes === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.meanAttentionMinutes} min</strong>{/if}</span><span class="kpi-nota">Meta: 5 min</span></div>
+      <div class="an-kpi" role="listitem"><span class="an-kpi-top">Tasa dentro de meta: {#if view.summary.attentionRateWithinTarget === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.attentionRateWithinTarget} %</strong>{/if}</span><span class="kpi-nota">Resueltas dentro de la meta</span></div>
+      <div class="an-kpi" role="listitem"><span class="an-kpi-top">Dispositivos reincidentes: <strong class="mono an-kpi-valor">{view.summary.repeatDeviceCount}</strong></span><span class="kpi-nota">3 o más del mismo tipo</span></div>
+      <div class="an-kpi" role="listitem">
         <span class="an-kpi-top">Dispositivos monitoreados: <strong class="mono an-kpi-valor">{view.summary.monitoredDeviceCount}</strong></span>
       </div>
-      <div class="panel an-kpi" role="listitem">
+      <div class="an-kpi" role="listitem">
         <span class="an-kpi-top">Con incidencias: <strong class="mono an-kpi-valor">{view.summary.devicesWithIncidentsCount}</strong></span>
       </div>
-      <div class="panel an-kpi" role="listitem">
+      <div class="an-kpi" role="listitem">
         <span class="an-kpi-top">Sin incidencias: <strong class="mono an-kpi-valor">{view.summary.devicesWithoutIncidentsCount}</strong></span>
       </div>
     </div>
@@ -203,20 +219,28 @@
       {#if view.summary.topDevices.length === 0}
         <p>Sin datos</p>
       {:else}
-        <table>
-          <thead><tr><th>#</th><th>Dispositivo</th><th>Más frecuente</th><th style="text-align:right">Incidencias</th><th>Última</th></tr></thead>
-          <tbody>
+        <div class="adaptive-data">
+        <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+        <table class="adaptive-table" role="table">
+          <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+          <thead role="rowgroup">
+                <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                <tr role="row"><th role="columnheader">#</th><th role="columnheader">Dispositivo</th><th role="columnheader">Más frecuente</th><th role="columnheader">Incidencias</th><th role="columnheader">Última</th></tr></thead>
+          <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+          <tbody role="rowgroup">
             {#each view.summary.topDevices as row, i (`${row.deviceId}-${row.alertType}`)}
-              <tr>
-                <td class="mono">{i + 1}</td>
-                <td>{row.deviceId}</td>
-                <td>{row.alertType ?? 'Sin tipo'}</td>
-                <td style="text-align:right">{row.count}</td>
-                <td>{formatMxDateTime(row.lastOpenedAt)}</td>
+              <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+              <tr role="row">
+                <td role="cell"><span class="cell-label" aria-hidden="true">Posición</span><span class="cell-value">{i + 1}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Dispositivo</span><span class="cell-value">{row.deviceId}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Tipo</span><span class="cell-value">{row.alertType ?? 'Sin tipo'}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Incidencias</span><span class="cell-value">{row.count}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Última</span><span class="cell-value">{formatMxDateTime(row.lastOpenedAt)}</span></td>
               </tr>
             {/each}
           </tbody>
         </table>
+        </div>
       {/if}
     </section>
     </div>
@@ -226,20 +250,28 @@
       {#if view.summary.repeatDevices.length === 0}
         <p>Sin reincidentes en el periodo</p>
       {:else}
-        <table>
-          <thead><tr><th>#</th><th>Dispositivo</th><th>Tipo que se repite</th><th style="text-align:right">Veces</th><th>Última</th></tr></thead>
-          <tbody>
+        <div class="adaptive-data">
+        <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+        <table class="adaptive-table" role="table">
+          <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+          <thead role="rowgroup">
+                <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                <tr role="row"><th role="columnheader">#</th><th role="columnheader">Dispositivo</th><th role="columnheader">Tipo que se repite</th><th role="columnheader">Veces</th><th role="columnheader">Última</th></tr></thead>
+          <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+          <tbody role="rowgroup">
             {#each view.summary.repeatDevices as row, i (`${row.deviceId}-${row.alertType}`)}
-              <tr>
-                <td class="mono">{i + 1}</td>
-                <td>{row.deviceId}</td>
-                <td>{row.alertType ?? 'Sin tipo'}</td>
-                <td class="mono crit-count" style="text-align:right">{row.count}</td>
-                <td>{formatMxDateTime(row.lastOpenedAt)}</td>
+              <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+              <tr role="row">
+                <td role="cell"><span class="cell-label" aria-hidden="true">Posición</span><span class="cell-value">{i + 1}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Dispositivo</span><span class="cell-value">{row.deviceId}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Tipo</span><span class="cell-value">{row.alertType ?? 'Sin tipo'}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Veces</span><span class="cell-value">{row.count}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Última</span><span class="cell-value">{formatMxDateTime(row.lastOpenedAt)}</span></td>
               </tr>
             {/each}
           </tbody>
         </table>
+        </div>
       {/if}
     </section>
   {/if}
@@ -247,194 +279,46 @@
 </section>
 
 <style>
-  section[aria-label='Analítica'] {
-    max-width: 100%;
+  section[aria-label='Analítica'] { width: var(--shell-width); margin: var(--space-4) auto var(--space-8); display: grid; gap: var(--space-4); }
+  .an-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
+  h1 { margin: 0; font: 600 var(--type-title) 'IBM Plex Sans', sans-serif; }
+  .an-range, .an-sub, .kpi-nota, .an-kpi-nodata, .an-foot { color: var(--muted); font-size: .8125rem; }
+  .an-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4); border-bottom: 1px solid var(--line); padding-bottom: var(--space-4); }
+  .periodo, form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; min-width: 0; }
+  form label { display: grid; gap: var(--space-1); }
+  form input { min-width: 0; max-width: 100%; }
+  .periodo button[aria-pressed='true'] { background: var(--selected); color: var(--text); border-color: var(--accent); }
+  .an-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--line); }
+  .an-kpi { min-width: 0; padding: var(--space-3); background: var(--panel); }
+  .an-kpi:last-child { grid-column: span 2; }
+  .an-kpi:first-child { background: var(--selected); }
+  .an-kpi-top { display: flex; flex-direction: column; gap: var(--space-1); color: var(--muted); }
+  .an-kpi-valor { color: var(--text); font-size: 1.75rem; line-height: 2rem; font-weight: 600; }
+  .an-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .an-card { min-width: 0; padding: var(--space-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+  .an-card > h2 { margin: 0 0 var(--space-1); font: 600 var(--type-section) 'IBM Plex Sans', sans-serif; }
+  .chart { width: 100%; min-height: 216px; margin-top: var(--space-3); }
+  .an-bars, .an-sev { display: grid; gap: var(--space-2); list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+  .an-sev li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+  .an-bars li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+  .an-bar-label { overflow-wrap: anywhere; }
+  .an-bar { display: block; height: .625rem; background: var(--panel2); }
+  .an-bar > span { display: block; height: 100%; background: var(--accent); }
+  .an-stack { display: flex; height: 1rem; margin-top: var(--space-3); }
+  .seg-crit { background: var(--crit); }
+  .seg-rel { background: var(--rel); }
+  .seg-ord { background: var(--ord); }
+  .an-foot { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; }
+  .an-spacer { flex: 1 1 auto; }
+  @media (min-width: 768px) {
+    .an-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .an-kpis { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .an-kpi { grid-column: span 3; }
+    .an-kpi:nth-child(n + 5) { grid-column: span 4; }
   }
-  .an-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+  @media (min-width: 1200px) {
+    .an-kpis { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .an-kpi:nth-child(n) { grid-column: auto; }
   }
-  .an-head h1 {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .an-head .an-range {
-    margin-left: auto;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  section[aria-label='Analítica'] .chart {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .periodo .pill {
-    border-radius: 999px;
-    padding: 6px 12px;
-    font-size: 12px;
-  }
-  .periodo .pill[aria-pressed='true'] {
-    background: var(--hover);
-    border-color: var(--line2);
-    color: var(--text);
-    font-weight: 600;
-  }
-  .periodo .pill[aria-pressed='false'] {
-    background: transparent;
-    color: var(--muted);
-    font-weight: 400;
-  }
-  section[aria-label='Analítica'] table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    border-collapse: collapse;
-  }
-  /* Las tablas accesibles ocultas no deben crear regiones con scroll. */
-  section[aria-label='Analítica'] .sr table {
-    display: table;
-    overflow: visible;
-  }
-  section[aria-label='Analítica'] form,
-  div[role='group'] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    max-width: 100%;
-  }
-  .an-kpis {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .an-kpis .an-kpi {
-    flex: 1 1 220px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 14px 18px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    min-width: 0;
-  }
-  .an-kpi-top {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .an-kpi .an-kpi-valor {
-    font-size: 28px;
-    font-weight: 600;
-    font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    color: var(--text);
-  }
-  .an-kpi-nodata {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .an-sev {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .an-sev li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .kpi-nota {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .an-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-  @media (max-width: 1023.98px) {
-    .an-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  .an-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 16px 20px;
-    min-width: 0;
-  }
-  .an-card > h2 {
-    margin: 0 0 4px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .an-sub {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .an-bars {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .an-bars li {
-    display: grid;
-    grid-template-columns: 150px minmax(0, 1fr) 48px;
-    align-items: center;
-    gap: 8px;
-  }
-  .an-bar {
-    display: block;
-    height: 14px;
-    border-radius: 3px;
-    background: var(--panel2);
-    overflow: hidden;
-  }
-  .an-bar > span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-  }
-  .an-stack {
-    display: flex;
-    height: 22px;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-top: 12px;
-  }
-  .an-stack .seg-crit {
-    background: var(--crit);
-  }
-  .an-stack .seg-rel {
-    background: var(--rel);
-  }
-  .an-stack .seg-ord {
-    background: var(--ord);
-  }
-  .crit-count {
-    color: var(--crit);
-    font-weight: 600;
-  }
-  .an-foot {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .an-spacer {
-    flex: 1 1 auto;
-  }
+  @media (min-width: 1024px) { h1 { font: 600 var(--type-title-wide) 'IBM Plex Sans', sans-serif; } }
 </style>

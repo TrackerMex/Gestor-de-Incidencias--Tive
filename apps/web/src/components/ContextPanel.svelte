@@ -252,6 +252,25 @@ import type { Telemetry } from '../lib/types.ts';
     font-size: 11px;
     color: var(--muted);
   }
+  .context button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line2);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+  }
+  .context button:hover {
+    background: var(--hover);
+  }
   .tl-dot {
     flex: 0 0 auto;
     width: 8px;
@@ -259,6 +278,12 @@ import type { Telemetry } from '../lib/types.ts';
     margin-top: 5px;
     border-radius: 50%;
     background: var(--line2);
+  }
+  .context button {
+    transition: background-color 120ms ease-out;
+  }
+  .context button:hover {
+    background: var(--hover);
   }
   /* Leaflet crea el pin en tiempo de ejecución: selectores globales. */
   :global(.pin-pulse) {
@@ -278,6 +303,14 @@ import type { Telemetry } from '../lib/types.ts';
     100% {
       transform: scale(2.2);
       opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.pin-pulse) {
+      animation: none;
+    }
+    .context button {
+      transition: none;
     }
   }
 </style>
