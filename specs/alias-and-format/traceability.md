@@ -21,11 +21,11 @@ tags: [harness, spec]
 | R11 | `tests/format.test.ts::R11 (#23): .oxfmtrc.json conserva el estilo actual y oxfmt está fijado` | `edd91b7` build(alias-and-format): Oxfmt con el estilo actual y scripts fmt/fmt:check (R11–R13) |
 | R12 | `tests/format.test.ts::R12 (#23): pnpm fmt solo procesa el alcance del formateo` | `edd91b7` build(alias-and-format): Oxfmt con el estilo actual y scripts fmt/fmt:check (R11–R13) |
 | R13 | `tests/format.test.ts::R13 (#23): pnpm fmt formatea en su sitio y pnpm fmt:check solo comprueba` | `edd91b7` build(alias-and-format): Oxfmt con el estilo actual y scripts fmt/fmt:check (R11–R13) |
-| R14 | pendiente | pendiente |
+| R14 | `tests/init-config.test.ts::R14 (#23): ./init.sh falla en su paso de lint si hay archivos sin formatear` (+ comprobación manual de `./init.sh` con un archivo sin formatear, registrada en `progress/impl_alias-and-format.md`) | `187b5f3` chore(alias-and-format): fmt:check en init.sh y .git-blame-ignore-revs (R14, R17, R18) |
 | R15 | Procedimiento de design §9 (worktree de `edd91b7` + `pnpm fmt`, `git diff --exit-code 1a3f03f` → 0) registrado en `progress/impl_alias-and-format.md`; `pnpm fmt:check` en verde (`LINT_CMD`, `tests/init-config.test.ts::R14 (#23)`) | `1a3f03f` style(alias-and-format): formateo con oxfmt 0.82.0 (R15, R16) |
 | R16 | Procedimiento de design §9 (CSS idéntico con `cmp`; JS normalizado solo con 2 cambios de delimitador en plantillas de `Admin.svelte`) y capturas, registrados en `progress/impl_alias-and-format.md`; suites y `./init.sh` en verde | `1a3f03f` style(alias-and-format): formateo con oxfmt 0.82.0 (R15, R16) |
-| R17 | pendiente | pendiente |
-| R18 | pendiente | pendiente |
+| R17 | `tests/format.test.ts::R17 (#23): .git-blame-ignore-revs lista commits completos alcanzables desde HEAD` | `187b5f3` chore(alias-and-format): fmt:check en init.sh y .git-blame-ignore-revs (R14, R17, R18) |
+| R18 | `./init.sh` completo en verde sobre `187b5f3` (instalación, unitarios, integración, e2e, lint y typecheck), más los registros de R9, R15 y R16, en `progress/impl_alias-and-format.md` | `187b5f3` chore(alias-and-format): fmt:check en init.sh y .git-blame-ignore-revs (R14, R17, R18) |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
 Convención de commit: `feat(<scope>): <desc> (R1,R2)`.
