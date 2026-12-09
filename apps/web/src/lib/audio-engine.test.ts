@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioEngine, type BeepAdapter, type BeepResult, type SpeechAdapter, type VoiceInfo } from './audio-engine.ts';
 import type { IncidentArrival } from './types.ts';
+import { DEFAULT_SOUND } from './sound-patterns.ts';
 
 export interface ManualClock {
   sleep(ms: number): Promise<void>;
@@ -49,6 +50,7 @@ interface FakeBeep extends BeepAdapter {
   cancels: number;
   results: Array<{ status: 'ended' | 'failed'; autoplay?: boolean }>;
   hang: boolean;
+  patterns: unknown[];
 }
 
 const fakeBeep = (): FakeBeep => {
@@ -57,8 +59,10 @@ const fakeBeep = (): FakeBeep => {
     cancels: 0,
     results: [],
     hang: false,
-    play: () => {
+    patterns: [],
+    play: (pattern?: unknown) => {
       fake.plays += 1;
+      fake.patterns.push(pattern ?? null);
       const partial = fake.results.shift() ?? { status: 'ended' as const };
       const result: BeepResult = { status: partial.status, autoplay: partial.autoplay ?? false };
       let cancel!: () => void;
@@ -301,5 +305,27 @@ describe('R6: el silencio cancela y vacía sin romper lo siguiente', () => {
     engine.enqueue({ arrival: arrival('c'), text: 't', voiceText: 'v' });
     await flush();
     assert.ok(events.includes('started:c:voice'));
+  });
+});
+
+/** R8: el ciclo pasa el patrón de la familia al adaptador de sonido. */
+describe('R8: el motor usa el sonido de la solicitud y expone ocupación', () => {
+  test('beep recibe el patrón pedido y el defecto si se omite', async () => {
+    const { engine, beep } = engineOf();
+    engine.enable();
+    engine.enqueue({ arrival: arrival('a'), text: 't', voiceText: 'v', sound: { name: 'shock', steps: [] } });
+    engine.enqueue({ arrival: arrival('b'), text: 't', voiceText: 'v' });
+    await flush();
+    assert.deepEqual(beep.patterns, [{ name: 'shock', steps: [] }, DEFAULT_SOUND]);
+  });
+
+  test('isBusy refleja ciclo activo y cola', async () => {
+    const { engine } = engineOf();
+    engine.enable();
+    assert.equal(engine.isBusy(), false);
+    engine.enqueue({ arrival: arrival('a'), text: 't', voiceText: 'v' });
+    assert.equal(engine.isBusy(), true);
+    await flush();
+    assert.equal(engine.isBusy(), false);
   });
 });

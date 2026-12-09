@@ -17,7 +17,7 @@
   import Wall from './pages/Wall.svelte';
   import GuardMobile from './pages/GuardMobile.svelte';
   import { guardHref } from './lib/mobile-guard.ts';
-  import { audioUi, setAudioMode } from './lib/audio-board.svelte.ts';
+  import { audioUi, setAudioMode, setVoiceUri, testVoice } from './lib/audio-board.svelte.ts';
   import type { AudioMode } from './lib/audio-modes.ts';
 
   let href = $state(window.location.href);
@@ -40,11 +40,12 @@
     if (isWallPath()) audioMenuOpen = false;
   }
 
-  function navigate(to: string): void {
+  function navigate(to: string, opts?: { replace?: boolean }): void {
     const current = new URL(guardUrl, window.location.origin);
     const returnTo = mobile && to.startsWith('/incidents/') && (current.pathname === '/' || current.pathname === '/history')
       ? current.pathname + current.search : null;
-    history.pushState({ guardReturn: returnTo }, '', to);
+    if (opts?.replace) history.replaceState({ guardReturn: returnTo }, '', to);
+    else history.pushState({ guardReturn: returnTo }, '', to);
     readLocation();
   }
 
@@ -75,6 +76,20 @@
 
   let stream: DashboardStream | null = null;
   let audioMenuOpen = $state(false);
+  let voiceSel = $state('auto');
+  let voiceTouched = $state(false);
+
+  // La selección local refleja lo guardado hasta el primer gesto del
+  // operador (así llega tarde o temprano la lectura inicial); después
+  // publica cada cambio. Robusto al orden entre montaje e initAudioBoard.
+  $effect(() => {
+    if (!voiceTouched) {
+      voiceSel = audioUi.voiceUri ?? 'auto';
+    } else {
+      const current = voiceSel;
+      setVoiceUri(current === 'auto' ? null : current || null);
+    }
+  });
 
   const VOICE_LABEL: Record<AudioMode, string> = {
     all: 'Todas',
@@ -232,6 +247,18 @@
               </button>
             {/each}
           </div>
+          <label>Voz del navegador
+            <select aria-label="Voz del navegador" bind:value={voiceSel} onchange={() => { voiceTouched = true; }}>
+              <option value="auto">Automática</option>
+              {#each audioUi.voices as voice (voice.uri ?? voice.name)}
+                <option value={voice.uri ?? ''}>{voice.name} ({voice.lang})</option>
+              {/each}
+            </select>
+          </label>
+          <div>
+            <button type="button" onclick={() => testVoice()}>Probar voz</button>
+          </div>
+          {#if audioUi.voiceTest !== null}<p role="status">{audioUi.voiceTest}</p>{/if}
           {#if !audioUi.audioOn}
             <button onclick={() => void enableAudioBoard()}>Activar audio</button>
           {:else}

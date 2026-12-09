@@ -6,8 +6,13 @@ import { selectVoice, type CompatVoice } from './voice-select.ts';
  * falta, y nulo para degradar a sonido con aviso visual. `lang` del
  * enunciado sigue a la voz seleccionada.
  */
-export function createWebSpeech(): SpeechAdapter & { supported(): boolean } {
+export function createWebSpeech(): SpeechAdapter & {
+  supported(): boolean;
+  listVoices(): VoiceInfo[];
+  setPreferredVoice(uri: string | null): void;
+} {
   let voices: CompatVoice[] = [];
+  let preferredUri: string | null = null;
   const synth = (): SpeechSynthesis | null => {
     try {
       return typeof window.speechSynthesis === 'object' ? window.speechSynthesis : null;
@@ -19,7 +24,7 @@ export function createWebSpeech(): SpeechAdapter & { supported(): boolean } {
     const active = synth();
     if (active === null) return [];
     try {
-      return active.getVoices().map((voice) => ({ name: voice.name, lang: voice.lang }));
+      return active.getVoices().map((voice) => ({ name: voice.name, lang: voice.lang, uri: voice.voiceURI }));
     } catch {
       return [];
     }
@@ -29,8 +34,16 @@ export function createWebSpeech(): SpeechAdapter & { supported(): boolean } {
     refreshVoices: () => {
       voices = read();
     },
+    listVoices: () => read().map((voice) => ({ name: voice.name, lang: voice.lang, uri: voice.uri })),
+    setPreferredVoice: (uri: string | null) => {
+      preferredUri = uri;
+    },
     pickVoice: (): VoiceInfo | null => {
       if (voices.length === 0) voices = read();
+      if (preferredUri !== null) {
+        const kept = voices.find((voice) => voice.uri === preferredUri);
+        if (kept !== undefined) return { name: kept.name, lang: kept.lang };
+      }
       return selectVoice(voices);
     },
     speak: (text: string, lang: string): VoicePlay => {

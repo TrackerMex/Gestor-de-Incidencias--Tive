@@ -1,9 +1,12 @@
 import type { BeepAdapter, BeepPlay, BeepResult } from './audio-engine.ts';
+import { DEFAULT_SOUND, type SoundPattern } from './sound-patterns.ts';
 
 /**
- * Pitido breve local con Web Audio (R8). El `AudioContext` se reanuda dentro
- * del gesto explícito (R7); si el navegador lo deniega, `play` falla con
- * `autoplay` para que prevalezca la reactivación.
+ * Patrones locales por familia (R8): secuencias breves de tonos Web Audio a
+ * volumen comparable. Sin archivos ni red; los nodos se liberan al terminar
+ * o cancelar. El `AudioContext` se reanuda dentro del gesto explícito (R7);
+ * si el navegador lo deniega, `play` falla con `autoplay` para que prevalezca
+ * la reactivación.
  */
 export function createWebBeep(): { unlock(): Promise<'ready' | 'denied'>; adapter: BeepAdapter } {
   let context: AudioContext | null = null;
@@ -33,44 +36,70 @@ export function createWebBeep(): { unlock(): Promise<'ready' | 'denied'>; adapte
       return audio.state === 'running' ? 'ready' : 'denied';
     },
     adapter: {
-      play: (): BeepPlay => {
+      play: (pattern: SoundPattern = DEFAULT_SOUND): BeepPlay => {
         const audio = ensure();
         let cancel!: () => void;
         const finished = new Promise<BeepResult>((resolve) => {
-          cancel = () => resolve({ status: 'failed', autoplay: false });
+          const live: Array<{ stop: () => void }> = [];
+          const pending: number[] = [];
+          let settled = false;
+          const stopAll = (): void => {
+            for (const timer of pending) window.clearTimeout(timer);
+            pending.length = 0;
+            for (const node of live.splice(0)) {
+              try {
+                node.stop();
+              } catch {
+                // Ya detenido.
+              }
+            }
+          };
+          const done = (result: BeepResult): void => {
+            if (settled) return;
+            settled = true;
+            stopAll();
+            resolve(result);
+          };
+          cancel = () => done({ status: 'failed', autoplay: false });
           try {
             if (audio === null || audio.state !== 'running') {
               resolve({ status: 'failed', autoplay: true });
               return;
             }
-            const oscillator = audio.createOscillator();
+            const steps = pattern.steps.length === 0 ? DEFAULT_SOUND.steps : pattern.steps;
             const gain = audio.createGain();
-            oscillator.frequency.value = 880;
             gain.gain.setValueAtTime(0.0001, audio.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.5, audio.currentTime + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.25);
-            oscillator.connect(gain);
             gain.connect(audio.destination);
-            const done = (result: BeepResult): void => {
-              try {
-                oscillator.stop();
-              } catch {
-                // Ya detenido.
-              }
-              resolve(result);
-            };
-            const timer = window.setTimeout(() => done({ status: 'ended', autoplay: false }), 300);
-            cancel = () => {
-              window.clearTimeout(timer);
-              done({ status: 'failed', autoplay: false });
-            };
-            oscillator.onended = () => {
-              window.clearTimeout(timer);
-              done({ status: 'ended', autoplay: false });
-            };
-            oscillator.start();
+            const lastAt = steps.reduce((at, step) => at + step.ms + (step.gapMs ?? 0), 0);
+            let at = 0;
+            for (const step of steps) {
+              const startAt = at;
+              at += step.ms + (step.gapMs ?? 0);
+              pending.push(
+                window.setTimeout(() => {
+                  const oscillator = audio.createOscillator();
+                  live.push(oscillator);
+                  oscillator.frequency.value = step.freq;
+                  oscillator.connect(gain);
+                  oscillator.start();
+                  pending.push(
+                    window.setTimeout(() => {
+                      try {
+                        oscillator.stop();
+                      } catch {
+                        // Ya detenido.
+                      }
+                    }, step.ms),
+                  );
+                }, startAt),
+              );
+            }
+            gain.gain.setValueAtTime(0.5, audio.currentTime + lastAt / 1000);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + (lastAt + 50) / 1000);
+            pending.push(window.setTimeout(() => done({ status: 'ended', autoplay: false }), lastAt + 60));
           } catch {
-            resolve({ status: 'failed', autoplay: false });
+            done({ status: 'failed', autoplay: false });
           }
         });
         return { finished, cancel: () => cancel() };
