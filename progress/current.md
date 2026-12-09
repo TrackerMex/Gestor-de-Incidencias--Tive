@@ -8,19 +8,16 @@
 ## Sesión en curso
 
 ```
-feature: tive-location-mapping
-id: 24 (TIV-24)
-inicio: 2026-12-09
-plan:
-  - explorer: forma real de la ubicación con lectura de solo GET autorizada (hecho, a3c6852)
-  - implementer: TDD por R-id (R1–R23) en la rama TIV-24-tive-location-mapping; R14 solo con la autorización de lecturas reales marcada
-  - reviewer: ./init.sh independiente y CHECKPOINTS C1–C7
-estado: in_progress
-bloqueos: R14 (lecturas reales del relleno) pendiente de autorización explícita del humano
-spec_author: done (spec aprobada por humano el 2026-12-09, ocho recomendaciones aceptadas)
-implementer: en curso
-reviewer: pendiente
+feature: —
+estado: sin sesión activa (#24 cerrada el 2026-12-09; ver progress/history.md)
+siguiente: #25 ui-dashboard-redesign (spec aprobada el 2026-12-09), después #22 design-system
 ```
+
+### Nota del leader (2026-12-09): cierre de #24
+
+- #24 aprobada por el reviewer a la primera (`progress/review_tive-location-mapping.md`, 96e3292), con `./init.sh` completo en exit 0 y sin `EADDRINUSE`. Siete observaciones no bloqueantes (H1–H7); H3 (subconsulta de la última dirección sin índice parcial) conviene vigilarla cuando crezca `readings`.
+- R14 ejecutado por el leader con autorización humana (d931aee, evidencia en b78b2c2): `count(*)` 2823 → 2823, lecturas api sin ubicación 2823 → 103, 32 de 100 peticiones, estado `ok`. La API local se reinició con el arreglo. La comprobación visual de la consola y las consultas de «Consultar en Tive» (hasta 3) quedan a cargo del humano, que tiene la sesión.
+- El humano aprobó en el mismo mensaje la spec de #25 y la fusión de la rama de #24 en `main`.
 
 ---
 

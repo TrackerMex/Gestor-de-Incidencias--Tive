@@ -213,3 +213,8 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 
 - Alias `@/` en web y API con hook `module.registerHooks` (`tooling/alias-hook.ts`) en scripts e hijos; 683 importaciones convertidas; Oxfmt 0.82.0 (comillas simples, punto y coma, 120 columnas) sobre 234 archivos; `pnpm fmt:check` en `./init.sh`; `.git-blame-ignore-revs` con a720b80 y 1a3f03f.
 - Implementación: Claude implementer (d4bc293, a720b80, edd91b7, 1a3f03f, 187b5f3). Revisión: Claude reviewer → progress/review_alias-and-format.md, aprobada a la primera (dist/ idéntico, formato puro, CSS y DOM sin cambios). Sin capturas que revisar.
+
+## 2026-12-09 — #24 tive-location-mapping (TIV-24) ✅
+
+- La ubicación no cargaba porque el mapeo REST no casaba con la forma real de Tive. Ahora se leen `coordinates`, la dirección (texto u objeto) y el método; las lecturas api guardan el punto original en `raw`; el upsert completa la ubicación de filas api sin duplicar; comando `readings:backfill-locations` (solo lectura, tope de peticiones, `--dry-run`); búsqueda por la última dirección; el detalle muestra coordenadas sin dirección; «Consultar en Tive» devuelve medidas y ubicación del estado del envío y acepta alertas por `publicShipmentId`.
+- Implementación: Claude implementer (95aa052…c393ee9, R1–R23). Revisión: Claude reviewer → progress/review_tive-location-mapping.md, aprobada a la primera. R14 con lecturas reales autorizadas: 2720 de 2823 lecturas completadas con 32 peticiones, sin cambiar `count(*)`. Sin capturas que revisar.
