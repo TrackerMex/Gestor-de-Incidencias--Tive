@@ -206,3 +206,38 @@ Las capturas de `ui-redesign/monitoreo-detalle-*` y `detalle-sin-ubicacion-*` no
 - **Títulos «respaldo» (R21):** se cambiaron los títulos de dos tests de `http-tive-api-client.test.ts` («campos extra se ignoran…» y «A2: …») y de dos de `audit-and-tive-live.integration.test.ts` («R6 R7 R8 R9: …» y «R10: cancelar…»). Conservan su R-id original.
 - **El separador `--` se ignora** en los argumentos del comando. `pnpm --filter @tive/api readings:backfill-locations --dry-run` y `… -- --dry-run` funcionan igual.
 - **Cambios ajenos:** `STATUS.md`, `feature_list.json` y `specs/ui-dashboard-redesign/` tenían cambios de otra sesión en el árbol de trabajo. No se añadieron a ningún commit ni se modificaron.
+
+## R14 ejecutado (leader, 2026-12-09)
+
+**Autorización:** casilla marcada en `requirements.md` (commit `d931aee`): relleno con un máximo de 100 peticiones y hasta 3 consultas de «Consultar en Tive». Lo ejecutó el leader en local, contra la cuenta Omnisource, con `TIVE_READ_ONLY=true` explícito en el entorno y la rama en `96e3292`. Se detuvo antes la API del puerto 3000.
+
+**Recuentos antes, con la API detenida:**
+
+| Recuento | Antes | Después |
+| --- | --- | --- |
+| `count(*)` de `readings` | 2823 | 2823 |
+| Lecturas api sin ubicación | 2823 | 103 |
+| Lecturas api con ubicación | 0 | 2720 |
+| Lecturas webhook | 0 | 0 |
+
+**Plan (`--dry-run`):** `{"mode":"dry-run","shipments":31,"readings":2823,"readingsWithoutShipment":0,"estimatedPages":69,"estimatedRequests":70}`. Cabe en el tope de 100.
+
+**Relleno** (`--max-requests=100`), exit 0:
+
+```json
+{"mode":"run","status":"ok","shipmentsPlanned":31,"shipmentsProcessed":31,"shipmentsFailed":0,"rowsFilled":2720,"rowsStillMissing":103,"readingsWithoutShipment":0,"requests":32,"failures":{},"httpStatuses":{"POST /authenticate 200":1,"GET /Shipments/{shipmentId}/trackerData 200":31},"rejectedRequests":0}
+```
+
+- Se hicieron 32 peticiones de las 100 autorizadas: Tive sirvió cada envío en una sola página, menos de las 69 estimadas.
+- Ninguna petición fuera de `POST /authenticate` y `GET /Shipments/{shipmentId}/trackerData`; ningún rechazo.
+
+**Calidad de la ubicación guardada** (solo recuentos):
+
+- 2720 lecturas con coordenadas y 2720 con dirección; ninguna con coordenadas sin dirección y ninguna fuera de rango.
+- Método: gps 1451, wifi 661, cel 507, container 80, composite 18, vessel_approx 3. Se guarda tal como llega (pregunta 5).
+- `raw` guarda el punto original (con `coordinates`) en las 2720 filas completadas (R7).
+- 96 incidencias abiertas tienen un dispositivo con al menos una lectura con dirección.
+
+**Plan restante** (`--dry-run` posterior): 21 envíos y 103 lecturas, 22 peticiones estimadas. Son lecturas para las que Tive no sirvió ubicación en su ventana. No se repitió el relleno real para no gastar más peticiones.
+
+**Consola:** la API se arrancó de nuevo con el arreglo (`TIVE_READ_ONLY=true pnpm --filter @tive/api start`) y responde en `/health`. La comprobación visual (dirección en el detalle, marcadores del panel de contexto, del mapa de alertas y de `/muro`, búsqueda por fragmento de dirección) y las consultas de «Consultar en Tive» las hace el humano con su sesión; el leader no tiene credenciales de la consola.
