@@ -82,6 +82,8 @@ export interface TrackerDataPoint {
   readonly locationAddress?: string;
   /** Método de ubicación (`gps`, `wifi`, `cel`…), tal como llega, sin normalizar el caso (#24). */
   readonly locationMethod?: string;
+  /** Elemento original de `data[]` tal como lo devolvió Tive, sin copiar ni transformar (#24, R7). */
+  readonly raw?: unknown;
 }
 
 export interface Device {

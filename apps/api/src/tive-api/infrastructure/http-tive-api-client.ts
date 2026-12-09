@@ -209,6 +209,7 @@ const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
     longitude: coordinates.longitude,
     locationAddress: asText(record['location']) ?? nested?.address,
     locationMethod: asText(record['locationMethod']) ?? nested?.method,
+    raw: value,
   };
 };
 
