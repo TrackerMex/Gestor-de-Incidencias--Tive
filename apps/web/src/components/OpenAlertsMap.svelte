@@ -224,7 +224,7 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
   ul {
@@ -236,7 +236,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
   }
@@ -249,7 +249,7 @@
   .locations {
     overflow-wrap: anywhere;
     min-width: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .room .locations {
     max-block-size: 5.5rem;

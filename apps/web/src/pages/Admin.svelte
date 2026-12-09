@@ -433,15 +433,11 @@
   }
   h1 {
     margin: 0;
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-title) var(--font-ui);
   }
   h2 {
     margin: 0 0 var(--space-3);
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   .admin-cols {
     display: grid;
@@ -566,9 +562,7 @@
   }
   @media (min-width: 1024px) {
     h1 {
-      font:
-        600 var(--type-title-wide) 'IBM Plex Sans',
-        sans-serif;
+      font: 600 var(--type-title) var(--font-ui);
     }
   }
 </style>

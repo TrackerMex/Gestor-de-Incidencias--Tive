@@ -170,14 +170,10 @@
     list-style: none;
   }
   h1 {
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-title) var(--font-ui);
   }
   h2 {
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   h3 {
     font-size: 1rem;
@@ -213,7 +209,8 @@
     line-height: 1.15;
   }
   .clock time {
-    font-size: 2rem;
+    font-size: 3rem;
+    line-height: 1;
     font-weight: 600;
   }
   .clock span,
@@ -246,9 +243,7 @@
     color: var(--muted);
   }
   .kpi dd.mono {
-    font:
-      600 var(--type-wall-kpi) 'IBM Plex Mono',
-      monospace;
+    font: 600 var(--type-wall-kpi) var(--font-mono);
     overflow-wrap: anywhere;
   }
   .kpi[data-tone='critica'] dd.mono {

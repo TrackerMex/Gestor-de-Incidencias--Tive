@@ -47,7 +47,7 @@
     border-left: 4px solid var(--accent);
     border-radius: 6px;
     background: var(--panel2);
-    font-size: 13px;
+    font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
   .audio-notice[data-severity='critica'] {
@@ -93,7 +93,7 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     cursor: pointer;
     transition:
       background-color 120ms ease-out,

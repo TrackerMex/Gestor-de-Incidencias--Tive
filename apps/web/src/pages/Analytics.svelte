@@ -438,9 +438,7 @@
   }
   h1 {
     margin: 0;
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-title) var(--font-ui);
   }
   .an-range,
   .an-sub,
@@ -525,9 +523,7 @@
   }
   .an-card > h2 {
     margin: 0 0 var(--space-1);
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   .chart {
     width: 100%;
@@ -614,9 +610,7 @@
   }
   @media (min-width: 1024px) {
     h1 {
-      font:
-        600 var(--type-title-wide) 'IBM Plex Sans',
-        sans-serif;
+      font: 600 var(--type-title) var(--font-ui);
     }
   }
 </style>

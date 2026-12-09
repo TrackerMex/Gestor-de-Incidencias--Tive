@@ -311,3 +311,94 @@ test('R4 (#25): severidad y atención con nombre visible y aspecto único', asyn
     expect([...looks], sev).toHaveLength(1);
   }
 });
+
+/** Escala tipográfica de design.md, «Tipografía», en px. */
+const TYPE_SCALE = [12, 13, 14, 16, 17, 18, 20, 24, 28, 48, 56];
+
+/** Elementos con texto propio, fuera de Leaflet, cuyo tamaño de letra computado no está en la escala. */
+async function offScale(page: Page) {
+  return page.evaluate((scale) => {
+    const found = new Set<string>();
+    for (const element of document.body.querySelectorAll('*')) {
+      if (element.closest('.leaflet-container') !== null || element.getClientRects().length === 0) continue;
+      const text = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim();
+      if (text === '') continue;
+      const size = parseFloat(getComputedStyle(element).fontSize);
+      if (!scale.includes(Math.round(size * 100) / 100)) {
+        const name = `${element.tagName.toLowerCase()}${[...element.classList].map((c) => `.${c}`).join('')}`;
+        found.add(`${name} ${size}px «${text.slice(0, 24)}»`);
+      }
+    }
+    return [...found];
+  }, TYPE_SCALE);
+}
+
+/** Espera la carga de la vista de cada ruta usada en R5. */
+async function settled(page: Page, route: string) {
+  if (route === '/analytics') await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+  else if (route === '/admin')
+    await expect(page.getByRole('navigation', { name: 'Secciones de administración' })).toBeVisible();
+  else if (route.startsWith('/incidents/')) await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+  else await expect(page.locator('.sev').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+test('R5 (#25): familias locales, escala tipográfica y tamaño de letra del usuario', async ({ page }) => {
+  test.setTimeout(120_000);
+  const foreign: string[] = [];
+  page.on('request', (request) => {
+    if (!['font', 'stylesheet'].includes(request.resourceType())) return;
+    if (new URL(request.url()).origin !== root) foreign.push(request.url());
+  });
+  const data = await open(page, '/');
+  await settled(page, '/');
+  const faces = await page.evaluate(async () => {
+    for (const weight of ['400', '500', '600']) await document.fonts.load(`${weight} 1em Inter`);
+    for (const weight of ['400', '600']) await document.fonts.load(`${weight} 1em "IBM Plex Mono"`);
+    return [...document.fonts].map((face) => ({
+      family: face.family.replaceAll('"', ''),
+      weight: face.weight,
+      status: face.status,
+    }));
+  });
+  const loaded = (family: string, weight: string) =>
+    faces.some((face) => face.family === family && face.weight === weight && face.status === 'loaded');
+  for (const weight of ['400', '500', '600']) expect(loaded('Inter', weight), `Inter ${weight}`).toBe(true);
+  for (const weight of ['400', '600']) expect(loaded('IBM Plex Mono', weight), `Plex Mono ${weight}`).toBe(true);
+  expect(faces.filter((face) => face.family === 'IBM Plex Sans')).toEqual([]);
+  expect(faces.filter((face) => face.family === 'IBM Plex Mono' && face.weight === '500')).toEqual([]);
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^Inter\b/);
+
+  const outside: string[] = [];
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['/', `/incidents/${id}`, '/analytics', '/admin']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      await settled(page, route);
+      outside.push(...(await offScale(page)).map((entry) => `${width} ${route}: ${entry}`));
+    }
+  }
+  expect(outside).toEqual([]);
+
+  data.identify(null);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/incidents/${id}`);
+    await settled(page, `/incidents/${id}`);
+    const scaled = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '20px';
+      return {
+        body: getComputedStyle(document.body).fontSize,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(scaled.body, `${width}`).toBe('17.5px');
+    expect(scaled.overflow, `${width}`).toBeLessThanOrEqual(1);
+  }
+  expect(foreign).toEqual([]);
+});

@@ -48,8 +48,8 @@
     padding: 6px 10px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    font-size: 12px;
-    line-height: 18px;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
     margin: 0;
     white-space: nowrap;
     flex: 1 1 auto;

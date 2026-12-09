@@ -156,7 +156,7 @@ test.describe('ui-console: consola de operación', () => {
     await expect(strip.getByText('Abiertas: 3')).toBeVisible();
     const valor = strip.getByTestId('kpi-valor').first();
     await expect(valor).toBeVisible();
-    expect(await valor.evaluate((el) => getComputedStyle(el).fontSize)).toBe('26px');
+    expect(await valor.evaluate((el) => getComputedStyle(el).fontSize)).toBe('28px');
     await expect(page.getByRole('region', { name: 'Cola de incidencias' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Detalle' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Contexto' })).toBeVisible();

@@ -293,9 +293,9 @@
     min-width: 0;
   }
   h2 {
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
     margin: 0 0 0.35rem;
     overflow-wrap: anywhere;
   }
@@ -311,7 +311,7 @@
   }
   header p {
     overflow-wrap: anywhere;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   fieldset {
     min-inline-size: 0;
@@ -321,9 +321,9 @@
   }
   legend,
   .notes label {
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
     margin-block-end: 0.4rem;
   }
   .step {

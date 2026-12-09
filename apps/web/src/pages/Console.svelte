@@ -829,9 +829,9 @@
   }
   .queue-panel h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
   }
   .queue-head {
     display: flex;
@@ -851,12 +851,12 @@
     min-width: 0;
   }
   .queue-sub {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .active-criterion {
     margin: 8px 0 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -887,8 +887,8 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     outline-offset: 4px;
     min-height: 44px;
   }
@@ -900,7 +900,7 @@
     justify-content: center;
     gap: 6px;
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     transition:
       background-color 120ms ease-out,
       border-color 120ms ease-out;
@@ -915,7 +915,7 @@
   .views-pills .pill {
     border-radius: 999px;
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -940,7 +940,7 @@
     min-height: 44px;
     padding: 0 14px;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -950,7 +950,7 @@
     background: var(--hover);
   }
   .chip-count {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .q-row.new-arrival {
@@ -978,8 +978,8 @@
     flex-wrap: wrap;
     gap: 4px 8px;
     padding: 10px 12px;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -1062,20 +1062,20 @@
     width: 100%;
   }
   .row-top .row-id {
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .row-top .row-age {
     margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
   .row-title {
     font-weight: 600;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -1084,8 +1084,8 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 4px 8px;
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     min-width: 0;
   }
@@ -1101,7 +1101,7 @@
   }
   .field-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .q-row {
     transition: background-color 120ms ease-out;

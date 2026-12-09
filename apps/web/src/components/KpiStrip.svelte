@@ -73,7 +73,7 @@
   section[aria-label='Resumen del turno'] > p {
     margin: 0;
     padding: 14px 20px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .kpi-grid {
@@ -92,8 +92,8 @@
     justify-content: center;
     gap: 2px;
     padding: 12px 20px 14px;
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     background: transparent;
     border: 0;
@@ -113,8 +113,8 @@
     min-width: 0;
   }
   .kpi-top {
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
   }
   .kpi-oldest {
@@ -128,11 +128,11 @@
     white-space: nowrap;
   }
   .kpi-meta {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .kpi-card .kpi-valor {
-    font-size: 26px;
+    font-size: 1.75rem;
   }
   .kpi-crit {
     color: var(--crit);
@@ -141,7 +141,7 @@
     color: var(--rel);
   }
   .kpi-nota {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .kpi-crit-note {
     color: var(--crit);

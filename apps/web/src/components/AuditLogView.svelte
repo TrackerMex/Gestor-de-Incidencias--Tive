@@ -163,9 +163,7 @@
   }
   h2 {
     margin: 0;
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   .audit-search {
     display: flex;

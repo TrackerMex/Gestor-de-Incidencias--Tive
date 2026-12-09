@@ -789,25 +789,25 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .det-id {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .det-event {
     margin: 0;
-    font-size: 22px;
-    line-height: 28px;
+    font-size: 1.5rem;
+    line-height: 1.75rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .det-sub {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -868,7 +868,7 @@
     opacity: 0.9;
   }
   .det-notice {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     max-width: 260px;
     min-width: 0;
@@ -894,8 +894,8 @@
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel2);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     overflow-wrap: anywhere;
   }
   .refresh-failed button {
@@ -926,8 +926,8 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     overflow-wrap: anywhere;
   }
@@ -940,7 +940,7 @@
     border: 1px solid var(--line);
   }
   .ubic-label {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .ubic-value {
@@ -966,7 +966,7 @@
   }
   .duo-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .duo-head {
@@ -977,16 +977,16 @@
   }
   .duo-head h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .duo-count {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .duo-meta {
     margin: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .duo-card form {
@@ -996,13 +996,13 @@
   }
   .duo-card form h4 {
     margin: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .duo-card form label {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .duo-card textarea {
     resize: vertical;
@@ -1015,7 +1015,7 @@
     background: var(--panel2);
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .duo-card form button[type='submit'] {
     align-self: flex-start;
@@ -1026,7 +1026,7 @@
     background: var(--accent);
     color: var(--on-accent, #ffffff);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
     transition: filter 120ms ease-out;
@@ -1047,7 +1047,7 @@
   }
   .lect-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .ops-card {
@@ -1060,7 +1060,7 @@
   .ops-card h3,
   .ops-card h4 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .ops-card p {
@@ -1093,13 +1093,13 @@
   }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
   .card-valor {
-    font-size: 32px;
+    font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.2;
     color: var(--text);
   }
   .card-note {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   /* Punto I: el valor nunca se parte en dos líneas. */

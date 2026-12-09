@@ -119,9 +119,7 @@
   }
   h1 {
     margin: 0;
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-title) var(--font-ui);
   }
   label {
     font-weight: 500;
@@ -175,9 +173,7 @@
   }
   @media (min-width: 1024px) {
     h1 {
-      font:
-        600 var(--type-title-wide) 'IBM Plex Sans',
-        sans-serif;
+      font: 600 var(--type-title) var(--font-ui);
     }
   }
 </style>

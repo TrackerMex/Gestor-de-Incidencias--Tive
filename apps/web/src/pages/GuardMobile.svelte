@@ -321,15 +321,15 @@
     min-width: 0;
   }
   h1 {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
-    line-height: 18px;
+    line-height: 1.125rem;
     color: var(--muted);
   }
   h2 {
-    font-size: 22px;
+    font-size: 1.5rem;
     font-weight: 600;
-    line-height: 28px;
+    line-height: 1.75rem;
     letter-spacing: -0.01em;
     margin-block: 0.25rem 0.65rem;
     overflow-wrap: anywhere;
@@ -347,8 +347,8 @@
     border-inline-start: 4px solid var(--crit, #d83242);
   }
   .warning strong {
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 1.75rem;
+    line-height: 2rem;
     font-weight: 600;
   }
   .warning p {
@@ -357,7 +357,7 @@
   .shift-age,
   .card-state {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .card-top {
     display: flex;
@@ -368,7 +368,7 @@
   }
   .card-top time {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
   .cards {
@@ -386,8 +386,8 @@
   }
   .card h3 {
     font-weight: 600;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
   }
   .card-ids {
@@ -406,7 +406,7 @@
   }
   .field-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .no-severity {
     margin: 0;
@@ -438,7 +438,7 @@
     color: var(--text);
     background: transparent;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     cursor: pointer;
     transition:
       background-color 120ms ease-out,

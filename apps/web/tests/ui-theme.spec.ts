@@ -38,7 +38,7 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     await dropScratchDb(dbUrl);
   });
 
-  test('Plex Sans y Plex Mono cargadas desde el propio bundle', async ({ page }) => {
+  test('Inter y Plex Mono cargadas desde el propio bundle', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
@@ -54,8 +54,9 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
       const loadedWeight = (family: string, weight: string): boolean =>
         faces.some((f) => f.family === family && f.weight === weight && f.status === 'loaded');
       return {
-        sans: loadedWeight('IBM Plex Sans', '400'),
-        sansBold: rule('IBM Plex Sans', '600') || rule('IBM Plex Sans', '700'),
+        sans: loadedWeight('Inter', '400'),
+        sansMedium: rule('Inter', '500'),
+        sansBold: rule('Inter', '600'),
         mono: loadedWeight('IBM Plex Mono', '400'),
         monoSemi: rule('IBM Plex Mono', '600'),
       };
@@ -63,7 +64,7 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     assertLoaded(loaded);
   });
 
-  test('tokens: base 14px, radios 6/8/4 y escala KPI con estilos computados', async ({ page }) => {
+  test('tokens: base 14px, radios 6/8/4 y KPI de 28 px en Inter con estilos computados', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
@@ -93,8 +94,8 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     expect(tokens.chipRadius).toBe('6px');
     expect(tokens.panelRadius).toBe('8px');
     expect(tokens.sevRadius).toBe('4px');
-    expect(tokens.kpiSize).toBe('26px');
-    expect(tokens.kpiFamily).toContain('IBM Plex Mono');
+    expect(tokens.kpiSize).toBe('28px');
+    expect(tokens.kpiFamily).toMatch(/^Inter\b/);
   });
   /** R6: conmutador de tema oscuro/claro persistente. */
   test('R6: alterna data-theme, cambia colores y persiste tras recargar', async ({ page }) => {
@@ -116,8 +117,15 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
   });
 });
 
-function assertLoaded(loaded: { sans: boolean; sansBold: boolean; mono: boolean; monoSemi: boolean }): void {
+function assertLoaded(loaded: {
+  sans: boolean;
+  sansMedium: boolean;
+  sansBold: boolean;
+  mono: boolean;
+  monoSemi: boolean;
+}): void {
   expect(loaded.sans).toBe(true);
+  expect(loaded.sansMedium).toBe(true);
   expect(loaded.sansBold).toBe(true);
   expect(loaded.mono).toBe(true);
   expect(loaded.monoSemi).toBe(true);
