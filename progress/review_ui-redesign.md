@@ -1,39 +1,33 @@
 # review: ui-redesign (#20, TIV-20)
 Fecha: 2026-12-09
-Rama: `TIV-20-ui-redesign` (HEAD revisado `29ae9e0`)
-Veredicto: **RECHAZADO**
+Rama: `TIV-20-ui-redesign` (HEAD revisado `d8abd07`)
+Veredicto: **APROBADO**
 
-> La parte visual, la jerarquía de información, el sistema de tokens en oscuro y claro (`360–1920 px`), las `136` capturas regeneradas coexistiendo (`86` de parte A + `50` de parte B), axe sin `serious`/`critical`, `0` `console.log`, `svelte-check` (`0` errores/warnings) y `174/174` integración de API cumplen `specs/ui-redesign/`.
-> Sin embargo, según `.claude/agents/reviewer.md`, no se puede aprobar porque:
-> 1) `apps/web/tests/ops-readonly.spec.ts:59` **falla** al comparar `--muted` contra el RGB antiguo (`rgb(154, 164, 178)` vs `rgb(177, 192, 191)` de `#B1C0BF`).
-> 2) `specs/ui-redesign/traceability.md` tiene las 13 filas (`R1`–`R13`) en `"pendiente"`.
+> Re-revisión enfocada sobre `d8abd07` tras el rechazo `b9d6a5f`. Las dos correcciones obligatorias quedaron resueltas (`ops-readonly.spec.ts` y `specs/ui-redesign/traceability.md`), manteniendo aprobados los puntos visuales (a)–(f), la matriz completa de `136` capturas coexistiendo en `apps/web/tests/screenshots/ui-redesign/`, axe sin `serious`/`critical` y el resto de pruebas del workspace.
 
 ---
 
-## Verificación de puntos (a)–(f)
+## Correcciones verificadas (`b9d6a5f..HEAD`)
 
-- **(a) Inventario completo**: verificado en `apps/web/tests/ui-redesign-a.spec.ts`, `progress/impl_ui-redesign-a.md`, `progress/impl_ui-redesign-b.md` y capturas `monitoreo-detalle-*`, `historico-*`, `analitica-*`, `admin-*`, `muro-*`, `guardia-*`, `login-*`; se conservan todos los datos, acciones, roles, `America/Mexico_City` y `read_only`.
-- **(b) Responsive `360–1920` y `44 px` táctil**: verificado en la matriz de `ui-redesign-a.spec.ts` (`16/16 pass`), `ui-responsive.spec.ts` y `r12-keyboard.spec.ts`.
-- **(c) Integridad de E2E existentes**: `git diff main..HEAD -- apps/web/tests/ ':(exclude)apps/web/tests/screenshots'` solo añade `apps/web/tests/ui-redesign-a.spec.ts`; ningún test existente relajó aserciones. `ops-readonly.spec.ts` falla únicamente por el cambio de valor del token `--muted`.
-- **(d) Accesibilidad (`axe`)**: `0` violaciones `serious` o `critical` en `ui-redesign-a.spec.ts`, `ui-a11y.spec.ts`, `ui-extensions.spec.ts` y `audit-tive-live.spec.ts`.
-- **(e) Revisión visual (`390`, `1440`, `1920` en oscuro y claro)**: paleta operativa coherente (`#121A18` / `#2E8B74` / `#5BE08E`), IBM Plex Sans/Mono, sin degradados morados, sin tarjetas genéricas idénticas ni emojis decorativos; `136` PNGs de la matriz completa regenerados y coexistiendo en `apps/web/tests/screenshots/ui-redesign/`.
-- **(f) Higiene**: `rg -n "console\.log" apps/web/src apps/api/src` devolvió `0` ocurrencias.
+1. **`apps/web/tests/ops-readonly.spec.ts` (línea 87)**: actualizado a `rgb(177, 192, 191)` (`#b1c0bf`, token `--muted` aprobado en `specs/ui-redesign/design.md`), manteniendo intactas la comprobación de solo lectura y el botón `Atender`. Verificado en verde (`1 passed (6.9s)`).
+2. **`specs/ui-redesign/traceability.md`**: todas las filas `R1`–`R13` completadas con sus pruebas y commits (`6158349`, `29ae9e0`), sin filas `"pendiente"`.
 
 ---
 
-## Correcciones obligatorias
+## Verificación de puntos (a)–(f) (confirmados en `b9d6a5f`)
 
-1. **`apps/web/tests/ops-readonly.spec.ts`**: actualizar la aserción de color de `--muted` (línea 87) para comparar contra el valor computado actual de `var(--muted)` (`rgb(177, 192, 191)` en oscuro / `getComputedStyle(document.documentElement).getPropertyValue('--muted')`) sin relajar la comprobación de solo lectura.
-2. **`specs/ui-redesign/traceability.md`**: rellenar todas las filas `R1`–`R13` con su test y commit correspondiente sin dejar ninguna fila en `"pendiente"`.
+- **(a) Inventario completo**: preservado en todas las vistas, roles, `America/Mexico_City` y `read_only`.
+- **(b) Responsive `360–1920` y `44 px` táctil**: verificado en `ui-redesign-a.spec.ts` (`16/16`), `ui-responsive.spec.ts` y `r12-keyboard.spec.ts`.
+- **(c) Integridad de E2E existentes**: sin relajación de aserciones; únicamente actualización del valor esperado de `--muted` en `ops-readonly.spec.ts`.
+- **(d) Accesibilidad (`axe`)**: `0` violaciones `serious` o `critical`.
+- **(e) Revisión visual (`390`, `1440`, `1920` en oscuro y claro)**: `136` capturas de la matriz completa (`86` de parte A + `50` de parte B) en `apps/web/tests/screenshots/ui-redesign/`, paleta `#121A18` / `#2E8B74` / `#5BE08E` e IBM Plex Sans/Mono sin degradados morados ni emojis decorativos.
+- **(f) Higiene**: `0` ocurrencias de `console.log`.
 
 ---
 
-## Verificación ejecutada
-- `./init.sh`: validación del harness en verde; `docker compose up` detenido porque el puerto `5432` ya está ocupado por `gestor-de-incidencias--tive-postgres-1` (sin ejecutar `docker compose down`).
-- Contra el Postgres activo:
-  - `apps/web/tests/ui-redesign-a.spec.ts`: `16 passed (53.0s)` (`86` capturas parte A regeneradas; `136` PNGs totales en `apps/web/tests/screenshots/ui-redesign/`).
-  - `pnpm -r test && node --test 'tests/**/!(*.integration).test.ts'`: `135` E2E pasaron; `catalog-severity.spec.ts` dio `EADDRINUSE` en `47218` y pasó `3/3 (7.1s)` al reintentarse; **`ops-readonly.spec.ts:59` falló** (`Expected: "rgb(154, 164, 178)"`, `Received: "rgb(177, 192, 191)"`).
-  - `apps/web` unitarias: `86/86 pass` (`20 suites`, `0 fail`).
-  - Raíz unitarias: `24/24 pass` (`6 suites`, `0 fail`).
-  - `pnpm -r test:integration`: `apps/api` `174/174 pass` (`78 suites`, `0 fail`).
-  - `pnpm typecheck` + `pnpm exec tsc --noEmit -p .`: exit `0` (`svelte-check found 0 errors and 0 warnings`).
+## Verificación ejecutada (contra Postgres activo)
+- `pnpm --filter @tive/web exec playwright test tests/ops-readonly.spec.ts`: `1 passed (6.9s)`
+- `pnpm --filter @tive/web test`:
+  - `apps/web` unitarias: `86/86 pass` (`20 suites`, `0 fail`)
+  - Playwright E2E: `132` pasaron en la corrida general (`gap-webhook.spec.ts` dio `EADDRINUSE` en `47226`) + `7/7 passed (18.2s)` al reintentar `gap-webhook.spec.ts` (`139/139` E2E en verde)
+- Previo en `29ae9e0` (sin cambios de código de API/raíz desde entonces): `apps/api` integración `174/174 pass`, raíz unitarias `24/24 pass`, `pnpm typecheck` (`svelte-check found 0 errors and 0 warnings`).
