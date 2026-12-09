@@ -7,6 +7,8 @@ export interface TiveLiveView {
     humidityPercent: number | null;
     pressurePsi: number | null;
     lightLux: number | null;
+    /** Ubicación actual del envío (#24 R18): dirección o coordenadas; sin ella, `null`. */
+    location: { latitude: number | null; longitude: number | null; address: string | null } | null;
   } | null;
   alert: { condition: 'active' | 'closed' | 'unknown'; observedAt: string | null; resolutionStatus: null } | null;
   issues: ReadonlyArray<{ part: 'shipment' | 'alert'; code: string; retryAfterSeconds?: number }>;
@@ -28,6 +30,16 @@ const messages: Readonly<Record<string, string>> = {
   unauthorized: 'Inicia sesión para consultar Tive',
   forbidden: 'No tienes permiso para consultar Tive',
 };
+
+/** Texto de la fila «Ubicación» (#24 R20): la dirección o «latitud, longitud»; sin ninguna, `null`. */
+export function liveLocationText(
+  location: NonNullable<TiveLiveView['shipment']>['location'] | undefined,
+): string | null {
+  if (location === null || location === undefined) return null;
+  if (location.address !== null) return location.address;
+  if (location.latitude === null || location.longitude === null) return null;
+  return `${location.latitude}, ${location.longitude}`;
+}
 
 export function liveMessage(code: string, waitSeconds?: number): string {
   if (code === 'tive_rate_limited') return `Límite de consultas alcanzado. Intenta en ${waitSeconds ?? 1} s`;

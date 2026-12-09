@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { auditPagePath, formatAuditDetail } from './audit-log-view.ts';
-import { liveMessage, retryAfterSeconds } from './tive-live-view.ts';
+import { liveLocationText, liveMessage, retryAfterSeconds } from './tive-live-view.ts';
 import { LatestRequest } from './latest-request.ts';
 
 test('R5 (componente): la búsqueda reinicia el cursor y el detalle solo presenta metadatos conocidos', () => {
@@ -54,4 +54,17 @@ test('R5 R12 (cliente): las dos lecturas son locales, arrastran la sesión y usa
       error instanceof TiveLiveRequestError && error.code === 'tive_rate_limited' && error.retrySeconds === 24,
   );
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('R20 (#24): texto de la fila «Ubicación» con dirección, coordenadas o sin ubicación', () => {
+  assert.equal(liveLocationText({ latitude: 19.4, longitude: -99.1, address: 'Calle 1' }), 'Calle 1');
+  assert.equal(liveLocationText({ latitude: 0, longitude: 0, address: null }), '0, 0');
+  assert.equal(
+    liveLocationText({ latitude: 19.4326077, longitude: -99.1332079, address: null }),
+    '19.4326077, -99.1332079',
+  );
+  assert.equal(liveLocationText({ latitude: null, longitude: null, address: null }), null);
+  assert.equal(liveLocationText(null), null);
+  // Respuestas de una API anterior a #24, sin el campo.
+  assert.equal(liveLocationText(undefined), null);
 });

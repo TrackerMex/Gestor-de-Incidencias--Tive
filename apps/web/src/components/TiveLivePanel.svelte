@@ -3,7 +3,7 @@
   import { getTiveLive, TiveLiveRequestError } from '@/lib/api.ts';
   import { formatMxDateTime } from '@/lib/format-mx.ts';
   import { LatestRequest } from '@/lib/latest-request.ts';
-  import { liveMessage, type TiveLiveView } from '@/lib/tive-live-view.ts';
+  import { liveLocationText, liveMessage, type TiveLiveView } from '@/lib/tive-live-view.ts';
 
   let {
     incidentId,
@@ -129,6 +129,8 @@
               ><dt>Presión</dt><dd>{response.shipment.pressurePsi} psi</dd></div
             >{/if}
           {#if response.shipment.lightLux !== null}<div><dt>Luz</dt><dd>{response.shipment.lightLux} lx</dd></div>{/if}
+          {@const place = liveLocationText(response.shipment.location)}
+          {#if place !== null}<div><dt>Ubicación</dt><dd>{place}</dd></div>{/if}
         {/if}
       </dl>
       {#if response.issues.length > 0}
