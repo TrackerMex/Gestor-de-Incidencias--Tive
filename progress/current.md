@@ -8,9 +8,18 @@
 ## Sesión en curso
 
 ```
-feature: —
-estado: sin sesión activa (#21 cerrada el 2026-12-09; ver progress/history.md)
-siguiente: #23 alias-and-format (spec en espera de aprobación humana), después #22 design-system
+feature: alias-and-format
+id: 23 (TIV-23)
+inicio: 2026-12-09
+plan:
+  - implementer: TDD por R-id (R1–R18) en la rama TIV-23-alias-and-format, con el orden de commits de design.md §11
+  - reviewer: ./init.sh independiente, comparación de dist/ (R9, R16) y CHECKPOINTS C1–C7
+  - humano: revisar capturas si cambian; fusionar en main con commit de merge (sin squash ni rebase, R17)
+estado: in_progress
+bloqueos: —
+spec_author: done (spec aprobada por humano el 2026-12-09, cinco recomendaciones aceptadas)
+implementer: pendiente
+reviewer: pendiente
 ```
 
 ---
