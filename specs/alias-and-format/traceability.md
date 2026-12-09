@@ -8,16 +8,16 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | pendiente | pendiente |
-| R2 | pendiente | pendiente |
-| R3 | pendiente | pendiente |
-| R4 | pendiente | pendiente |
-| R5 | pendiente | pendiente |
-| R6 | pendiente | pendiente |
-| R7 | pendiente | pendiente |
-| R8 | pendiente | pendiente |
-| R9 | pendiente | pendiente |
-| R10 | pendiente | pendiente |
+| R1 | `tests/test-scripts.test.ts::R1 (#23): TypeScript resuelve @/ hacia el src/ de cada app, con extensión obligatoria` (paths sin baseUrl en `tsc --showConfig`; `@/` sin extensión hace fallar `tsc --noEmit`) | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R2 | `apps/web/tests/alias-and-format.spec.ts::R2 (#23): Vite resuelve @/ hacia apps/web/src sin capturar los paquetes con ámbito` | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R3 | `apps/web/tests/alias-and-format.spec.ts::R3 (#23): Playwright resuelve @/ también en importaciones de valores` | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R4 | `apps/api/src/db/drizzle-kit-generate.test.ts::R4 (#23): drizzle-kit generate carga el esquema y no ve cambios de esquema` | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R5 | `tests/alias-hook.test.ts::R5 (#23): el hook resuelve @/ hacia el src/ de la app que importa` | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R6 | `tests/test-scripts.test.ts::R6 (#23): los scripts que lanzan Node sobre código de una app precargan el hook de alias` (+ patrón de #1 R10 adaptado) | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R7 | `tests/alias-hook.test.ts::R7 (#23): los procesos hijos reciben el hook de forma explícita` (+ `ERR_MODULE_NOT_FOUND` descartado en `main.boot.test.ts`, `config.test.ts`, `seed-admin.integration.test.ts` e `integration-scripts.test.ts`) | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
+| R8 | `tests/import-style.test.ts::R8 (#23): importaciones entre carpetas con @/, con sus dos excepciones` | `a720b80` refactor(alias-and-format): importaciones entre carpetas a @/ (R8, R9) |
+| R9 | Procedimiento de design §9 (`diff -r` de `dist/` vacío entre `d4bc293` y `a720b80`) registrado en `progress/impl_alias-and-format.md`; suites y `./init.sh` en verde | `a720b80` refactor(alias-and-format): importaciones entre carpetas a @/ (R8, R9) |
+| R10 | `apps/api/src/architecture.test.ts::R10 (#23): el detector trata @/ como una ruta interna de la app`, `processing/processing-module.test.ts::R10 (#23): …` y `tive-api/tive-api-module.test.ts::R10 (#23): …` | `d4bc293` feat(alias-and-format): alias @/ con hook de resolución para Node (R1–R7, R10) |
 | R11 | pendiente | pendiente |
 | R12 | pendiente | pendiente |
 | R13 | pendiente | pendiente |
