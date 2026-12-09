@@ -8,18 +8,9 @@
 ## Sesión en curso
 
 ```
-feature: alias-and-format
-id: 23 (TIV-23)
-inicio: 2026-12-09
-plan:
-  - implementer: TDD por R-id (R1–R18) en la rama TIV-23-alias-and-format, con el orden de commits de design.md §11
-  - reviewer: ./init.sh independiente, comparación de dist/ (R9, R16) y CHECKPOINTS C1–C7
-  - humano: revisar capturas si cambian; fusionar en main con commit de merge (sin squash ni rebase, R17)
-estado: in_progress
-bloqueos: —
-spec_author: done (spec aprobada por humano el 2026-12-09, cinco recomendaciones aceptadas)
-implementer: done → progress/impl_alias-and-format.md (commits d4bc293, a720b80, edd91b7, 1a3f03f, 187b5f3, b743a2d)
-reviewer: en curso
+feature: —
+estado: sin sesión activa (#23 cerrada el 2026-12-09; ver progress/history.md)
+siguiente: #22 design-system (spec_ready); propuesta pendiente: feature pequeña para los puertos fijos de los e2e (EADDRINUSE)
 ```
 
 ---
@@ -98,3 +89,9 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - Para #22, fase 0: las capturas de `apps/web/tests/screenshots/ui-redesign/` de #20 parte B (`monitoreo-detalle-*`, `guardia-*`, `historico-*`, `cierre-guiado-{390,768,1440}-*`, `detalle-sin-ubicacion-*`) no las escribe ningún spec y son anteriores a #21: las referencias de la fase 0 se generan de nuevo con sus tests, nunca se dan por buenas esas PNG.
 - Observaciones no bloqueantes del reviewer para un lote futuro: región viva de R7 montada con su contenido, `untrack` en el efecto de carga de `Detail.svelte` y foco con `{#each}` sin clave si el catálogo reordena pasos.
 - Intermitencia conocida: puertos fijos de los e2e (47xxx/57xxx) dentro del rango efímero (`EADDRINUSE`).
+
+### Nota del leader (2026-12-09): cierre de #23
+
+- #23 aprobada por el reviewer (`progress/review_alias-and-format.md`, 0ce26b9). Su `./init.sh` dio exit 1 por `EADDRINUSE` en dos `beforeAll` (puertos fijos); repitió esos specs (12/12 y 16/16) y el resto de la cadena en verde. El leader ejecutó después `./init.sh` completo sobre 0ce26b9: exit 0 a la primera (API 429 + 181, web 94 + 156 e2e, raíz 50 + 4, lint y typecheck).
+- La rama `TIV-23-alias-and-format` se fusiona en `main` solo con commit de merge (sin squash ni rebase): `.git-blame-ignore-revs` referencia a720b80 y 1a3f03f.
+- El `EADDRINUSE` apareció en todas las ejecuciones completas del día: conviene una feature que saque los puertos de los e2e del rango efímero (32768–60999) o use puertos asignados por el sistema.
