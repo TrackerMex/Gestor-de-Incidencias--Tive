@@ -182,8 +182,11 @@
   }
 </script>
 
-<section aria-label="Administración">
-  <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
+<section aria-label="Administración" class="admin-page">
+  <header class="admin-header">
+    <h1>Administración</h1>
+    <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
+  </header>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -220,18 +223,23 @@
             <p role="note" class="admin-note-warn">Tive no envía severidad. Estos valores iniciales son una propuesta y el admin los ajusta. Si la prueba en vivo (#4) muestra que Tive la envía, se usa la de Tive.</p>
             {#if confirm !== null}<p role="status">{confirm}</p>{/if}
             {#if formError !== null}<p role="alert">{formError}</p>{/if}
-            <div class="admin-table-wrap">
-              <table class="admin-table">
-                <thead><tr><th>Tipo de alerta (Tive)</th><th>Severidad</th><th>Protocolo sugerido</th><th style="text-align:right">Meta de atención</th><th><span class="sr">Acciones</span></th></tr></thead>
-                <tbody>
+            <div class="panel adaptive-data catalog-table">
+              <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+              <table class="adaptive-table" role="table">
+                <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                <thead role="rowgroup">
+                <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                <tr role="row"><th role="columnheader">Tipo de alerta (Tive)</th><th role="columnheader">Severidad</th><th role="columnheader">Protocolo sugerido</th><th role="columnheader">Meta de atención</th><th role="columnheader"><span class="sr">Acciones</span></th></tr></thead>
+                <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                <tbody role="rowgroup">
                   {#each view.entries as entry (entry.alertType)}
-                    <tr>
-                      <td><span>{entry.label}</span><br /><span class="mono admin-code">{entry.alertType}</span></td>
-                      <td><span class={`sev sev-${entry.severity.toUpperCase()}`}>{SEVERITY_LABELS[entry.severity]}</span></td>
-                      <td>{entry.protocolSteps.length} pasos{#if entry.protocolSteps.length > 0} · {entry.protocolSteps[0]}{/if}{#if entry.isDefaultPending} · <span>Pendiente de revisión</span>{/if}</td>
-                      <td class="mono" style="text-align:right">{entry.responseTargetMinutes} min</td>
-                      <td>
-                        {#if editing === entry.alertType}
+                    <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
+                    <tr role="row">
+                      <td role="cell"><span class="cell-label" aria-hidden="true">Tipo de alerta (Tive)</span><div class="cell-value"><span>{entry.label}</span><br /><span class="mono admin-code">{entry.alertType}</span></div></td>
+                      <td role="cell"><span class="cell-label" aria-hidden="true">Severidad</span><div class="cell-value"><span class={`sev sev-${entry.severity.toUpperCase()}`}>{SEVERITY_LABELS[entry.severity]}</span></div></td>
+                      <td role="cell"><span class="cell-label" aria-hidden="true">Protocolo sugerido</span><div class="cell-value">{entry.protocolSteps.length} pasos{#if entry.protocolSteps.length > 0} · {entry.protocolSteps[0]}{/if}{#if entry.isDefaultPending} · <span>Pendiente de revisión</span>{/if}</div></td>
+                      <td role="cell"><span class="cell-label" aria-hidden="true">Meta de atención</span><div class="cell-value">{entry.responseTargetMinutes} min</div></td>
+                      <td role="cell"><span class="cell-label" aria-hidden="true">Acciones</span><div class="cell-value">{#if editing === entry.alertType}
                           <label>Severidad
                             <select bind:value={draftSeverity}>
                               <option value="critica">Crítica</option>
@@ -246,12 +254,11 @@
                           <label>Meta de atención (minutos)
                             <input type="number" min="1" bind:value={draftTarget} />
                           </label>
-                          <button onclick={() => void save(entry)}>Guardar</button>
+                          <button class="primary-action" onclick={() => void save(entry)}>Guardar</button>
                           <button onclick={() => { editing = null; }}>Cancelar</button>
                         {:else}
                           <button onclick={() => startEdit(entry)}>Editar</button>
-                        {/if}
-                      </td>
+                        {/if}</div></td>
                     </tr>
                   {/each}
                 </tbody>
@@ -275,7 +282,7 @@
                 {#if recon.status.lastRun === null && !recon.status.running}
                   <p>Sin rondas registradas</p>
                 {/if}
-                <button disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
+                <button class="primary-action" aria-disabled={reconBusy} onclick={() => void runNow()}>Conciliar ahora</button>
               </div>
               <div class="panel recon-card">
                 <h3>Última ejecución</h3>
@@ -313,143 +320,36 @@
 </section>
 
 <style>
-  .admin-cols {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
+  .admin-page { width: var(--shell-width); margin: var(--space-4) auto var(--space-8); }
+  .admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+  h1 { margin: 0; font: 600 var(--type-title) 'IBM Plex Sans', sans-serif; }
+  h2 { margin: 0 0 var(--space-3); font: 600 var(--type-section) 'IBM Plex Sans', sans-serif; }
+  .admin-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: var(--space-1); background: var(--panel); }
+  nav a { min-height: var(--touch-target); display: block; color: var(--text); text-decoration: none; border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); }
+  nav a span { display: block; color: var(--muted); font-size: .8125rem; }
+  nav a:hover { background: var(--hover); }
+  nav a.admin-active { background: var(--selected); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+  .admin-main { min-width: 0; }
+  .role-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
+  .role-card, .recon-card { padding: var(--space-4); margin-bottom: var(--space-3); }
+  .role-card h3, .recon-card h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
+  .role-card p { margin: 0; color: var(--muted); }
+  .admin-note, .admin-code { color: var(--muted); }
+  .admin-note-warn { background: var(--rel-bg); color: var(--rel); padding: var(--space-3); border-radius: var(--radius-control); }
+  .catalog-table label { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
+  .catalog-table :is(input, textarea, select) { width: 100%; min-width: 0; }
+  .recon-card { display: grid; gap: var(--space-2); }
+  .recon-card p { margin: 0; }
+  .recon-card button { justify-self: start; }
+  .recon-dl { display: grid; gap: var(--space-2); margin: 0; }
+  .recon-dl > div { border-top: 1px solid var(--line); padding-top: var(--space-2); display: grid; grid-template-columns: minmax(5.75rem, 1fr) minmax(0, 3fr); gap: var(--space-2); }
+  .recon-dl dt { color: var(--muted); }
+  .recon-dl dd { margin: 0; overflow-wrap: anywhere; }
+  @media (min-width: 768px) { nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) {
+    .admin-cols { grid-template-columns: clamp(12rem, 17vw, 16rem) minmax(0, 1fr); align-items: start; }
+    nav { grid-template-columns: 1fr; position: sticky; top: var(--space-3); }
   }
-  .admin-cols nav[aria-label='Secciones de administración'] {
-    flex: 0 0 220px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    position: sticky;
-    top: 12px;
-  }
-  .admin-cols nav a {
-    display: block;
-    padding: 10px 12px;
-    border-radius: 6px;
-    text-decoration: none;
-    color: var(--text);
-  }
-  .admin-cols nav a span {
-    display: block;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .admin-cols nav a:hover {
-    background: var(--hover);
-  }
-  .admin-cols nav a.admin-active {
-    background: var(--panel);
-    box-shadow: inset 3px 0 0 var(--accent);
-    font-weight: 600;
-    color: var(--text);
-  }
-  .role-cards {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 12px 0;
-  }
-  .role-card {
-    flex: 1 1 220px;
-    padding: 14px 16px;
-  }
-  .role-card h3 {
-    margin: 0 0 4px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .role-card p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .admin-note {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .admin-note-warn {
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: var(--rel-bg);
-    color: var(--rel);
-    font-size: 13px;
-  }
-  .admin-table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--panel);
-  }
-  .admin-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .admin-table th,
-  .admin-table td {
-    vertical-align: top;
-    text-align: left;
-  }
-  .admin-table td .mono {
-    font-size: 12px;
-  }
-  .admin-code {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .recon-card {
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .recon-card h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .recon-card p {
-    margin: 0;
-  }
-  .recon-dl {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-  }
-  .recon-dl > div {
-    display: flex;
-    gap: 8px;
-    font-size: 13px;
-  }
-  .recon-dl dt {
-    flex: 0 0 110px;
-    color: var(--muted);
-  }
-  .recon-dl dd {
-    margin: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .admin-main {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  @media (max-width: 1023.98px) {
-    .admin-cols {
-      flex-direction: column;
-    }
-    .admin-cols nav[aria-label='Secciones de administración'] {
-      flex: 0 0 auto;
-      flex-direction: row;
-      flex-wrap: wrap;
-      position: static;
-    }
-  }
+  @media (min-width: 1024px) { h1 { font: 600 var(--type-title-wide) 'IBM Plex Sans', sans-serif; } }
 </style>

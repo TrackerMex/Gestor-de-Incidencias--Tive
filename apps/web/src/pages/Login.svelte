@@ -40,16 +40,16 @@
         <p role="status" class="notice-expired">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</p>
       {/if}
       {#if session.loginError !== null}
-        <p role="alert" class="notice-error">Correo o contraseña incorrectos.</p>
+        <p role="alert" id="login-error" class="notice-error">Correo o contraseña incorrectos.</p>
       {/if}
 
       <label>
         Correo
-        <input type="email" name="email" bind:value={email} autocomplete="username" placeholder="nombre@empresa.mx" aria-invalid={session.loginError !== null} class:field-error={session.loginError !== null} />
+        <input type="email" name="email" bind:value={email} autocomplete="username" placeholder="nombre@empresa.mx" aria-invalid={session.loginError !== null} aria-describedby={session.loginError !== null ? 'login-error' : undefined} />
       </label>
       <label>
         Contraseña
-        <input type="password" name="password" bind:value={password} autocomplete="current-password" placeholder="••••••••" aria-invalid={session.loginError !== null} class:field-error={session.loginError !== null} />
+        <input type="password" name="password" bind:value={password} autocomplete="current-password" placeholder="••••••••" aria-invalid={session.loginError !== null} aria-describedby={session.loginError !== null ? 'login-error' : undefined} />
       </label>
       {#if session.submitting}
         <button type="button" disabled>Verificando…</button>
@@ -68,113 +68,21 @@
 </div>
 
 <style>
-  .login-page {
-    min-height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 32px;
-    box-sizing: border-box;
-  }
-  .login-card {
-    width: 400px;
-    max-width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .login-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  form {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-  }
-  h1 + span {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  form > div:first-child {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
-  }
-  label input {
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid var(--line2);
-    background: var(--panel2);
-    color: var(--text);
-    font: inherit;
-    font-weight: 400;
-  }
-  .field-error {
-    border-color: var(--crit) !important;
-  }
-  form button[type='submit'],
-  form button[type='button'] {
-    height: 42px;
-    border-radius: 6px;
-    border: 0;
-    background: var(--accent);
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  form button[type='button']:disabled {
-    cursor: wait;
-    opacity: 0.8;
-  }
-  form > span:last-child {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .notice-error {
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: var(--crit-bg);
-    color: var(--crit);
-    font-size: 13px;
-  }
-  .notice-expired {
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: var(--rel-bg);
-    color: var(--rel);
-    font-size: 13px;
-  }
-  .login-note {
-    padding: 14px 16px;
-    border-radius: 8px;
-    border: 1px dashed var(--line2);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-  }
-  .login-note a {
-    font-weight: 600;
-    color: var(--text);
-  }
+  .login-page { width: var(--shell-width); margin: auto; padding-block: var(--space-8); }
+  .login-card { width: min(100%, 27.5rem); margin-inline: auto; display: grid; gap: var(--space-4); }
+  .login-brand { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-2); }
+  form { padding: clamp(1rem, 3vw, 1.5rem); display: grid; gap: var(--space-4); }
+  form > div:first-child, label { display: grid; gap: var(--space-1); }
+  h1 { margin: 0; font: 600 var(--type-title) 'IBM Plex Sans', sans-serif; }
+  label { font-weight: 500; }
+  label input { width: 100%; min-width: 0; min-height: var(--touch-target); font-size: 1rem; }
+  form button { min-height: var(--touch-target); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  form button:disabled { cursor: wait; }
+  form span, .login-note span { color: var(--muted); }
+  .notice-error, .notice-expired { margin: 0; padding: var(--space-3); border-radius: var(--radius-control); }
+  .notice-error { background: var(--crit-bg); color: var(--crit); }
+  .notice-expired { background: var(--rel-bg); color: var(--rel); }
+  .login-note { border-top: 1px solid var(--line); padding-block: var(--space-3); display: grid; gap: var(--space-1); }
+  .login-note a { color: var(--accent); font-weight: 600; display: inline-flex; min-height: var(--touch-target); align-items: center; justify-self: start; }
+  @media (min-width: 1024px) { h1 { font: 600 var(--type-title-wide) 'IBM Plex Sans', sans-serif; } }
 </style>

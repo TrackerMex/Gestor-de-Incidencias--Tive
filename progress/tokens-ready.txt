@@ -1,0 +1,4 @@
+TIV-20. Tokens y cabecera global listos en apps/web/src/app.css y App.svelte.
+Se conservan --bg, --panel, --panel2, --hover, --line, --line2, --text, --muted, --accent, --crit*, --rel*, --ord*, --ok* y tokens del mapa.
+Nuevos: --on-accent, --selected, --focus, --shell-width, --shell-gutter, --touch-target, --space-*, --radius-*, --type-* y --motion-*.
+Guardia utiliza la navegación inferior existente, con reglas compartidas en app.css.
