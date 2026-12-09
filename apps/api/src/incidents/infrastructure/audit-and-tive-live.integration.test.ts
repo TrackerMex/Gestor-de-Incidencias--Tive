@@ -15,6 +15,7 @@ import { HttpTiveApiClient } from '@/tive-api/infrastructure/http-tive-api-clien
 import type { AuditLogItem } from '@/auth/domain/audit-log.ts';
 import type { TiveLiveView } from '@/incidents/domain/tive-live.ts';
 import type { FetchFn } from '@/tive-api/infrastructure/tive-transport.ts';
+import { restSampleText, type RestSampleName } from '@/test-support/rest-samples.ts';
 
 const dbUrl = scratchDatabaseUrl('tiv18');
 const admin = '11111111-1111-4111-8111-111111111111';
@@ -180,7 +181,7 @@ test('R1 R2 R3 R4: auditoría con permiso vigente, búsqueda literal, cursor exa
   assert.doesNotMatch(listing, /MARKER_/);
 });
 
-test('R6 R7 R8 R9: consulta protegida, IDs locales y GET paginado de solo lectura', async () => {
+test('R6 R7 R8 R9: consulta protegida, IDs locales y GET paginado de solo lectura (respaldo: forma supuesta del estado)', async () => {
   const calls: string[] = [];
   const server = app(fakeTransport(calls));
   assert.equal((await server.request(livePath)).status, 401);
@@ -282,7 +283,7 @@ test('R10: una consulta por actor, cuatro por proceso y ventana deslizante', asy
   await lookup.execute(incident, 'a');
 });
 
-test('R10: cancelar una lectura no despacha la página siguiente ni invalida el token de otros consumidores', async () => {
+test('R10: cancelar una lectura no despacha la página siguiente ni invalida el token de otros consumidores (respaldo: forma supuesta del estado)', async () => {
   const started = Promise.withResolvers<AbortSignal | undefined>();
   const pending = Promise.withResolvers<Response>();
   const calls: string[] = [];
@@ -308,4 +309,86 @@ test('R10: cancelar una lectura no despacha la página siguiente ni invalida el 
   await Promise.resolve();
   assert.equal(calls.filter((url) => url.endsWith('/authenticate')).length, 1);
   assert.equal(calls.filter((url) => url.includes('/alerts')).length, 1);
+});
+
+const realIncident = '24182418-2418-4418-8418-241824182418';
+const realPath = `/api/incidents/${realIncident}/tive-live`;
+
+/** Transporte que sirve las muestras reales de `docs/payloads/rest/` (#24, R21). */
+function sampleTransport(calls: string[], alerts: () => Response): FetchFn {
+  const sample = (name: RestSampleName): Response =>
+    new Response(restSampleText(name), { status: 200, headers: { 'content-type': 'application/json' } });
+  return async (url) => {
+    const path = new URL(url);
+    calls.push(path.pathname);
+    if (path.pathname.endsWith('/authenticate')) return Response.json({ access_token: 'tok', expires_in: 3600 });
+    if (path.pathname.endsWith('/status')) return sample('shipment-status.json');
+    if (path.pathname.endsWith('/alerts')) return alerts();
+    return new Response('', { status: 404 });
+  };
+}
+
+async function seedRealIncident(): Promise<void> {
+  await pool.query(
+    `INSERT INTO incidents (id,status,device_id,shipment_id,alert_id,opened_at)
+     VALUES ($1,'open','muestra-201','muestra-200','muestra-215',now()) ON CONFLICT DO NOTHING`,
+    [realIncident],
+  );
+  await pool.query(`INSERT INTO alerts (alert_id,is_closed,device_id,shipment_id,occurred_at)
+    SELECT 'muestra-215',false,'muestra-201','muestra-200',now()
+    WHERE NOT EXISTS (SELECT 1 FROM alerts WHERE alert_id = 'muestra-215')`);
+}
+
+test('R18 (#24): con shipment-status.json devuelve medidas y ubicación sin tive_no_data ni peticiones extra', async () => {
+  await seedRealIncident();
+  const calls: string[] = [];
+  const response = await app(
+    sampleTransport(calls, () => new Response(restSampleText('shipment-alerts.json'), { status: 200 })),
+  ).request(realPath, cookie(monitor, 'monitorista'));
+  assert.equal(response.status, 200);
+  const data = await liveView(response);
+  assert.deepEqual(data.shipment, {
+    lastUpdatedAt: '2025-11-04T19:19:38.000Z',
+    temperatureCelsius: 20109.5,
+    humidityPercent: 20110,
+    pressurePsi: null,
+    lightLux: 20111.5,
+    location: { latitude: 10.027, longitude: -20.019, address: 'muestra-210, muestra-211, muestra-212, muestra-213' },
+  });
+  assert.ok(!data.issues.some((issue) => issue.code === 'tive_no_data'));
+  // Las mismas peticiones de #18 R8: token, estado y alertas.
+  assert.deepEqual(calls.sort(), [
+    '/public/v3/Shipments/muestra-200/alerts',
+    '/public/v3/Shipments/muestra-200/status',
+    '/public/v3/authenticate',
+  ]);
+  const raw = JSON.stringify(data);
+  assert.doesNotMatch(raw, /currentLocation|coordinates|publicShipmentId/);
+});
+
+test('R19 (#24): con shipment-alerts.json acepta la alerta del envío por publicShipmentId', async () => {
+  await seedRealIncident();
+  const accepted = await liveView(
+    await app(sampleTransport([], () => new Response(restSampleText('shipment-alerts.json'), { status: 200 }))).request(
+      realPath,
+      cookie(),
+    ),
+  );
+  assert.deepEqual(accepted.alert, {
+    condition: 'active',
+    observedAt: '2025-11-04T17:39:39.000Z',
+    resolutionStatus: null,
+  });
+  assert.deepEqual(accepted.issues, []);
+  const foreign = await liveView(
+    await app(
+      sampleTransport([], () =>
+        Response.json({
+          data: [{ alertId: 'muestra-215', shipmentId: 'otro', publicShipmentId: 'otro-más', details: [] }],
+        }),
+      ),
+    ).request(realPath, cookie()),
+  );
+  assert.equal(foreign.alert, null);
+  assert.deepEqual(foreign.issues, [{ part: 'alert', code: 'tive_alert_not_found' }]);
 });

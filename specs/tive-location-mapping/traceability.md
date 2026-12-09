@@ -24,7 +24,7 @@ tags: [harness, spec]
 | R14 | pendiente | pendiente |
 | R15 | `apps/api/src/dashboard/infrastructure/incident-location-search.integration.test.ts::R15 (#24): la búsqueda usa la última dirección conocida del dispositivo` | `5ff93cd` fix(tive-location-mapping): search the latest known device address (R15) |
 | R16 | pendiente | pendiente |
-| R17 | pendiente | pendiente |
+| R17 | `apps/api/src/reconciliation/infrastructure/run-reconciliation-round.integration.test.ts::R17 (#24): de trackerData real a la telemetría de la consola` | `7063867` test(tive-location-mapping): chain from real trackerData to console telemetry location (R17) |
 | R18 | pendiente | pendiente |
 | R19 | pendiente | pendiente |
 | R20 | pendiente | pendiente |
