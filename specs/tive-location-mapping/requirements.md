@@ -1,6 +1,6 @@
 ---
 feature: "tive-location-mapping"
-status: draft        # draft | approved
+status: approved     # draft | approved
 tags: [harness, spec]
 ---
 
@@ -290,6 +290,8 @@ tags: [harness, spec]
 7. **¿El detalle muestra las coordenadas cuando falta la dirección? (R16).** Hoy muestra «Sin datos de ubicación» aunque el mapa del panel de contexto pinte el marcador. *Recomendación:* sí, con el mismo formato que el panel de contexto y el mapa de alertas abiertas. Cubre lecturas webhook sin `FormattedAddress` y los puntos de Tive sin `location`.
 8. **¿Debe el relleno insertar lecturas que Tive tiene y la base no? (R11).** La ventana del relleno puede traer puntos que la conciliación no guardó. *Recomendación:* no. El relleno solo completa filas existentes. Así `count(*)` no cambia por construcción, la comprobación de R14 es directa y recuperar lecturas perdidas sigue siendo trabajo de la conciliación (#7).
 
+**Respuesta del humano (2026-12-09):** se aprueba la spec con las ocho recomendaciones tal como están redactadas. La autorización de lecturas reales (R14) es aparte y queda sin marcar hasta que el humano la dé de forma explícita.
+
 ## Autorización de lecturas reales (R14)
 
 > No es la aprobación de la spec. Sin esta casilla marcada, el implementer no hace ninguna petición a Tive.
@@ -298,4 +300,4 @@ tags: [harness, spec]
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__) ← usar YYYY-MM-DD; gate obligatorio antes de implementar
+- [x] Aprobado por humano (fecha: 2026-12-09)
