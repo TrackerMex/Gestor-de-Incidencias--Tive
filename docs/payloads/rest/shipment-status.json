@@ -1,0 +1,32 @@
+{
+  "shipmentId": "muestra-200",
+  "publicShipmentId": "muestra-207",
+  "currentLocation": {
+    "coordinates": {
+      "latitude": 10.027,
+      "longitude": -20.019
+    },
+    "address": {
+      "street": "muestra-210",
+      "locality": "muestra-211",
+      "state": "muestra-212",
+      "country": "muestra-213",
+      "postalCode": ""
+    },
+    "shareLocation": false,
+    "shareLocationExternally": false,
+    "includeCollaboratorsWhenSharing": false,
+    "labels": []
+  },
+  "totalDistance": 20009,
+  "distanceTravelled": 20113.5,
+  "distanceRemaining": 20114.5,
+  "lastUpdatedAt": "2025-11-04T19:19:38Z",
+  "startedAt": "2025-11-04T06:00:00Z",
+  "startedByUser": "muestra-214",
+  "departedAt": "2025-11-04T15:27:54Z",
+  "completedByUser": "",
+  "currentTemperature": 20109.5,
+  "currentLight": 20111.5,
+  "currentHumidity": 20110
+}

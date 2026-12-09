@@ -1,0 +1,37 @@
+{
+  "deviceId": "muestra-201",
+  "deviceName": "muestra-202",
+  "currentShipment": {
+    "shipmentId": "muestra-200",
+    "publicShipmentId": "muestra-207"
+  },
+  "accountId": 20106,
+  "deviceOwner": "muestra-208",
+  "batteryPercent": "muestra-209",
+  "powerButtonEnabled": false,
+  "gpsEnabled": true,
+  "wifiEnabled": true,
+  "measurementInterval": 20107,
+  "transmissionInterval": 20107,
+  "estimatedBatteryLifeMinutes": 20108,
+  "alertPresetIds": [],
+  "lastLocation": {
+    "coordinates": {
+      "latitude": 10.027,
+      "longitude": -20.019
+    },
+    "address": {
+      "street": "muestra-210",
+      "sublocality": "",
+      "locality": "muestra-211",
+      "state": "muestra-212",
+      "country": "muestra-213",
+      "postalCode": ""
+    },
+    "locationMethod": "gps",
+    "shareLocation": false,
+    "shareLocationExternally": false,
+    "includeCollaboratorsWhenSharing": false,
+    "labels": []
+  }
+}

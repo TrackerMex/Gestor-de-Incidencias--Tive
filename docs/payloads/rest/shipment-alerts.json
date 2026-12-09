@@ -1,0 +1,120 @@
+{
+  "totalRecords": 20107,
+  "pageNumber": 20001,
+  "pageSize": 20077,
+  "data": [
+    {
+      "alertId": "muestra-215",
+      "accountId": 20106,
+      "deviceId": "muestra-201",
+      "deviceName": "muestra-202",
+      "shipmentId": "muestra-216",
+      "publicShipmentId": "muestra-200",
+      "isClosed": false,
+      "details": [
+        {
+          "type": "LocationPerimeter",
+          "details": {},
+          "dateTime": "2025-11-04T16:59:22Z",
+          "reasons": [
+            "Created"
+          ],
+          "location": {
+            "coordinates": {
+              "latitude": 10.016,
+              "longitude": -20.011
+            },
+            "formattedAddress": "muestra-206",
+            "locationMethod": "Unknown",
+            "shareLocation": false,
+            "shareLocationExternally": false,
+            "includeCollaboratorsWhenSharing": false,
+            "labels": []
+          }
+        },
+        {
+          "type": "LocationPerimeter",
+          "details": {},
+          "dateTime": "2025-11-04T17:39:39Z",
+          "reasons": [
+            "Latest"
+          ],
+          "location": {
+            "coordinates": {
+              "latitude": 10.021,
+              "longitude": -20.016
+            },
+            "formattedAddress": "muestra-206",
+            "locationMethod": "Unknown",
+            "shareLocation": false,
+            "shareLocationExternally": false,
+            "includeCollaboratorsWhenSharing": false,
+            "labels": []
+          }
+        }
+      ],
+      "statusChanges": [
+        {
+          "toStatus": {
+            "statusId": 20009,
+            "statusName": "muestra-217"
+          },
+          "createdAt": "2025-11-04T17:20:23.547+00:00"
+        }
+      ],
+      "comments": []
+    },
+    {
+      "alertId": "muestra-225",
+      "accountId": 20106,
+      "deviceId": "muestra-201",
+      "deviceName": "muestra-202",
+      "shipmentId": "muestra-216",
+      "publicShipmentId": "muestra-200",
+      "isClosed": true,
+      "details": [
+        {
+          "type": "Light",
+          "details": {
+            "lux": 20073.5
+          },
+          "dateTime": "2025-11-04T17:19:38Z",
+          "reasons": [
+            "Created",
+            "Closed"
+          ],
+          "location": {
+            "coordinates": {
+              "latitude": 10.018,
+              "longitude": -20.013
+            },
+            "formattedAddress": "muestra-206",
+            "locationMethod": "Unknown",
+            "shareLocation": false,
+            "shareLocationExternally": false,
+            "includeCollaboratorsWhenSharing": false,
+            "labels": []
+          }
+        }
+      ],
+      "trigger": {
+        "alertPresetId": 20115,
+        "type": "LightChanges",
+        "isEnabled": true,
+        "isActiveAtOrigin": false,
+        "isActiveInTransit": true,
+        "isActiveAtDestination": true
+      },
+      "statusChanges": [
+        {
+          "toStatus": {
+            "statusId": 20009,
+            "statusName": "muestra-217"
+          },
+          "createdAt": "2025-11-04T17:20:21.263+00:00"
+        }
+      ],
+      "comments": []
+    }
+  ]
+}

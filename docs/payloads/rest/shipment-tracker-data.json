@@ -1,0 +1,57 @@
+{
+  "totalRecords": 20000,
+  "pageNumber": 20001,
+  "pageSize": 20000,
+  "data": [
+    {
+      "deviceId": "muestra-201",
+      "deviceName": "muestra-202",
+      "measurementTime": "2025-11-04T15:26:02Z",
+      "processTime": "2025-11-04T15:29:14.469943Z",
+      "temperature": 20002.5,
+      "accelerationG": 20003.5,
+      "accelerationX": 20004.5,
+      "accelerationY": 20005.5,
+      "accelerationZ": 20006.5,
+      "humidity": 20007.5,
+      "light": 20008.5,
+      "motion": 20009,
+      "battery": 20010
+    },
+    {
+      "deviceId": "muestra-201",
+      "deviceName": "muestra-202",
+      "measurementTime": "2025-11-04T15:28:57Z",
+      "processTime": "2025-11-04T15:30:15.105218Z",
+      "location": "muestra-204",
+      "coordinates": {
+        "latitude": 10.002,
+        "longitude": -20.002
+      },
+      "locationMethod": "wifi",
+      "light": 20018.5,
+      "motion": 20009
+    },
+    {
+      "deviceId": "muestra-201",
+      "deviceName": "muestra-202",
+      "measurementTime": "2025-11-04T18:59:38Z",
+      "processTime": "2025-11-04T19:00:27.075476Z",
+      "location": "muestra-206",
+      "coordinates": {
+        "latitude": 10.027,
+        "longitude": -20.024
+      },
+      "locationMethod": "gps",
+      "temperature": 20103.5,
+      "accelerationG": 20012.5,
+      "accelerationX": 20009,
+      "accelerationY": 20013.5,
+      "accelerationZ": 20014.5,
+      "humidity": 20104.5,
+      "light": 20105.5,
+      "motion": 20009,
+      "battery": 20044
+    }
+  ]
+}

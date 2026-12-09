@@ -1,8 +1,14 @@
 import { parseTolerantDate } from '@/processing/domain/tolerant-date.ts';
 import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
 import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
-import type { ShipmentStatus, TiveAlert } from '@/tive-api/domain/tive-types.ts';
-import type { TiveLiveErrorCode, TiveLiveIssue, TiveLiveReader, TiveLiveView } from '@/incidents/domain/tive-live.ts';
+import type { DeviceLocation, ShipmentStatus, TiveAlert } from '@/tive-api/domain/tive-types.ts';
+import type {
+  TiveLiveErrorCode,
+  TiveLiveIssue,
+  TiveLiveLocation,
+  TiveLiveReader,
+  TiveLiveView,
+} from '@/incidents/domain/tive-live.ts';
 
 export class TiveLiveError extends Error {
   readonly code: TiveLiveErrorCode;
@@ -40,9 +46,29 @@ function remoteFailure(error: unknown, signal: AbortSignal): TiveLiveError {
   return new TiveLiveError('tive_unavailable');
 }
 
+const inRange = (value: number | undefined, limit: number): value is number =>
+  value !== undefined && Number.isFinite(value) && value >= -limit && value <= limit;
+
+/** `currentLocation` → ubicación del panel (#24, R18): sin coordenadas válidas ni dirección, `null`. */
+function asLocation(value: DeviceLocation | undefined): TiveLiveLocation | null {
+  if (value === undefined) return null;
+  const valid = inRange(value.latitude, 90) && inRange(value.longitude, 180);
+  const address = value.address ?? null;
+  if (!valid && address === null) return null;
+  return {
+    latitude: valid ? (value.latitude ?? null) : null,
+    longitude: valid ? (value.longitude ?? null) : null,
+    address,
+  };
+}
+
 function asShipment(value: ShipmentStatus): TiveLiveView['shipment'] {
   const { temperatureCelsius, humidityPercent, pressurePsi, lightLux } = value;
-  if ([temperatureCelsius, humidityPercent, pressurePsi, lightLux].every((reading) => reading === undefined)) {
+  const location = asLocation(value.currentLocation);
+  if (
+    location === null &&
+    [temperatureCelsius, humidityPercent, pressurePsi, lightLux].every((reading) => reading === undefined)
+  ) {
     return null;
   }
   const updated = parseTolerantDate(value.lastUpdatedAt);
@@ -52,7 +78,17 @@ function asShipment(value: ShipmentStatus): TiveLiveView['shipment'] {
     humidityPercent: humidityPercent ?? null,
     pressurePsi: pressurePsi ?? null,
     lightLux: lightLux ?? null,
+    location,
   };
+}
+
+/**
+ * La alerta pertenece al envío consultado si su `shipmentId` o su `publicShipmentId` es ese envío, o
+ * si no trae ninguno (#24, R19). En la forma real, `publicShipmentId` es el ID de la ruta (E2).
+ */
+function belongsTo(alert: TiveAlert, shipmentId: string): boolean {
+  if (alert.shipmentId === undefined && alert.publicShipmentId === undefined) return true;
+  return alert.shipmentId === shipmentId || alert.publicShipmentId === shipmentId;
 }
 
 function asAlert(alert: TiveAlert): TiveLiveView['alert'] {
@@ -151,9 +187,7 @@ export class GetTiveLive {
       } else if (alertList.status === 'rejected') {
         failure('alert', alertList.reason);
       } else {
-        const matches = alertList.value.filter(
-          (alert) => alert.alertId === alertId && (alert.shipmentId === undefined || alert.shipmentId === shipmentId),
-        );
+        const matches = alertList.value.filter((alert) => alert.alertId === alertId && belongsTo(alert, shipmentId));
         if (matches.length === 1) alertView = asAlert(matches[0]!);
         else
           issues.push({ part: 'alert', code: matches.length === 0 ? 'tive_alert_not_found' : 'tive_alert_ambiguous' });

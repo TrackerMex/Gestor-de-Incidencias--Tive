@@ -49,6 +49,30 @@ TIVE_READ_ONLY=true pnpm --filter @tive/api start
 
 La conciliación y «Consultar en Tive» siguen disponibles. Atender, Resolver y guardar observaciones quedan en el Postgres local. El detalle muestra «Solo lectura: no se envía a Tive» y las acciones realizadas en este modo no generan reintentos. Los trabajos anteriores quedan en pausa mientras el modo está activo. El valor de `TIVE_READ_ONLY` por defecto es `false`.
 
+### Completar la ubicación de lecturas ya guardadas (#24)
+
+Las lecturas que la conciliación guardó antes de #24 tienen las medidas, pero no la ubicación. El comando `readings:backfill-locations` las completa con `GET /Shipments/{shipmentId}/trackerData`. Solo rellena latitud, longitud, dirección, método y el punto original en filas `api` del mismo envío que aún no tienen ubicación. No inserta lecturas ni toca las filas del webhook. Cada envío se escribe en una sola transacción, con su ventana: desde la primera lectura pendiente menos un minuto hasta la última más un minuto.
+
+Primero, el plan. `--dry-run` solo lee el Postgres local: no carga las credenciales de Tive ni hace peticiones, y no escribe.
+
+```bash
+pnpm --filter @tive/api readings:backfill-locations --dry-run
+```
+
+Imprime una línea JSON con el número de envíos y de lecturas pendientes, las lecturas sin envío (que no se pueden completar), las páginas por envío y las peticiones estimadas (páginas más el token).
+
+Después, el relleno. Exige `TIVE_READ_ONLY=true` y un tope `--max-requests` de 1 a 500. Sin ellos termina con código `1` antes de cualquier petición.
+
+```bash
+TIVE_READ_ONLY=true pnpm --filter @tive/api readings:backfill-locations --max-requests=50
+```
+
+- Usa su propio cliente y su propio token. Solo admite `POST /authenticate` y `GET /Shipments/{shipmentId}/trackerData`, sin redirecciones. El tope cuenta todas las peticiones, también el token y los reintentos.
+- Si el tope no alcanza para un envío, el relleno para: ese envío queda intacto y los ya completados se conservan.
+- Imprime un resumen JSON con el estado (`ok`, `partial` o `budget_exhausted`), los envíos procesados y fallidos, las filas completadas y pendientes, las peticiones hechas y los estados HTTP por ruta parametrizada. No incluye IDs, coordenadas, direcciones ni credenciales.
+- Códigos de salida: `0` si todo fue bien, `1` por configuración, guardas o error, y `2` si el resultado es `partial` o `budget_exhausted`.
+- Se puede repetir: lo ya completado no se vuelve a escribir y no avisa a la consola si nada cambia.
+
 ## Datos de ejemplo (fase 1 de #4)
 
 Ya está en `main`. Con la API

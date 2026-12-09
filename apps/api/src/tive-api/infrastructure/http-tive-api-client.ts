@@ -48,21 +48,62 @@ type JsonRecord = Record<string, unknown>;
 const recordOf = (value: unknown): JsonRecord | undefined =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as JsonRecord) : undefined;
 
+/** Texto no vacío (#24): vacío, solo espacios o no string es `undefined`; se devuelve sin recortar. */
+const asText = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? value : undefined;
+
+interface Coordinates {
+  readonly latitude?: number;
+  readonly longitude?: number;
+}
+
+/**
+ * Coordenadas de un registro de Tive (#24, R2): `coordinates.latitude` y `coordinates.longitude` y, si
+ * no hay `coordinates`, `latitude` y `longitude` del propio registro. Regla del par: las dos son
+ * números (o strings numéricos) o ninguna se expone. El cero es un dato.
+ */
+const coordinatesOf = (record: JsonRecord): Coordinates => {
+  const source = recordOf(record['coordinates']) ?? record;
+  const latitude = asNumber(source['latitude']);
+  const longitude = asNumber(source['longitude']);
+  return latitude === undefined || longitude === undefined ? {} : { latitude, longitude };
+};
+
 /** `YYYY-MM-DDTHH:mm:ssZ` sin milisegundos (`docs/tive/api.md` § Fechas de la API). */
 export const formatTiveDate = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /** Identificadores opacos codificados por segmento (decisión 1 de la spec). */
 export const encodeTiveId = (id: string): string => encodeURIComponent(id);
 
-const mapLocation = (value: unknown): DeviceLocation | undefined => {
+/** Partes de una dirección objeto (`address` de dispositivos y estados), en el orden fijo de #24 R3. */
+const ADDRESS_PARTS = ['street', 'sublocality', 'locality', 'state', 'postalCode', 'country'] as const;
+
+/** Dirección objeto → texto: cada parte recortada, sin las vacías y unidas con «, »; sin partes, `undefined`. */
+const composeAddress = (value: unknown): string | undefined => {
   const record = recordOf(value);
   if (record === undefined) return undefined;
+  const parts = ADDRESS_PARTS.map((key) => record[key])
+    .filter((part): part is string => typeof part === 'string')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  return parts.length === 0 ? undefined : parts.join(', ');
+};
+
+/**
+ * Objeto de ubicación de Tive (#24, R3): `details[].location` de las alertas, `lastLocation` del
+ * dispositivo y `currentLocation` de los estados. Dirección: `formattedAddress`, `address` string o
+ * `address` objeto compuesto. Método: `locationMethod`, con `method` como respaldo, tal cual llega.
+ */
+export const mapLocation = (value: unknown): DeviceLocation | undefined => {
+  const record = recordOf(value);
+  if (record === undefined) return undefined;
+  const { latitude, longitude } = coordinatesOf(record);
   return {
     name: asString(record['name']),
-    latitude: asNumber(record['latitude']),
-    longitude: asNumber(record['longitude']),
-    address: asString(record['address'] ?? record['formattedAddress']),
-    method: asString(record['method'] ?? record['locationMethod']),
+    latitude,
+    longitude,
+    address: asText(record['formattedAddress']) ?? asText(record['address']) ?? composeAddress(record['address']),
+    method: asText(record['locationMethod']) ?? asText(record['method']),
   };
 };
 
@@ -102,6 +143,7 @@ const mapAlert = (value: unknown): TiveAlert => {
     alertId: asString(record['alertId'] ?? record['id']),
     deviceId: asString(record['deviceId']),
     shipmentId: asString(record['shipmentId']),
+    publicShipmentId: asString(record['publicShipmentId']),
     type: latestType ?? asString(recordOf(record['trigger'])?.['type']) ?? asString(record['type']),
     value: asUnknown(record['value']),
     dateTime: latestDate ?? asString(record['dateTime']),
@@ -137,15 +179,24 @@ const mapShipmentStatus = (value: unknown): ShipmentStatus => {
     totalDistanceKm: asNumber(record['totalDistanceKm'] ?? record['routeDistanceLeftInKm']),
     traveledDistanceKm: asNumber(record['traveledDistanceKm']),
     remainingDistanceKm: asNumber(record['remainingDistanceKm'] ?? record['routeDistanceLeftInKm']),
-    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature']),
-    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
+    // Forma real (#24, R5): `current*`, como respaldo de las claves que ya se leían. °C, como `trackerData`.
+    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature'] ?? record['currentTemperature']),
+    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity'] ?? record['currentHumidity']),
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
-    lightLux: asNumber(record['lightLux'] ?? record['light']),
+    lightLux: asNumber(record['lightLux'] ?? record['light'] ?? record['currentLight']),
+    currentLocation: mapLocation(record['currentLocation']),
   };
 };
 
 const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
   const record = recordOf(value) ?? {};
+  // La ubicación va en la raíz del punto; `location` como objeto (E3) completa lo que falte.
+  const own = coordinatesOf(record);
+  const nested = mapLocation(record['location']);
+  const coordinates =
+    own.latitude !== undefined || nested?.latitude === undefined || nested.longitude === undefined
+      ? own
+      : { latitude: nested.latitude, longitude: nested.longitude };
   return {
     deviceId: asString(record['deviceId']),
     entryTime: asString(record['entryTime'] ?? record['measurementTime'] ?? record['dateTime']),
@@ -154,8 +205,11 @@ const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
     lightLux: asNumber(record['lightLux'] ?? record['light']),
     batteryPercent: asNumber(record['batteryPercent'] ?? record['battery']),
-    latitude: asNumber(record['latitude']),
-    longitude: asNumber(record['longitude']),
+    latitude: coordinates.latitude,
+    longitude: coordinates.longitude,
+    locationAddress: asText(record['location']) ?? nested?.address,
+    locationMethod: asText(record['locationMethod']) ?? nested?.method,
+    raw: value,
   };
 };
 
@@ -168,6 +222,7 @@ const mapDevice = (value: unknown): Device => {
     batteryPercent: asNumber(record['batteryPercent']),
     description: asString(record['description']),
     transmissionIntervalMinutes: asNumber(record['transmissionInterval']),
+    lastLocation: mapLocation(record['lastLocation']),
   };
 };
 
@@ -183,7 +238,7 @@ const mapDeviceStatus = (value: unknown): DeviceStatus => {
     humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
     lightLux: asNumber(record['lightLux'] ?? record['light']),
-    batteryPercent: asNumber(record['batteryPercent']),
+    batteryPercent: asNumber(record['batteryPercent'] ?? record['batteryPowerPercent']),
   };
 };
 

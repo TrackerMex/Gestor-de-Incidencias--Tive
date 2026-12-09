@@ -203,10 +203,15 @@ const memoryLifecycle = (): IncidentLifecycle & {
   };
 };
 
+/** Punto del puerto con ubicación en los nombres del dominio (#24, R21). */
 const point = (deviceId: string, entryTime: string): TrackerDataPoint => ({
   deviceId,
   entryTime,
   temperatureCelsius: 21.5,
+  latitude: 19.43,
+  longitude: -99.13,
+  locationAddress: 'Calle doble 1',
+  locationMethod: 'gps',
 });
 
 const restAlert = (alertId: string, deviceId: string, reasons: string[]): TiveAlert => ({
@@ -500,6 +505,11 @@ describe('R4: normalización y ciclo de vida desde datos REST', () => {
     const readings = (deps.readings as ReturnType<typeof memoryReads>).rows;
     assert.ok(readings.every((r) => r.source === 'api'));
     assert.deepEqual(readings[0]?.entryTime, new Date('2026-12-07T23:30:00.000Z'));
+    // #24 R7: la lectura api copia la ubicación del punto.
+    assert.equal(readings[0]?.latitude, 19.43);
+    assert.equal(readings[0]?.longitude, -99.13);
+    assert.equal(readings[0]?.locationAddress, 'Calle doble 1');
+    assert.equal(readings[0]?.locationMethod, 'gps');
     assert.equal(lifecycle.opened.length, 1);
     assert.equal(lifecycle.closed.length, 1);
     assert.equal(lifecycle.closed[0]?.alertId, 'A2');

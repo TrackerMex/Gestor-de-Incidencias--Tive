@@ -64,6 +64,8 @@ export interface ShipmentStatus {
   readonly humidityPercent?: number;
   readonly pressurePsi?: number;
   readonly lightLux?: number;
+  /** Ubicación actual del envío (`currentLocation`), con la hora de `lastUpdatedAt` (#24). */
+  readonly currentLocation?: DeviceLocation;
 }
 
 export interface TrackerDataPoint {
@@ -76,6 +78,12 @@ export interface TrackerDataPoint {
   readonly batteryPercent?: number;
   readonly latitude?: number;
   readonly longitude?: number;
+  /** Dirección formateada (`location` string en `trackerData`), tal como llega (#24). */
+  readonly locationAddress?: string;
+  /** Método de ubicación (`gps`, `wifi`, `cel`…), tal como llega, sin normalizar el caso (#24). */
+  readonly locationMethod?: string;
+  /** Elemento original de `data[]` tal como lo devolvió Tive, sin copiar ni transformar (#24, R7). */
+  readonly raw?: unknown;
 }
 
 export interface Device {
@@ -86,6 +94,8 @@ export interface Device {
   readonly description?: string;
   /** Intervalo de transmisión en minutos (`GET /Devices/{deviceId}`, R10 de #7). */
   readonly transmissionIntervalMinutes?: number;
+  /** Última ubicación conocida del dispositivo (`lastLocation`), sin fecha propia (#24). */
+  readonly lastLocation?: DeviceLocation;
 }
 
 export interface DeviceLocation {
@@ -122,7 +132,10 @@ export interface TiveAlert {
   readonly isClosed?: boolean;
   readonly alertId?: string;
   readonly deviceId?: string;
+  /** En la forma real es otro identificador del envío, no el de la ruta (#24, E2). */
   readonly shipmentId?: string;
+  /** En la forma real es el `shipmentId` de la ruta `/Shipments/{shipmentId}/alerts` (#24, E2). */
+  readonly publicShipmentId?: string;
   readonly type?: string;
   readonly value?: unknown;
   readonly dateTime?: string;

@@ -36,9 +36,10 @@ export function mapTrackerReading(point: TrackerDataPoint, shipmentId: string): 
     isCharging: null,
     latitude: point.latitude ?? null,
     longitude: point.longitude ?? null,
-    locationAddress: null,
-    locationMethod: null,
-    raw: point,
+    locationAddress: point.locationAddress ?? null,
+    locationMethod: point.locationMethod ?? null,
+    // JSON original de Tive (#24, R7); los dobles del puerto no lo traen y se guarda el punto mapeado.
+    raw: point.raw ?? point,
   };
 }
 

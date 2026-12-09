@@ -603,10 +603,13 @@
       {@const loc = telemetry()?.location ?? null}
       <div class="panel ubic-card">
         <span class="ubic-label">Ubicación</span>
-        {#if loc === null || loc.address === null}
+        {#if loc === null}
           <span class="ubic-value">Sin datos de ubicación</span>
-        {:else}
+        {:else if loc.address !== null}
           <span class="ubic-value">{loc.address}</span>
+        {:else}
+          <!-- #24 R16: sin dirección, las coordenadas con la precisión recibida (0 incluido). -->
+          <span class="ubic-value">{`${loc.latitude}, ${loc.longitude}`}</span>
         {/if}
       </div>
       <div class="duo">

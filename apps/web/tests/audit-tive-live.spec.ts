@@ -33,6 +33,7 @@ const LIVE_OK = {
     humidityPercent: 55,
     pressurePsi: null,
     lightLux: 120,
+    location: null,
   },
   alert: { condition: 'active', observedAt: '2026-12-08T11:50:00.000Z', resolutionStatus: null },
   issues: [],
@@ -292,6 +293,42 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await expect(page.getByText('2026-12-08 06:05:00')).toBeVisible();
     // Estado local de #10 sigue separado.
     await expect(page.getByText('Estado en Tive')).toBeVisible();
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+
+  test('R20 (#24): fila «Ubicación» del panel con dirección, solo con coordenadas y sin ubicación', async ({
+    page,
+  }) => {
+    await stable(page);
+    const variants: Array<{ location: unknown; row: string | null }> = [
+      {
+        location: { latitude: 19.4326077, longitude: -99.1332079, address: 'Calle Ficticia 24, Ciudad Prueba' },
+        row: 'Calle Ficticia 24, Ciudad Prueba',
+      },
+      { location: { latitude: 0, longitude: -99.1332079, address: null }, row: '0, -99.1332079' },
+      { location: null, row: null },
+    ];
+    let current: unknown = null;
+    await page.route('**/api/incidents/*/tive-live', async (route) => {
+      const body = { ...LIVE_OK, shipment: { ...LIVE_OK.shipment, location: current } };
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    await loginAs(page, 'mon@example.com', 'mon-12345678');
+    for (const variant of variants) {
+      current = variant.location;
+      await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INC_LIVE}`);
+      await page.getByRole('button', { name: 'Consultar en Tive' }).click();
+      const panel = page.getByRole('region', { name: 'Consulta en vivo a Tive' });
+      await expect(panel.getByText('7.4 °C')).toBeVisible();
+      const terms = panel.locator('dt');
+      if (variant.row === null) {
+        await expect(terms.filter({ hasText: /^Ubicación$/ })).toHaveCount(0);
+      } else {
+        // Después de las medidas y con la dirección o «latitud, longitud».
+        await expect(terms.last()).toHaveText('Ubicación');
+        await expect(panel.locator('dd').last()).toHaveText(variant.row);
+      }
+    }
     await page.unrouteAll({ behavior: 'wait' });
   });
 

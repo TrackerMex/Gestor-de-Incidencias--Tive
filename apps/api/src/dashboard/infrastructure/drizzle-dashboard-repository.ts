@@ -122,7 +122,8 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
       ) AS "al" ON true
       LEFT JOIN LATERAL (
         SELECT "r"."location_address" AS "address" FROM "readings" AS "r"
-        WHERE "r"."device_id" = "i"."device_id" ORDER BY "r"."entry_time" DESC LIMIT 1
+        WHERE "r"."device_id" = "i"."device_id" AND "r"."location_address" IS NOT NULL
+        ORDER BY "r"."entry_time" DESC LIMIT 1
       ) AS "loc" ON true
       ${conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``}
     `;

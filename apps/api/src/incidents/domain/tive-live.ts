@@ -32,6 +32,16 @@ export interface TiveLiveIssue {
   readonly retryAfterSeconds?: number;
 }
 
+/**
+ * Ubicación actual del envío (`currentLocation` de `GET /Shipments/{id}/status`, #24 R18), con la hora
+ * de `lastUpdatedAt`. Coordenadas solo si las dos son finitas y están en rango; si no, `null`.
+ */
+export interface TiveLiveLocation {
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly address: string | null;
+}
+
 export interface TiveLiveView {
   readonly incidentId: string;
   readonly checkedAt: string;
@@ -41,6 +51,7 @@ export interface TiveLiveView {
     readonly humidityPercent: number | null;
     readonly pressurePsi: number | null;
     readonly lightLux: number | null;
+    readonly location: TiveLiveLocation | null;
   } | null;
   readonly alert: {
     readonly condition: 'active' | 'closed' | 'unknown';
