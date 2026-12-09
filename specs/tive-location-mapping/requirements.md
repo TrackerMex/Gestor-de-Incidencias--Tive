@@ -296,7 +296,7 @@ tags: [harness, spec]
 
 > No es la aprobación de la spec. Sin esta casilla marcada, el implementer no hace ninguna petición a Tive.
 
-- [ ] El humano autoriza al implementer a ejecutar en local, contra la cuenta Omnisource y con `TIVE_READ_ONLY=true`, el relleno con un máximo de ___ peticiones (propuesta: 100, incluido el token) y hasta ___ consultas de «Consultar en Tive» (propuesta: 3), siguiendo [[design]] §12 (fecha: ____-__-__)
+- [x] El humano autoriza al implementer a ejecutar en local, contra la cuenta Omnisource y con `TIVE_READ_ONLY=true`, el relleno con un máximo de 100 peticiones (incluido el token) y hasta 3 consultas de «Consultar en Tive», siguiendo [[design]] §12 (fecha: 2026-12-09). Respuesta del humano: «autorizo que ejecutes el relleno de ubicaciones». Lo ejecuta el leader; las consultas de «Consultar en Tive» las hace el humano con su sesión.
 
 ## Aprobación
 
