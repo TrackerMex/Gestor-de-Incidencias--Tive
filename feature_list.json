@@ -376,7 +376,7 @@
     "id": 22,
     "name": "design-system",
     "issue": "TIV-22",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P2",
     "description": "Ordenar el design system del frontend SIN CAMBIAR EL ASPECTO aprobado en #20. Base: progress/ui_diagnostico/03_inventario_design_system.md (plan §4, fases 0–3 y 5) y 00_resumen.md. Hoy 11 de 16 componentes con <style> no usan tokens de escala (Consola y Detalle concentran los valores sueltos), hay 18 reglas de botón, 6 tratamientos de seleccionado, 3–4 de severidad, 14 tamaños de letra y Tailwind 4 solo aporta Preflight. Además no hay regresión visual: los tests sobrescriben las capturas (0 toHaveScreenshot) y tests/ui-theme.spec.ts lee el texto del CSSOM. Decisiones del humano (2026-12-09): (1) alcance = red de seguridad, tokens, adopción, componentes base y reglas, sin cambio visual; la consolidación visual (hueco 768–1279, muro, severidad, selección, márgenes…) va en features posteriores por lotes con aprobación humana; (2) Tailwind = Preflight + puente @theme de los tokens, sin migrar a utility-first; los estilos siguen en <style> usando tokens; (3) se conservan los nombres de token actuales (--panel, --muted, --crit…) como capa semántica, con primitivos debajo y alias en @theme; (4) regresión = huella de estilos computados (6 anchos × 2 temas, referencia JSON) + comparación de capturas PNG. Va después de #21 console-triage-fixes, para que las referencias incluyan su cambio de la fila seleccionada.",
     "acceptance_criteria": [
@@ -393,6 +393,35 @@
       "apps/web/src/pages/",
       "apps/web/tests/",
       "docs/"
+    ]
+  },
+  {
+    "id": 23,
+    "name": "alias-and-format",
+    "issue": "TIV-23",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Herramientas de código: alias de importación `@/` y formateo con Oxfmt. Decisiones del humano (2026-12-09): (1) alias `@/` en apps/web (→ apps/web/src) Y en apps/api (→ apps/api/src). Vite y TypeScript lo resuelven con `resolve.alias` y `paths`, pero Node 26 ejecuta TypeScript directamente y no resuelve `@/`: hace falta un hook de resolución (module.registerHooks) cargado con `--import` en TODAS las invocaciones de Node: `start`, `test`, `test:integration`, `db:migrate`, `auth:seed-admin`, `webhook:demo` de la API, los `node --test` del web y de la raíz (`tests/**`), y los procesos hijos que lanzan los tests de arranque (`main.*.test.ts`). También hay que comprobar drizzle-kit (`drizzle.config.ts` y el esquema) y svelte-check. (2) Formateador Oxfmt (paquete npm oficial `oxfmt`, documentación en https://oxc.rs/docs/guide/usage/formatter.html; el dominio oxcjs.com NO es oficial y no se usa) conservando el estilo actual: comillas simples, punto y coma y ancho de 120 columnas, para que el primer formateo cambie lo menos posible. (3) Scripts `fmt` y `fmt:check`, `./init.sh` falla si hay código sin formatear (LINT_CMD en init.config.sh), y el commit del formateo masivo se registra en `.git-blame-ignore-revs`. Sin oxlint. (4) Orden: se implementa al cerrar #21 console-triage-fixes y ANTES de implementar #22 design-system.",
+    "acceptance_criteria": [
+      "`@/` resuelve a apps/web/src en el web y a apps/api/src en la API, en Vite, en TypeScript (typecheck y svelte-check) y en todas las ejecuciones de Node (arranque, tests, migraciones, seed y procesos hijos de los tests)",
+      "Las importaciones entre carpetas pasan a `@/`; ninguna importación relativa cruza más de un nivel (`../../`)",
+      "Oxfmt formatea el código del repo con el estilo actual (comillas simples, punto y coma, 120 columnas) y `pnpm fmt:check` pasa",
+      "`./init.sh` falla si hay archivos sin formatear",
+      "El commit del formateo masivo es solo de formato (sin cambios de comportamiento) y está en `.git-blame-ignore-revs`",
+      "Sin regresiones: unitarios, integración, e2e, typecheck y capturas idénticas"
+    ],
+    "files_affected": [
+      "package.json",
+      "apps/web/vite.config.ts",
+      "apps/web/tsconfig.json",
+      "apps/web/package.json",
+      "apps/api/package.json",
+      "apps/api/tsconfig.json",
+      "tsconfig.base.json",
+      "init.config.sh",
+      ".oxfmtrc.json",
+      ".git-blame-ignore-revs",
+      "apps/"
     ]
   }
 ]

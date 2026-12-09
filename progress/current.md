@@ -18,7 +18,7 @@ plan:
 estado: in_progress
 bloqueos: —
 spec_author: done (spec aprobada por humano el 2026-12-09)
-implementer: pendiente
+implementer: en curso (rama TIV-21-console-triage-fixes)
 reviewer: pendiente
 ```
 
@@ -83,3 +83,11 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - #21 `console-triage-fixes` (TIV-21) dada de alta como `pending` con los bugs UI-01, UI-02 y UI-06. Decisión del humano: «Más antigua sin atender» = apertura más antigua. `spec_author` redactando `specs/console-triage-fixes/`.
 - Spec de #21 escrita en `specs/console-triage-fixes/` (R1–R11, `status: draft`). spec_author la había pasado a `spec_ready`, pero `init.sh` exige `status: approved` para ese estado: la #21 vuelve a `pending` hasta la aprobación humana (mismo patrón que #20).
 - #22 `design-system` (TIV-22, P2) dada de alta como `pending`. Decisiones del humano: sin cambio visual (fases 0–3 y 5), Tailwind = Preflight + puente `@theme`, se conservan los nombres de token, regresión con estilos computados + píxeles. spec_author redactando `specs/design-system/`.
+
+### Nota del leader (2026-12-09): #23 alias-and-format
+
+- El humano pidió alias `@/` y formateo con Oxc. `oxcjs.com` resultó una copia no oficial: se usa el paquete npm `oxfmt` con la documentación de `oxc.rs`.
+- Decisiones: `@/` en web y API (con hook de resolución para Node), estilo actual (comillas simples, punto y coma, 120 columnas), `fmt:check` en `init.sh`, sin oxlint. Orden: después de #21 y antes de #22.
+- #23 dada de alta como `pending`; spec_author redactando `specs/alias-and-format/`. Se avisó al spec_author de #22 de la nueva precondición.
+- #22 design-system: spec aprobada por el humano (2026-12-09) con las ocho recomendaciones; en la 5, referencias PNG ligadas al entorno donde se generan, sin imagen Docker. #22 → `spec_ready`; se implementa después de cerrar #21 y #23.
+- Pendiente de commit (spec de #22, `feature_list.json`, `STATUS.md` y estas notas): se hará cuando el implementer de #21 termine, para no compartir el índice de git con él mientras hace commits en `TIV-21-console-triage-fixes`.
