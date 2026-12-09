@@ -27,9 +27,11 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     const hasher = new ScryptPasswordHasher();
-    await queryDb(dbUrl, `INSERT INTO users (email, password_hash, role) VALUES ('mon@example.com', $1, 'monitorista')`, [
-      await hasher.hash('mon-12345678'),
-    ]);
+    await queryDb(
+      dbUrl,
+      `INSERT INTO users (email, password_hash, role) VALUES ('mon@example.com', $1, 'monitorista')`,
+      [await hasher.hash('mon-12345678')],
+    );
     await queryDb(dbUrl, `INSERT INTO users (email, password_hash, role) VALUES ('admin@example.com', $1, 'admin')`, [
       await hasher.hash('admin-12345678'),
     ]);
@@ -39,18 +41,65 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     );
     await seedDashboard(dbUrl, {
       incidents: [
-        { id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-a', shipmentId: 'ENV-88213', openedAt: iso(NOW - 3 * HOUR), alertId: 'AL-1' },
-        { id: '22222222-2222-4222-8222-222222222222', status: 'resolved', deviceId: 'dev-b', shipmentId: 'ENV-88214', openedAt: iso(NOW - 26 * HOUR), alertId: 'AL-2' },
-        { id: '33333333-3333-4333-8333-333333333333', status: 'in_progress', deviceId: 'dev-c', shipmentId: 'ENV-88215', openedAt: iso(NOW - 5 * HOUR), alertId: 'AL-3' },
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-a',
+          shipmentId: 'ENV-88213',
+          openedAt: iso(NOW - 3 * HOUR),
+          alertId: 'AL-1',
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          status: 'resolved',
+          deviceId: 'dev-b',
+          shipmentId: 'ENV-88214',
+          openedAt: iso(NOW - 26 * HOUR),
+          alertId: 'AL-2',
+        },
+        {
+          id: '33333333-3333-4333-8333-333333333333',
+          status: 'in_progress',
+          deviceId: 'dev-c',
+          shipmentId: 'ENV-88215',
+          openedAt: iso(NOW - 5 * HOUR),
+          alertId: 'AL-3',
+        },
       ],
       alerts: [
-        { alertId: 'AL-1', isClosed: false, deviceId: 'dev-a', occurredAt: iso(NOW - 3 * HOUR), alertType: 'TEMP_HIGH' },
+        {
+          alertId: 'AL-1',
+          isClosed: false,
+          deviceId: 'dev-a',
+          occurredAt: iso(NOW - 3 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
         { alertId: 'AL-2', isClosed: true, deviceId: 'dev-b', occurredAt: iso(NOW - 26 * HOUR), alertType: 'otro' },
-        { alertId: 'AL-3', isClosed: false, deviceId: 'dev-c', occurredAt: iso(NOW - 5 * HOUR), alertType: 'TEMP_HIGH' },
+        {
+          alertId: 'AL-3',
+          isClosed: false,
+          deviceId: 'dev-c',
+          occurredAt: iso(NOW - 5 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
       ],
       readings: [
-        { deviceId: 'dev-a', entryTime: iso(NOW - 2 * HOUR), temperatureCelsius: 12.4, latitude: '19.43', longitude: '-99.13', address: 'Tepeji del Río, Hgo.' },
-        { deviceId: 'dev-a', entryTime: iso(NOW - 1 * HOUR), temperatureCelsius: 13.1, latitude: '19.43', longitude: '-99.13', address: 'Tepeji del Río, Hgo.' },
+        {
+          deviceId: 'dev-a',
+          entryTime: iso(NOW - 2 * HOUR),
+          temperatureCelsius: 12.4,
+          latitude: '19.43',
+          longitude: '-99.13',
+          address: 'Tepeji del Río, Hgo.',
+        },
+        {
+          deviceId: 'dev-a',
+          entryTime: iso(NOW - 1 * HOUR),
+          temperatureCelsius: 13.1,
+          latitude: '19.43',
+          longitude: '-99.13',
+          address: 'Tepeji del Río, Hgo.',
+        },
       ],
     });
     await queryDb(
@@ -71,7 +120,10 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
   async function stable(page: import('@playwright/test').Page): Promise<void> {
     await stubTiles(page);
     await page.route('**/api/dashboard/events', (route) => route.abort());
-    await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
+    await page.addStyleTag({
+      content:
+        '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}',
+    });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.waitForTimeout(150);
   }
@@ -145,7 +197,10 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByText('admin@example.com · admin')).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: 'Catálogo de severidad' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
   });
@@ -176,7 +231,12 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
     await expect(page.getByText('Lectura de la alerta')).toBeVisible();
     await expect(page.locator('.uplot canvas')).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(shotsDir, 'main-oscuro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
+    await page.screenshot({
+      path: path.join(shotsDir, 'main-oscuro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+      fullPage: true,
+    });
 
     // Main claro.
     await page.evaluate(() => {
@@ -188,7 +248,12 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
       }
     });
     await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(shotsDir, 'main-claro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
+    await page.screenshot({
+      path: path.join(shotsDir, 'main-claro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+      fullPage: true,
+    });
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-theme', 'dark');
       try {
@@ -264,7 +329,10 @@ test.describe('R12: axe sin serious/critical y capturas de la maqueta', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByText('admin@example.com · admin')).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: 'Catálogo de severidad' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(shotsDir, 'admin-oscuro.png'), animations: 'disabled', caret: 'hide' });

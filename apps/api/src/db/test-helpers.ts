@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { aliasHookArgs } from '../test-support/alias-hook-args.ts';
 
 // Ayudas para los tests de integración de #2. Cada archivo de test usa su
 // propia base scratch (`<base>_test_<tag>`), derivada de DATABASE_URL, para
@@ -47,11 +48,8 @@ export async function dropScratchDb(dbUrl: string): Promise<void> {
 
 /** Ejecuta `db:migrate` contra la base indicada en un proceso hijo. Devuelve su exit code. */
 export function runDbMigrate(dbUrl: string): number {
-  const migrateScript = path.join(
-    path.dirname(fileURLToPath(import.meta.url)),
-    'migrate.ts',
-  );
-  const result = spawnSync(process.execPath, [migrateScript], {
+  const migrateScript = path.join(path.dirname(fileURLToPath(import.meta.url)), 'migrate.ts');
+  const result = spawnSync(process.execPath, [...aliasHookArgs, migrateScript], {
     encoding: 'utf8',
     env: { ...process.env, DATABASE_URL: dbUrl },
   });

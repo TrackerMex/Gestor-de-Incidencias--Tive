@@ -1,7 +1,7 @@
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { OperatorActionStore, RequeueCommand } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError, OperatorForbiddenError } from '../domain/operator-action-errors.ts';
-import { canonicalContent, validUuid } from '../domain/transition-policy.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { OperatorActionStore, RequeueCommand } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError, OperatorForbiddenError } from '@/incidents/domain/operator-action-errors.ts';
+import { canonicalContent, validUuid } from '@/incidents/domain/transition-policy.ts';
 
 export interface RequeueSyncInput {
   readonly incidentId: string;

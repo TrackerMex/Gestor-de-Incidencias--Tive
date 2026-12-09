@@ -1,4 +1,4 @@
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
 
 /** Lista pública del catálogo ordenada por `alert_type` (R5). */
 export class ListAlertCatalog {

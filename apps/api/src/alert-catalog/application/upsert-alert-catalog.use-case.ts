@@ -1,7 +1,7 @@
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
-import { ALERT_SEVERITIES } from '../domain/alert-catalog-types.ts';
-import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '../domain/alert-catalog-errors.ts';
-import type { AuditLogger } from '../../auth/domain/auth-ports.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import { ALERT_SEVERITIES } from '@/alert-catalog/domain/alert-catalog-types.ts';
+import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '@/alert-catalog/domain/alert-catalog-errors.ts';
+import type { AuditLogger } from '@/auth/domain/auth-ports.ts';
 
 export interface UpsertCatalogInput {
   readonly alertType: string;

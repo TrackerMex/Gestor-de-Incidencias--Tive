@@ -105,7 +105,9 @@ export class AudioLog {
     channels: ReadonlyArray<{ channel: AudioChannel; result: ChannelResult | null }>,
   ): void {
     const entries = this.list();
-    const index = entries.findIndex((entry) => entry.kind === 'announced' && entry.incidentId === incidentId && entry.outcome === 'pending');
+    const index = entries.findIndex(
+      (entry) => entry.kind === 'announced' && entry.incidentId === incidentId && entry.outcome === 'pending',
+    );
     if (index === -1) return;
     const current = entries[index] as StoredLogEntry;
     entries[index] = { ...current, channels: [...channels], outcome };

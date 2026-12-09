@@ -10,10 +10,7 @@ import { PostgresDatabaseHealthProbe } from './postgres-database-health-probe.ts
 
 describe('R13: la sonda rechaza connectionString vacía sin abrir conexiones', () => {
   test('el constructor lanza con connectionString vacía', () => {
-    assert.throws(
-      () => new PostgresDatabaseHealthProbe({ connectionString: '', timeoutMs: 2000 }),
-      /connectionString/,
-    );
+    assert.throws(() => new PostgresDatabaseHealthProbe({ connectionString: '', timeoutMs: 2000 }), /connectionString/);
   });
 
   test('el constructor lanza con connectionString en blanco', () => {

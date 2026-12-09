@@ -15,7 +15,10 @@ describe('R7: atajos J/K/A/C// solo fuera de campos editables', () => {
   test('mayúsculas no disparan y los campos editables se ignoran', () => {
     assert.equal(resolveShortcut('J', { ...idle, hasSelection: true, canAttend: true, canResolve: true }), null);
     for (const key of ['j', 'k', '/', 'a', 'c']) {
-      assert.equal(resolveShortcut(key, { inField: true, hasSelection: true, canAttend: true, canResolve: true }), null);
+      assert.equal(
+        resolveShortcut(key, { inField: true, hasSelection: true, canAttend: true, canResolve: true }),
+        null,
+      );
     }
   });
 

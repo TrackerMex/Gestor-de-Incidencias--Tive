@@ -26,7 +26,7 @@ describe('R13: drizzle fijado con versiones exactas y script db:migrate', () => 
     assert.match(kit, /^\d+\.\d+\.\d+$/, 'drizzle-kit con versión exacta (sin ^ ni ~)');
   });
 
-  test("el script db:migrate aplica apps/api/drizzle/ usando DATABASE_URL", () => {
+  test('el script db:migrate aplica apps/api/drizzle/ usando DATABASE_URL', () => {
     const script = readManifest().scripts?.['db:migrate'] ?? '';
     assert.match(script, /migrate/, 'existe el script db:migrate');
   });
@@ -46,9 +46,7 @@ describe('R14: esquema y cliente fijos en apps/api/src/db/', () => {
         ...source.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g),
         ...source.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g),
       ].map((m) => m[1] ?? '');
-      return specifiers
-        .filter((s) => s.includes('/db/') || s.endsWith('/db'))
-        .map((s) => `${file} → '${s}'`);
+      return specifiers.filter((s) => s.includes('/db/') || s.endsWith('/db')).map((s) => `${file} → '${s}'`);
     });
     assert.deepEqual(violations, []);
   });

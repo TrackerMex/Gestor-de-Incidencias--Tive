@@ -29,16 +29,58 @@ test.describe('R8: Analítica pública sin sesión', () => {
     );
     await seedDashboard(dbUrl, {
       incidents: [
-        { id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-1', openedAt: iso(now - 2 * 24 * hour), alertId: 'AL-1' },
-        { id: '22222222-2222-4222-8222-222222222222', status: 'resolved', deviceId: 'dev-1', openedAt: iso(now - 2 * 24 * hour + hour), alertId: 'AL-2' },
-        { id: '33333333-3333-4333-8333-333333333333', status: 'open', deviceId: 'dev-2', openedAt: iso(now - 60_000), alertId: 'AL-3' },
-        { id: '44444444-4444-4444-8444-444444444444', status: 'open', deviceId: 'dev-sim', openedAt: iso(now - 30_000), alertId: 'AL-SIM' },
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-1',
+          openedAt: iso(now - 2 * 24 * hour),
+          alertId: 'AL-1',
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          status: 'resolved',
+          deviceId: 'dev-1',
+          openedAt: iso(now - 2 * 24 * hour + hour),
+          alertId: 'AL-2',
+        },
+        {
+          id: '33333333-3333-4333-8333-333333333333',
+          status: 'open',
+          deviceId: 'dev-2',
+          openedAt: iso(now - 60_000),
+          alertId: 'AL-3',
+        },
+        {
+          id: '44444444-4444-4444-8444-444444444444',
+          status: 'open',
+          deviceId: 'dev-sim',
+          openedAt: iso(now - 30_000),
+          alertId: 'AL-SIM',
+        },
       ],
       alerts: [
-        { alertId: 'AL-1', isClosed: false, deviceId: 'dev-1', occurredAt: iso(now - 2 * 24 * hour), alertType: 'TEMP_HIGH' },
-        { alertId: 'AL-2', isClosed: true, deviceId: 'dev-1', occurredAt: iso(now - 2 * 24 * hour + hour), alertType: 'TEMP_HIGH' },
+        {
+          alertId: 'AL-1',
+          isClosed: false,
+          deviceId: 'dev-1',
+          occurredAt: iso(now - 2 * 24 * hour),
+          alertType: 'TEMP_HIGH',
+        },
+        {
+          alertId: 'AL-2',
+          isClosed: true,
+          deviceId: 'dev-1',
+          occurredAt: iso(now - 2 * 24 * hour + hour),
+          alertType: 'TEMP_HIGH',
+        },
         { alertId: 'AL-3', isClosed: false, deviceId: 'dev-2', occurredAt: iso(now - 60_000), alertType: 'OTRO' },
-        { alertId: 'AL-SIM', isClosed: false, deviceId: 'dev-sim', occurredAt: iso(now - 30_000), alertType: 'TEMP_HIGH' },
+        {
+          alertId: 'AL-SIM',
+          isClosed: false,
+          deviceId: 'dev-sim',
+          occurredAt: iso(now - 30_000),
+          alertType: 'TEMP_HIGH',
+        },
       ],
     });
     await queryDb(
@@ -97,7 +139,9 @@ test.describe('R8: Analítica pública sin sesión', () => {
     await stubTiles(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/analytics`);
-    await expect(page.getByRole('list', { name: 'KPIs' }).getByText('Dispositivos monitoreados: 2', { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('list', { name: 'KPIs' }).getByText('Dispositivos monitoreados: 2', { exact: true }),
+    ).toBeVisible();
 
     await page.getByLabel('Desde (MX)').fill('2026-09-10');
     await page.getByLabel('Hasta (MX)').fill('2026-09-10');
@@ -115,7 +159,9 @@ test.describe('R8: Analítica pública sin sesión', () => {
     await page.getByRole('button', { name: 'Cambiar a tema claro' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(kpis.getByText('Sin incidencias: 1', { exact: true })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ).toBeLessThanOrEqual(1);
   });
 
   test('R2: una respuesta atrasada no pisa los KPIs vigentes y un error no muestra ceros', async ({ page }) => {
@@ -127,12 +173,25 @@ test.describe('R8: Analítica pública sin sesión', () => {
       if (period === 'today') {
         delayed.resolve();
         await release.promise;
-        await route.fulfill({ json: {
-          period: 'today', from: '2026-09-10T06:00:00Z', to: '2026-09-11T06:00:00Z',
-          totalIncidents: 0, monitoredDeviceCount: 99, devicesWithIncidentsCount: 0, devicesWithoutIncidentsCount: 99,
-          byType: [], bySeverity: { critica: 0, relevante: 0, ordinaria: 0 }, hourly: [], topDevices: [], repeatDevices: [],
-          meanAttentionMinutes: null, attentionRateWithinTarget: null, repeatDeviceCount: 0,
-        } });
+        await route.fulfill({
+          json: {
+            period: 'today',
+            from: '2026-09-10T06:00:00Z',
+            to: '2026-09-11T06:00:00Z',
+            totalIncidents: 0,
+            monitoredDeviceCount: 99,
+            devicesWithIncidentsCount: 0,
+            devicesWithoutIncidentsCount: 99,
+            byType: [],
+            bySeverity: { critica: 0, relevante: 0, ordinaria: 0 },
+            hourly: [],
+            topDevices: [],
+            repeatDevices: [],
+            meanAttentionMinutes: null,
+            attentionRateWithinTarget: null,
+            repeatDeviceCount: 0,
+          },
+        });
         delivered.resolve();
       } else if (period === '30d') {
         await route.fulfill({ status: 503, json: { code: 'unavailable' } });
@@ -156,12 +215,13 @@ test.describe('R8: Analítica pública sin sesión', () => {
       release.resolve();
       await delivered.promise;
     }
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
     await expect(count).toBeVisible();
     await expect(kpis.getByText(/99/)).toHaveCount(0);
     await page.getByRole('button', { name: '30 días' }).click();
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
     await expect(kpis).toHaveCount(0);
   });
-
 });

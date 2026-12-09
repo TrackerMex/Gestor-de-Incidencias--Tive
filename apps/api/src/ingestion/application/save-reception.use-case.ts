@@ -1,7 +1,7 @@
-import type { ReceivedDelivery, SaveOutcome } from '../domain/received-delivery.ts';
-import type { ReceiptStore } from '../domain/receipt-store.ts';
-import type { SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogger } from '../domain/ingestion-log.ts';
+import type { ReceivedDelivery, SaveOutcome } from '@/ingestion/domain/received-delivery.ts';
+import type { ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import type { SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogger } from '@/ingestion/domain/ingestion-log.ts';
 
 /** Ambos destinos (Postgres y disco) dejaron la escritura sin confirmar. */
 export class BothDestinationsFailedError extends Error {
@@ -38,10 +38,7 @@ const withTimeout = async <T>(task: Promise<T>, ms: number): Promise<T> => {
  * `BothDestinationsFailedError`. Cualquier error del primario deriva al
  * respaldo (al menos una vez): la idempotencia la da `receipt_id` (R8).
  */
-export async function saveReception(
-  delivery: ReceivedDelivery,
-  deps: SaveReceptionDeps,
-): Promise<SaveOutcome> {
+export async function saveReception(delivery: ReceivedDelivery, deps: SaveReceptionDeps): Promise<SaveOutcome> {
   try {
     await withTimeout(deps.store.save(delivery), deps.dbTimeoutMs);
     deps.log.log({ receipt_id: delivery.receiptId, category: 'stored', httpStatus: 200 });

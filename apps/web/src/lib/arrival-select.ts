@@ -43,10 +43,7 @@ export function decideVisualSelect(input: VisualSelectInput): VisualDecision {
   const { arrival } = input;
   if (arrival.simulation) return { kind: 'ignore' };
   if (input.selectedNow === arrival.incidentId) return { kind: 'ignore' };
-  if (
-    input.selectedAtArrival !== input.selectedNow &&
-    input.selectedNow !== input.lastAutoId
-  ) {
+  if (input.selectedAtArrival !== input.selectedNow && input.selectedNow !== input.lastAutoId) {
     return { kind: 'ignore' };
   }
   if (input.gap || arrival.origin === 'api') {

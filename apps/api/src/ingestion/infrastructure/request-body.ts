@@ -40,9 +40,11 @@ export async function readCappedBody(request: Request, limitBytes: number): Prom
   return { ok: true, bytes };
 }
 
-export type JsonObject = { readonly ok: true; readonly value: Record<string, unknown> } | {
-  readonly ok: false;
-};
+export type JsonObject =
+  | { readonly ok: true; readonly value: Record<string, unknown> }
+  | {
+      readonly ok: false;
+    };
 
 /** Exige UTF-8 válido y un objeto JSON en la raíz (R5); conserva los bytes originales. */
 export function parseJsonObject(bytes: Uint8Array): JsonObject {

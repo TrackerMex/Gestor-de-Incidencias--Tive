@@ -290,7 +290,13 @@ export function loadGapConfig(env: Env): GapDetectionConfig {
   const maxInt32 = 2_147_483_647;
   return {
     webhookSilenceMs: integerInRange('GAP_WEBHOOK_SILENCE_MS', env.GAP_WEBHOOK_SILENCE_MS, 900_000, 1, maxInt32),
-    evaluationIntervalMs: integerInRange('GAP_EVALUATION_INTERVAL_MS', env.GAP_EVALUATION_INTERVAL_MS, 30_000, 1, maxInt32),
+    evaluationIntervalMs: integerInRange(
+      'GAP_EVALUATION_INTERVAL_MS',
+      env.GAP_EVALUATION_INTERVAL_MS,
+      30_000,
+      1,
+      maxInt32,
+    ),
     deviceGraceMs: integerInRange('GAP_DEVICE_GRACE_MS', env.GAP_DEVICE_GRACE_MS, 300_000, 0, maxInt32),
     contextMaxAgeMs: integerInRange('GAP_CONTEXT_MAX_AGE_MS', env.GAP_CONTEXT_MAX_AGE_MS, 900_000, 1, maxInt32),
     triggerCooldownMs: integerInRange('GAP_TRIGGER_COOLDOWN_MS', env.GAP_TRIGGER_COOLDOWN_MS, 120_000, 1, maxInt32),

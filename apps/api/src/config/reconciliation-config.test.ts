@@ -44,9 +44,17 @@ describe('R6: loadReconciliationConfig lee las variables RECONCILIATION_*', () =
       { name: 'RECONCILIATION_OVERLAP_MINUTES', env: { RECONCILIATION_OVERLAP_MINUTES: '1.5' } },
       { name: 'RECONCILIATION_INITIAL_LOOKBACK_HOURS', env: { RECONCILIATION_INITIAL_LOOKBACK_HOURS: '0' } },
       { name: 'RECONCILIATION_MAX_SHIPMENT_FAILURES', env: { RECONCILIATION_MAX_SHIPMENT_FAILURES: '0' } },
-      { name: 'RECONCILIATION_MAX_SHIPMENT_FAILURES', env: { RECONCILIATION_MAX_SHIPMENT_FAILURES: 'muchos' }, leaks: 'muchos' },
+      {
+        name: 'RECONCILIATION_MAX_SHIPMENT_FAILURES',
+        env: { RECONCILIATION_MAX_SHIPMENT_FAILURES: 'muchos' },
+        leaks: 'muchos',
+      },
       { name: 'RECONCILIATION_PARKED_RETRY_MINUTES', env: { RECONCILIATION_PARKED_RETRY_MINUTES: '0' } },
-      { name: 'RECONCILIATION_PARKED_RETRY_MINUTES', env: { RECONCILIATION_PARKED_RETRY_MINUTES: 'cada-tanto' }, leaks: 'cada-tanto' },
+      {
+        name: 'RECONCILIATION_PARKED_RETRY_MINUTES',
+        env: { RECONCILIATION_PARKED_RETRY_MINUTES: 'cada-tanto' },
+        leaks: 'cada-tanto',
+      },
     ];
     for (const { name, env, leaks } of cases) {
       assert.throws(

@@ -1,7 +1,7 @@
-import type { AnalyticsRepository } from '../domain/analytics-repository.ts';
-import type { AnalyticsSummary } from '../domain/analytics-types.ts';
-import { InvalidAnalyticsInputError } from '../domain/analytics-errors.ts';
-import { resolveAnalyticsRange } from '../domain/analytics-period.ts';
+import type { AnalyticsRepository } from '@/analytics/domain/analytics-repository.ts';
+import type { AnalyticsSummary } from '@/analytics/domain/analytics-types.ts';
+import { InvalidAnalyticsInputError } from '@/analytics/domain/analytics-errors.ts';
+import { resolveAnalyticsRange } from '@/analytics/domain/analytics-period.ts';
 
 export interface GetAnalyticsInput {
   readonly period?: string;

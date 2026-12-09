@@ -1,4 +1,7 @@
-import type { ActiveShipmentContextReader, ReconciliationTrigger } from '../../reconciliation/domain/reconciliation-ports.ts';
+import type {
+  ActiveShipmentContextReader,
+  ReconciliationTrigger,
+} from '@/reconciliation/domain/reconciliation-ports.ts';
 import type { GapAlarmKind, GapMotive, GapProposal, GapSuppressionCause, PublicWebhookView } from './gap-types.ts';
 
 import type { GapClock } from './gap-types.ts';

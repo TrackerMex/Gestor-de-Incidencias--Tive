@@ -21,17 +21,30 @@ export function auditPagePath(query: string, cursor: string | null): string {
 }
 
 const labels = {
-  userId: 'Usuario', role: 'Rol', runId: 'Ronda', reason: 'Motivo', outcome: 'Resultado',
-  severity_previous: 'Severidad anterior', severity_current: 'Severidad nueva',
-  targetMinutes_previous: 'Meta anterior (min)', targetMinutes_current: 'Meta nueva (min)',
-  stepCount_previous: 'Pasos anteriores', stepCount_current: 'Pasos nuevos',
-  rowCount: 'Filas', truncated: 'Exportación truncada',
+  userId: 'Usuario',
+  role: 'Rol',
+  runId: 'Ronda',
+  reason: 'Motivo',
+  outcome: 'Resultado',
+  severity_previous: 'Severidad anterior',
+  severity_current: 'Severidad nueva',
+  targetMinutes_previous: 'Meta anterior (min)',
+  targetMinutes_current: 'Meta nueva (min)',
+  stepCount_previous: 'Pasos anteriores',
+  stepCount_current: 'Pasos nuevos',
+  rowCount: 'Filas',
+  truncated: 'Exportación truncada',
 };
 
 const values: Readonly<Record<string, string>> = {
-  false_alarm: 'Falsa alarma', resolved_with_contact: 'Resuelta con el responsable',
-  escalated: 'Escalada', tracker_failure: 'Falla del rastreador',
-  manual: 'Manual', critica: 'Crítica', relevante: 'Relevante', ordinaria: 'Ordinaria',
+  false_alarm: 'Falsa alarma',
+  resolved_with_contact: 'Resuelta con el responsable',
+  escalated: 'Escalada',
+  tracker_failure: 'Falla del rastreador',
+  manual: 'Manual',
+  critica: 'Crítica',
+  relevante: 'Relevante',
+  ordinaria: 'Ordinaria',
 };
 
 export function formatAuditDetail(incidentId: string | null, detail: AuditLogItem['detail']): string[] {
@@ -39,8 +52,14 @@ export function formatAuditDetail(incidentId: string | null, detail: AuditLogIte
   for (const [key, label] of Object.entries(labels)) {
     const value = detail?.[key];
     if (value === undefined) continue;
-    const text = typeof value === 'boolean' ? (value ? 'Sí' : 'No') :
-      typeof value === 'string' && Object.hasOwn(values, value) ? values[value] : String(value);
+    const text =
+      typeof value === 'boolean'
+        ? value
+          ? 'Sí'
+          : 'No'
+        : typeof value === 'string' && Object.hasOwn(values, value)
+          ? values[value]
+          : String(value);
     lines.push(`${label}: ${text}`);
   }
   return lines;

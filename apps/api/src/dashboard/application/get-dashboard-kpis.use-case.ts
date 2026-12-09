@@ -1,6 +1,6 @@
-import type { DashboardKpis, DashboardReader } from '../domain/dashboard-ports.ts';
+import type { DashboardKpis, DashboardReader } from '@/dashboard/domain/dashboard-ports.ts';
 import { parseIncidentFilters, type RawIncidentFilters } from './parse-incident-filters.ts';
-import { mexicoMidnightUtc } from '../domain/mexico-time.ts';
+import { mexicoMidnightUtc } from '@/dashboard/domain/mexico-time.ts';
 
 export interface GetDashboardKpisInput extends RawIncidentFilters {
   readonly now?: Date;

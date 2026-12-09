@@ -1,5 +1,5 @@
-import type { ArrivalPage, DashboardReader } from '../domain/dashboard-ports.ts';
-import { DashboardNotFoundError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
+import type { ArrivalPage, DashboardReader } from '@/dashboard/domain/dashboard-ports.ts';
+import { DashboardNotFoundError, InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
 
 /** Lectura incremental de altas para avisos (#13, R2): valida el cursor opaco. */
 export class ListIncidentArrivals {

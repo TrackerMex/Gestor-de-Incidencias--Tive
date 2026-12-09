@@ -1,6 +1,6 @@
-import type { AuthUser } from '../domain/auth-types.ts';
-import type { PasswordHasher, SessionService, UserRepository } from '../domain/auth-ports.ts';
-import { InvalidCredentialsError, InvalidInputError } from '../domain/auth-errors.ts';
+import type { AuthUser } from '@/auth/domain/auth-types.ts';
+import type { PasswordHasher, SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { InvalidCredentialsError, InvalidInputError } from '@/auth/domain/auth-errors.ts';
 
 export interface LoginResult {
   readonly user: AuthUser;

@@ -1,4 +1,4 @@
-import type { ReconciliationScope } from '../../reconciliation/domain/reconciliation-types.ts';
+import type { ReconciliationScope } from '@/reconciliation/domain/reconciliation-types.ts';
 
 /** Motivo interno de propuesta (el puerto de #7 recibe `startup` o `silence`). */
 export type GapMotive = 'startup' | 'webhook_silence' | 'device_gap';

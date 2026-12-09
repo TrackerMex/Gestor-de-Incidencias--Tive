@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { loadTiveConfig } from '../config/config.ts';
-import { HttpTiveApiClient } from '../tive-api/infrastructure/http-tive-api-client.ts';
+import { loadTiveConfig } from '@/config/config.ts';
+import { HttpTiveApiClient } from '@/tive-api/infrastructure/http-tive-api-client.ts';
 import { createAnonymizer } from './webhook-live-evidence.ts';
 import { exerciseLocalWebhook } from './webhook-live-local.ts';
 import { liveTiveConfig, makeReadOnlyTransport } from './webhook-live-rest.ts';
@@ -19,7 +19,9 @@ const transport = makeReadOnlyTransport();
 
 async function main() {
   const webhook = await exerciseLocalWebhook(process.env.TIVE_WEBHOOK_SECRET ?? '');
-  process.stdout.write(`R1 HTTP ${webhook.accepted.join(', ')} con Postgres; R2 HTTP ${webhook.rejected.join(', ')} sin escritura.\n`);
+  process.stdout.write(
+    `R1 HTTP ${webhook.accepted.join(', ')} con Postgres; R2 HTTP ${webhook.rejected.join(', ')} sin escritura.\n`,
+  );
 
   const { accountId } = loadTiveConfig(process.env);
   const config = liveTiveConfig(accountId);
@@ -54,8 +56,11 @@ async function main() {
     if (file && read.body !== undefined) {
       const sample = JSON.stringify(anonymize(read.body), null, 2) + '\n';
       // Fallar de forma genérica si una credencial literal aparece en un nombre de clave.
-      if ([process.env.TIVE_WEBHOOK_SECRET, config.clientId, config.clientSecret]
-        .some((value) => value && sample.includes(value))) {
+      if (
+        [process.env.TIVE_WEBHOOK_SECRET, config.clientId, config.clientSecret].some(
+          (value) => value && sample.includes(value),
+        )
+      ) {
         throw new Error('Muestra descartada por revisión de privacidad');
       }
       await writeFile(new URL(`${file}.json`, evidenceDir), sample);

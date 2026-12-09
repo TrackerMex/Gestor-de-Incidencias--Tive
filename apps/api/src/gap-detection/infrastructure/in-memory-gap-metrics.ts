@@ -1,5 +1,5 @@
-import type { GapMetrics } from '../domain/gap-ports.ts';
-import type { GapAlarmKind, GapMotive, GapProposal } from '../domain/gap-types.ts';
+import type { GapMetrics } from '@/gap-detection/domain/gap-ports.ts';
+import type { GapAlarmKind, GapMotive, GapProposal } from '@/gap-detection/domain/gap-types.ts';
 
 /** Entrada cerrada del registro de #8 (sin IDs, payloads ni secretos). */
 export interface GapLogEntry {

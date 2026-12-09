@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import type { ExportWorkbookWriter } from '../domain/incident-export.ts';
+import type { ExportWorkbookWriter } from '@/incidents/domain/incident-export.ts';
 
 /** Escritor `.xlsx` con `exceljs@4.4.0` (R4). Las celdas ya vienen sanitizadas del dominio. */
 export class ExcelExportWorkbook implements ExportWorkbookWriter {

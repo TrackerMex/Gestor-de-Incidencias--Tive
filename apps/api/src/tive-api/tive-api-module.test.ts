@@ -17,6 +17,9 @@ const importSpecifiers = (source: string): string[] => {
   return patterns.flatMap((re) => [...source.matchAll(re)].map((m) => m[1] ?? ''));
 };
 
+/** `@/` es una ruta interna de la app (#23), no una dependencia externa. */
+const isInternal = (specifier: string): boolean => specifier.startsWith('.') || specifier.startsWith('@/');
+
 const isForbidden = (specifier: string): boolean =>
   specifier === 'hono' ||
   specifier.startsWith('hono/') ||
@@ -24,7 +27,7 @@ const isForbidden = (specifier: string): boolean =>
   specifier === 'pg' ||
   specifier.startsWith('pg/') ||
   specifier.split('/').includes('infrastructure') ||
-  (!specifier.startsWith('.') && !specifier.startsWith('node:'));
+  (!isInternal(specifier) && !specifier.startsWith('node:'));
 
 describe('R12: tive-api/ es un módulo sin application/, con domain puro', () => {
   test('existen domain/ e infrastructure/ y no existe application/', () => {
@@ -36,7 +39,10 @@ describe('R12: tive-api/ es un módulo sin application/, con domain puro', () =>
   test('domain/ declara el puerto, los tipos y los errores', () => {
     const files = domainFiles();
     for (const name of ['tive-api-client.ts', 'tive-types.ts', 'tive-errors.ts']) {
-      assert.ok(files.some((f) => f.endsWith(`/${name}`) || f === name), files.join(', '));
+      assert.ok(
+        files.some((f) => f.endsWith(`/${name}`) || f === name),
+        files.join(', '),
+      );
     }
   });
 
@@ -48,5 +54,26 @@ describe('R12: tive-api/ es un módulo sin application/, con domain puro', () =>
         .map((specifier) => `${file} → '${specifier}'`);
     });
     assert.deepEqual(violations, []);
+  });
+});
+
+describe('R10 (#23): el detector de tive-api/ trata @/ como una ruta interna de la app', () => {
+  test('@/tive-api/domain/… no es una dependencia externa, igual que ./…', () => {
+    const sample =
+      "import type { A } from './tive-types.ts';\nimport type { B } from '@/tive-api/domain/tive-types.ts';";
+    assert.deepEqual(importSpecifiers(sample).map(isForbidden), [false, false]);
+  });
+
+  test('@/<módulo>/infrastructure/… sigue prohibido, igual que ../infrastructure/…', () => {
+    const sample =
+      "import { C } from '../infrastructure/http-tive-api-client.ts';\nimport { D } from '@/tive-api/infrastructure/http-tive-api-client.ts';";
+    assert.deepEqual(importSpecifiers(sample).map(isForbidden), [true, true]);
+  });
+
+  test('los paquetes externos siguen prohibidos: @/ no se confunde con @hono/…', () => {
+    assert.equal(isForbidden('@hono/node-server'), true);
+    assert.equal(isForbidden('@scope/pkg'), true);
+    assert.equal(isForbidden('zod'), true);
+    assert.equal(isForbidden('node:crypto'), false);
   });
 });

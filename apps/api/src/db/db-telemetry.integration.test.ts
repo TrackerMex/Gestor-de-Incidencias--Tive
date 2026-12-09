@@ -1,12 +1,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from './test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from './test-helpers.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('telemetry');
@@ -79,9 +74,7 @@ describe('R6: readings únicas por (device_id, entry_time)', () => {
   });
 
   test('device_id y entry_time son obligatorios', async () => {
-    await assert.rejects(
-      pool.query(`INSERT INTO readings (entry_time) VALUES ('2026-12-01T13:00:00Z')`),
-    );
+    await assert.rejects(pool.query(`INSERT INTO readings (entry_time) VALUES ('2026-12-01T13:00:00Z')`));
     await assert.rejects(pool.query(`INSERT INTO readings (device_id) VALUES ('T-004')`));
   });
 
@@ -142,10 +135,7 @@ describe('R7: alerts únicas por (alert_id, is_closed)', () => {
        VALUES ($1, true, 'T-012') ON CONFLICT (alert_id, is_closed) DO NOTHING`,
       [alert],
     );
-    const { rows } = await pool.query(
-      `SELECT is_closed FROM alerts WHERE alert_id = $1 ORDER BY is_closed`,
-      [alert],
-    );
+    const { rows } = await pool.query(`SELECT is_closed FROM alerts WHERE alert_id = $1 ORDER BY is_closed`, [alert]);
     assert.equal(rows.length, 2);
   });
 });

@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
+import { aliasHookArgs } from '../../../api/src/test-support/alias-hook-args.ts';
 
 const apiDir = fileURLToPath(new URL('../../../api/src/', import.meta.url));
 
@@ -23,8 +24,26 @@ export async function seedDashboard(
   dbUrl: string,
   data: {
     incidents?: SeedIncident[];
-    alerts?: Array<{ alertId: string; isClosed: boolean; deviceId: string; shipmentId?: string | null; occurredAt?: string | null; alertType?: string | null }>;
-    readings?: Array<{ deviceId: string; entryTime: string; shipmentId?: string | null; temperatureCelsius?: number | null; humidityPercent?: number | null; lightLux?: number | null; batteryPercent?: number | null; latitude?: string | null; longitude?: string | null; address?: string | null }>;
+    alerts?: Array<{
+      alertId: string;
+      isClosed: boolean;
+      deviceId: string;
+      shipmentId?: string | null;
+      occurredAt?: string | null;
+      alertType?: string | null;
+    }>;
+    readings?: Array<{
+      deviceId: string;
+      entryTime: string;
+      shipmentId?: string | null;
+      temperatureCelsius?: number | null;
+      humidityPercent?: number | null;
+      lightLux?: number | null;
+      batteryPercent?: number | null;
+      latitude?: string | null;
+      longitude?: string | null;
+      address?: string | null;
+    }>;
     users?: Array<{ email: string; passwordHash: string; role: string }>;
   },
 ): Promise<void> {
@@ -33,30 +52,64 @@ export async function seedDashboard(
     for (const incident of data.incidents ?? []) {
       await pool.query(
         `INSERT INTO incidents (id, status, device_id, shipment_id, alert_id, opened_at, closed_at) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [incident.id, incident.status, incident.deviceId, incident.shipmentId ?? null, incident.alertId ?? null, incident.openedAt, incident.closedAt ?? null],
+        [
+          incident.id,
+          incident.status,
+          incident.deviceId,
+          incident.shipmentId ?? null,
+          incident.alertId ?? null,
+          incident.openedAt,
+          incident.closedAt ?? null,
+        ],
       );
     }
     for (const alert of data.alerts ?? []) {
       await pool.query(
         `INSERT INTO alerts (alert_id, is_closed, device_id, shipment_id, occurred_at, alert_type) VALUES ($1,$2,$3,$4,$5,$6)`,
-        [alert.alertId, alert.isClosed, alert.deviceId, alert.shipmentId ?? null, alert.occurredAt ?? null, alert.alertType ?? null],
+        [
+          alert.alertId,
+          alert.isClosed,
+          alert.deviceId,
+          alert.shipmentId ?? null,
+          alert.occurredAt ?? null,
+          alert.alertType ?? null,
+        ],
       );
     }
     for (const reading of data.readings ?? []) {
       await pool.query(
         `INSERT INTO readings (device_id, entry_time, shipment_id, temperature_celsius, humidity_percent, light_lux, battery_percent, latitude, longitude, location_address) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [reading.deviceId, reading.entryTime, reading.shipmentId ?? null, reading.temperatureCelsius ?? null, reading.humidityPercent ?? null, reading.lightLux ?? null, reading.batteryPercent ?? null, reading.latitude ?? null, reading.longitude ?? null, reading.address ?? null],
+        [
+          reading.deviceId,
+          reading.entryTime,
+          reading.shipmentId ?? null,
+          reading.temperatureCelsius ?? null,
+          reading.humidityPercent ?? null,
+          reading.lightLux ?? null,
+          reading.batteryPercent ?? null,
+          reading.latitude ?? null,
+          reading.longitude ?? null,
+          reading.address ?? null,
+        ],
       );
     }
     for (const user of data.users ?? []) {
-      await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ($1,$2,$3)`, [user.email, user.passwordHash, user.role]);
+      await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ($1,$2,$3)`, [
+        user.email,
+        user.passwordHash,
+        user.role,
+      ]);
     }
   } finally {
     await pool.end();
   }
 }
 
-export async function queryDb(dbUrl: string, sql: string, params: unknown[] = []): Promise<Array<Record<string, unknown>>> {
+export async function queryDb(
+  dbUrl: string,
+  sql: string,
+  params: unknown[] = [],
+): Promise<Array<Record<string, unknown>>> {
   const pool = new Pool({ connectionString: dbUrl });
   try {
     const { rows } = await pool.query(sql, params as unknown[]);
@@ -75,8 +128,12 @@ const waitForOutput = async (output: () => string, marker: string, ms = 20_000):
 };
 
 /** Arranca la API real del worktree contra la base indicada. */
-export async function startApi(dbUrl: string, port: number, extraEnv: Record<string, string> = {}): Promise<{ stop: () => Promise<void> }> {
-  const child: ChildProcess = spawn(process.execPath, [join(apiDir, 'main.ts')], {
+export async function startApi(
+  dbUrl: string,
+  port: number,
+  extraEnv: Record<string, string> = {},
+): Promise<{ stop: () => Promise<void> }> {
+  const child: ChildProcess = spawn(process.execPath, [...aliasHookArgs, join(apiDir, 'main.ts')], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       PATH: process.env.PATH ?? '',
@@ -119,7 +176,11 @@ const MIME: Record<string, string> = {
 };
 
 /** Estático de `dist` con fallback de SPA y proxy de `/api` al mismo origen (cookies de #9). */
-export async function startWeb(distDir: string, port: number, apiTarget: string): Promise<{ stop: () => Promise<void> }> {
+export async function startWeb(
+  distDir: string,
+  port: number,
+  apiTarget: string,
+): Promise<{ stop: () => Promise<void> }> {
   const server: Server = createServer((req: IncomingMessage, res: ServerResponse) => {
     void (async () => {
       const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);

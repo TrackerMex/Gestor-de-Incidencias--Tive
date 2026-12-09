@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import type { RawEvent } from '../domain/worker-event.ts';
-import type { RawEventQueue } from '../domain/event-queue.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { RawEvent } from '@/processing/domain/worker-event.ts';
+import type { RawEventQueue } from '@/processing/domain/event-queue.ts';
 
 interface RawRow extends Record<string, unknown> {
   readonly id: string;
@@ -57,9 +57,7 @@ export class DrizzleEventQueue implements RawEventQueue {
   }
 
   async markPending(id: number, attempts: number): Promise<void> {
-    await this.db.execute(
-      sql`UPDATE tive_events_raw SET status = 'pending', attempts = ${attempts} WHERE id = ${id}`,
-    );
+    await this.db.execute(sql`UPDATE tive_events_raw SET status = 'pending', attempts = ${attempts} WHERE id = ${id}`);
   }
 
   async markError(id: number, attempts: number, reason: string): Promise<void> {

@@ -1,12 +1,12 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual, type ScryptOptions as NodeScryptOptions } from 'node:crypto';
+import {
+  randomBytes,
+  scrypt as scryptCallback,
+  timingSafeEqual,
+  type ScryptOptions as NodeScryptOptions,
+} from 'node:crypto';
 import type { PasswordHasher } from '../domain/auth-ports.ts';
 
-const scryptAsync = (
-  password: string,
-  salt: Buffer,
-  keyLength: number,
-  options: NodeScryptOptions,
-): Promise<Buffer> =>
+const scryptAsync = (password: string, salt: Buffer, keyLength: number, options: NodeScryptOptions): Promise<Buffer> =>
   new Promise((resolve, reject) => {
     scryptCallback(password, salt, keyLength, options, (error, derived) => {
       if (error !== null) reject(error);

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { FileSpoolStore } from './file-spool.ts';
-import { SpoolUnavailableError } from '../domain/spool-store.ts';
+import { SpoolUnavailableError } from '@/ingestion/domain/spool-store.ts';
 
 let dir = '';
 let spool: FileSpoolStore;
@@ -57,7 +57,10 @@ describe('R6: el respaldo guarda receipt_id, received_at y bytes durables', () =
     await spool.save(valid);
     await writeFile(path.join(dir, 'bad-json.json'), '{no json');
     await writeFile(path.join(dir, 'bad-shape.json'), '{"receipt_id":123}');
-    await writeFile(path.join(dir, 'bad-date.json'), JSON.stringify({ receipt_id: 'r', received_at: 'ayer', body_base64: 'e30=' }));
+    await writeFile(
+      path.join(dir, 'bad-date.json'),
+      JSON.stringify({ receipt_id: 'r', received_at: 'ayer', body_base64: 'e30=' }),
+    );
     await writeFile(path.join(dir, 'leftover.tmp'), 'a medias');
     const { deliveries, corrupt } = await spool.list();
     assert.equal(deliveries.length, 1);

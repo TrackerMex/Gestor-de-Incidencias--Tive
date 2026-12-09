@@ -1,8 +1,8 @@
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { CatalogResolver, OperatorActionStore, ResolveCommand } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
-import type { ResolvedProtocol } from '../domain/operator-actions.ts';
-import { canonicalContent, trimmedNotes, validOutcome, validUuid } from '../domain/transition-policy.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { CatalogResolver, OperatorActionStore, ResolveCommand } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError, OperatorNotFoundError } from '@/incidents/domain/operator-action-errors.ts';
+import type { ResolvedProtocol } from '@/incidents/domain/operator-actions.ts';
+import { canonicalContent, trimmedNotes, validOutcome, validUuid } from '@/incidents/domain/transition-policy.ts';
 
 export interface ResolveProtocolInput {
   readonly steps: ReadonlyArray<{ id: string; checked: boolean }>;
@@ -25,9 +25,7 @@ const isProtocolShape = (value: unknown): value is ResolveProtocolInput => {
   const steps = (value as { steps?: unknown }).steps;
   return (
     Array.isArray(steps) &&
-    steps.every(
-      (s) => typeof s === 'object' && s !== null && typeof (s as { id?: unknown }).id === 'string',
-    )
+    steps.every((s) => typeof s === 'object' && s !== null && typeof (s as { id?: unknown }).id === 'string')
   );
 };
 

@@ -1,13 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  schemaSnapshot,
-  scratchDatabaseUrl,
-} from './test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, schemaSnapshot, scratchDatabaseUrl } from './test-helpers.ts';
 
 // Nunca se salta: sin DATABASE_URL o sin base alcanzable el test falla (R13 de #1).
 const databaseUrl = process.env.DATABASE_URL ?? '';

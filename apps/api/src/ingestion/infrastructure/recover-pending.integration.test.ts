@@ -6,14 +6,14 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createHmac } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
-import { runMigrations } from '../../db/migrate.ts';
-import { createScratchDb, dropScratchDb, scratchDatabaseUrl } from '../../db/test-helpers.ts';
-import type { ReceivedDelivery } from '../domain/received-delivery.ts';
-import type { IngestionLogEntry } from '../domain/ingestion-log.ts';
+import { createDbClient } from '@/db/client.ts';
+import { runMigrations } from '@/db/migrate.ts';
+import { createScratchDb, dropScratchDb, scratchDatabaseUrl } from '@/db/test-helpers.ts';
+import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
+import type { IngestionLogEntry } from '@/ingestion/domain/ingestion-log.ts';
 import { DrizzleReceiptStore } from './drizzle-receipt-store.ts';
 import { FileSpoolStore } from './file-spool.ts';
-import { recoverPendingOnce } from '../application/recover-pending.use-case.ts';
+import { recoverPendingOnce } from '@/ingestion/application/recover-pending.use-case.ts';
 import { ingestionRoutes } from './ingestion.routes.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -21,9 +21,7 @@ const dbUrl = scratchDatabaseUrl('ingest-recover');
 const SECRET = 'test-secret-r7';
 
 const sign = (timestamp: string, raw: string): string => {
-  const v1 = createHmac('sha256', Buffer.from(SECRET, 'utf8'))
-    .update(`${timestamp}.${raw}`, 'utf8')
-    .digest('base64');
+  const v1 = createHmac('sha256', Buffer.from(SECRET, 'utf8')).update(`${timestamp}.${raw}`, 'utf8').digest('base64');
   return `t=${timestamp},v1=${v1}`;
 };
 
@@ -120,9 +118,7 @@ describe('R8: reintentos y recepciones distintas no duplican', () => {
       log: { log: () => {} },
     });
     assert.deepEqual(report, { recovered: 1, kept: 0, corrupt: 0 });
-    const { rows } = await pool.query(`SELECT id FROM tive_events_raw WHERE receipt_id = $1`, [
-      receiptId,
-    ]);
+    const { rows } = await pool.query(`SELECT id FROM tive_events_raw WHERE receipt_id = $1`, [receiptId]);
     assert.equal(rows.length, 1);
     assert.deepEqual(await readdir(spoolDir), []);
   });

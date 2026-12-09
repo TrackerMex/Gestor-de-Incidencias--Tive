@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
 import { ListAlertCatalog } from './list-alert-catalog.use-case.ts';
-import { initialCatalogEntries } from '../domain/alert-catalog-initial.ts';
+import { initialCatalogEntries } from '@/alert-catalog/domain/alert-catalog-initial.ts';
 
 /** R5: la lectura pública lista el catálogo ordenado. */
 describe('R5: ListAlertCatalog devuelve las entradas ordenadas por alert_type', () => {
@@ -18,7 +18,13 @@ describe('R5: ListAlertCatalog devuelve las entradas ordenadas por alert_type', 
       isDefaultPending: false,
       updatedAt: new Date('2026-12-07T12:00:00.000Z'),
     };
-    const a: AlertCatalogEntry = { ...b, id: 'a', alertType: 'battery', severity: 'ordinaria', responseTargetMinutes: 30 };
+    const a: AlertCatalogEntry = {
+      ...b,
+      id: 'a',
+      alertType: 'battery',
+      severity: 'ordinaria',
+      responseTargetMinutes: 30,
+    };
     const reader: AlertCatalogRepository = {
       list: () => Promise.resolve([b, a]),
       findByAlertType: () => Promise.resolve(null),
@@ -40,15 +46,24 @@ describe('R2: initialCatalogEntries trae las 10 categorías con metas de la maqu
     const entries = initialCatalogEntries();
     assert.equal(entries.length, 10);
     assert.deepEqual(
-      entries.filter((e) => e.severity === 'critica').map((e) => e.alertType).sort(),
+      entries
+        .filter((e) => e.severity === 'critica')
+        .map((e) => e.alertType)
+        .sort(),
       ['light', 'shock', 'temperature'],
     );
     assert.deepEqual(
-      entries.filter((e) => e.severity === 'relevante').map((e) => e.alertType).sort(),
+      entries
+        .filter((e) => e.severity === 'relevante')
+        .map((e) => e.alertType)
+        .sort(),
       ['delay', 'geofence', 'humidity', 'pressure'],
     );
     assert.deepEqual(
-      entries.filter((e) => e.severity === 'ordinaria').map((e) => e.alertType).sort(),
+      entries
+        .filter((e) => e.severity === 'ordinaria')
+        .map((e) => e.alertType)
+        .sort(),
       ['battery', 'connectivity', 'stop'],
     );
     for (const e of entries) {

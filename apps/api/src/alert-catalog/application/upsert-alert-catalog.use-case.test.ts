@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
-import type { AuditLogger } from '../../auth/domain/auth-ports.ts';
-import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '../domain/alert-catalog-errors.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import type { AuditLogger } from '@/auth/domain/auth-ports.ts';
+import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '@/alert-catalog/domain/alert-catalog-errors.ts';
 import { UpsertAlertCatalogEntry } from './upsert-alert-catalog.use-case.ts';
 
 const stored = (overrides: Partial<AlertCatalogEntry> = {}): AlertCatalogEntry => ({
@@ -27,7 +27,10 @@ const audit: AuditLogger = {
   },
 };
 
-const repo = (existing: AlertCatalogEntry | null, createBehavior: 'ok' | 'duplicate'): AlertCatalogRepository & { updated: unknown[] } => {
+const repo = (
+  existing: AlertCatalogEntry | null,
+  createBehavior: 'ok' | 'duplicate',
+): AlertCatalogRepository & { updated: unknown[] } => {
   const state: { updated: unknown[] } = { updated: [] };
   return {
     ...state,
@@ -119,7 +122,13 @@ describe('R6: UpsertAlertCatalogEntry valida y persiste con is_default_pending =
       logs.length = 0;
       await assert.rejects(
         new UpsertAlertCatalogEntry(repo(null, 'ok'), audit).execute(
-          input as { alertType: string; label: string; severity: string; protocolSteps: string[]; responseTargetMinutes: number },
+          input as {
+            alertType: string;
+            label: string;
+            severity: string;
+            protocolSteps: string[];
+            responseTargetMinutes: number;
+          },
           'u-admin',
         ),
         InvalidCatalogEntryError,

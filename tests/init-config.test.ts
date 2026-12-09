@@ -10,6 +10,7 @@ function initConfig(): Record<string, string> {
     'printf "INSTALL_CMD=%s\\n" "$INSTALL_CMD"',
     'printf "TEST_CMD=%s\\n" "$TEST_CMD"',
     'printf "TYPECHECK_CMD=%s\\n" "$TYPECHECK_CMD"',
+    'printf "LINT_CMD=%s\\n" "$LINT_CMD"',
     'printf "REQUIRED_ENV_VARS=%s\\n" "${REQUIRED_ENV_VARS[*]}"',
   ].join('\n');
   const result = spawnSync('bash', ['-c', script], { cwd: repoRoot, encoding: 'utf8' });
@@ -44,5 +45,11 @@ describe('R12: init.config.sh define install, test y typecheck reales', () => {
 
   test('REQUIRED_ENV_VARS incluye DATABASE_URL', () => {
     assert.ok((initConfig().REQUIRED_ENV_VARS ?? '').split(' ').includes('DATABASE_URL'));
+  });
+});
+
+describe('R14 (#23): ./init.sh falla en su paso de lint si hay archivos sin formatear', () => {
+  test('LINT_CMD ejecuta pnpm fmt:check', () => {
+    assert.equal(initConfig().LINT_CMD, 'pnpm fmt:check');
   });
 });

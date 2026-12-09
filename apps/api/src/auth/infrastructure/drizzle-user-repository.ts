@@ -1,9 +1,9 @@
 import { eq, sql } from 'drizzle-orm';
-import { users } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { StoredUser, UserRepository } from '../domain/auth-ports.ts';
-import type { UserRole } from '../domain/auth-types.ts';
-import { DuplicateEmailError } from '../domain/auth-errors.ts';
+import { users } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { StoredUser, UserRepository } from '@/auth/domain/auth-ports.ts';
+import type { UserRole } from '@/auth/domain/auth-types.ts';
+import { DuplicateEmailError } from '@/auth/domain/auth-errors.ts';
 
 /** Códigos SQLSTATE de postgres anidados en `cause` por drizzle. */
 const pgCode = (error: unknown): string | undefined => {

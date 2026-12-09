@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { WebhookStatusDto } from '../application/get-webhook-status.use-case.ts';
+import type { WebhookStatusDto } from '@/gap-detection/application/get-webhook-status.use-case.ts';
 
 export interface WebhookStatusRouteDeps {
   readonly status: () => Promise<WebhookStatusDto | null>;

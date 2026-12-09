@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReceiptStore } from '../domain/receipt-store.ts';
-import type { SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogger } from '../domain/ingestion-log.ts';
+import type { ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import type { SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogger } from '@/ingestion/domain/ingestion-log.ts';
 import { runRecoveryLoop } from './recovery-loop.ts';
 
 describe('R7: el ciclo intenta al arrancar y tras cada intervalo', () => {

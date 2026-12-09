@@ -1,4 +1,4 @@
-import { InvalidOperatorInputError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
+import { InvalidOperatorInputError, OperatorNotFoundError } from '@/incidents/domain/operator-action-errors.ts';
 import { decodeOperationsCursor } from './operations-cursor.ts';
 import type { OperationsReader, OperationsView } from './operations-reader.ts';
 

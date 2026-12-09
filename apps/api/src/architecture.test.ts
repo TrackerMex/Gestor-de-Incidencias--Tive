@@ -26,8 +26,7 @@ export function forbiddenReason(specifier: string): string | null {
   return null;
 }
 
-const innerLayerFiles = (): string[] =>
-  globSync('**/{domain,application}/**/*.ts', { cwd: srcDir }).sort();
+const innerLayerFiles = (): string[] => globSync('**/{domain,application}/**/*.ts', { cwd: srcDir }).sort();
 
 describe('R8: domain y application no importan hono, pg ni infrastructure', () => {
   test('el detector reconoce cada tipo de import prohibido', () => {
@@ -42,7 +41,10 @@ describe('R8: domain y application no importan hono, pg ni infrastructure', () =
     ].join('\n');
     const reasons = importSpecifiers(sample).map(forbiddenReason);
     assert.equal(reasons.length, 7);
-    assert.ok(reasons.every((r) => r !== null), JSON.stringify(reasons));
+    assert.ok(
+      reasons.every((r) => r !== null),
+      JSON.stringify(reasons),
+    );
   });
 
   test('permite imports del propio domain y de node:', () => {
@@ -52,8 +54,14 @@ describe('R8: domain y application no importan hono, pg ni infrastructure', () =
 
   test('el módulo health tiene archivos en domain y application', () => {
     const files = innerLayerFiles();
-    assert.ok(files.some((f) => f.includes(`health${path.sep}domain${path.sep}`)), files.join(', '));
-    assert.ok(files.some((f) => f.includes(`health${path.sep}application${path.sep}`)), files.join(', '));
+    assert.ok(
+      files.some((f) => f.includes(`health${path.sep}domain${path.sep}`)),
+      files.join(', '),
+    );
+    assert.ok(
+      files.some((f) => f.includes(`health${path.sep}application${path.sep}`)),
+      files.join(', '),
+    );
   });
 
   test('ningún archivo de domain/ ni application/ tiene imports prohibidos', () => {
@@ -64,5 +72,33 @@ describe('R8: domain y application no importan hono, pg ni infrastructure', () =
       }),
     );
     assert.deepEqual(violations, []);
+  });
+});
+
+describe('R10 (#23): el detector trata @/ como una ruta interna de la app', () => {
+  test('detecta @/<módulo>/infrastructure/… igual que la ruta relativa', () => {
+    const sample = [
+      "import { X } from '../infrastructure/x.ts';",
+      "import { X } from '@/health/infrastructure/x.ts';",
+      "export { Y } from '@/health/infrastructure/y.ts';",
+      "const m = await import('@/health/infrastructure/z.ts');",
+      "import '@/health/infrastructure/side-effect.ts';",
+    ].join('\n');
+    const reasons = importSpecifiers(sample).map(forbiddenReason);
+    assert.equal(reasons.length, 5);
+    assert.ok(
+      reasons.every((r) => r === 'capa infrastructure'),
+      JSON.stringify(reasons),
+    );
+  });
+
+  test('permite @/<módulo>/domain/… igual que ../domain/…', () => {
+    const sample = "import type { P } from '../domain/p.ts';\nimport type { Q } from '@/health/domain/q.ts';";
+    assert.deepEqual(importSpecifiers(sample).map(forbiddenReason), [null, null]);
+  });
+
+  test('@/ no se confunde con @hono/…', () => {
+    assert.equal(forbiddenReason('@/health/domain/hono.ts'), null);
+    assert.equal(forbiddenReason('@hono/node-server'), 'framework HTTP (@hono/*)');
   });
 });

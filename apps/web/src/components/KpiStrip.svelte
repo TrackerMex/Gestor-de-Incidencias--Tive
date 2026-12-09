@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { DashboardKpis } from '../lib/api.ts';
+  import type { DashboardKpis } from '@/lib/api.ts';
 
   interface Props {
     kpis: DashboardKpis | null;
@@ -23,7 +23,10 @@
         <span class="kpi-nota kpi-crit-note">{kpis.criticalUnattendedCount} sin atender</span>
       </div>
       <div class="kpi-card">
-        <span>Relevantes: <strong class="mono kpi-valor kpi-rel" data-testid="kpi-valor">{kpis.relevantCount}</strong></span>
+        <span
+          >Relevantes: <strong class="mono kpi-valor kpi-rel" data-testid="kpi-valor">{kpis.relevantCount}</strong
+          ></span
+        >
       </div>
       <div class="kpi-card">
         <span>Ordinarias: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.ordinaryCount}</strong></span>
@@ -47,7 +50,11 @@
         {/if}
       </div>
       <div class="kpi-card">
-        <span>Cerradas en el turno: <strong class="mono kpi-valor" data-testid="kpi-valor">{kpis.resolvedInShiftCount}</strong></span>
+        <span
+          >Cerradas en el turno: <strong class="mono kpi-valor" data-testid="kpi-valor"
+            >{kpis.resolvedInShiftCount}</strong
+          ></span
+        >
       </div>
     </div>
   {:else}

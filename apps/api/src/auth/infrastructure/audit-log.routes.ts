@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import type { AuditLogReader } from '../domain/audit-log.ts';
-import { InvalidAuditQuery, listAuditLog } from '../application/list-audit-log.use-case.ts';
+import type { AuditLogReader } from '@/auth/domain/audit-log.ts';
+import { InvalidAuditQuery, listAuditLog } from '@/auth/application/list-audit-log.use-case.ts';
 import { requireAuth, requirePermission, type AuthContext, type RequireAuthDeps } from './auth.middleware.ts';
 
 export interface AuditLogRouteDeps extends RequireAuthDeps {

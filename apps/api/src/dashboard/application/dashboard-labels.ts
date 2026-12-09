@@ -1,4 +1,4 @@
-import type { IncidentStatus } from '../domain/dashboard-types.ts';
+import type { IncidentStatus } from '@/dashboard/domain/dashboard-types.ts';
 
 /**
  * Etiqueta de lista (R7): `open` con cierre de condición muestra

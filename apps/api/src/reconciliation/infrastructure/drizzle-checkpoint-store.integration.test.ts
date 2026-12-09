@@ -1,15 +1,10 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleCheckpointStore } from './drizzle-checkpoint-store.ts';
-import type { ReconciliationLastRun } from '../domain/reconciliation-types.ts';
+import type { ReconciliationLastRun } from '@/reconciliation/domain/reconciliation-types.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('reconciliation-checkpoints');
@@ -85,7 +80,10 @@ describe('R5: DrizzleCheckpointStore avanza, falla, aparta y resume', () => {
     assert.equal(closed?.closed, true);
     assert.deepEqual(closed?.cursorAt, new Date('2026-12-08T00:00:00.000Z'));
     const states = await store.listShipmentStates();
-    assert.deepEqual(states.map((s) => s.shipmentId), ['S2']);
+    assert.deepEqual(
+      states.map((s) => s.shipmentId),
+      ['S2'],
+    );
     await pool.query(`DELETE FROM sync_checkpoints`);
   });
 
@@ -93,7 +91,12 @@ describe('R5: DrizzleCheckpointStore avanza, falla, aparta y resume', () => {
     const store = new DrizzleCheckpointStore(db);
     assert.equal(await store.getLastRun(), null);
     await store.saveLastRun(
-      lastRun({ status: 'partial', parkedShipments: ['SX'], errors: [{ shipmentId: 'SY', code: 'tive_unavailable' }], discrepancies: ['alert:SZ:sin-alert-id'] }),
+      lastRun({
+        status: 'partial',
+        parkedShipments: ['SX'],
+        errors: [{ shipmentId: 'SY', code: 'tive_unavailable' }],
+        discrepancies: ['alert:SZ:sin-alert-id'],
+      }),
     );
     const read = await store.getLastRun();
     assert.equal(read?.status, 'partial');

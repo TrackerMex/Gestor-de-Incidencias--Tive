@@ -1,0 +1,9 @@
+# Commits masivos y mecánicos que `git blame` debe saltar.
+# GitHub aplica este archivo solo; en local: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Las ramas se fusionan con commit de fusión (sin squash ni rebase) para que estos SHA sigan en main.
+
+# #23 alias-and-format: importaciones entre carpetas a @/ (solo especificadores)
+a720b80023dc021911a88efa4ce51152c9809c88
+
+# #23 alias-and-format: formateo masivo con oxfmt 0.82.0 (solo la salida de pnpm fmt)
+1a3f03fd70dc5aa85d72a08b517ee8dc07a36a99

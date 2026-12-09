@@ -5,17 +5,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { Hono } from 'hono';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
-import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
-import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { createAlwaysUnavailableFeed } from './pg-change-feed.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -56,7 +51,15 @@ const insertIncident = async (input: {
   await pool.query(
     `INSERT INTO incidents (id, status, device_id, shipment_id, alert_id, opened_at, closed_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [input.id, input.status, input.deviceId, input.shipmentId ?? null, input.alertId ?? null, input.openedAt, input.closedAt ?? null],
+    [
+      input.id,
+      input.status,
+      input.deviceId,
+      input.shipmentId ?? null,
+      input.alertId ?? null,
+      input.openedAt,
+      input.closedAt ?? null,
+    ],
   );
 };
 
@@ -71,7 +74,14 @@ const insertAlert = async (input: {
   await pool.query(
     `INSERT INTO alerts (alert_id, is_closed, device_id, shipment_id, occurred_at, alert_type)
      VALUES ($1,$2,$3,$4,$5,$6)`,
-    [input.alertId, input.isClosed, input.deviceId, input.shipmentId ?? null, input.occurredAt ?? null, input.alertType ?? null],
+    [
+      input.alertId,
+      input.isClosed,
+      input.deviceId,
+      input.shipmentId ?? null,
+      input.occurredAt ?? null,
+      input.alertType ?? null,
+    ],
   );
 };
 
@@ -106,7 +116,13 @@ const insertReading = async (input: {
 };
 
 const app = (): Hono =>
-  createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed: createAlwaysUnavailableFeed() });
+  createDashboardRoutes({
+    reader: new DrizzleDashboardRepository(db, {
+      repository: new DrizzleAlertCatalogRepository(db),
+      overrides: new RawCustomFieldSeverityReader(),
+    }),
+    feed: createAlwaysUnavailableFeed(),
+  });
 
 describe('R2: lectura pública sin sesión con la misma proyección que con sesión', () => {
   test('lista, detalle y telemetría idénticos sin cookie o con sesión de ambos roles', async () => {
@@ -118,7 +134,13 @@ describe('R2: lectura pública sin sesión con la misma proyección que con sesi
       alertId: 'al-1',
       openedAt: '2026-12-01T12:00:00.000Z',
     });
-    await insertAlert({ alertId: 'al-1', isClosed: false, deviceId: 'dev-1', occurredAt: '2026-12-01T11:00:00.000Z', alertType: 'TEMP_HIGH' });
+    await insertAlert({
+      alertId: 'al-1',
+      isClosed: false,
+      deviceId: 'dev-1',
+      occurredAt: '2026-12-01T11:00:00.000Z',
+      alertType: 'TEMP_HIGH',
+    });
     await insertReading({
       deviceId: 'dev-1',
       entryTime: '2026-12-01T11:30:00.000Z',
@@ -137,12 +159,17 @@ describe('R2: lectura pública sin sesión con la misma proyección que con sesi
       assert.equal(withSession.status, 200);
       assert.deepEqual(await withSession.json(), anonBody);
     }
-    const detail = (await (await server.request('/incidents/11111111-1111-4111-8111-111111111111')).json()) as Record<string, unknown>;
+    const detail = (await (await server.request('/incidents/11111111-1111-4111-8111-111111111111')).json()) as Record<
+      string,
+      unknown
+    >;
     assert.equal(detail['deviceId'], 'dev-1');
     assert.equal(detail['shipmentId'], 'ship-9');
     assert.equal(detail['alertId'], 'al-1');
     const telemetry = (await (
-      await server.request('/incidents/11111111-1111-4111-8111-111111111111/telemetry?from=2026-12-01T00:00:00.000Z&to=2026-12-02T00:00:00.000Z')
+      await server.request(
+        '/incidents/11111111-1111-4111-8111-111111111111/telemetry?from=2026-12-01T00:00:00.000Z&to=2026-12-02T00:00:00.000Z',
+      )
     ).json()) as { points: Array<Record<string, unknown>>; location: Record<string, unknown> | null };
     assert.equal(telemetry.points[0]?.['temperatureCelsius'], 21.375);
     assert.deepEqual(telemetry.location?.['latitude'], 19.4326077);
@@ -154,7 +181,10 @@ describe('R2: lectura pública sin sesión con la misma proyección que con sesi
   });
 
   test('las rutas de lectura no dependen del cliente de Tive', () => {
-    const routesSource = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.routes.ts'), 'utf8');
+    const routesSource = readFileSync(
+      path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.routes.ts'),
+      'utf8',
+    );
     assert.ok(!routesSource.includes('tive-api'), 'dashboard.routes.ts no debe importar tive-api');
     assert.ok(!routesSource.includes('TiveApiClient'), 'dashboard.routes.ts no debe usar TiveApiClient');
     const repoSource = readFileSync(
@@ -167,18 +197,49 @@ describe('R2: lectura pública sin sesión con la misma proyección que con sesi
 
 describe('R3: filtro, orden y cursor de incidencias', () => {
   test('tres estados, orden DESC, páginas consecutivas sin duplicados y fin con null', async () => {
-    await insertIncident({ id: '22222222-2222-4222-8222-222222222222', status: 'open', deviceId: 'd-a', openedAt: '2026-12-03T00:00:00.000Z' });
-    await insertIncident({ id: '33333333-3333-4333-8333-333333333333', status: 'in_progress', deviceId: 'd-b', openedAt: '2026-12-02T00:00:00.000Z' });
-    await insertIncident({ id: '44444444-4444-4444-8444-444444444444', status: 'resolved', deviceId: 'd-c', openedAt: '2026-12-01T00:00:00.000Z' });
+    await insertIncident({
+      id: '22222222-2222-4222-8222-222222222222',
+      status: 'open',
+      deviceId: 'd-a',
+      openedAt: '2026-12-03T00:00:00.000Z',
+    });
+    await insertIncident({
+      id: '33333333-3333-4333-8333-333333333333',
+      status: 'in_progress',
+      deviceId: 'd-b',
+      openedAt: '2026-12-02T00:00:00.000Z',
+    });
+    await insertIncident({
+      id: '44444444-4444-4444-8444-444444444444',
+      status: 'resolved',
+      deviceId: 'd-c',
+      openedAt: '2026-12-01T00:00:00.000Z',
+    });
     // Misma fecha con submilisegundos distintos: el orden lo decide el id.
-    await insertIncident({ id: '55555555-5555-4555-8555-555555555555', status: 'open', deviceId: 'd-d', openedAt: '2026-12-03T00:00:00.000Z' });
+    await insertIncident({
+      id: '55555555-5555-4555-8555-555555555555',
+      status: 'open',
+      deviceId: 'd-d',
+      openedAt: '2026-12-03T00:00:00.000Z',
+    });
     const server = app();
-    const openOnly = (await (await server.request('/incidents?status=open')).json()) as { items: Array<{ id: string }>; nextCursor: null };
-    assert.deepEqual(openOnly.items.map((i) => i.id).sort(), ['22222222-2222-4222-8222-222222222222', '55555555-5555-4555-8555-555555555555'].sort());
-    const page1 = (await (await server.request('/incidents?limit=2')).json()) as { items: Array<{ id: string }>; nextCursor: string };
+    const openOnly = (await (await server.request('/incidents?status=open')).json()) as {
+      items: Array<{ id: string }>;
+      nextCursor: null;
+    };
+    assert.deepEqual(
+      openOnly.items.map((i) => i.id).sort(),
+      ['22222222-2222-4222-8222-222222222222', '55555555-5555-4555-8555-555555555555'].sort(),
+    );
+    const page1 = (await (await server.request('/incidents?limit=2')).json()) as {
+      items: Array<{ id: string }>;
+      nextCursor: string;
+    };
     assert.equal(page1.items.length, 2);
     assert.ok(typeof page1.nextCursor === 'string');
-    const page2 = (await (await server.request(`/incidents?limit=2&cursor=${encodeURIComponent(page1.nextCursor)}`)).json()) as {
+    const page2 = (await (
+      await server.request(`/incidents?limit=2&cursor=${encodeURIComponent(page1.nextCursor)}`)
+    ).json()) as {
       items: Array<{ id: string }>;
       nextCursor: string | null;
     };
@@ -197,7 +258,9 @@ describe('R3: filtro, orden y cursor de incidencias', () => {
     };
     assert.equal(empty.items.length, 1);
     assert.equal(empty.nextCursor, null);
-    const none = (await (await server.request('/incidents?status=open&limit=1&cursor=' + encodeURIComponent(page1.nextCursor))).json()) as {
+    const none = (await (
+      await server.request('/incidents?status=open&limit=1&cursor=' + encodeURIComponent(page1.nextCursor))
+    ).json()) as {
       items: unknown[];
       nextCursor: unknown;
     };
@@ -206,7 +269,13 @@ describe('R3: filtro, orden y cursor de incidencias', () => {
   });
 
   test('alerta con ambas fases conserva una sola fila y límite por defecto con fin null', async () => {
-    await insertIncident({ id: '66666666-6666-4666-8666-666666666666', status: 'open', deviceId: 'd-x', alertId: 'al-x', openedAt: '2026-12-04T00:00:00.000Z' });
+    await insertIncident({
+      id: '66666666-6666-4666-8666-666666666666',
+      status: 'open',
+      deviceId: 'd-x',
+      alertId: 'al-x',
+      openedAt: '2026-12-04T00:00:00.000Z',
+    });
     await insertAlert({ alertId: 'al-x', isClosed: false, deviceId: 'd-x', alertType: 'TEMP_HIGH' });
     await insertAlert({ alertId: 'al-x', isClosed: true, deviceId: 'd-x', alertType: 'TEMP_HIGH' });
     const server = app();
@@ -228,13 +297,40 @@ describe('R4: detalle de la incidencia', () => {
       openedAt: '2026-12-05T00:00:00.000Z',
       closedAt: '2026-12-06T00:00:00.000Z',
     });
-    await insertAlert({ alertId: 'al-7', isClosed: false, deviceId: 'dev-7', occurredAt: '2026-12-05T01:00:00.000Z', alertType: 'TEMP_HIGH' });
-    await insertAlert({ alertId: 'al-7', isClosed: true, deviceId: 'dev-7', occurredAt: '2026-12-06T00:00:00.000Z', alertType: null });
+    await insertAlert({
+      alertId: 'al-7',
+      isClosed: false,
+      deviceId: 'dev-7',
+      occurredAt: '2026-12-05T01:00:00.000Z',
+      alertType: 'TEMP_HIGH',
+    });
+    await insertAlert({
+      alertId: 'al-7',
+      isClosed: true,
+      deviceId: 'dev-7',
+      occurredAt: '2026-12-06T00:00:00.000Z',
+      alertType: null,
+    });
     const server = app();
     const res = await server.request('/incidents/77777777-7777-4777-8777-777777777777');
     assert.equal(res.status, 200);
     const body = (await res.json()) as Record<string, unknown>;
-    assert.deepEqual(Object.keys(body).sort(), ['alertId', 'alertType', 'alerts', 'catalogPending', 'closedAt', 'deviceId', 'id', 'openedAt', 'protocolSteps', 'responseTargetMinutes', 'severity', 'shipmentId', 'simulation', 'status']);
+    assert.deepEqual(Object.keys(body).sort(), [
+      'alertId',
+      'alertType',
+      'alerts',
+      'catalogPending',
+      'closedAt',
+      'deviceId',
+      'id',
+      'openedAt',
+      'protocolSteps',
+      'responseTargetMinutes',
+      'severity',
+      'shipmentId',
+      'simulation',
+      'status',
+    ]);
     assert.equal(body['status'], 'open');
     assert.equal(body['alertType'], 'TEMP_HIGH');
     assert.deepEqual(body['alerts'], [
@@ -245,9 +341,17 @@ describe('R4: detalle de la incidencia', () => {
   });
 
   test('sin alerta asociada devuelve array vacío', async () => {
-    await insertIncident({ id: '88888888-8888-4888-8888-888888888888', status: 'resolved', deviceId: 'dev-8', openedAt: '2026-12-05T00:00:00.000Z' });
+    await insertIncident({
+      id: '88888888-8888-4888-8888-888888888888',
+      status: 'resolved',
+      deviceId: 'dev-8',
+      openedAt: '2026-12-05T00:00:00.000Z',
+    });
     const server = app();
-    const body = (await (await server.request('/incidents/88888888-8888-4888-8888-888888888888')).json()) as Record<string, unknown>;
+    const body = (await (await server.request('/incidents/88888888-8888-4888-8888-888888888888')).json()) as Record<
+      string,
+      unknown
+    >;
     assert.deepEqual(body['alerts'], []);
     assert.equal(body['alertType'], null);
     await clean();
@@ -256,29 +360,92 @@ describe('R4: detalle de la incidencia', () => {
 
 describe('R5: telemetría acotada y ubicación exacta', () => {
   test('filtra por dispositivo, cruza envío solo con ambos IDs y rango (from, to]', async () => {
-    await insertIncident({ id: '99999999-9999-4999-8999-999999999999', status: 'open', deviceId: 'dev-t', shipmentId: 'ship-t', openedAt: '2026-12-06T00:00:00.000Z' });
-    await insertReading({ deviceId: 'dev-t', shipmentId: 'ship-t', entryTime: '2026-12-06T01:00:00.000Z', temperatureCelsius: 10 });
-    await insertReading({ deviceId: 'dev-t', shipmentId: 'ship-t', entryTime: '2026-12-06T01:30:00.000Z', temperatureCelsius: 11 });
-    await insertReading({ deviceId: 'dev-t', shipmentId: null, entryTime: '2026-12-06T01:45:00.000Z', temperatureCelsius: 12 });
-    await insertReading({ deviceId: 'dev-t', shipmentId: 'ship-other', entryTime: '2026-12-06T02:00:00.000Z', temperatureCelsius: 99 });
-    await insertReading({ deviceId: 'dev-other', shipmentId: 'ship-t', entryTime: '2026-12-06T01:15:00.000Z', temperatureCelsius: 99 });
+    await insertIncident({
+      id: '99999999-9999-4999-8999-999999999999',
+      status: 'open',
+      deviceId: 'dev-t',
+      shipmentId: 'ship-t',
+      openedAt: '2026-12-06T00:00:00.000Z',
+    });
+    await insertReading({
+      deviceId: 'dev-t',
+      shipmentId: 'ship-t',
+      entryTime: '2026-12-06T01:00:00.000Z',
+      temperatureCelsius: 10,
+    });
+    await insertReading({
+      deviceId: 'dev-t',
+      shipmentId: 'ship-t',
+      entryTime: '2026-12-06T01:30:00.000Z',
+      temperatureCelsius: 11,
+    });
+    await insertReading({
+      deviceId: 'dev-t',
+      shipmentId: null,
+      entryTime: '2026-12-06T01:45:00.000Z',
+      temperatureCelsius: 12,
+    });
+    await insertReading({
+      deviceId: 'dev-t',
+      shipmentId: 'ship-other',
+      entryTime: '2026-12-06T02:00:00.000Z',
+      temperatureCelsius: 99,
+    });
+    await insertReading({
+      deviceId: 'dev-other',
+      shipmentId: 'ship-t',
+      entryTime: '2026-12-06T01:15:00.000Z',
+      temperatureCelsius: 99,
+    });
     // from exclusivo: la lectura exacta en from queda fuera; to inclusivo entra.
     const server = app();
     const body = (await (
-      await server.request('/incidents/99999999-9999-4999-8999-999999999999/telemetry?from=2026-12-06T01:00:00.000Z&to=2026-12-06T02:00:00.000Z')
+      await server.request(
+        '/incidents/99999999-9999-4999-8999-999999999999/telemetry?from=2026-12-06T01:00:00.000Z&to=2026-12-06T02:00:00.000Z',
+      )
     ).json()) as { points: Array<Record<string, number>> };
-    assert.deepEqual(body.points.map((p) => p['temperatureCelsius']), [11, 12]);
+    assert.deepEqual(
+      body.points.map((p) => p['temperatureCelsius']),
+      [11, 12],
+    );
     await clean();
   });
 
   test('envío null en un solo lado no excluye; rango por defecto, truncado, nulos, ceros e inválidas', async () => {
-    await insertIncident({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', status: 'open', deviceId: 'dev-n', openedAt: '2026-12-06T00:00:00.000Z' });
-    await insertReading({ deviceId: 'dev-n', entryTime: '2026-12-06T01:00:00.000Z', temperatureCelsius: null, humidityPercent: 0, lightLux: null, batteryPercent: null });
-    await insertReading({ deviceId: 'dev-n', entryTime: '2026-12-06T02:00:00.000Z', temperatureCelsius: 0, latitude: '95.0', longitude: '200.0' });
-    await insertReading({ deviceId: 'dev-n', entryTime: '2026-12-06T03:00:00.000Z', temperatureCelsius: 18.123456, latitude: '19.43', longitude: '-99.13', address: 'Calle 1' });
+    await insertIncident({
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      status: 'open',
+      deviceId: 'dev-n',
+      openedAt: '2026-12-06T00:00:00.000Z',
+    });
+    await insertReading({
+      deviceId: 'dev-n',
+      entryTime: '2026-12-06T01:00:00.000Z',
+      temperatureCelsius: null,
+      humidityPercent: 0,
+      lightLux: null,
+      batteryPercent: null,
+    });
+    await insertReading({
+      deviceId: 'dev-n',
+      entryTime: '2026-12-06T02:00:00.000Z',
+      temperatureCelsius: 0,
+      latitude: '95.0',
+      longitude: '200.0',
+    });
+    await insertReading({
+      deviceId: 'dev-n',
+      entryTime: '2026-12-06T03:00:00.000Z',
+      temperatureCelsius: 18.123456,
+      latitude: '19.43',
+      longitude: '-99.13',
+      address: 'Calle 1',
+    });
     const server = app();
     const body = (await (
-      await server.request('/incidents/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/telemetry?from=2026-12-06T00:00:00.000Z&to=2026-12-06T04:00:00.000Z')
+      await server.request(
+        '/incidents/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/telemetry?from=2026-12-06T00:00:00.000Z&to=2026-12-06T04:00:00.000Z',
+      )
     ).json()) as {
       points: Array<Record<string, number | null>>;
       truncated: boolean;
@@ -299,19 +466,33 @@ describe('R5: telemetría acotada y ubicación exacta', () => {
   });
 
   test('más de 1000 lecturas trunca y la ubicación puede caer fuera de los puntos', async () => {
-    await insertIncident({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', status: 'open', deviceId: 'dev-m', openedAt: '2026-11-01T00:00:00.000Z' });
+    await insertIncident({
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      status: 'open',
+      deviceId: 'dev-m',
+      openedAt: '2026-11-01T00:00:00.000Z',
+    });
     const base = Date.parse('2026-12-01T00:00:00.000Z');
     // La más antigua lleva la única ubicación válida; quedará fuera de los 1000 presentados.
-    await insertReading({ deviceId: 'dev-m', entryTime: new Date(base).toISOString(), temperatureCelsius: 1, latitude: '10.5', longitude: '20.5', address: 'Origen' });
+    await insertReading({
+      deviceId: 'dev-m',
+      entryTime: new Date(base).toISOString(),
+      temperatureCelsius: 1,
+      latitude: '10.5',
+      longitude: '20.5',
+      address: 'Origen',
+    });
     for (let i = 1; i <= 1001; i += 1) {
-      await pool.query(
-        `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-m', $1, $2)`,
-        [new Date(base + i * 1000).toISOString(), i],
-      );
+      await pool.query(`INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-m', $1, $2)`, [
+        new Date(base + i * 1000).toISOString(),
+        i,
+      ]);
     }
     const server = app();
     const body = (await (
-      await server.request('/incidents/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/telemetry?from=2026-11-30T00:00:00.000Z&to=2026-12-01T01:00:00.000Z')
+      await server.request(
+        '/incidents/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/telemetry?from=2026-11-30T00:00:00.000Z&to=2026-12-01T01:00:00.000Z',
+      )
     ).json()) as { points: unknown[]; truncated: boolean; location: Record<string, unknown> | null };
     assert.equal(body.points.length, 1000);
     assert.equal(body.truncated, true);
@@ -337,7 +518,10 @@ describe('R6: validación y errores con solo {code}', () => {
       assert.equal(res.status, 400, path);
       assert.deepEqual(await res.json(), { code: 'invalid_request' });
     }
-    for (const path of ['/incidents/77777777-7777-4777-8777-777777777777', '/incidents/77777777-7777-4777-8777-777777777777/telemetry']) {
+    for (const path of [
+      '/incidents/77777777-7777-4777-8777-777777777777',
+      '/incidents/77777777-7777-4777-8777-777777777777/telemetry',
+    ]) {
       const res = await server.request(path);
       assert.equal(res.status, 404, path);
       assert.deepEqual(await res.json(), { code: 'not_found' });
@@ -363,9 +547,17 @@ describe('R6: validación y errores con solo {code}', () => {
   });
 
   test('cursor de otro filtro es inválido', async () => {
-    await insertIncident({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', status: 'open', deviceId: 'd-o', openedAt: '2026-12-03T00:00:00.000Z' });
+    await insertIncident({
+      id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      status: 'open',
+      deviceId: 'd-o',
+      openedAt: '2026-12-03T00:00:00.000Z',
+    });
     const server = app();
-    const page = (await (await server.request('/incidents?status=open&limit=1')).json()) as { items: unknown[]; nextCursor: string | null };
+    const page = (await (await server.request('/incidents?status=open&limit=1')).json()) as {
+      items: unknown[];
+      nextCursor: string | null;
+    };
     if (page.nextCursor !== null) {
       const res = await server.request(`/incidents?status=resolved&cursor=${encodeURIComponent(page.nextCursor)}`);
       assert.equal(res.status, 400);

@@ -5,14 +5,17 @@ import { composeAnnouncement } from './announcement.ts';
 /** R4: texto del aviso desde el resolvedor de #12, sin inventar valores. */
 describe('R4: el anuncio usa severidad y etiqueta del resolvedor', () => {
   test('compone voz y texto con severidad, tipo y dispositivo', () => {
-    assert.deepEqual(composeAnnouncement({
-      severity: 'critica',
-      alertTypeLabel: 'Temperatura alta',
-      deviceId: 'dev-1',
-    }), {
-      text: 'Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.',
-      voiceText: 'Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.',
-    });
+    assert.deepEqual(
+      composeAnnouncement({
+        severity: 'critica',
+        alertTypeLabel: 'Temperatura alta',
+        deviceId: 'dev-1',
+      }),
+      {
+        text: 'Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.',
+        voiceText: 'Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.',
+      },
+    );
   });
 
   test('sin tipo usa «Tipo no disponible»', () => {
@@ -23,10 +26,7 @@ describe('R4: el anuncio usa severidad y etiqueta del resolvedor', () => {
   });
 
   test('sin severidad no inventa valor y devuelve nulo para reintentar', () => {
-    assert.equal(
-      composeAnnouncement({ severity: null, alertTypeLabel: 'Temperatura alta', deviceId: 'dev-1' }),
-      null,
-    );
+    assert.equal(composeAnnouncement({ severity: null, alertTypeLabel: 'Temperatura alta', deviceId: 'dev-1' }), null);
   });
 
   test('ignora campos de severidad del payload: solo vale lo resuelto', () => {

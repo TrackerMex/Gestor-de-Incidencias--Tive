@@ -26,9 +26,7 @@ export const tiveEventsRaw = pgTable(
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
     receiptId: uuid('receipt_id').notNull().unique(),
-    receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     source: text('source').notNull().default('webhook'),
     status: text('status').notNull().default('pending'),
     attempts: integer('attempts').notNull().default(0),
@@ -37,10 +35,7 @@ export const tiveEventsRaw = pgTable(
   },
   (t) => [
     check('tive_events_raw_source_check', sql`${t.source} IN ('webhook', 'api')`),
-    check(
-      'tive_events_raw_status_check',
-      sql`${t.status} IN ('pending', 'processing', 'done', 'error')`,
-    ),
+    check('tive_events_raw_status_check', sql`${t.status} IN ('pending', 'processing', 'done', 'error')`),
     index('tive_events_raw_status_received_idx').on(t.status, t.receivedAt),
   ],
 );
@@ -117,7 +112,9 @@ export const incidents = pgTable(
   },
   (t) => [
     check('incidents_status_check', sql`${t.status} IN ('open', 'in_progress', 'resolved')`),
-    uniqueIndex('incidents_alert_id_unique').on(t.alertId).where(sql`${t.alertId} IS NOT NULL`),
+    uniqueIndex('incidents_alert_id_unique')
+      .on(t.alertId)
+      .where(sql`${t.alertId} IS NOT NULL`),
     index('incidents_shipment_id_idx').on(t.shipmentId),
     index('incidents_status_idx').on(t.status),
     index('incidents_opened_at_idx').on(t.openedAt),
@@ -150,9 +147,7 @@ export const users = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     role: text('role').notNull().default('monitorista'),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'date' }),
   },
   (t) => [
@@ -177,12 +172,8 @@ export const alertCatalog = pgTable(
     responseTargetMinutes: integer('response_target_minutes').notNull(),
     isDefaultPending: boolean('is_default_pending').notNull().default(false),
     updatedByUserId: uuid('updated_by_user_id').references(() => users.id, { onDelete: 'restrict' }),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
     check('alert_catalog_severity_check', sql`${t.severity} IN ('critica', 'relevante', 'ordinaria')`),
@@ -211,9 +202,7 @@ export const incidentActionReceipts = pgTable(
     resultBody: jsonb('result_body'),
     syncStatus: text('sync_status'),
     syncReason: text('sync_reason'),
-    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
     unique('incident_action_receipts_actor_key_unique').on(t.incidentId, t.actorUserId, t.idempotencyKey),
@@ -239,9 +228,7 @@ export const incidentTiveOutbox = pgTable(
     alertId: text('alert_id').notNull(),
     targetStatus: integer('target_status').notNull(),
     attempts: integer('attempts').notNull().default(0),
-    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     state: text('state').notNull().default('pending'),
     claimedBy: text('claimed_by'),
     claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
@@ -249,9 +236,7 @@ export const incidentTiveOutbox = pgTable(
     syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'date' }),
     requeuedFromJobId: uuid('requeued_from_job_id'),
     seq: bigserial('seq', { mode: 'number' }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
     check('incident_tive_outbox_target_check', sql`${t.targetStatus} IN (1, 2)`),
@@ -309,9 +294,7 @@ export const auditLog = pgTable(
     action: text('action').notNull(),
     targetId: text('target_id'),
     detail: jsonb('detail'),
-    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
     index('audit_log_actor_occurred_idx').on(t.actorUserId, t.occurredAt),

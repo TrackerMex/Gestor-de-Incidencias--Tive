@@ -1,4 +1,4 @@
-import type { IngestionLogger } from '../domain/ingestion-log.ts';
+import type { IngestionLogger } from '@/ingestion/domain/ingestion-log.ts';
 
 /**
  * Registro a stdout con la lista cerrada de campos (R10): solo `receipt_id`

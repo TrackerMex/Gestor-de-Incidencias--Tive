@@ -2,11 +2,11 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
-import { runMigrations } from '../../db/migrate.ts';
-import { createScratchDb, dropScratchDb, scratchDatabaseUrl } from '../../db/test-helpers.ts';
+import { createDbClient } from '@/db/client.ts';
+import { runMigrations } from '@/db/migrate.ts';
+import { createScratchDb, dropScratchDb, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleReceiptStore } from './drizzle-receipt-store.ts';
-import { PrimaryUnavailableError } from '../domain/receipt-store.ts';
+import { PrimaryUnavailableError } from '@/ingestion/domain/receipt-store.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('ingest-store');
@@ -55,10 +55,9 @@ describe('R4: el adaptador persiste en tive_events_raw tras confirmar', () => {
   test('un entero mayor de 2^53 no pierde precisión (sin reserializar)', async () => {
     const input = deliveryOf('{"EntryTimeEpoch":9007199254740993}');
     assert.equal(await store.save(input), 'stored');
-    const { rows } = await pool.query(
-      `SELECT payload::text AS raw FROM tive_events_raw WHERE receipt_id = $1`,
-      [input.receiptId],
-    );
+    const { rows } = await pool.query(`SELECT payload::text AS raw FROM tive_events_raw WHERE receipt_id = $1`, [
+      input.receiptId,
+    ]);
     assert.equal(rows.length, 1);
     assert.match((rows[0] as Record<string, string>)['raw'] ?? '', /9007199254740993/);
   });
@@ -67,9 +66,7 @@ describe('R4: el adaptador persiste en tive_events_raw tras confirmar', () => {
     const input = deliveryOf('{"a":1}');
     assert.equal(await store.save(input), 'stored');
     assert.equal(await store.save(input), 'duplicate');
-    const { rows } = await pool.query(`SELECT id FROM tive_events_raw WHERE receipt_id = $1`, [
-      input.receiptId,
-    ]);
+    const { rows } = await pool.query(`SELECT id FROM tive_events_raw WHERE receipt_id = $1`, [input.receiptId]);
     assert.equal(rows.length, 1);
   });
 

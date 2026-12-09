@@ -1,18 +1,13 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleAlertCatalogRepository } from './drizzle-alert-catalog-repository.ts';
-import { DrizzleAuditLogger } from '../../auth/infrastructure/drizzle-audit-logger.ts';
-import { DrizzleUserRepository } from '../../auth/infrastructure/drizzle-user-repository.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import { ScryptPasswordHasher } from '../../auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleAuditLogger } from '@/auth/infrastructure/drizzle-audit-logger.ts';
+import { DrizzleUserRepository } from '@/auth/infrastructure/drizzle-user-repository.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import { ScryptPasswordHasher } from '@/auth/infrastructure/scrypt-password-hasher.ts';
 import { createAlertCatalogRoutes } from './alert-catalog.routes.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -37,11 +32,14 @@ after(async () => {
 
 const seedAdmin = async (): Promise<{ cookie: string }> => {
   await pool.query(`DELETE FROM audit_log`);
-    await pool.query(`DELETE FROM alert_catalog`);
+  await pool.query(`DELETE FROM alert_catalog`);
   await pool.query(`DELETE FROM alert_catalog`);
   await pool.query(`DELETE FROM users`);
   const hash = await new ScryptPasswordHasher().hash('admin-12345678');
-  const { rows } = await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('admin@example.com', $1, 'admin') RETURNING id`, [hash]);
+  const { rows } = await pool.query(
+    `INSERT INTO users (email, password_hash, role) VALUES ('admin@example.com', $1, 'admin') RETURNING id`,
+    [hash],
+  );
   const id = (rows[0] as Record<string, string>)['id'] as string;
   const sessions = new HmacSessionService({ secret: SECRET, ttlSeconds: 3600 });
   return { cookie: `tive_session=${sessions.issue({ id, role: 'admin' }).token}` };
@@ -63,7 +61,13 @@ describe('R7: la escritura del catálogo queda en audit_log sin secretos', () =>
     const created = await server.request('/', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ alertType: 'tipo-auditoria-xyz', label: 'Tipo Auditoría', severity: 'relevante', protocolSteps: ['a', 'b'], responseTargetMinutes: 10 }),
+      body: JSON.stringify({
+        alertType: 'tipo-auditoria-xyz',
+        label: 'Tipo Auditoría',
+        severity: 'relevante',
+        protocolSteps: ['a', 'b'],
+        responseTargetMinutes: 10,
+      }),
     });
     assert.equal(created.status, 201);
     const updated = await server.request('/tipo-auditoria-xyz', {

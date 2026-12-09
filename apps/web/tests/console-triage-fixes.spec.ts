@@ -42,8 +42,20 @@ test.describe('R3 (#21): las vistas muestran la antigüedad de la open más anti
         { id: NEW_CRITICAL, status: 'open', deviceId: 'dev-new', alertId: 'AL-NEW', openedAt: iso(now - 10 * MINUTE) },
       ],
       alerts: [
-        { alertId: 'AL-OLD', isClosed: false, deviceId: 'dev-old', occurredAt: iso(now - 180 * MINUTE), alertType: 'TEMP_HIGH' },
-        { alertId: 'AL-NEW', isClosed: false, deviceId: 'dev-new', occurredAt: iso(now - 10 * MINUTE), alertType: 'SHOCK' },
+        {
+          alertId: 'AL-OLD',
+          isClosed: false,
+          deviceId: 'dev-old',
+          occurredAt: iso(now - 180 * MINUTE),
+          alertType: 'TEMP_HIGH',
+        },
+        {
+          alertId: 'AL-NEW',
+          isClosed: false,
+          deviceId: 'dev-new',
+          occurredAt: iso(now - 10 * MINUTE),
+          alertType: 'SHOCK',
+        },
       ],
     });
     ({ stop: stopApi } = await startApi(kpiDbUrl, KPI_API_PORT));
@@ -56,7 +68,9 @@ test.describe('R3 (#21): las vistas muestran la antigüedad de la open más anti
     await dropScratchDb(kpiDbUrl);
   });
 
-  test('R3 (#21): franja de Monitoreo, Modo muro y Guardia muestran unas 3 h y la meta de esa incidencia', async ({ page }) => {
+  test('R3 (#21): franja de Monitoreo, Modo muro y Guardia muestran unas 3 h y la meta de esa incidencia', async ({
+    page,
+  }) => {
     await stubTiles(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`http://127.0.0.1:${KPI_WEB_PORT}/`);
@@ -118,13 +132,17 @@ const DEVICE: Record<keyof typeof ID, string> = {
 
 /** Inserta una lectura: el `NOTIFY` de `0006_dashboard-notify.sql` emite una señal SSE. */
 async function signalWithReading(device: string, temperature: number): Promise<void> {
-  await queryDb(dbUrl, `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ($1, now(), $2)`, [device, temperature]);
+  await queryDb(dbUrl, `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ($1, now(), $2)`, [
+    device,
+    temperature,
+  ]);
 }
 
 const detailSection = (page: Page) => page.getByLabel('Detalle de la incidencia');
 const protocol = (page: Page) => page.getByLabel('Protocolo', { exact: true });
 const steps = (page: Page) => protocol(page).getByRole('checkbox');
-const queueRow = (page: Page, id: string) => page.getByLabel('Cola de incidencias').getByRole('link', { name: id, exact: true });
+const queueRow = (page: Page, id: string) =>
+  page.getByLabel('Cola de incidencias').getByRole('link', { name: id, exact: true });
 
 async function expectMarks(page: Page, expected: boolean[]): Promise<void> {
   await expect(steps(page)).toHaveCount(expected.length);
@@ -132,7 +150,9 @@ async function expectMarks(page: Page, expected: boolean[]): Promise<void> {
     if (checked) await expect(steps(page).nth(i)).toBeChecked();
     else await expect(steps(page).nth(i)).not.toBeChecked();
   }
-  await expect(protocol(page).locator('.duo-count')).toHaveText(`${expected.filter(Boolean).length} de ${expected.length} pasos`);
+  await expect(protocol(page).locator('.duo-count')).toHaveText(
+    `${expected.filter(Boolean).length} de ${expected.length} pasos`,
+  );
 }
 
 /**
@@ -164,13 +184,17 @@ async function openDetail(page: Page, id: string, width = 1440): Promise<void> {
   await page.goto(`${ROOT}/incidents/${id}`);
   await expect(protocol(page)).toBeVisible();
   await expect
-    .poll(() => state.detailReads >= 4 && state.inflight === 0 && Date.now() - state.changedAt > 300, { timeout: 15_000 })
+    .poll(() => state.detailReads >= 4 && state.inflight === 0 && Date.now() - state.changedAt > 300, {
+      timeout: 15_000,
+    })
     .toBe(true);
 }
 
 /** Primera respuesta de la telemetría tras una señal (la del detalle o la del panel de contexto). */
 const telemetryResponse = (page: Page, id: string) =>
-  page.waitForResponse((response) => pathOf(response.url()) === `/api/dashboard/incidents/${id}/telemetry`, { timeout: 15_000 });
+  page.waitForResponse((response) => pathOf(response.url()) === `/api/dashboard/incidents/${id}/telemetry`, {
+    timeout: 15_000,
+  });
 
 async function loginAsMonitor(page: Page): Promise<void> {
   await stubTiles(page);
@@ -216,7 +240,11 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
         occurredAt: iso(now - (60 + i) * MINUTE),
         alertType: key === 'r5catalog' ? 'PROTO_R5' : 'PROTO_A',
       })),
-      readings: keys.map((key) => ({ deviceId: DEVICE[key], entryTime: iso(now - 30 * MINUTE), temperatureCelsius: 20 })),
+      readings: keys.map((key) => ({
+        deviceId: DEVICE[key],
+        entryTime: iso(now - 30 * MINUTE),
+        temperatureCelsius: 20,
+      })),
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -228,14 +256,17 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
     await dropScratchDb(dbUrl);
   });
 
-  test('R4 (#21): una señal SSE actualiza el detalle en su sitio, sin «Cargando…» y sin mover el foco', async ({ page }) => {
+  test('R4 (#21): una señal SSE actualiza el detalle en su sitio, sin «Cargando…» y sin mover el foco', async ({
+    page,
+  }) => {
     await openDetail(page, ID.r4);
     await expect(detailSection(page).getByText('Última lectura: 20 °C')).toBeVisible();
     await steps(page).nth(1).focus();
     await page.evaluate(() => {
       const detail = document.querySelector('section[aria-label="Detalle de la incidencia"]');
       const protocolSection = document.querySelector('section[aria-label="Protocolo"]');
-      if (detail === null || protocolSection === null || document.activeElement === null) throw new Error('sin detalle');
+      if (detail === null || protocolSection === null || document.activeElement === null)
+        throw new Error('sin detalle');
       protocolSection.setAttribute('data-r4-protocol', 'same-node');
       document.activeElement.setAttribute('data-r4-focus', 'same-node');
       const w = window as unknown as { __sawLoading: boolean };
@@ -313,10 +344,14 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
     await expectMarks(page, [false, false, false]);
   });
 
-  test('R7 (#21): si el refresco del detalle falla se conservan datos y marcas, con aviso que se retira al recuperar', async ({ page }) => {
+  test('R7 (#21): si el refresco del detalle falla se conservan datos y marcas, con aviso que se retira al recuperar', async ({
+    page,
+  }) => {
     await openDetail(page, ID.r7);
     await steps(page).nth(1).check();
-    const notice = page.getByRole('status').filter({ hasText: 'No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.' });
+    const notice = page
+      .getByRole('status')
+      .filter({ hasText: 'No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.' });
     let failed = 0;
     const detailRoute = (url: URL): boolean => url.pathname === `/api/dashboard/incidents/${ID.r7}`;
     await page.route(detailRoute, async (route) => {
@@ -338,11 +373,16 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
     await expectMarks(page, [false, true, false]);
   });
 
-  test('R7 (#21): un error de la telemetría también conserva lo anterior y «Reintentar» lo recupera', async ({ page }) => {
+  test('R7 (#21): un error de la telemetría también conserva lo anterior y «Reintentar» lo recupera', async ({
+    page,
+  }) => {
     await openDetail(page, ID.r7telemetry);
     await steps(page).nth(0).check();
-    const notice = page.getByRole('status').filter({ hasText: 'No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.' });
-    const telemetryRoute = (url: URL): boolean => url.pathname === `/api/dashboard/incidents/${ID.r7telemetry}/telemetry`;
+    const notice = page
+      .getByRole('status')
+      .filter({ hasText: 'No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.' });
+    const telemetryRoute = (url: URL): boolean =>
+      url.pathname === `/api/dashboard/incidents/${ID.r7telemetry}/telemetry`;
     await page.route(telemetryRoute, (route) => route.abort('failed'));
     await signalWithReading(DEVICE.r7telemetry, 26);
     await expect(notice).toBeVisible({ timeout: 15_000 });
@@ -388,7 +428,9 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
       (request) => request.method() === 'POST' && pathOf(request.url()) === `/api/incidents/${ID.r8}/resolve`,
     );
     await dialog.getByRole('button', { name: 'Confirmar resolución' }).click();
-    const body = (await resolveRequest).postDataJSON() as { protocol: { steps: Array<{ id: string; checked: boolean }> } };
+    const body = (await resolveRequest).postDataJSON() as {
+      protocol: { steps: Array<{ id: string; checked: boolean }> };
+    };
     expect(body.protocol.steps).toEqual([
       { id: 'step-0', checked: true },
       { id: 'step-1', checked: false },
@@ -397,7 +439,9 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
   });
 
   for (const theme of ['dark', 'light'] as const) {
-    test(`R9 (#21): solo la fila abierta lleva aria-current, fondo --selected y barra de 4 px de --accent (${theme})`, async ({ page }) => {
+    test(`R9 (#21): solo la fila abierta lleva aria-current, fondo --selected y barra de 4 px de --accent (${theme})`, async ({
+      page,
+    }) => {
       await page.addInitScript((name) => localStorage.setItem('tive.theme', name), theme);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openDetail(page, ID.r9);
@@ -409,13 +453,17 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
       await page.mouse.move(0, 0);
       await expectOnlySelected(page, ID.r9, tokens);
       // Tras una señal SSE la cola se relee y la marca sigue en la misma fila.
-      const listReload = page.waitForResponse((r) => pathOf(r.url()) === '/api/dashboard/incidents', { timeout: 15_000 });
+      const listReload = page.waitForResponse((r) => pathOf(r.url()) === '/api/dashboard/incidents', {
+        timeout: 15_000,
+      });
       await signalWithReading(DEVICE.r9, 29);
       await listReload;
       await expectOnlySelected(page, ID.r9, tokens);
     });
 
-    test(`R10 (#21): la selección se distingue del puntero, el foco y el resaltado de alta (${theme})`, async ({ page }) => {
+    test(`R10 (#21): la selección se distingue del puntero, el foco y el resaltado de alta (${theme})`, async ({
+      page,
+    }) => {
       await page.addInitScript((name) => localStorage.setItem('tive.theme', name), theme);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openDetail(page, ID.r10);
@@ -427,11 +475,17 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
       // :hover se aplica en el siguiente fotograma: se reintenta la lectura.
       const hovered = async (row: RowLocator) => {
         const style = await rowStyle(row);
-        return { hover: await row.evaluate((el) => el.matches(':hover')), background: style.background, boxShadow: style.boxShadow };
+        return {
+          hover: await row.evaluate((el) => el.matches(':hover')),
+          background: style.background,
+          boxShadow: style.boxShadow,
+        };
       };
       // Puntero sobre la seleccionada: conserva --selected y la barra.
       await selected.hover();
-      await expect.poll(() => hovered(selected)).toEqual({ hover: true, background: tokens.selected, boxShadow: tokens.bar });
+      await expect
+        .poll(() => hovered(selected))
+        .toEqual({ hover: true, background: tokens.selected, boxShadow: tokens.bar });
       // Puntero sobre otra fila: --hover y sin barra.
       await other.hover();
       await expect.poll(() => hovered(other)).toEqual({ hover: true, background: tokens.hover, boxShadow: 'none' });
@@ -441,7 +495,11 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
       await page.keyboard.press('Shift');
       await other.focus();
       const focusedOther = await rowStyle(other);
-      expect(focusedOther).toMatchObject({ outline: `${tokens.focus} solid 2px`, outlineOffset: '2px', boxShadow: 'none' });
+      expect(focusedOther).toMatchObject({
+        outline: `${tokens.focus} solid 2px`,
+        outlineOffset: '2px',
+        boxShadow: 'none',
+      });
       expect(focusedOther.background).not.toBe(tokens.selected);
       await selected.focus();
       expect(await rowStyle(selected)).toMatchObject({
@@ -465,7 +523,9 @@ test.describe('R4–R10 (#21): refresco del detalle y fila seleccionada', () => 
     });
   }
 
-  test('R10 (#21): una alta real sin detalle abierto solo se resalta con el anillo, sin marca de selección', async ({ page }) => {
+  test('R10 (#21): una alta real sin detalle abierto solo se resalta con el anillo, sin marca de selección', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await stubTiles(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -511,15 +571,14 @@ async function insertArrival(incidentId: string, deviceId: string): Promise<void
       `INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type, raw) VALUES ($1, false, $2, now(), 'PROTO_A', '{"n":1}')`,
       [`AL-${incidentId.slice(0, 8)}`, deviceId],
     );
-    await client.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`, [
-      incidentId,
-      deviceId,
-      `AL-${incidentId.slice(0, 8)}`,
-    ]);
-    await client.query(`INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`, [
-      incidentId,
-      JSON.stringify({ source: 'webhook' }),
-    ]);
+    await client.query(
+      `INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`,
+      [incidentId, deviceId, `AL-${incidentId.slice(0, 8)}`],
+    );
+    await client.query(
+      `INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`,
+      [incidentId, JSON.stringify({ source: 'webhook' })],
+    );
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});

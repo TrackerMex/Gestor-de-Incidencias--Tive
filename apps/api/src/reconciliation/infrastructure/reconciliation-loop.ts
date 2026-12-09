@@ -1,4 +1,4 @@
-import type { ReconciliationTrigger } from '../domain/reconciliation-ports.ts';
+import type { ReconciliationTrigger } from '@/reconciliation/domain/reconciliation-ports.ts';
 
 export interface ReconciliationTimer {
   sleep(ms: number): Promise<void>;

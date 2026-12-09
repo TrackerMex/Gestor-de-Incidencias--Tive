@@ -1,15 +1,10 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleActiveShipmentContextStore } from './drizzle-active-shipment-context-store.ts';
-import type { ActiveShipmentSnapshot } from '../domain/reconciliation-types.ts';
+import type { ActiveShipmentSnapshot } from '@/reconciliation/domain/reconciliation-types.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('reconciliation-context');
@@ -57,7 +52,10 @@ describe('R10: el contexto de envíos activos se publica y relee por cuenta', ()
     await store.saveSnapshot(snapshot('2026-12-08T01:00:00.000Z', 'S2'));
     const read = await store.loadSnapshot();
     assert.deepEqual(read?.observedAt, new Date('2026-12-08T01:00:00.000Z'));
-    assert.deepEqual(read?.shipments.map((s) => s.shipmentId), ['S2']);
+    assert.deepEqual(
+      read?.shipments.map((s) => s.shipmentId),
+      ['S2'],
+    );
     assert.equal(read?.shipments[0]?.devices[0]?.transmissionIntervalMinutes, 15);
     const count = await pool.query(`SELECT COUNT(*) AS n FROM reconciliation_active_shipment_context`);
     assert.equal((count.rows[0] as Record<string, unknown>)['n'], '1');

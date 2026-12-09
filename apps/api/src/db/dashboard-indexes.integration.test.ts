@@ -1,12 +1,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from './test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from './test-helpers.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('dashboard-indexes');
@@ -33,11 +28,10 @@ describe('R7: la migración crea los índices compartidos sin duplicar', () => {
        ('incidents_opened_at_idx', 'incidents_status_opened_at_idx', 'incidents_device_opened_at_idx')
        ORDER BY indexname`,
     );
-    assert.deepEqual(rows.map((r) => (r as Record<string, unknown>)['indexname']), [
-      'incidents_device_opened_at_idx',
-      'incidents_opened_at_idx',
-      'incidents_status_opened_at_idx',
-    ]);
+    assert.deepEqual(
+      rows.map((r) => (r as Record<string, unknown>)['indexname']),
+      ['incidents_device_opened_at_idx', 'incidents_opened_at_idx', 'incidents_status_opened_at_idx'],
+    );
   });
 
   test('una segunda migración no falla ni duplica índices', async () => {

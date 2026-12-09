@@ -1,13 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import type { StoredUser, UserRepository } from '../../auth/domain/auth-ports.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import type { StoredUser, UserRepository } from '@/auth/domain/auth-ports.ts';
+import type { ReconciliationStatusStore, ReconciliationTrigger } from '@/reconciliation/domain/reconciliation-ports.ts';
 import type {
-  ReconciliationStatusStore,
-  ReconciliationTrigger,
-} from '../domain/reconciliation-ports.ts';
-import type { ReconciliationLastRun, ReconciliationTriggerResult } from '../domain/reconciliation-types.ts';
+  ReconciliationLastRun,
+  ReconciliationTriggerResult,
+} from '@/reconciliation/domain/reconciliation-types.ts';
 import { createReconciliationRoutes } from './reconciliation.routes.ts';
 
 const SECRET = 'test-reconciliation-secret-que-supera-32-chars!!';
@@ -64,7 +64,9 @@ const fakeTrigger = (result: ReconciliationTriggerResult): FakeTrigger => {
   return trigger;
 };
 
-const fakeStatus = (lastRun: ReconciliationLastRun | null): ReconciliationStatusStore & { saved: ReconciliationLastRun[] } => {
+const fakeStatus = (
+  lastRun: ReconciliationLastRun | null,
+): ReconciliationStatusStore & { saved: ReconciliationLastRun[] } => {
   const saved: ReconciliationLastRun[] = [];
   return {
     saved,
@@ -82,7 +84,10 @@ const makeDeps = (trigger: FakeTrigger | undefined, lastRun: ReconciliationLastR
     user('u-admin', 'admin@example.com', 'admin'),
     user('u-mon', 'mon@example.com', 'monitorista'),
   ];
-  const audit: { entries: Array<{ action: string; actorUserId: string; detail: unknown }>; log(entry: { actorUserId: string; action: string; detail?: unknown }): Promise<void> } = {
+  const audit: {
+    entries: Array<{ action: string; actorUserId: string; detail: unknown }>;
+    log(entry: { actorUserId: string; action: string; detail?: unknown }): Promise<void>;
+  } = {
     entries: [],
     log: (entry) => {
       audit.entries.push({ action: entry.action, actorUserId: entry.actorUserId, detail: entry.detail });
@@ -117,7 +122,10 @@ const cookieFor = (sessions: HmacSessionService, userId: 'u-admin' | 'u-mon'): s
 /** R7: disparo manual asíncrono y consulta de estado, solo `admin` con `tive:sync:run`. */
 describe('R7: POST /api/reconciliation/run y GET /api/reconciliation/status', () => {
   test('sin sesión → 401; monitorista → 403; sin tocar trigger ni auditoría', async () => {
-    const { deps, sessions } = makeDeps(fakeTrigger({ status: 'accepted', runId: 'run-1', startedAt: new Date() }), null);
+    const { deps, sessions } = makeDeps(
+      fakeTrigger({ status: 'accepted', runId: 'run-1', startedAt: new Date() }),
+      null,
+    );
     const app = new Hono().route('/api/reconciliation', createReconciliationRoutes(deps));
     assert.equal((await app.request('/api/reconciliation/run', { method: 'POST' })).status, 401);
     assert.equal((await app.request('/api/reconciliation/status')).status, 401);

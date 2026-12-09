@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ConfigError, loadAuthConfig, loadSeedAdminConfig } from '../config/config.ts';
+import { ConfigError, loadAuthConfig, loadSeedAdminConfig } from '@/config/config.ts';
 import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.ts';
 import { HmacSessionService } from './infrastructure/hmac-session-service.ts';
 
@@ -28,11 +28,14 @@ describe('R9: higiene de secretos en el módulo auth', () => {
   });
 
   test('ConfigError nombra la variable sin su valor', () => {
-    assert.throws(() => loadAuthConfig({ AUTH_SESSION_SECRET: 'corto' }), (error: unknown) => {
-      assert.ok(error instanceof ConfigError);
-      assert.equal((error as Error).message.includes('corto'), false);
-      return true;
-    });
+    assert.throws(
+      () => loadAuthConfig({ AUTH_SESSION_SECRET: 'corto' }),
+      (error: unknown) => {
+        assert.ok(error instanceof ConfigError);
+        assert.equal((error as Error).message.includes('corto'), false);
+        return true;
+      },
+    );
     assert.throws(
       () => loadSeedAdminConfig({ ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'corta' }),
       (error: unknown) => {

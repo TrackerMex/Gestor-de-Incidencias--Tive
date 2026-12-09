@@ -9,12 +9,22 @@ export interface TiveLiveReader {
 }
 
 export type TiveLiveErrorCode =
-  | 'incident_not_found' | 'incident_unavailable' | 'tive_link_missing' | 'tive_not_configured'
-  | 'tive_access_unavailable' | 'tive_rate_limited' | 'tive_timeout' | 'tive_unavailable';
+  | 'incident_not_found'
+  | 'incident_unavailable'
+  | 'tive_link_missing'
+  | 'tive_not_configured'
+  | 'tive_access_unavailable'
+  | 'tive_rate_limited'
+  | 'tive_timeout'
+  | 'tive_unavailable';
 
-export type TiveLiveIssueCode = TiveLiveErrorCode |
-  'tive_alert_link_missing' | 'tive_alert_link_unconfirmed' | 'tive_alert_not_found' |
-  'tive_alert_ambiguous' | 'tive_no_data';
+export type TiveLiveIssueCode =
+  | TiveLiveErrorCode
+  | 'tive_alert_link_missing'
+  | 'tive_alert_link_unconfirmed'
+  | 'tive_alert_not_found'
+  | 'tive_alert_ambiguous'
+  | 'tive_no_data';
 
 export interface TiveLiveIssue {
   readonly part: 'shipment' | 'alert';

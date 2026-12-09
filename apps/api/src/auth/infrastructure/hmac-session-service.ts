@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { AuthUser } from '../domain/auth-types.ts';
-import type { IssuedSession, SessionClaims, SessionService } from '../domain/auth-ports.ts';
+import type { AuthUser } from '@/auth/domain/auth-types.ts';
+import type { IssuedSession, SessionClaims, SessionService } from '@/auth/domain/auth-ports.ts';
 
 export interface HmacSessionOptions {
   readonly secret: string;

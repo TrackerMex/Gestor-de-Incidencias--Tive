@@ -1,14 +1,32 @@
 <script lang="ts">
   import uPlot from 'uplot';
-  import GuidedCloseDialog from '../components/GuidedCloseDialog.svelte';
+  import GuidedCloseDialog from '@/components/GuidedCloseDialog.svelte';
   import 'uplot/dist/uPlot.min.css';
-  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, type OperationsSync, type OperationsView } from '../lib/api.ts';
-import { onMount } from 'svelte';
-  import { session } from '../lib/auth.svelte.ts';
-  import TiveLivePanel from '../components/TiveLivePanel.svelte';
-  import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
-  import { reconcileProtocolMarks } from '../lib/protocol-marks.ts';
-  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type IncidentSummary, type Telemetry } from '../lib/types.ts';
+  import {
+    ApiError,
+    getCatalog,
+    getIncident,
+    getOperations,
+    getTelemetry,
+    postAttend,
+    postObservation,
+    postRequeue,
+    type OperationsSync,
+    type OperationsView,
+  } from '@/lib/api.ts';
+  import { onMount } from 'svelte';
+  import { session } from '@/lib/auth.svelte.ts';
+  import TiveLivePanel from '@/components/TiveLivePanel.svelte';
+  import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
+  import { reconcileProtocolMarks } from '@/lib/protocol-marks.ts';
+  import {
+    severityLabel,
+    statusLabel,
+    type AlertCatalogEntry,
+    type IncidentDetail,
+    type IncidentSummary,
+    type Telemetry,
+  } from '@/lib/types.ts';
 
   interface Props {
     id: string;
@@ -62,13 +80,20 @@ import { onMount } from 'svelte';
 
   const syncLabel = (sync: OperationsSync): string => {
     switch (sync.state) {
-      case 'pending': return 'Pendiente de sincronizar';
-      case 'retrying': return 'Reintentando';
-      case 'synced': return 'Sincronizada';
-      case 'failed': return 'Sincronización fallida';
-      case 'not_applicable': return 'No aplicable · Sin alerta de envío vinculada';
-      case 'blocked': return 'Bloqueada · Vínculo con Tive sin confirmar';
-      case 'read_only': return 'Solo lectura: no se envía a Tive';
+      case 'pending':
+        return 'Pendiente de sincronizar';
+      case 'retrying':
+        return 'Reintentando';
+      case 'synced':
+        return 'Sincronizada';
+      case 'failed':
+        return 'Sincronización fallida';
+      case 'not_applicable':
+        return 'No aplicable · Sin alerta de envío vinculada';
+      case 'blocked':
+        return 'Bloqueada · Vínculo con Tive sin confirmar';
+      case 'read_only':
+        return 'Solo lectura: no se envía a Tive';
     }
   };
 
@@ -220,14 +245,18 @@ import { onMount } from 'svelte';
         telemetry = await getTelemetry(id);
       } catch (error) {
         if (current !== requestId) return;
-        if (!(error instanceof ApiError && (error.code === 'not_found' || error.code === 'invalid_request'))) throw error;
+        if (!(error instanceof ApiError && (error.code === 'not_found' || error.code === 'invalid_request')))
+          throw error;
         telemetry = null;
       }
       if (current !== requestId) return;
       checkedSteps = refreshing
         ? reconcileProtocolMarks(detail()?.protocolSteps ?? [], checkedSteps, next.protocolSteps)
         : next.protocolSteps.map(() => false);
-      view = telemetry === null ? { kind: 'error', detail: next, telemetry: null } : { kind: 'ready', detail: next, telemetry };
+      view =
+        telemetry === null
+          ? { kind: 'error', detail: next, telemetry: null }
+          : { kind: 'ready', detail: next, telemetry };
       refreshFailed = false;
     } catch (error) {
       if (current !== requestId) return;
@@ -290,8 +319,14 @@ import { onMount } from 'svelte';
   function tryOpenResolve(): boolean {
     const current = detail();
     const status = ops?.incident.status;
-    if (session.user === null || busy || current === null || resolveButton === undefined ||
-        (status !== 'open' && status !== 'in_progress')) return false;
+    if (
+      session.user === null ||
+      busy ||
+      current === null ||
+      resolveButton === undefined ||
+      (status !== 'open' && status !== 'in_progress')
+    )
+      return false;
     resolveButton.focus({ preventScroll: true });
     guidedIncident = { ...current, status };
     guidedOpen = true;
@@ -322,7 +357,8 @@ import { onMount } from 'svelte';
     };
   });
 
-  const telemetry = (): Telemetry | null => (view.kind === 'ready' ? view.telemetry : view.kind === 'error' ? view.telemetry : null);
+  const telemetry = (): Telemetry | null =>
+    view.kind === 'ready' ? view.telemetry : view.kind === 'error' ? view.telemetry : null;
   const detail = (): IncidentDetail | null =>
     view.kind === 'ready' ? view.detail : view.kind === 'error' ? view.detail : null;
 
@@ -404,7 +440,10 @@ import { onMount } from 'svelte';
     const tickVals =
       tickCount <= 1
         ? [xs[0] as number]
-        : Array.from({ length: tickCount }, (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number);
+        : Array.from(
+            { length: tickCount },
+            (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number,
+          );
     const tooltip = tooltipEl;
     const muted = cssVar('--muted', '#9aa4b2');
     const hairline = cssVar('--line', '#252c36');
@@ -488,20 +527,36 @@ import { onMount } from 'svelte';
               <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
             {/if}
             <span class="mono det-id">ID {d.id}</span>
-            <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}>· {ops !== null ? opsStatusLabel() : statusLabel(d)}</span>
+            <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}
+              >· {ops !== null ? opsStatusLabel() : statusLabel(d)}</span
+            >
           </span>
           <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
-          <span class="det-sub">{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span>
+          <span class="det-sub"
+            >{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span
+          >
         </div>
         <div class="det-actions">
           {#if session.user !== null && ops !== null && ops.incident.status === 'open'}
-            <button type="button" class="attend-btn" disabled={busy} onclick={() => void attend()}>Atender <kbd aria-hidden="true">A</kbd></button>
+            <button type="button" class="attend-btn" disabled={busy} onclick={() => void attend()}
+              >Atender <kbd aria-hidden="true">A</kbd></button
+            >
           {/if}
           {#if session.user !== null}
-            <button type="button" class="ghost resolve-btn" title="Consulta en vivo a la API de Tive" disabled={liveBusy} onclick={() => { liveToken += 1; }}>Consultar en Tive</button>
+            <button
+              type="button"
+              class="ghost resolve-btn"
+              title="Consulta en vivo a la API de Tive"
+              disabled={liveBusy}
+              onclick={() => {
+                liveToken += 1;
+              }}>Consultar en Tive</button
+            >
           {/if}
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-            <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}>Resolver incidencia <kbd aria-hidden="true">C</kbd></button>
+            <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
+              >Resolver incidencia <kbd aria-hidden="true">C</kbd></button
+            >
           {:else if session.user === null}
             <span class="det-notice">Inicia sesión para atender o resolver.</span>
           {/if}
@@ -512,12 +567,18 @@ import { onMount } from 'svelte';
       <div class="cards">
         <div class="panel card">
           <span>Lectura de la alerta</span>
-          <strong class="mono card-valor">{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong>
-          {#if lastCard !== null}<span class="mono card-note" title={lastCard.entryTime}>{formatMxDateTime(lastCard.entryTime)}</span>{/if}
+          <strong class="mono card-valor"
+            >{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong
+          >
+          {#if lastCard !== null}<span class="mono card-note" title={lastCard.entryTime}
+              >{formatMxDateTime(lastCard.entryTime)}</span
+            >{/if}
         </div>
         <div class="panel card">
           <span>Tiempo sin cerrar</span>
-          <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}>{ageInfo.value}</strong>
+          <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}
+            >{ageInfo.value}</strong
+          >
           <span class="card-note">{ageInfo.note}</span>
         </div>
         <div class="panel card">
@@ -525,7 +586,11 @@ import { onMount } from 'svelte';
           {#if ops?.sync?.state === 'read_only'}
             <span class="card-note">Solo lectura: no se envía a Tive</span>
           {:else}
-            <strong class="mono card-valor">{ops?.sync === null || ops?.sync === undefined ? '—' : (syncLabel(ops.sync).split(' ·')[0] ?? '—')}</strong>
+            <strong class="mono card-valor"
+              >{ops?.sync === null || ops?.sync === undefined
+                ? '—'
+                : (syncLabel(ops.sync).split(' ·')[0] ?? '—')}</strong
+            >
           {/if}
           <span class="card-note">Tipo: {typeLabel(d.alertType)}</span>
         </div>
@@ -552,12 +617,24 @@ import { onMount } from 'svelte';
               <h3>Protocolo · {typeLabel(d.alertType)}</h3>
               <span class="mono duo-count">{doneCount} de {d.protocolSteps.length} pasos</span>
             </div>
-            {#if d.responseTargetMinutes !== null}<p class="duo-meta">Meta de atención: {d.responseTargetMinutes} min</p>{/if}
-            <div class="proto-bar" aria-hidden="true"><div style={`width: ${(100 * doneCount) / d.protocolSteps.length}%`}></div></div>
+            {#if d.responseTargetMinutes !== null}<p class="duo-meta">Meta de atención: {d.responseTargetMinutes} min</p
+              >{/if}
+            <div class="proto-bar" aria-hidden="true"
+              ><div style={`width: ${(100 * doneCount) / d.protocolSteps.length}%`}></div></div
+            >
             <ul class="checklist">
               {#each d.protocolSteps as step, i}
                 <li class:done={checkedSteps[i] ?? false}>
-                  <label><input type="checkbox" checked={checkedSteps[i] ?? false} onchange={() => { checkedSteps[i] = !(checkedSteps[i] ?? false); }} /> {step}</label>
+                  <label
+                    ><input
+                      type="checkbox"
+                      checked={checkedSteps[i] ?? false}
+                      onchange={() => {
+                        checkedSteps[i] = !(checkedSteps[i] ?? false);
+                      }}
+                    />
+                    {step}</label
+                  >
                 </li>
               {/each}
             </ul>
@@ -570,14 +647,20 @@ import { onMount } from 'svelte';
           {:else}
             <form onsubmit={observe}>
               <h4>Añadir observación</h4>
-              <label>Observación <textarea bind:value={obsText} rows="2" placeholder="Qué verificaste, con quién hablaste y qué acordaron…"></textarea></label>
+              <label
+                >Observación <textarea
+                  bind:value={obsText}
+                  rows="2"
+                  placeholder="Qué verificaste, con quién hablaste y qué acordaron…"></textarea></label
+              >
               <button type="submit" disabled={busy}>Añadir observación</button>
             </form>
           {/if}
         </section>
       </div>
       {#if session.user !== null}
-        <section aria-label="Acciones operativas" class="panel ops-card">          <h3>Operativa</h3>
+        <section aria-label="Acciones operativas" class="panel ops-card">
+          <h3>Operativa</h3>
           {#if opsLoading && ops === null}
             <p>Cargando operativa…</p>
           {:else if ops !== null}
@@ -586,8 +669,12 @@ import { onMount } from 'svelte';
                 <p><span class="sync-readonly">Solo lectura: no se envía a Tive</span></p>
               {:else}
                 <p>
-                  Sincronización: {syncLabel(ops.sync)}{#if ops.sync.state === 'retrying' && ops.sync.nextAttemptAt !== null}
-                    · próximo intento <span class="mono" title={ops.sync.nextAttemptAt}>{formatMxDateTime(ops.sync.nextAttemptAt)}</span>{/if}{#if ops.sync.state === 'failed' && ops.sync.reasonCode !== null}
+                  Sincronización: {syncLabel(
+                    ops.sync,
+                  )}{#if ops.sync.state === 'retrying' && ops.sync.nextAttemptAt !== null}
+                    · próximo intento <span class="mono" title={ops.sync.nextAttemptAt}
+                      >{formatMxDateTime(ops.sync.nextAttemptAt)}</span
+                    >{/if}{#if ops.sync.state === 'failed' && ops.sync.reasonCode !== null}
                     · motivo <span class="mono">{ops.sync.reasonCode}</span>{/if}
                 </p>
               {/if}
@@ -603,9 +690,11 @@ import { onMount } from 'svelte';
                     <span aria-hidden="true" class={`tl-dot ${eventDot(event.kind)}`}></span>
                     <span>
                       {eventLabel(event.kind)}
-                      {#if event.actor !== null} · {event.actor.email}{/if}
+                      {#if event.actor !== null}
+                        · {event.actor.email}{/if}
                       · <span class="mono" title={event.occurredAt}>{formatMxDateTime(event.occurredAt)}</span>
-                      {#if eventText(event.detail) !== null} · {eventText(event.detail)}{/if}
+                      {#if eventText(event.detail) !== null}
+                        · {eventText(event.detail)}{/if}
                     </span>
                   </li>
                 {/each}
@@ -616,50 +705,65 @@ import { onMount } from 'svelte';
           {/if}
           {#if actionError !== null}<p role="alert">{actionError}</p>{/if}
         </section>
-    {/if}
+      {/if}
 
-    {@const t = telemetry()}
-    <section aria-label="Lecturas" class="panel lect-card">
-      <h3>Lecturas</h3>
-      {#if t === null}
-        <p>No se pudo cargar · Reintentar</p>
-        <button onclick={retry}>Reintentar</button>
-      {:else}
-        {#if t.truncated}<p>Mostrando las 1000 lecturas más recientes del rango.</p>{/if}
-
-        {#if t.points.length === 0}
-          <p>Sin datos para este sensor</p>
+      {@const t = telemetry()}
+      <section aria-label="Lecturas" class="panel lect-card">
+        <h3>Lecturas</h3>
+        {#if t === null}
+          <p>No se pudo cargar · Reintentar</p>
+          <button onclick={retry}>Reintentar</button>
         {:else}
-          <div role="group" aria-label="Elegir sensor">
-            {#each availableSensors() as option}
-              <button aria-pressed={sensor === option.key} onclick={() => { sensor = option.key; }}>{option.label}</button>
-            {/each}
-          </div>
-          {@const last = lastReading()}
-          {#if last === null}
+          {#if t.truncated}<p>Mostrando las 1000 lecturas más recientes del rango.</p>{/if}
+
+          {#if t.points.length === 0}
             <p>Sin datos para este sensor</p>
           {:else}
-            <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
+            <div role="group" aria-label="Elegir sensor">
+              {#each availableSensors() as option}
+                <button
+                  aria-pressed={sensor === option.key}
+                  onclick={() => {
+                    sensor = option.key;
+                  }}>{option.label}</button
+                >
+              {/each}
+            </div>
+            {@const last = lastReading()}
+            {#if last === null}
+              <p>Sin datos para este sensor</p>
+            {:else}
+              <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
+            {/if}
+            <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
+            <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
           {/if}
-          <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
-          <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
         {/if}
-      {/if}
-    </section>
+      </section>
+    {/if}
   {/if}
-{/if}
 </section>
 
 {#if guidedIncident !== null}
   {@const liveStatus = ops?.incident.id === guidedIncident.id ? ops?.incident.status : undefined}
   <GuidedCloseDialog
     open={guidedOpen}
-    incident={{ ...guidedIncident, status: liveStatus === 'open' || liveStatus === 'in_progress' || liveStatus === 'resolved' ? liveStatus : guidedIncident.status }}
+    incident={{
+      ...guidedIncident,
+      status:
+        liveStatus === 'open' || liveStatus === 'in_progress' || liveStatus === 'resolved'
+          ? liveStatus
+          : guidedIncident.status,
+    }}
     actor={session.user}
     initialChecked={checkedSteps}
     focusFallback={() => detailFocus ?? null}
-    onClose={() => { guidedOpen = false; }}
-    onResolved={() => { void refreshAll(); }}
+    onClose={() => {
+      guidedOpen = false;
+    }}
+    onResolved={() => {
+      void refreshAll();
+    }}
     onConflict={refreshAll}
   />
 {/if}
@@ -725,7 +829,9 @@ import { onMount } from 'svelte';
     align-items: center;
     gap: 6px;
     font-weight: 500;
-    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
   }
   .resolve-btn:hover {
     background: var(--hover);

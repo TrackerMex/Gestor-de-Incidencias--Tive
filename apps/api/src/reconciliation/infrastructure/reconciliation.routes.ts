@@ -1,9 +1,9 @@
 import { Hono, type Context } from 'hono';
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { AuditLogger, SessionService, UserRepository } from '../../auth/domain/auth-ports.ts';
-import { GetReconciliationStatus } from '../application/get-reconciliation-status.use-case.ts';
-import type { ReconciliationStatusStore, ReconciliationTrigger } from '../domain/reconciliation-ports.ts';
-import { requireAuth, requirePermission, type AuthContext } from '../../auth/infrastructure/auth.middleware.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { AuditLogger, SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { GetReconciliationStatus } from '@/reconciliation/application/get-reconciliation-status.use-case.ts';
+import type { ReconciliationStatusStore, ReconciliationTrigger } from '@/reconciliation/domain/reconciliation-ports.ts';
+import { requireAuth, requirePermission, type AuthContext } from '@/auth/infrastructure/auth.middleware.ts';
 
 /** Puerta con visibilidad de rondas en curso (para `GET /status`). */
 export type RunningTrigger = ReconciliationTrigger & { isRunning(): boolean };

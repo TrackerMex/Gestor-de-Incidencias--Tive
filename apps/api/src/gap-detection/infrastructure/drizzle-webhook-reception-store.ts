@@ -1,7 +1,7 @@
 import { eq, max } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import { tiveEventsRaw } from '../../db/schema.ts';
-import type { WebhookReceptionReader } from '../domain/gap-ports.ts';
+import type { DbClient } from '@/db/client.ts';
+import { tiveEventsRaw } from '@/db/schema.ts';
+import type { WebhookReceptionReader } from '@/gap-detection/domain/gap-ports.ts';
 
 /**
  * Marca de recepción del webhook (R2): mayor `received_at` original de las

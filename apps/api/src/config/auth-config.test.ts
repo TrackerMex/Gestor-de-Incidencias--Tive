@@ -16,18 +16,24 @@ describe('R8: loadAuthConfig lee la configuración de sesión', () => {
   });
 
   test('secreto corto o TTL inválido lanzan ConfigError nombrando la variable sin su valor', () => {
-    assert.throws(() => loadAuthConfig({ AUTH_SESSION_SECRET: 'corto' }), (error: unknown) => {
-      assert.ok(error instanceof ConfigError);
-      assert.match(error.message, /AUTH_SESSION_SECRET/);
-      assert.equal(error.message.includes('corto'), false);
-      return true;
-    });
-    for (const ttl of ['0', '-1', '1.5', 'pronto']) {
-      assert.throws(() => loadAuthConfig({ AUTH_SESSION_TTL_HOURS: ttl }), (error: unknown) => {
+    assert.throws(
+      () => loadAuthConfig({ AUTH_SESSION_SECRET: 'corto' }),
+      (error: unknown) => {
         assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /AUTH_SESSION_TTL_HOURS/);
+        assert.match(error.message, /AUTH_SESSION_SECRET/);
+        assert.equal(error.message.includes('corto'), false);
         return true;
-      });
+      },
+    );
+    for (const ttl of ['0', '-1', '1.5', 'pronto']) {
+      assert.throws(
+        () => loadAuthConfig({ AUTH_SESSION_TTL_HOURS: ttl }),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /AUTH_SESSION_TTL_HOURS/);
+          return true;
+        },
+      );
     }
   });
 
@@ -40,23 +46,29 @@ describe('R8: loadAuthConfig lee la configuración de sesión', () => {
 
 describe('R8: loadSeedAdminConfig lee las credenciales del admin inicial', () => {
   test('acepta email y contraseña válida de 8+ caracteres', () => {
-    assert.deepEqual(
-      loadSeedAdminConfig({ ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'cambia-esto-ya' }),
-      { adminEmail: 'admin@example.com', adminPassword: 'cambia-esto-ya' },
-    );
+    assert.deepEqual(loadSeedAdminConfig({ ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'cambia-esto-ya' }), {
+      adminEmail: 'admin@example.com',
+      adminPassword: 'cambia-esto-ya',
+    });
   });
 
   test('ausentes o inválidas lanzan ConfigError nombrando la variable sin su valor', () => {
-    assert.throws(() => loadSeedAdminConfig({}), (error: unknown) => {
-      assert.ok(error instanceof ConfigError);
-      assert.match(error.message, /ADMIN_EMAIL/);
-      return true;
-    });
-    assert.throws(() => loadSeedAdminConfig({ ADMIN_EMAIL: 'admin@example.com' }), (error: unknown) => {
-      assert.ok(error instanceof ConfigError);
-      assert.match(error.message, /ADMIN_PASSWORD/);
-      return true;
-    });
+    assert.throws(
+      () => loadSeedAdminConfig({}),
+      (error: unknown) => {
+        assert.ok(error instanceof ConfigError);
+        assert.match(error.message, /ADMIN_EMAIL/);
+        return true;
+      },
+    );
+    assert.throws(
+      () => loadSeedAdminConfig({ ADMIN_EMAIL: 'admin@example.com' }),
+      (error: unknown) => {
+        assert.ok(error instanceof ConfigError);
+        assert.match(error.message, /ADMIN_PASSWORD/);
+        return true;
+      },
+    );
     assert.throws(
       () => loadSeedAdminConfig({ ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'corta' }),
       (error: unknown) => {

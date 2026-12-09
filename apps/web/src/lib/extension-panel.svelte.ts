@@ -2,11 +2,20 @@ import { RefreshQueue } from './refresh-queue.ts';
 
 export function extensionPanel<T>() {
   const state = $state<{ value: T | null; loading: boolean; error: boolean }>({
-    value: null, loading: false, error: false,
+    value: null,
+    loading: false,
+    error: false,
   });
   const queue = new RefreshQueue<T>(
-    (value) => { state.value = value; state.error = false; state.loading = false; },
-    () => { state.loading = false; state.error = true; },
+    (value) => {
+      state.value = value;
+      state.error = false;
+      state.loading = false;
+    },
+    () => {
+      state.loading = false;
+      state.error = true;
+    },
   );
   return {
     state,

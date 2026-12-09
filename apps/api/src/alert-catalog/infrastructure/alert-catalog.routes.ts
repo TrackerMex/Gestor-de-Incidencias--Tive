@@ -1,11 +1,11 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
-import type { AlertCatalogEntry } from '../domain/alert-catalog-types.ts';
-import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '../domain/alert-catalog-errors.ts';
-import type { AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
-import type { AuditLogger, SessionService, UserRepository } from '../../auth/domain/auth-ports.ts';
-import { ListAlertCatalog } from '../application/list-alert-catalog.use-case.ts';
-import { UpsertAlertCatalogEntry } from '../application/upsert-alert-catalog.use-case.ts';
-import { requireAuth, requirePermission, type AuthContext } from '../../auth/infrastructure/auth.middleware.ts';
+import type { AlertCatalogEntry } from '@/alert-catalog/domain/alert-catalog-types.ts';
+import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '@/alert-catalog/domain/alert-catalog-errors.ts';
+import type { AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import type { AuditLogger, SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { ListAlertCatalog } from '@/alert-catalog/application/list-alert-catalog.use-case.ts';
+import { UpsertAlertCatalogEntry } from '@/alert-catalog/application/upsert-alert-catalog.use-case.ts';
+import { requireAuth, requirePermission, type AuthContext } from '@/auth/infrastructure/auth.middleware.ts';
 
 export interface AlertCatalogRouteDeps {
   readonly catalog: AlertCatalogRepository;

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { ApiError, getAuditLog } from '../lib/api.ts';
-  import { formatAuditDetail, type AuditLogPage } from '../lib/audit-log-view.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import { LatestRequest } from '../lib/latest-request.ts';
+  import { ApiError, getAuditLog } from '@/lib/api.ts';
+  import { formatAuditDetail, type AuditLogPage } from '@/lib/audit-log-view.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import { LatestRequest } from '@/lib/latest-request.ts';
 
   let { actorId, canRead }: { actorId: string | null; canRead: boolean } = $props();
   const requests = new LatestRequest();
@@ -53,7 +53,10 @@
     error = null;
     current = start();
     attempted = start();
-    if (allowed) untrack(() => { void load(start()); });
+    if (allowed)
+      untrack(() => {
+        void load(start());
+      });
     return () => requests.cancel();
   });
 
@@ -80,7 +83,13 @@
     <h2 id="audit-log-title">Auditoría</h2>
     <form role="search" class="audit-search" onsubmit={search}>
       <label class="sr" for="audit-log-search">Usuario, acción o incidencia</label>
-      <input id="audit-log-search" type="search" bind:value={query} maxlength="160" placeholder="Usuario, acción o incidencia" />
+      <input
+        id="audit-log-search"
+        type="search"
+        bind:value={query}
+        maxlength="160"
+        placeholder="Usuario, acción o incidencia"
+      />
       <button type="submit" class="ghost audit-search-btn">Buscar</button>
     </form>
     {#if loading}
@@ -112,10 +121,26 @@
               {#each page.items as item (item.id)}
                 <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
                 <tr role="row">
-                  <td role="cell"><span class="cell-label" aria-hidden="true">Fecha y hora (México)</span><div class="cell-value"><time datetime={item.occurredAt}>{formatMxDateTime(item.occurredAt)}</time></div></td>
-                  <td role="cell"><span class="cell-label" aria-hidden="true">Quién</span><div class="cell-value">{item.actor.email}</div></td>
-                  <td role="cell"><span class="cell-label" aria-hidden="true">Acción</span><div class="cell-value">{item.action.label}</div></td>
-                  <td role="cell"><span class="cell-label" aria-hidden="true">Detalle</span><div class="cell-value">{formatAuditDetail(item.incidentId, item.detail).join(' · ') || '—'}</div></td>
+                  <td role="cell"
+                    ><span class="cell-label" aria-hidden="true">Fecha y hora (México)</span><div class="cell-value"
+                      ><time datetime={item.occurredAt}>{formatMxDateTime(item.occurredAt)}</time></div
+                    ></td
+                  >
+                  <td role="cell"
+                    ><span class="cell-label" aria-hidden="true">Quién</span><div class="cell-value"
+                      >{item.actor.email}</div
+                    ></td
+                  >
+                  <td role="cell"
+                    ><span class="cell-label" aria-hidden="true">Acción</span><div class="cell-value"
+                      >{item.action.label}</div
+                    ></td
+                  >
+                  <td role="cell"
+                    ><span class="cell-label" aria-hidden="true">Detalle</span><div class="cell-value"
+                      >{formatAuditDetail(item.incidentId, item.detail).join(' · ') || '—'}</div
+                    ></td
+                  >
                 </tr>
               {/each}
             </tbody>
@@ -131,10 +156,35 @@
 {/if}
 
 <style>
-  .audit-panel { display: grid; gap: var(--space-3); min-width: 0; }
-  h2 { margin: 0; font: 600 var(--type-section) 'IBM Plex Sans', sans-serif; }
-  .audit-search { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
-  .audit-search input { flex: 1 1 14rem; min-width: 0; max-width: 29rem; }
-  nav { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-  td:last-child { color: var(--muted); }
+  .audit-panel {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  h2 {
+    margin: 0;
+    font:
+      600 var(--type-section) 'IBM Plex Sans',
+      sans-serif;
+  }
+  .audit-search {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .audit-search input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    max-width: 29rem;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  td:last-child {
+    color: var(--muted);
+  }
 </style>

@@ -1,13 +1,10 @@
 import { eq, inArray } from 'drizzle-orm';
-import { alertCatalog } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type {
-  AlertCatalogRepository,
-  UpdatedCatalogEntry,
-} from '../domain/alert-catalog-ports.ts';
-import type { AlertCatalogEntry, NewAlertCatalogEntry } from '../domain/alert-catalog-types.ts';
-import { DEFAULT_CATALOG_ENTRY } from '../domain/alert-catalog-types.ts';
-import { DuplicateCatalogEntryError } from '../domain/alert-catalog-errors.ts';
+import { alertCatalog } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { AlertCatalogRepository, UpdatedCatalogEntry } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import type { AlertCatalogEntry, NewAlertCatalogEntry } from '@/alert-catalog/domain/alert-catalog-types.ts';
+import { DEFAULT_CATALOG_ENTRY } from '@/alert-catalog/domain/alert-catalog-types.ts';
+import { DuplicateCatalogEntryError } from '@/alert-catalog/domain/alert-catalog-errors.ts';
 import { seedAlertCatalog } from './seed-catalog.ts';
 
 /** Código SQLSTATE de unicidad anidado en `cause` por drizzle. */

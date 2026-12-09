@@ -1,7 +1,14 @@
 import { getMe, postLogin, postLogout, setSessionHandlers, type SessionUser } from './api.ts';
 
 // Sesión del tablero (deuda R11 de #9): indicador, login, logout y guardias.
-export const session: { user: SessionUser | null; loginOpen: boolean; expired: boolean; forbiddenNotice: boolean; loginError: string | null; submitting: boolean } = $state({
+export const session: {
+  user: SessionUser | null;
+  loginOpen: boolean;
+  expired: boolean;
+  forbiddenNotice: boolean;
+  loginError: string | null;
+  submitting: boolean;
+} = $state({
   user: null,
   loginOpen: false,
   expired: false,

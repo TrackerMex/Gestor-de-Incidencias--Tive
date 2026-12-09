@@ -19,7 +19,14 @@ test.describe('R9: accesibilidad y responsive del Histórico', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     await seedDashboard(dbUrl, {
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-a', openedAt: '2026-12-01T10:00:00.000Z' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-a',
+          openedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -56,7 +63,9 @@ test.describe('R9: accesibilidad y responsive del Histórico', () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('heading', { name: 'Guardia', exact: true })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow).toBeLessThanOrEqual(1);
   });
 });

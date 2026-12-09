@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../domain/tive-errors.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { TiveRateLimiter } from './tive-rate-limiter.ts';
 import { performTiveRequest, type TokenSource } from './tive-request.ts';
@@ -102,7 +102,10 @@ describe('R4: 401 invalida, renueva y reintenta una sola vez', () => {
   });
 
   test('doble 401 lanza TiveAuthError sin tercer intento', async () => {
-    const fetch = makeFetch([{ status: 401, body: {} }, { status: 401, body: {} }]);
+    const fetch = makeFetch([
+      { status: 401, body: {} },
+      { status: 401, body: {} },
+    ]);
     const clock = makeClock();
     const provider = makeProvider();
     await assert.rejects(performTiveRequest(depsOf(fetch, clock, provider), input), TiveAuthError);
@@ -137,7 +140,11 @@ describe('R8: 4xx no reintenta; 5xx/red/timeout reintenta 3 veces con backoff', 
   });
 
   test('500, 503 y error de red: 4 intentos con esperas 500/1000/2000', async () => {
-    for (const step of [{ status: 500, body: {} }, { status: 503, body: {} }, { error: 'socket hang up' }] as ScriptedStep[]) {
+    for (const step of [
+      { status: 500, body: {} },
+      { status: 503, body: {} },
+      { error: 'socket hang up' },
+    ] as ScriptedStep[]) {
       const fetch = makeFetch([step, step, step, step]);
       const clock = makeClock();
       await assert.rejects(performTiveRequest(depsOf(fetch, clock, makeProvider()), input), TiveApiError);

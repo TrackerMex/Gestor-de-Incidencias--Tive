@@ -1,5 +1,5 @@
-import type { IncidentFilters } from '../../dashboard/domain/dashboard-types.ts';
-import { formatMxDateTime } from '../../dashboard/domain/mexico-time.ts';
+import type { IncidentFilters } from '@/dashboard/domain/dashboard-types.ts';
+import { formatMxDateTime } from '@/dashboard/domain/mexico-time.ts';
 import { sanitizeSpreadsheetCell } from './spreadsheet-cell.ts';
 
 /** Columnas exactas del `.xlsx` (R4). */

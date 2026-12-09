@@ -19,7 +19,14 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     await seedDashboard(dbUrl, {
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-plex', openedAt: '2026-12-01T12:00:00.000Z' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-plex',
+          openedAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -37,7 +44,11 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const loaded = await page.evaluate(() => {
-      const faces = [...document.fonts].map((f) => ({ family: f.family, weight: String(f.weight).split(' ')[0], status: f.status }));
+      const faces = [...document.fonts].map((f) => ({
+        family: f.family,
+        weight: String(f.weight).split(' ')[0],
+        status: f.status,
+      }));
       const rule = (family: string, weight: string): boolean =>
         faces.some((f) => f.family === family && f.weight === weight);
       const loadedWeight = (family: string, weight: string): boolean =>
@@ -69,7 +80,10 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
         }
         if (list === null) continue;
         for (const rule of [...list]) {
-          if (rule instanceof CSSStyleRule && (rule.selectorText === '.sev' || rule.selectorText === '.kpi-valor' || rule.selectorText === '.chip')) {
+          if (
+            rule instanceof CSSStyleRule &&
+            (rule.selectorText === '.sev' || rule.selectorText === '.kpi-valor' || rule.selectorText === '.chip')
+          ) {
             rules[rule.selectorText] = rule.style.cssText;
           }
         }
@@ -89,7 +103,7 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     expect(tokens.kpiValor).toContain('26px');
     expect(tokens.kpiValor).toContain('IBM Plex Mono');
   });
-/** R6: conmutador de tema oscuro/claro persistente. */
+  /** R6: conmutador de tema oscuro/claro persistente. */
   test('R6: alterna data-theme, cambia colores y persiste tras recargar', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);

@@ -1,7 +1,7 @@
-import { alerts } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { NormalizedAlert } from '../domain/normalize.ts';
-import type { AlertStore } from '../domain/alert-store.ts';
+import { alerts } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { NormalizedAlert } from '@/processing/domain/normalize.ts';
+import type { AlertStore } from '@/processing/domain/alert-store.ts';
 
 /** Upsert de alertas por (`alert_id`, `is_closed`) (R4). */
 export class DrizzleAlertStore implements AlertStore {

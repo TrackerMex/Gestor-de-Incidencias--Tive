@@ -1,7 +1,7 @@
 import { chmod, mkdir, open, readdir, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import type { ReceivedDelivery } from '../domain/received-delivery.ts';
-import { SpoolUnavailableError, type SpooledDelivery, type SpoolStore } from '../domain/spool-store.ts';
+import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
+import { SpoolUnavailableError, type SpooledDelivery, type SpoolStore } from '@/ingestion/domain/spool-store.ts';
 
 interface SpoolFile {
   readonly receipt_id: string;

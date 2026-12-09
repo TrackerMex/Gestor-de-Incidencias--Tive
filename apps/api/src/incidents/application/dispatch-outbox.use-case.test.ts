@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../../tive-api/domain/tive-errors.ts';
-import type { ClaimedOutboxJob, FinalizeOutcome, OutboxStore } from '../domain/operator-action-ports.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
+import type { ClaimedOutboxJob, FinalizeOutcome, OutboxStore } from '@/incidents/domain/operator-action-ports.ts';
 import { DispatchOutboxJob } from './dispatch-outbox.use-case.ts';
 
 interface FakeJob extends ClaimedOutboxJob {
@@ -54,9 +54,15 @@ describe('R9: DispatchOutboxJob entrega con el cliente de #5 y confirma synced',
       failStuckExhausted: () => Promise.resolve(null),
       getLatestTransition: () => Promise.resolve({ receiptId: 'op-1', jobId: 'job-1' }),
     };
-    const result = await new DispatchOutboxJob(
-      { store: fake, tive: tive(() => {}, calls), now: nowStub, workerId: 'w-1', claimTtlMs: 300_000, maxAttempts: 5, backoffsMs: [30_000, 60_000, 120_000, 240_000] },
-    ).execute();
+    const result = await new DispatchOutboxJob({
+      store: fake,
+      tive: tive(() => {}, calls),
+      now: nowStub,
+      workerId: 'w-1',
+      claimTtlMs: 300_000,
+      maxAttempts: 5,
+      backoffsMs: [30_000, 60_000, 120_000, 240_000],
+    }).execute();
     assert.equal(result, 'synced');
     assert.deepEqual(calls, ['put:S1/A1/2', 'finalize:job-1:synced']);
   });
@@ -73,16 +79,25 @@ describe('R9: DispatchOutboxJob entrega con el cliente de #5 y confirma synced',
       failStuckExhausted: () => Promise.resolve(null),
       getLatestTransition: () => Promise.resolve(null),
     };
-    const result = await new DispatchOutboxJob(
-      { store: fake, tive: tive(() => {}, calls), now: nowStub, workerId: 'w-1', claimTtlMs: 300_000, maxAttempts: 5, backoffsMs: [30_000, 60_000, 120_000, 240_000] },
-    ).execute();
+    const result = await new DispatchOutboxJob({
+      store: fake,
+      tive: tive(() => {}, calls),
+      now: nowStub,
+      workerId: 'w-1',
+      claimTtlMs: 300_000,
+      maxAttempts: 5,
+      backoffsMs: [30_000, 60_000, 120_000, 240_000],
+    }).execute();
     assert.equal(result, 'idle');
     assert.deepEqual(calls, []);
   });
 });
 
 describe('R10: reintentos durables con backoff y agotamiento', () => {
-  const runOnce = async (failWith: (call: number) => Error, attempts: number): Promise<{ calls: string[]; result: string; nextAt: Date[]; codes: string[] }> => {
+  const runOnce = async (
+    failWith: (call: number) => Error,
+    attempts: number,
+  ): Promise<{ calls: string[]; result: string; nextAt: Date[]; codes: string[] }> => {
     const calls: string[] = [];
     const nextAt: Date[] = [];
     const codes: string[] = [];
@@ -106,19 +121,17 @@ describe('R10: reintentos durables con backoff y agotamiento', () => {
       failStuckExhausted: () => Promise.resolve(null),
       getLatestTransition: () => Promise.resolve({ receiptId: 'op-1', jobId: 'job-1' }),
     };
-    const result = await new DispatchOutboxJob(
-      {
-        store: fake,
-        tive: tive(() => {
-          throw failWith(0);
-        }, calls),
-        now: nowStub,
-        workerId: 'w-1',
-        claimTtlMs: 300_000,
-        maxAttempts: 5,
-        backoffsMs: [30_000, 60_000, 120_000, 240_000],
-      },
-    ).execute();
+    const result = await new DispatchOutboxJob({
+      store: fake,
+      tive: tive(() => {
+        throw failWith(0);
+      }, calls),
+      now: nowStub,
+      workerId: 'w-1',
+      claimTtlMs: 300_000,
+      maxAttempts: 5,
+      backoffsMs: [30_000, 60_000, 120_000, 240_000],
+    }).execute();
     return { calls, result, nextAt, codes };
   };
 
@@ -168,9 +181,15 @@ describe('R11: objetivo vigente, serialización y recuperación', () => {
       failStuckExhausted: () => Promise.resolve(null),
       getLatestTransition: () => Promise.resolve({ receiptId: 'op-2', jobId: 'job-new' }),
     };
-    const result = await new DispatchOutboxJob(
-      { store: fake, tive: tive(() => {}, calls), now: nowStub, workerId: 'w-1', claimTtlMs: 300_000, maxAttempts: 5, backoffsMs: [30_000, 60_000, 120_000, 240_000] },
-    ).execute();
+    const result = await new DispatchOutboxJob({
+      store: fake,
+      tive: tive(() => {}, calls),
+      now: nowStub,
+      workerId: 'w-1',
+      claimTtlMs: 300_000,
+      maxAttempts: 5,
+      backoffsMs: [30_000, 60_000, 120_000, 240_000],
+    }).execute();
     assert.equal(result, 'superseded');
     assert.deepEqual(calls, ['supersede:job-old']);
   });
@@ -201,7 +220,10 @@ describe('R11: objetivo vigente, serialización y recuperación', () => {
       maxAttempts: 5,
       backoffsMs: [30_000, 60_000, 120_000, 240_000] as const,
     };
-    const [a, b] = await Promise.all([new DispatchOutboxJob(deps).execute(), new DispatchOutboxJob({ ...deps, workerId: 'w-2' }).execute()]);
+    const [a, b] = await Promise.all([
+      new DispatchOutboxJob(deps).execute(),
+      new DispatchOutboxJob({ ...deps, workerId: 'w-2' }).execute(),
+    ]);
     assert.deepEqual([a, b].sort(), ['idle', 'synced']);
     assert.equal(puts.filter((p) => p.startsWith('put:')).length, 1);
   });

@@ -24,12 +24,36 @@ test.describe('R3: filtros, vistas y KPIs en el Histórico', () => {
     );
     await seedDashboard(dbUrl, {
       incidents: [
-        { id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-a', openedAt: '2026-12-01T10:00:00.000Z', alertId: 'AL-1' },
-        { id: '22222222-2222-4222-8222-222222222222', status: 'resolved', deviceId: 'dev-b', openedAt: '2026-12-02T10:00:00.000Z', alertId: 'AL-2' },
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-a',
+          openedAt: '2026-12-01T10:00:00.000Z',
+          alertId: 'AL-1',
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          status: 'resolved',
+          deviceId: 'dev-b',
+          openedAt: '2026-12-02T10:00:00.000Z',
+          alertId: 'AL-2',
+        },
       ],
       alerts: [
-        { alertId: 'AL-1', isClosed: false, deviceId: 'dev-a', occurredAt: '2026-12-01T10:00:00.000Z', alertType: 'TEMP_HIGH' },
-        { alertId: 'AL-2', isClosed: true, deviceId: 'dev-b', occurredAt: '2026-12-02T10:00:00.000Z', alertType: 'otro' },
+        {
+          alertId: 'AL-1',
+          isClosed: false,
+          deviceId: 'dev-a',
+          occurredAt: '2026-12-01T10:00:00.000Z',
+          alertType: 'TEMP_HIGH',
+        },
+        {
+          alertId: 'AL-2',
+          isClosed: true,
+          deviceId: 'dev-b',
+          occurredAt: '2026-12-02T10:00:00.000Z',
+          alertType: 'otro',
+        },
       ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));

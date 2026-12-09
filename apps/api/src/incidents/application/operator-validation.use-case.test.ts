@@ -1,15 +1,18 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { OperatorActionStore } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
 import { AttendIncident } from './attend-incident.use-case.ts';
 import { ResolveIncident } from './resolve-incident.use-case.ts';
 import { AddObservation } from './add-observation.use-case.ts';
 import { RequeueSync } from './requeue-sync.use-case.ts';
-import { OperatorForbiddenError } from '../domain/operator-action-errors.ts';
+import { OperatorForbiddenError } from '@/incidents/domain/operator-action-errors.ts';
 
-const actor = (userId: string, role: 'admin' | 'monitorista' = 'monitorista'): AuthActor & { userId: string; role: 'admin' | 'monitorista' } => ({
+const actor = (
+  userId: string,
+  role: 'admin' | 'monitorista' = 'monitorista',
+): AuthActor & { userId: string; role: 'admin' | 'monitorista' } => ({
   userId,
   role,
 });
@@ -69,7 +72,11 @@ describe('R6: los comandos validan forma y actor antes de mutar', () => {
     for (const input of [
       { incidentId: 'no-uuid', idempotencyKey: '11111111-1111-4111-8111-111111111111', expectedStatus: 'open' },
       { incidentId: '11111111-1111-4111-8111-111111111111', idempotencyKey: 'no-uuid', expectedStatus: 'open' },
-      { incidentId: '11111111-1111-4111-8111-111111111111', idempotencyKey: '11111111-1111-4111-8111-111111111111', expectedStatus: 'resolved' },
+      {
+        incidentId: '11111111-1111-4111-8111-111111111111',
+        idempotencyKey: '11111111-1111-4111-8111-111111111111',
+        expectedStatus: 'resolved',
+      },
     ]) {
       calls.length = 0;
       await assert.rejects(useCase.execute({ ...input, actor: actor('u-1') } as never), InvalidOperatorInputError);
@@ -100,12 +107,16 @@ describe('R6: los comandos validan forma y actor antes de mutar', () => {
     const useCase = new AddObservation(store(), fixedClock());
     calls.length = 0;
     await assert.rejects(
-      useCase.execute({ incidentId: '11111111-1111-4111-8111-111111111111', idempotencyKey: '11111111-1111-4111-8111-111111111111', text: '  ', actor: actor('u-1') }),
+      useCase.execute({
+        incidentId: '11111111-1111-4111-8111-111111111111',
+        idempotencyKey: '11111111-1111-4111-8111-111111111111',
+        text: '  ',
+        actor: actor('u-1'),
+      }),
       InvalidOperatorInputError,
     );
     assert.equal(calls.length, 0);
   });
-
 });
 
 /** R16: solo un admin con rol vigente puede reprogramar (403 sin mutar). */
@@ -123,7 +134,7 @@ describe('R16: reprogramar exige admin vigente', () => {
       OperatorForbiddenError,
     );
     assert.equal(calls.length, 0);
-});
+  });
   test('requeue valida UUIDs de incidencia y operación', async () => {
     const useCase = new RequeueSync(store(), fixedClock());
     calls.length = 0;

@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from './test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from './test-helpers.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('raw');
@@ -62,28 +57,18 @@ describe('R4: tive_events_raw con receipt_id único y ciclo de cola', () => {
     );
     assert.equal(first.rowCount, 1);
     assert.equal(second.rowCount, 0);
-    const { rows } = await pool.query(`SELECT id FROM tive_events_raw WHERE receipt_id = $1`, [
-      receipt,
-    ]);
+    const { rows } = await pool.query(`SELECT id FROM tive_events_raw WHERE receipt_id = $1`, [receipt]);
     assert.equal(rows.length, 1);
   });
 
   test('ciclo pending → processing → done y reencolado error → pending', async () => {
     const receipt = randomUUID();
-    await pool.query(`INSERT INTO tive_events_raw (receipt_id, payload) VALUES ($1, '{}')`, [
+    await pool.query(`INSERT INTO tive_events_raw (receipt_id, payload) VALUES ($1, '{}')`, [receipt]);
+    await pool.query(`UPDATE tive_events_raw SET status = 'processing' WHERE receipt_id = $1`, [receipt]);
+    await pool.query(`UPDATE tive_events_raw SET status = 'done' WHERE receipt_id = $1`, [receipt]);
+    await pool.query(`UPDATE tive_events_raw SET status = 'error', last_error = 'boom' WHERE receipt_id = $1`, [
       receipt,
     ]);
-    await pool.query(
-      `UPDATE tive_events_raw SET status = 'processing' WHERE receipt_id = $1`,
-      [receipt],
-    );
-    await pool.query(`UPDATE tive_events_raw SET status = 'done' WHERE receipt_id = $1`, [
-      receipt,
-    ]);
-    await pool.query(
-      `UPDATE tive_events_raw SET status = 'error', last_error = 'boom' WHERE receipt_id = $1`,
-      [receipt],
-    );
     const requeued = await pool.query(
       `UPDATE tive_events_raw SET status = 'pending', attempts = attempts + 1
        WHERE receipt_id = $1 RETURNING status, attempts`,
@@ -95,21 +80,15 @@ describe('R4: tive_events_raw con receipt_id único y ciclo de cola', () => {
 
   test('rechaza status, source o nulos inválidos', async () => {
     await assert.rejects(
-      pool.query(
-        `INSERT INTO tive_events_raw (receipt_id, payload, status) VALUES ($1, '{}', 'bogus')`,
-        [randomUUID()],
-      ),
+      pool.query(`INSERT INTO tive_events_raw (receipt_id, payload, status) VALUES ($1, '{}', 'bogus')`, [
+        randomUUID(),
+      ]),
     );
     await assert.rejects(
-      pool.query(
-        `INSERT INTO tive_events_raw (receipt_id, payload, source) VALUES ($1, '{}', 'sms')`,
-        [randomUUID()],
-      ),
+      pool.query(`INSERT INTO tive_events_raw (receipt_id, payload, source) VALUES ($1, '{}', 'sms')`, [randomUUID()]),
     );
     await assert.rejects(pool.query(`INSERT INTO tive_events_raw (payload) VALUES ('{}')`));
-    await assert.rejects(
-      pool.query(`INSERT INTO tive_events_raw (receipt_id) VALUES ($1)`, [randomUUID()]),
-    );
+    await assert.rejects(pool.query(`INSERT INTO tive_events_raw (receipt_id) VALUES ($1)`, [randomUUID()]));
   });
 
   test('received_at explícito se respeta (hora original de la reinyección)', async () => {
@@ -141,9 +120,7 @@ describe('R5: payload con campos desconocidos se guarda íntegro', () => {
       receipt,
       JSON.stringify(payload),
     ]);
-    const { rows } = await pool.query(`SELECT payload FROM tive_events_raw WHERE receipt_id = $1`, [
-      receipt,
-    ]);
+    const { rows } = await pool.query(`SELECT payload FROM tive_events_raw WHERE receipt_id = $1`, [receipt]);
     assert.equal(rows.length, 1);
     assert.deepEqual((rows[0] as Record<string, unknown>)['payload'], payload);
   });

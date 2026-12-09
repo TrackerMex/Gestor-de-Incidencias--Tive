@@ -13,10 +13,11 @@ REQUIRED_ENV_VARS=("DATABASE_URL")
 # Comandos del stack. Vacío = saltar con aviso.
 # TEST_CMD levanta Postgres (docker compose, credenciales de .env), instala
 # Chromium para la suite web de #11 y ejecuta los tests unitarios (incluido
-# Playwright sobre el build de apps/web) y los de integración. Build y lint
-# quedan fuera de alcance por ahora (Node 26 ejecuta TypeScript directamente).
+# Playwright sobre el build de apps/web) y los de integración. Build queda fuera
+# de alcance (Node 26 ejecuta TypeScript directamente). LINT_CMD comprueba con
+# Oxfmt que el código está formateado (#23); --harness-only no lo ejecuta.
 INSTALL_CMD="pnpm install --frozen-lockfile"
 BUILD_CMD=""
 TEST_CMD="docker compose up -d --wait && pnpm --filter @tive/web exec playwright install chromium && pnpm test && pnpm test:integration"
-LINT_CMD=""
+LINT_CMD="pnpm fmt:check"
 TYPECHECK_CMD="pnpm typecheck"

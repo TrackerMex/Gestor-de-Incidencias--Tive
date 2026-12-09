@@ -25,13 +25,51 @@ export type SoundFamily =
   | 'default';
 
 const PATTERNS: Record<SoundFamily, SoundPattern> = {
-  temperature: { name: 'temperature', steps: [{ freq: 660, ms: 120, gapMs: 40 }, { freq: 880, ms: 160 }] },
-  shock: { name: 'shock', steps: [{ freq: 180, ms: 80, gapMs: 40 }, { freq: 180, ms: 80, gapMs: 40 }, { freq: 180, ms: 140 }] },
+  temperature: {
+    name: 'temperature',
+    steps: [
+      { freq: 660, ms: 120, gapMs: 40 },
+      { freq: 880, ms: 160 },
+    ],
+  },
+  shock: {
+    name: 'shock',
+    steps: [
+      { freq: 180, ms: 80, gapMs: 40 },
+      { freq: 180, ms: 80, gapMs: 40 },
+      { freq: 180, ms: 140 },
+    ],
+  },
   light: { name: 'light', steps: [{ freq: 1320, ms: 200 }] },
-  humidity: { name: 'humidity', steps: [{ freq: 440, ms: 160, gapMs: 60 }, { freq: 520, ms: 200 }] },
-  'shipment-stopped': { name: 'shipment-stopped', steps: [{ freq: 520, ms: 140, gapMs: 40 }, { freq: 330, ms: 220 }] },
-  'shipment-arrive-depart': { name: 'shipment-arrive-depart', steps: [{ freq: 700, ms: 100, gapMs: 40 }, { freq: 900, ms: 100, gapMs: 40 }, { freq: 700, ms: 140 }] },
-  battery: { name: 'battery', steps: [{ freq: 240, ms: 120, gapMs: 60 }, { freq: 240, ms: 160 }] },
+  humidity: {
+    name: 'humidity',
+    steps: [
+      { freq: 440, ms: 160, gapMs: 60 },
+      { freq: 520, ms: 200 },
+    ],
+  },
+  'shipment-stopped': {
+    name: 'shipment-stopped',
+    steps: [
+      { freq: 520, ms: 140, gapMs: 40 },
+      { freq: 330, ms: 220 },
+    ],
+  },
+  'shipment-arrive-depart': {
+    name: 'shipment-arrive-depart',
+    steps: [
+      { freq: 700, ms: 100, gapMs: 40 },
+      { freq: 900, ms: 100, gapMs: 40 },
+      { freq: 700, ms: 140 },
+    ],
+  },
+  battery: {
+    name: 'battery',
+    steps: [
+      { freq: 240, ms: 120, gapMs: 60 },
+      { freq: 240, ms: 160 },
+    ],
+  },
   default: { name: 'default', steps: [{ freq: 600, ms: 180 }] },
 };
 

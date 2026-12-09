@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { users } from '../../db/schema.ts';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import { ConfigError, loadSeedAdminConfig } from '../../config/config.ts';
-import type { AuthUser } from '../domain/auth-types.ts';
-import type { PasswordHasher } from '../domain/auth-ports.ts';
+import { users } from '@/db/schema.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { ConfigError, loadSeedAdminConfig } from '@/config/config.ts';
+import type { AuthUser } from '@/auth/domain/auth-types.ts';
+import type { PasswordHasher } from '@/auth/domain/auth-ports.ts';
 import { DrizzleUserRepository } from './drizzle-user-repository.ts';
 import { ScryptPasswordHasher } from './scrypt-password-hasher.ts';
 
@@ -21,11 +21,7 @@ export interface SeedAdminInput {
  * existe actualiza `passwordHash` (scrypt) y fuerza `role='admin'`.
  * Nunca registra ni devuelve secretos.
  */
-export async function seedAdmin(
-  db: DbClient,
-  passwords: PasswordHasher,
-  input: SeedAdminInput,
-): Promise<AuthUser> {
+export async function seedAdmin(db: DbClient, passwords: PasswordHasher, input: SeedAdminInput): Promise<AuthUser> {
   const email = input.adminEmail.trim();
   const repo = new DrizzleUserRepository(db);
   const existing = await repo.findByEmail(email.toLowerCase());
@@ -45,8 +41,7 @@ export async function seedAdmin(
 }
 
 const invokedAsScript =
-  process.argv[1] !== undefined &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (invokedAsScript) {
   const connectionString = process.env.DATABASE_URL?.trim() ?? '';

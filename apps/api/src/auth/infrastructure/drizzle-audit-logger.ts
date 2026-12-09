@@ -1,6 +1,6 @@
-import { auditLog } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { AuditEntry, AuditLogger } from '../domain/auth-ports.ts';
+import { auditLog } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { AuditEntry, AuditLogger } from '@/auth/domain/auth-ports.ts';
 
 /** Auditoría persistente en `audit_log` (H3): nunca incluye secretos (el tipo no los admite). */
 export class DrizzleAuditLogger implements AuditLogger {

@@ -1,5 +1,5 @@
-import type { AuthUser } from '../domain/auth-types.ts';
-import type { UserRepository } from '../domain/auth-ports.ts';
+import type { AuthUser } from '@/auth/domain/auth-types.ts';
+import type { UserRepository } from '@/auth/domain/auth-ports.ts';
 
 /** Lista usuarios sin exponer hashes (R7). */
 export class ListUsers {

@@ -2,20 +2,15 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { Hono } from 'hono';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
-import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
-import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
-import { DrizzleUserRepository } from '../../auth/infrastructure/drizzle-user-repository.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import { ScryptPasswordHasher } from '../../auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { DrizzleUserRepository } from '@/auth/infrastructure/drizzle-user-repository.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import { ScryptPasswordHasher } from '@/auth/infrastructure/scrypt-password-hasher.ts';
 import { createAlwaysUnavailableFeed } from './pg-change-feed.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -63,7 +58,10 @@ const rowId = (row: Record<string, unknown>): string => {
   return id;
 };
 
-const pageIds = async (path: string, cookie?: string): Promise<{ items: Array<{ id: string }>; nextCursor: string | null }> => {
+const pageIds = async (
+  path: string,
+  cookie?: string,
+): Promise<{ items: Array<{ id: string }>; nextCursor: string | null }> => {
   const res = await get(path, cookie);
   assert.equal(res.status, 200, path);
   return (await res.json()) as { items: Array<{ id: string }>; nextCursor: string | null };
@@ -72,8 +70,17 @@ const pageIds = async (path: string, cookie?: string): Promise<{ items: Array<{ 
 /** Siembra determinista: estados, tipos, severidades, simulación, fechas y actores. */
 async function seed(): Promise<{ monCookie: string; adminCookie: string }> {
   const hash = await new ScryptPasswordHasher().hash('clave-12345678');
-  const monRow = (await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('mon@x.test', $1, 'monitorista') RETURNING id`, [hash])).rows[0] as Record<string, unknown>;
-  const adminRow = (await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('adm@x.test', $1, 'admin') RETURNING id`, [hash])).rows[0] as Record<string, unknown>;
+  const monRow = (
+    await pool.query(
+      `INSERT INTO users (email, password_hash, role) VALUES ('mon@x.test', $1, 'monitorista') RETURNING id`,
+      [hash],
+    )
+  ).rows[0] as Record<string, unknown>;
+  const adminRow = (
+    await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('adm@x.test', $1, 'admin') RETURNING id`, [
+      hash,
+    ])
+  ).rows[0] as Record<string, unknown>;
   const mon = rowId(monRow);
   const admin = rowId(adminRow);
   await pool.query(
@@ -88,10 +95,26 @@ async function seed(): Promise<{ monCookie: string; adminCookie: string }> {
      ('AL-3', false, 'dev-sim', '2026-12-01T12:00:00Z', 'TEMP_HIGH', '{"IsSimulation":true}'),
      ('AL-4', false, 'dev-c', '2026-12-02T10:00:00Z', 'TEMP_HIGH', '{"n":4}')`,
   );
-  const i1 = (await pool.query(`INSERT INTO incidents (id, status, device_id, shipment_id, alert_id, opened_at) VALUES ('11111111-1111-4111-8111-111111111111', 'open', 'dev-a', 'SHIP-1', 'AL-1', '2026-12-01T10:00:00Z') RETURNING id`)).rows[0] as Record<string, string>;
-  const i2 = (await pool.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ('22222222-2222-4222-8222-222222222222', 'in_progress', 'dev-b', 'AL-2', '2026-12-01T11:00:00Z') RETURNING id`)).rows[0] as Record<string, string>;
-  const i3 = (await pool.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ('33333333-3333-4333-8333-333333333333', 'open', 'dev-sim', 'AL-3', '2026-12-01T12:00:00Z') RETURNING id`)).rows[0] as Record<string, string>;
-  const i4 = (await pool.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at, closed_at) VALUES ('44444444-4444-4444-8444-444444444444', 'resolved', 'dev-c', 'AL-4', '2026-12-02T10:00:00Z', '2026-12-03T00:00:00Z') RETURNING id`)).rows[0] as Record<string, string>;
+  const i1 = (
+    await pool.query(
+      `INSERT INTO incidents (id, status, device_id, shipment_id, alert_id, opened_at) VALUES ('11111111-1111-4111-8111-111111111111', 'open', 'dev-a', 'SHIP-1', 'AL-1', '2026-12-01T10:00:00Z') RETURNING id`,
+    )
+  ).rows[0] as Record<string, string>;
+  const i2 = (
+    await pool.query(
+      `INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ('22222222-2222-4222-8222-222222222222', 'in_progress', 'dev-b', 'AL-2', '2026-12-01T11:00:00Z') RETURNING id`,
+    )
+  ).rows[0] as Record<string, string>;
+  const i3 = (
+    await pool.query(
+      `INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ('33333333-3333-4333-8333-333333333333', 'open', 'dev-sim', 'AL-3', '2026-12-01T12:00:00Z') RETURNING id`,
+    )
+  ).rows[0] as Record<string, string>;
+  const i4 = (
+    await pool.query(
+      `INSERT INTO incidents (id, status, device_id, alert_id, opened_at, closed_at) VALUES ('44444444-4444-4444-8444-444444444444', 'resolved', 'dev-c', 'AL-4', '2026-12-02T10:00:00Z', '2026-12-03T00:00:00Z') RETURNING id`,
+    )
+  ).rows[0] as Record<string, string>;
   await pool.query(
     `INSERT INTO incident_events (incident_id, kind, occurred_at, detail, actor_user_id) VALUES
      ($1, 'attended', '2026-12-01T10:30:00Z', '{}', $2),
@@ -124,29 +147,40 @@ describe('R1: la lista filtra, busca y pagina con cursor ligado', () => {
   test('combina estado, tipo, severidad, dispositivo, envío, fechas y q', async () => {
     const { monCookie } = await seed();
     try {
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?status=open')).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?alertType=TEMP_LOW')).items.map((i) => i.id), [
-        '22222222-2222-4222-8222-222222222222',
-      ]);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?severity=relevante')).items.map((i) => i.id), []);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?deviceId=dev-a')).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?shipmentId=SHIP-1')).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
       assert.deepEqual(
-        (await pageIds('/api/dashboard/incidents?from=2026-12-02T00%3A00%3A00Z&to=2026-12-02T23%3A59%3A59Z')).items.map((i) => i.id),
+        (await pageIds('/api/dashboard/incidents?status=open')).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?alertType=TEMP_LOW')).items.map((i) => i.id),
+        ['22222222-2222-4222-8222-222222222222'],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?severity=relevante')).items.map((i) => i.id),
+        [],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?deviceId=dev-a')).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?shipmentId=SHIP-1')).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?from=2026-12-02T00%3A00%3A00Z&to=2026-12-02T23%3A59%3A59Z')).items.map(
+          (i) => i.id,
+        ),
         ['44444444-4444-4444-8444-444444444444'],
       );
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?q=siempre%20viva')).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?q=SHIP-1')).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?q=siempre%20viva')).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?q=SHIP-1')).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
       assert.deepEqual(
         (await pageIds('/api/dashboard/incidents?status=open&deviceId=dev-a&severity=critica')).items.map((i) => i.id),
         ['11111111-1111-4111-8111-111111111111'],
@@ -165,21 +199,24 @@ describe('R1: la lista filtra, busca y pagina con cursor ligado', () => {
         '22222222-2222-4222-8222-222222222222',
         '44444444-4444-4444-8444-444444444444',
       ]);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?view=unattended')).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?view=simulations')).items.map((i) => i.id), [
-        '33333333-3333-4333-8333-333333333333',
-      ]);
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?view=unattended')).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?view=simulations')).items.map((i) => i.id),
+        ['33333333-3333-4333-8333-333333333333'],
+      );
       assert.deepEqual((await pageIds('/api/dashboard/incidents?view=all')).items.map((i) => i.id).sort(), [
         '11111111-1111-4111-8111-111111111111',
         '22222222-2222-4222-8222-222222222222',
         '44444444-4444-4444-8444-444444444444',
       ]);
       assert.equal((await get('/api/dashboard/incidents?view=mine')).status, 401);
-      assert.deepEqual((await pageIds('/api/dashboard/incidents?view=mine', monCookie)).items.map((i) => i.id), [
-        '11111111-1111-4111-8111-111111111111',
-      ]);
+      assert.deepEqual(
+        (await pageIds('/api/dashboard/incidents?view=mine', monCookie)).items.map((i) => i.id),
+        ['11111111-1111-4111-8111-111111111111'],
+      );
     } finally {
       await clean();
     }
@@ -202,7 +239,9 @@ describe('R1: la lista filtra, busca y pagina con cursor ligado', () => {
       }
       const first = await pageIds('/api/dashboard/incidents?limit=1');
       assert.notEqual(first.nextCursor, null);
-      const foreign = await get(`/api/dashboard/incidents?status=open&cursor=${encodeURIComponent(first.nextCursor as string)}`);
+      const foreign = await get(
+        `/api/dashboard/incidents?status=open&cursor=${encodeURIComponent(first.nextCursor as string)}`,
+      );
       assert.equal(foreign.status, 400);
     } finally {
       await clean();
@@ -215,7 +254,10 @@ describe('R1: la lista filtra, busca y pagina con cursor ligado', () => {
       const seen: string[] = [];
       let cursor: string | null = null;
       for (let page = 0; page < 5; page += 1) {
-        const path = cursor === null ? '/api/dashboard/incidents?limit=2' : `/api/dashboard/incidents?limit=2&cursor=${encodeURIComponent(cursor)}`;
+        const path =
+          cursor === null
+            ? '/api/dashboard/incidents?limit=2'
+            : `/api/dashboard/incidents?limit=2&cursor=${encodeURIComponent(cursor)}`;
         const body = await pageIds(path);
         for (const item of body.items) {
           assert.ok(!seen.includes(item.id), `duplicado ${item.id}`);

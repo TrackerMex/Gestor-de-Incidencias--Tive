@@ -1,8 +1,8 @@
 import type { MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
-import type { AuthActor, Permission } from '../domain/auth-types.ts';
-import type { SessionService, UserRepository } from '../domain/auth-ports.ts';
-import { hasPermission } from '../application/permissions.ts';
+import type { AuthActor, Permission } from '@/auth/domain/auth-types.ts';
+import type { SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { hasPermission } from '@/auth/application/permissions.ts';
 
 export const SESSION_COOKIE = 'tive_session';
 

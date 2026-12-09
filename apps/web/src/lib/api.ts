@@ -129,8 +129,10 @@ export interface OperationsView {
 export const getOperations = (id: string): Promise<OperationsView> =>
   fetchJson<OperationsView>(`/api/incidents/${id}/operations`);
 
-export const postAttend = (id: string, input: { expectedStatus: string; idempotencyKey: string }): Promise<ActionReceipt> =>
-  postAction(`/api/incidents/${id}/attend`, { ...input });
+export const postAttend = (
+  id: string,
+  input: { expectedStatus: string; idempotencyKey: string },
+): Promise<ActionReceipt> => postAction(`/api/incidents/${id}/attend`, { ...input });
 
 export interface ResolveInput {
   expectedStatus: string;
@@ -151,7 +153,10 @@ export interface ObservationReceipt {
   occurredAt: string;
 }
 
-export const postObservation = async (id: string, input: { text: string; idempotencyKey: string }): Promise<ObservationReceipt> => {
+export const postObservation = async (
+  id: string,
+  input: { text: string; idempotencyKey: string },
+): Promise<ObservationReceipt> => {
   const res = await apiFetch(`/api/incidents/${id}/observations`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -167,8 +172,10 @@ export const postObservation = async (id: string, input: { text: string; idempot
   return body as ObservationReceipt;
 };
 
-export const postRequeue = (id: string, input: { failedOperationId: string; idempotencyKey: string }): Promise<ActionReceipt> =>
-  postAction(`/api/incidents/${id}/sync/requeue`, { ...input });
+export const postRequeue = (
+  id: string,
+  input: { failedOperationId: string; idempotencyKey: string },
+): Promise<ActionReceipt> => postAction(`/api/incidents/${id}/sync/requeue`, { ...input });
 
 export interface IncidentPage {
   items: IncidentSummary[];
@@ -176,7 +183,10 @@ export interface IncidentPage {
 }
 
 export const getIncidents = (params: URLSearchParams, signal?: AbortSignal): Promise<IncidentPage> =>
-  fetchJson<IncidentPage>(`/api/dashboard/incidents?${params.toString()}`, signal === undefined ? undefined : { signal });
+  fetchJson<IncidentPage>(
+    `/api/dashboard/incidents?${params.toString()}`,
+    signal === undefined ? undefined : { signal },
+  );
 
 export interface DashboardKpis {
   openCount: number;
@@ -375,7 +385,6 @@ export interface AnalyticsSummary {
 export const getAnalytics = (params: URLSearchParams): Promise<AnalyticsSummary> =>
   fetchJson<AnalyticsSummary>(`/api/analytics?${params.toString()}`);
 
-
 export async function getAuditLog(query: string, cursor: string | null, signal?: AbortSignal): Promise<AuditLogPage> {
   return fetchJson<AuditLogPage>(auditPagePath(query, cursor), signal === undefined ? undefined : { signal });
 }
@@ -392,9 +401,11 @@ export class TiveLiveRequestError extends Error {
 }
 
 export async function getTiveLive(incidentId: string, signal?: AbortSignal): Promise<TiveLiveView> {
-  const res = await apiFetch(`/api/incidents/${encodeURIComponent(incidentId)}/tive-live`,
-    signal === undefined ? undefined : { signal });
-  if (res.ok) return await res.json() as TiveLiveView;
+  const res = await apiFetch(
+    `/api/incidents/${encodeURIComponent(incidentId)}/tive-live`,
+    signal === undefined ? undefined : { signal },
+  );
+  if (res.ok) return (await res.json()) as TiveLiveView;
   if (res.status === 429) {
     throw new TiveLiveRequestError('tive_rate_limited', retryAfterSeconds(res.headers.get('Retry-After')));
   }

@@ -45,19 +45,84 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
         { email: 'mon@example.com', passwordHash: await hasher.hash('mon-12345678'), role: 'monitorista' },
       ],
       incidents: [
-        { id: ATTEND_ID, status: 'open', deviceId: 'dev-ops', shipmentId: 'ship-ops', alertId: 'al-ops', openedAt: '2026-12-05T12:00:00.000Z' },
-        { id: RESOLVE_ID, status: 'open', deviceId: 'dev-res', shipmentId: 'ship-res', alertId: 'al-res', openedAt: '2026-12-05T12:00:00.000Z' },
-        { id: VALIDATE_ID, status: 'open', deviceId: 'dev-val', shipmentId: 'ship-val', alertId: 'al-val', openedAt: '2026-12-05T12:00:00.000Z' },
-        { id: CONFLICT_ID, status: 'open', deviceId: 'dev-con', shipmentId: 'ship-con', alertId: 'al-con', openedAt: '2026-12-05T12:00:00.000Z' },
+        {
+          id: ATTEND_ID,
+          status: 'open',
+          deviceId: 'dev-ops',
+          shipmentId: 'ship-ops',
+          alertId: 'al-ops',
+          openedAt: '2026-12-05T12:00:00.000Z',
+        },
+        {
+          id: RESOLVE_ID,
+          status: 'open',
+          deviceId: 'dev-res',
+          shipmentId: 'ship-res',
+          alertId: 'al-res',
+          openedAt: '2026-12-05T12:00:00.000Z',
+        },
+        {
+          id: VALIDATE_ID,
+          status: 'open',
+          deviceId: 'dev-val',
+          shipmentId: 'ship-val',
+          alertId: 'al-val',
+          openedAt: '2026-12-05T12:00:00.000Z',
+        },
+        {
+          id: CONFLICT_ID,
+          status: 'open',
+          deviceId: 'dev-con',
+          shipmentId: 'ship-con',
+          alertId: 'al-con',
+          openedAt: '2026-12-05T12:00:00.000Z',
+        },
         { id: NOLINK_ID, status: 'open', deviceId: 'dev-nolink', openedAt: '2026-12-05T12:00:00.000Z' },
-        { id: FAILED_ID, status: 'resolved', deviceId: 'dev-failed', shipmentId: 'ship-failed', alertId: 'al-failed', openedAt: '2026-12-05T12:00:00.000Z' },
+        {
+          id: FAILED_ID,
+          status: 'resolved',
+          deviceId: 'dev-failed',
+          shipmentId: 'ship-failed',
+          alertId: 'al-failed',
+          openedAt: '2026-12-05T12:00:00.000Z',
+        },
       ],
       alerts: [
-        { alertId: 'al-ops', isClosed: false, deviceId: 'dev-ops', occurredAt: '2026-12-05T11:00:00.000Z', alertType: 'TEMP_OPS' },
-        { alertId: 'al-res', isClosed: false, deviceId: 'dev-res', occurredAt: '2026-12-05T11:00:00.000Z', alertType: 'TEMP_OPS' },
-        { alertId: 'al-val', isClosed: false, deviceId: 'dev-val', occurredAt: '2026-12-05T11:00:00.000Z', alertType: 'TEMP_OPS' },
-        { alertId: 'al-con', isClosed: false, deviceId: 'dev-con', occurredAt: '2026-12-05T11:00:00.000Z', alertType: 'TEMP_OPS' },
-        { alertId: 'al-failed', isClosed: false, deviceId: 'dev-failed', occurredAt: '2026-12-05T11:00:00.000Z', alertType: 'TEMP_OPS' },
+        {
+          alertId: 'al-ops',
+          isClosed: false,
+          deviceId: 'dev-ops',
+          occurredAt: '2026-12-05T11:00:00.000Z',
+          alertType: 'TEMP_OPS',
+        },
+        {
+          alertId: 'al-res',
+          isClosed: false,
+          deviceId: 'dev-res',
+          occurredAt: '2026-12-05T11:00:00.000Z',
+          alertType: 'TEMP_OPS',
+        },
+        {
+          alertId: 'al-val',
+          isClosed: false,
+          deviceId: 'dev-val',
+          occurredAt: '2026-12-05T11:00:00.000Z',
+          alertType: 'TEMP_OPS',
+        },
+        {
+          alertId: 'al-con',
+          isClosed: false,
+          deviceId: 'dev-con',
+          occurredAt: '2026-12-05T11:00:00.000Z',
+          alertType: 'TEMP_OPS',
+        },
+        {
+          alertId: 'al-failed',
+          isClosed: false,
+          deviceId: 'dev-failed',
+          occurredAt: '2026-12-05T11:00:00.000Z',
+          alertType: 'TEMP_OPS',
+        },
       ],
     });
     await queryDb(
@@ -147,7 +212,9 @@ test.describe('operativa del detalle: atender, resolver, observar y reprogramar'
       dbUrl,
       `SELECT detail FROM incident_events WHERE incident_id = '${RESOLVE_ID}' AND kind = 'resolved'`,
     );
-    const detail = (rows[0] as Record<string, unknown>)['detail'] as { protocol: { steps: Array<{ id: string; checked: boolean }> } };
+    const detail = (rows[0] as Record<string, unknown>)['detail'] as {
+      protocol: { steps: Array<{ id: string; checked: boolean }> };
+    };
     expect(detail.protocol.steps.find((s) => s.id === 'step-0')?.checked).toBe(true);
     expect(detail.protocol.steps.find((s) => s.id === 'step-1')?.checked).toBe(false);
   });

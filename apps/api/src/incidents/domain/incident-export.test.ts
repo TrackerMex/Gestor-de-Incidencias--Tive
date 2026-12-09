@@ -5,21 +5,24 @@ import { EXPORT_COLUMNS, toExportCells } from './incident-export.ts';
 /** R4: columnas exactas, etiquetas y fechas MX con sanitización. */
 describe('R4: la fila del Excel usa las 13 columnas y hora de México', () => {
   test('mapea estados, severidad, resultado y fechas con escape de fórmulas', () => {
-    assert.deepEqual([...EXPORT_COLUMNS], [
-      'ID de incidencia',
-      'Estado',
-      'Severidad',
-      'Tipo de alerta',
-      'Dispositivo',
-      'Envío',
-      'Apertura (Hora de México)',
-      'Cierre del sensor (Hora de México)',
-      'Atendida por',
-      'Resolución (Hora de México)',
-      'Resultado de cierre',
-      'Notas de cierre',
-      'Última observación',
-    ]);
+    assert.deepEqual(
+      [...EXPORT_COLUMNS],
+      [
+        'ID de incidencia',
+        'Estado',
+        'Severidad',
+        'Tipo de alerta',
+        'Dispositivo',
+        'Envío',
+        'Apertura (Hora de México)',
+        'Cierre del sensor (Hora de México)',
+        'Atendida por',
+        'Resolución (Hora de México)',
+        'Resultado de cierre',
+        'Notas de cierre',
+        'Última observación',
+      ],
+    );
     const cells = toExportCells({
       id: '11111111-1111-4111-8111-111111111111',
       status: 'open',

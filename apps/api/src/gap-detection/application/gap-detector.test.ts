@@ -1,16 +1,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ActiveShipmentSnapshot } from '../../reconciliation/domain/reconciliation-types.ts';
-import type { ReconciliationTrigger } from '../../reconciliation/domain/reconciliation-ports.ts';
-import type { ReconciliationTriggerResult } from '../../reconciliation/domain/reconciliation-types.ts';
+import type { ActiveShipmentSnapshot } from '@/reconciliation/domain/reconciliation-types.ts';
+import type { ReconciliationTrigger } from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationTriggerResult } from '@/reconciliation/domain/reconciliation-types.ts';
 import { GapDetector } from './gap-detector.ts';
-import type {
-  GapClock,
-  GapMetrics,
-  ReadingProbe,
-  WebhookReceptionReader,
-} from '../domain/gap-ports.ts';
-import type { ActiveShipmentContextReader } from '../../reconciliation/domain/reconciliation-ports.ts';
+import type { GapClock, GapMetrics, ReadingProbe, WebhookReceptionReader } from '@/gap-detection/domain/gap-ports.ts';
+import type { ActiveShipmentContextReader } from '@/reconciliation/domain/reconciliation-ports.ts';
 
 const T0 = new Date('2026-12-08T00:00:00.000Z');
 const MIN = 60_000;
@@ -36,7 +31,9 @@ const clockOf = (wallMs: number, monoMs: number): GapClock & { advance(ms: numbe
   return clock;
 };
 
-const triggerOf = (results: ReconciliationTriggerResult[] = [{ status: 'accepted', runId: 'run-1', startedAt: T0 }]): ReconciliationTrigger & {
+const triggerOf = (
+  results: ReconciliationTriggerResult[] = [{ status: 'accepted', runId: 'run-1', startedAt: T0 }],
+): ReconciliationTrigger & {
   calls: Array<{ scope: { kind: string; shipmentId?: string }; reason: string }>;
   runs: number;
 } => {
@@ -45,7 +42,13 @@ const triggerOf = (results: ReconciliationTriggerResult[] = [{ status: 'accepted
     calls,
     runs: 0,
     requestRun: (input: { scope: { kind: 'full' } | { kind: 'shipment'; shipmentId: string }; reason: string }) => {
-      calls.push({ scope: { kind: input.scope.kind, ...(input.scope.kind === 'shipment' ? { shipmentId: input.scope.shipmentId } : {}) }, reason: input.reason });
+      calls.push({
+        scope: {
+          kind: input.scope.kind,
+          ...(input.scope.kind === 'shipment' ? { shipmentId: input.scope.shipmentId } : {}),
+        },
+        reason: input.reason,
+      });
       return Promise.resolve(results[Math.min(trigger.runs++, results.length - 1)] as ReconciliationTriggerResult);
     },
   };
@@ -141,7 +144,14 @@ const fakesOf = (results?: ReconciliationTriggerResult[]): Fakes => {
       return Promise.resolve(value ?? null);
     },
   };
-  return { trigger: triggerOf(results), context, reception, readings, metrics, clock: clockOf(T0.getTime(), 1_000_000) };
+  return {
+    trigger: triggerOf(results),
+    context,
+    reception,
+    readings,
+    metrics,
+    clock: clockOf(T0.getTime(), 1_000_000),
+  };
 };
 
 const detectorOf = (fakes: Fakes): GapDetector =>
@@ -180,9 +190,15 @@ describe('R3: el arranque pide full/startup sin esperar el temporizador', () => 
       fakes.context.snapshot = snapshotOf(T0, []);
       const detector = detectorOf(fakes);
       const first = await detector.evaluate();
-      assert.deepEqual(first.proposals.map((p) => p.result), [status]);
+      assert.deepEqual(
+        first.proposals.map((p) => p.result),
+        [status],
+      );
       const second = await detector.evaluate();
-      assert.deepEqual(second.proposals.map((p) => p.result), ['accepted']);
+      assert.deepEqual(
+        second.proposals.map((p) => p.result),
+        ['accepted'],
+      );
       assert.equal(fakes.trigger.calls.length, 2);
     }
   });
@@ -247,7 +263,10 @@ describe('R4: la alarma global usa recepción o inicio más temprano', () => {
     fakes.reception.at = null;
     fakes.context.snapshot = snapshotOf(new Date(now), [shipmentOf('S1', [], new Date(now - 30 * MIN))]);
     const result = await detector.evaluate();
-    assert.deepEqual(result.proposals.map((p) => [p.motive, p.result]), [['webhook_silence', 'accepted']]);
+    assert.deepEqual(
+      result.proposals.map((p) => [p.motive, p.result]),
+      [['webhook_silence', 'accepted']],
+    );
   });
 
   test('actividad recién iniciada no alarma: primera observación como referencia', async () => {
@@ -263,7 +282,9 @@ describe('R4: la alarma global usa recepción o inicio más temprano', () => {
     const fakes = fakesOf([{ status: 'accepted', runId: 'r', startedAt: T0 }]);
     const { detector, now } = await booted(fakes);
     fakes.reception.at = new Date(now - 30 * MIN);
-    fakes.context.snapshot = snapshotOf(new Date(now), [shipmentOf('S1', [deviceOf('D1', new Date(now - 60 * MIN))], new Date(now - 60 * MIN))]);
+    fakes.context.snapshot = snapshotOf(new Date(now), [
+      shipmentOf('S1', [deviceOf('D1', new Date(now - 60 * MIN))], new Date(now - 60 * MIN)),
+    ]);
     fakes.readings.latest.set('S1|D1', new Date(now - MIN));
     const result = await detector.evaluate();
     assert.ok(result.proposals.some((p) => p.motive === 'webhook_silence' && p.result === 'accepted'));
@@ -280,7 +301,10 @@ describe('R5: el hueco puntual usa intervalo, margen y lecturas posteriores', ()
       const fakes = fakesOf([{ status: 'accepted', runId: 'r', startedAt: T0 }]);
       fakes.reception.at = new Date(T0.getTime() - MIN);
       fakes.context.snapshot = snapshotOf(T0, [
-        shipmentOf('S1', [deviceOf('D1', new Date(T0.getTime() - 60 * MIN)), deviceOf('D2', new Date(T0.getTime() - MIN))]),
+        shipmentOf('S1', [
+          deviceOf('D1', new Date(T0.getTime() - 60 * MIN)),
+          deviceOf('D2', new Date(T0.getTime() - MIN)),
+        ]),
       ]);
       fakes.readings.latest.set('S1|D1', new Date(T0.getTime() - latestAgoMin * MIN));
       const detector = detectorOf(fakes);
@@ -294,9 +318,10 @@ describe('R5: el hueco puntual usa intervalo, margen y lecturas posteriores', ()
         `última hace ${latestAgoMin} min`,
       );
       if (expected === 1) {
-        assert.deepEqual(result.proposals.filter((p) => p.motive === 'device_gap').map((p) => p.scope), [
-          { kind: 'shipment', shipmentId: 'S1' },
-        ]);
+        assert.deepEqual(
+          result.proposals.filter((p) => p.motive === 'device_gap').map((p) => p.scope),
+          [{ kind: 'shipment', shipmentId: 'S1' }],
+        );
       }
     }
   });
@@ -354,7 +379,10 @@ describe('R6: admisión excluyente con alcance y motivo exactos', () => {
     fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN))]);
     const detector = detectorOf(fakes);
     const first = await detector.evaluate();
-    assert.deepEqual(first.proposals.map((p) => p.result), ['busy']);
+    assert.deepEqual(
+      first.proposals.map((p) => p.result),
+      ['busy'],
+    );
     fakes.clock.advance(3 * MIN);
     const second = await detector.evaluate();
     assert.ok(second.proposals.some((p) => p.result === 'accepted'));
@@ -395,7 +423,10 @@ describe('R7: como máximo una admisión por episodio con enfriamiento', () => {
     ]);
     const detector = detectorOf(fakes);
     const first = await detector.evaluate();
-    assert.deepEqual(first.proposals.map((p) => p.result), ['accepted']);
+    assert.deepEqual(
+      first.proposals.map((p) => p.result),
+      ['accepted'],
+    );
     fakes.clock.advance(3 * MIN);
     const second = await detector.evaluate();
     assert.deepEqual(
@@ -474,100 +505,107 @@ describe('R7: como máximo una admisión por episodio con enfriamiento', () => {
     assert.ok(later.proposals.some((p) => p.motive === 'device_gap' && p.result === 'accepted'));
   });
 
-/** R8: sin contexto válido no hay disparos de silencio, pero el arranque sigue. */
-describe('R8: el contexto faltante, caduco o erróneo suprime sin perder episodios', () => {
-  test('sin instantánea: arranque aceptado y silencio como missing_context', async () => {
-    const fakes = fakesOf();
-    fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
-    fakes.context.snapshot = null;
-    const result = await detectorOf(fakes).evaluate();
-    assert.deepEqual(result.proposals.map((p) => [p.motive, p.result]), [
-      ['webhook_silence', 'missing_context'],
-      ['startup', 'accepted'],
-    ]);
-    assert.ok(fakes.metrics.causes.includes('context_missing'));
-  });
-
-  test('instantánea caducada: igual que ausente pero con causa stale', async () => {
-    const fakes = fakesOf();
-    fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
-    fakes.context.snapshot = snapshotOf(new Date(T0.getTime() - 60 * MIN), [shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN))]);
-    const result = await detectorOf(fakes).evaluate();
-    assert.ok(result.proposals.some((p) => p.result === 'missing_context'));
-    assert.ok(fakes.metrics.causes.includes('context_stale'));
-    assert.ok(!result.proposals.some((p) => p.motive === 'device_gap'));
-  });
-
-  test('fallo de lectura del contexto: conserva episodios y registra la causa', async () => {
-    const fakes = fakesOf([{ status: 'busy' }, { status: 'accepted', runId: 'r2', startedAt: T0 }]);
-    fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
-    fakes.context.snapshot = new Error('base caída') as unknown as null;
-    const detector = detectorOf(fakes);
-    const first = await detector.evaluate();
-    assert.ok(first.causes.includes('context_error'));
-    const second = await detector.evaluate();
-    assert.ok(second.proposals.some((p) => p.result === 'accepted'));
-  });
-
-  test('fallo de lectura de recepciones: sin disparos de silencio, arranque intacto', async () => {
-    const fakes = fakesOf();
-    fakes.reception.at = new Error('base caída') as unknown as null;
-    fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN))]);
-    const detector = detectorOf(fakes);
-    const result = await detector.evaluate();
-    assert.ok(result.causes.includes('reception_error'));
-    assert.deepEqual(result.proposals.map((p) => [p.motive, p.result]), [['startup', 'accepted']]);
-  });
-
-  test('sin puerta de #7 los intentos quedan como unavailable sin llamar', async () => {
-    const fakes = fakesOf();
-    fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
-    fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN))]);
-    const detector = new GapDetector({
-      trigger: undefined,
-      context: fakes.context,
-      reception: fakes.reception,
-      readings: fakes.readings,
-      config: CONFIG,
-      clock: fakes.clock,
-      metrics: fakes.metrics,
+  /** R8: sin contexto válido no hay disparos de silencio, pero el arranque sigue. */
+  describe('R8: el contexto faltante, caduco o erróneo suprime sin perder episodios', () => {
+    test('sin instantánea: arranque aceptado y silencio como missing_context', async () => {
+      const fakes = fakesOf();
+      fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
+      fakes.context.snapshot = null;
+      const result = await detectorOf(fakes).evaluate();
+      assert.deepEqual(
+        result.proposals.map((p) => [p.motive, p.result]),
+        [
+          ['webhook_silence', 'missing_context'],
+          ['startup', 'accepted'],
+        ],
+      );
+      assert.ok(fakes.metrics.causes.includes('context_missing'));
     });
-    const result = await detector.evaluate();
-    assert.ok(result.proposals.some((p) => p.result === 'unavailable'));
-    assert.equal(fakes.trigger.calls.length, 0);
-  });
 
-  test('asociaciones desconocidas no impiden el silencio global', async () => {
-    const fakes = fakesOf();
-    fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
-    const entry = shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN));
-    fakes.context.snapshot = snapshotOf(T0, [{ ...entry, devicesUnknown: true }]);
-    const detector = detectorOf(fakes);
-    await detector.evaluate();
-    fakes.clock.advance(3 * MIN);
-    const result = await detector.evaluate();
-    assert.ok(result.proposals.some((p) => p.motive === 'webhook_silence'));
-    assert.ok(!result.proposals.some((p) => p.motive === 'device_gap'));
-  });
+    test('instantánea caducada: igual que ausente pero con causa stale', async () => {
+      const fakes = fakesOf();
+      fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
+      fakes.context.snapshot = snapshotOf(new Date(T0.getTime() - 60 * MIN), [
+        shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN)),
+      ]);
+      const result = await detectorOf(fakes).evaluate();
+      assert.ok(result.proposals.some((p) => p.result === 'missing_context'));
+      assert.ok(fakes.metrics.causes.includes('context_stale'));
+      assert.ok(!result.proposals.some((p) => p.motive === 'device_gap'));
+    });
 
-  test('nunca usa el cliente de Tive: solo trigger, contexto, recepción y lecturas', async () => {
-    const { globSync, readFileSync } = await import('node:fs');
-    const { fileURLToPath } = await import('node:url');
-    const path = (await import('node:path')).default;
-    const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-    const offenders = globSync('**/*.ts', { cwd: dir })
-      .filter((file) => !file.endsWith('.test.ts'))
-      .filter((file) => readFileSync(path.join(dir, file), 'utf8').includes('tive-api'));
-    assert.deepEqual(offenders, []);
-    const fakes = fakesOf();
-    fakes.reception.at = new Date(T0.getTime() - MIN);
-    fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [deviceOf('D1', new Date(T0.getTime() - 60 * MIN))])]);
-    const detector = detectorOf(fakes);
-    await detector.evaluate();
-    fakes.clock.advance(3 * MIN);
-    await detector.evaluate();
-    assert.ok(fakes.metrics.proposals.some((p) => p.motive === 'device_gap'));
-  });
-});
+    test('fallo de lectura del contexto: conserva episodios y registra la causa', async () => {
+      const fakes = fakesOf([{ status: 'busy' }, { status: 'accepted', runId: 'r2', startedAt: T0 }]);
+      fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
+      fakes.context.snapshot = new Error('base caída') as unknown as null;
+      const detector = detectorOf(fakes);
+      const first = await detector.evaluate();
+      assert.ok(first.causes.includes('context_error'));
+      const second = await detector.evaluate();
+      assert.ok(second.proposals.some((p) => p.result === 'accepted'));
+    });
 
+    test('fallo de lectura de recepciones: sin disparos de silencio, arranque intacto', async () => {
+      const fakes = fakesOf();
+      fakes.reception.at = new Error('base caída') as unknown as null;
+      fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN))]);
+      const detector = detectorOf(fakes);
+      const result = await detector.evaluate();
+      assert.ok(result.causes.includes('reception_error'));
+      assert.deepEqual(
+        result.proposals.map((p) => [p.motive, p.result]),
+        [['startup', 'accepted']],
+      );
+    });
+
+    test('sin puerta de #7 los intentos quedan como unavailable sin llamar', async () => {
+      const fakes = fakesOf();
+      fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
+      fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN))]);
+      const detector = new GapDetector({
+        trigger: undefined,
+        context: fakes.context,
+        reception: fakes.reception,
+        readings: fakes.readings,
+        config: CONFIG,
+        clock: fakes.clock,
+        metrics: fakes.metrics,
+      });
+      const result = await detector.evaluate();
+      assert.ok(result.proposals.some((p) => p.result === 'unavailable'));
+      assert.equal(fakes.trigger.calls.length, 0);
+    });
+
+    test('asociaciones desconocidas no impiden el silencio global', async () => {
+      const fakes = fakesOf();
+      fakes.reception.at = new Date(T0.getTime() - 30 * MIN);
+      const entry = shipmentOf('S1', [], new Date(T0.getTime() - 60 * MIN));
+      fakes.context.snapshot = snapshotOf(T0, [{ ...entry, devicesUnknown: true }]);
+      const detector = detectorOf(fakes);
+      await detector.evaluate();
+      fakes.clock.advance(3 * MIN);
+      const result = await detector.evaluate();
+      assert.ok(result.proposals.some((p) => p.motive === 'webhook_silence'));
+      assert.ok(!result.proposals.some((p) => p.motive === 'device_gap'));
+    });
+
+    test('nunca usa el cliente de Tive: solo trigger, contexto, recepción y lecturas', async () => {
+      const { globSync, readFileSync } = await import('node:fs');
+      const { fileURLToPath } = await import('node:url');
+      const path = (await import('node:path')).default;
+      const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+      const offenders = globSync('**/*.ts', { cwd: dir })
+        .filter((file) => !file.endsWith('.test.ts'))
+        .filter((file) => readFileSync(path.join(dir, file), 'utf8').includes('tive-api'));
+      assert.deepEqual(offenders, []);
+      const fakes = fakesOf();
+      fakes.reception.at = new Date(T0.getTime() - MIN);
+      fakes.context.snapshot = snapshotOf(T0, [shipmentOf('S1', [deviceOf('D1', new Date(T0.getTime() - 60 * MIN))])]);
+      const detector = detectorOf(fakes);
+      await detector.evaluate();
+      fakes.clock.advance(3 * MIN);
+      await detector.evaluate();
+      assert.ok(fakes.metrics.proposals.some((p) => p.motive === 'device_gap'));
+    });
+  });
 });

@@ -1,6 +1,6 @@
-import { parseTolerantDate } from '../../processing/domain/tolerant-date.ts';
-import type { TiveClientConfig } from '../../config/config.ts';
-import type { TiveApiClient, TiveReadControl } from '../domain/tive-api-client.ts';
+import { parseTolerantDate } from '@/processing/domain/tolerant-date.ts';
+import type { TiveClientConfig } from '@/config/config.ts';
+import type { TiveApiClient, TiveReadControl } from '@/tive-api/domain/tive-api-client.ts';
 import type {
   Account,
   AlertDetail,
@@ -17,17 +17,16 @@ import type {
   TiveAlert,
   TrackerDataParams,
   TrackerDataPoint,
-} from '../domain/tive-types.ts';
+} from '@/tive-api/domain/tive-types.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { defaultFetch, systemClock, withAbort } from './tive-transport.ts';
 import { TiveTokenProvider } from './tive-token-provider.ts';
 import { TiveRateLimiter } from './tive-rate-limiter.ts';
 import { performTiveRequest } from './tive-request.ts';
-import { TiveApiError } from '../domain/tive-errors.ts';
+import { TiveApiError } from '@/tive-api/domain/tive-errors.ts';
 
 /* Mapeo tolerante: lo ausente o null es undefined, lo desconocido se ignora. */
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
+const asString = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
 const asNumber = (value: unknown): number | undefined => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -37,8 +36,7 @@ const asNumber = (value: unknown): number | undefined => {
   return undefined;
 };
 
-const asBoolean = (value: unknown): boolean | undefined =>
-  typeof value === 'boolean' ? value : undefined;
+const asBoolean = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
 
 const asStringArray = (value: unknown): readonly string[] | undefined =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : undefined;
@@ -120,7 +118,8 @@ const mapShipment = (value: unknown): Shipment => {
     description: asString(record['description']),
     deviceIds: asStringArray(record['deviceIds']),
     autoComplete: asBoolean(record['autoComplete']),
-    autoCompleteHoursDelay: asNumber(record['autoCompleteHoursDelay']) ?? (delayMinutes === undefined ? undefined : delayMinutes / 60),
+    autoCompleteHoursDelay:
+      asNumber(record['autoCompleteHoursDelay']) ?? (delayMinutes === undefined ? undefined : delayMinutes / 60),
     sharedUrl: asString(record['sharedUrl']),
     isShared: asBoolean(record['isShared']),
     isStarted: asBoolean(record['isStarted']),
@@ -207,8 +206,7 @@ type QueryValue = string | readonly string[] | undefined;
 const timeParam = (date: Date | undefined): string | undefined =>
   date === undefined ? undefined : formatTiveDate(date);
 
-const boolParam = (value: boolean | undefined): string | undefined =>
-  value === undefined ? undefined : String(value);
+const boolParam = (value: boolean | undefined): string | undefined => (value === undefined ? undefined : String(value));
 
 /**
  * `TiveApiClient` sobre `fetch` nativo (R5–R10). Una instancia por proceso
@@ -362,12 +360,17 @@ export class HttpTiveApiClient implements TiveApiClient {
   }
 
   async listShipments(params: ListShipmentsParams = {}): Promise<Shipment[]> {
-    return this.getPaged('/Shipments', '/Shipments', {
-      States: params.states === undefined ? undefined : [...params.states],
-      Start: timeParam(params.start),
-      End: timeParam(params.end),
-      ShipmentIds: params.shipmentIds === undefined ? undefined : [...params.shipmentIds].join(','),
-    }, mapShipment);
+    return this.getPaged(
+      '/Shipments',
+      '/Shipments',
+      {
+        States: params.states === undefined ? undefined : [...params.states],
+        Start: timeParam(params.start),
+        End: timeParam(params.end),
+        ShipmentIds: params.shipmentIds === undefined ? undefined : [...params.shipmentIds].join(','),
+      },
+      mapShipment,
+    );
   }
 
   async getShipment(shipmentId: string): Promise<Shipment> {
@@ -375,12 +378,24 @@ export class HttpTiveApiClient implements TiveApiClient {
     return mapShipment(body);
   }
 
-  async getShipmentStatus(shipmentId: string, options: ShipmentStatusOptions = {}, control?: TiveReadControl): Promise<ShipmentStatus> {
-    const body = await this.callJson('GET', '/Shipments/{shipmentId}/status', `/Shipments/${encodeTiveId(shipmentId)}/status`, {
-      loadTemperatureCalculations: boolParam(options.loadTemperatureCalculations),
-      degreeMinutesMinTemp: options.degreeMinutesMinTemp === undefined ? undefined : String(options.degreeMinutesMinTemp),
-      degreeMinutesMaxTemp: options.degreeMinutesMaxTemp === undefined ? undefined : String(options.degreeMinutesMaxTemp),
-    }, { control });
+  async getShipmentStatus(
+    shipmentId: string,
+    options: ShipmentStatusOptions = {},
+    control?: TiveReadControl,
+  ): Promise<ShipmentStatus> {
+    const body = await this.callJson(
+      'GET',
+      '/Shipments/{shipmentId}/status',
+      `/Shipments/${encodeTiveId(shipmentId)}/status`,
+      {
+        loadTemperatureCalculations: boolParam(options.loadTemperatureCalculations),
+        degreeMinutesMinTemp:
+          options.degreeMinutesMinTemp === undefined ? undefined : String(options.degreeMinutesMinTemp),
+        degreeMinutesMaxTemp:
+          options.degreeMinutesMaxTemp === undefined ? undefined : String(options.degreeMinutesMaxTemp),
+      },
+      { control },
+    );
     if (control !== undefined && recordOf(body) === undefined) {
       throw new TiveApiError('tive request failed: GET /Shipments/{shipmentId}/status (invalid response)');
     }
@@ -388,18 +403,30 @@ export class HttpTiveApiClient implements TiveApiClient {
   }
 
   async getShipmentTrackerData(shipmentId: string, params: TrackerDataParams = {}): Promise<TrackerDataPoint[]> {
-    return this.getPaged('/Shipments/{shipmentId}/trackerData', `/Shipments/${encodeTiveId(shipmentId)}/trackerData`, {
-      Start: timeParam(params.start),
-      End: timeParam(params.end),
-      FilterByProcessingTime: boolParam(params.filterByProcessingTime),
-    }, mapTrackerPoint);
+    return this.getPaged(
+      '/Shipments/{shipmentId}/trackerData',
+      `/Shipments/${encodeTiveId(shipmentId)}/trackerData`,
+      {
+        Start: timeParam(params.start),
+        End: timeParam(params.end),
+        FilterByProcessingTime: boolParam(params.filterByProcessingTime),
+      },
+      mapTrackerPoint,
+    );
   }
 
   async getShipmentAlerts(shipmentId: string, params: TimeRange = {}, control?: TiveReadControl): Promise<TiveAlert[]> {
-    return this.getPaged('/Shipments/{shipmentId}/alerts', `/Shipments/${encodeTiveId(shipmentId)}/alerts`, {
-      Start: timeParam(params.start),
-      End: timeParam(params.end),
-    }, mapAlert, true, control);
+    return this.getPaged(
+      '/Shipments/{shipmentId}/alerts',
+      `/Shipments/${encodeTiveId(shipmentId)}/alerts`,
+      {
+        Start: timeParam(params.start),
+        End: timeParam(params.end),
+      },
+      mapAlert,
+      true,
+      control,
+    );
   }
 
   async listDevices(): Promise<Device[]> {
@@ -417,15 +444,22 @@ export class HttpTiveApiClient implements TiveApiClient {
   }
 
   async getDeviceAlerts(deviceId: string, params: DeviceAlertsParams): Promise<TiveAlert[]> {
-    return this.getPaged('/Devices/{deviceId}/alerts', `/Devices/${encodeTiveId(deviceId)}/alerts`, {
-      Start: formatTiveDate(params.start),
-      End: timeParam(params.end),
-    }, mapAlert);
+    return this.getPaged(
+      '/Devices/{deviceId}/alerts',
+      `/Devices/${encodeTiveId(deviceId)}/alerts`,
+      {
+        Start: formatTiveDate(params.start),
+        End: timeParam(params.end),
+      },
+      mapAlert,
+    );
   }
 
   async updateAlertStatus(shipmentId: string, alertId: string, status: AlertResolutionStatus): Promise<void> {
     if (!Number.isInteger(status) || status < 0 || status > 2) {
-      throw new TiveApiError(`tive request failed: PUT /Shipments/{shipmentId}/alerts/{alertId}/status (invalid status)`);
+      throw new TiveApiError(
+        `tive request failed: PUT /Shipments/{shipmentId}/alerts/{alertId}/status (invalid status)`,
+      );
     }
     await this.call(
       'PUT',

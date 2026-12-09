@@ -1,5 +1,5 @@
-import type { ReconciliationStatusStore } from '../domain/reconciliation-ports.ts';
-import type { ReconciliationLastRun } from '../domain/reconciliation-types.ts';
+import type { ReconciliationStatusStore } from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationLastRun } from '@/reconciliation/domain/reconciliation-types.ts';
 
 export interface ReconciliationStatusView {
   readonly running: boolean;

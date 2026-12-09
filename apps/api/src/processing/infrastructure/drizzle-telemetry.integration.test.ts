@@ -2,16 +2,11 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleReadingStore } from './drizzle-reading-store.ts';
 import { DrizzleAlertStore } from './drizzle-alert-store.ts';
-import type { NormalizedAlert, NormalizedReading } from '../domain/normalize.ts';
+import type { NormalizedAlert, NormalizedReading } from '@/processing/domain/normalize.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('worker-telemetry');
@@ -92,10 +87,18 @@ describe('R3: upsert de readings con precisión y sin duplicar', () => {
 
   test('lectura fuera de orden queda correcta y nulos se guardan como null', async () => {
     const store = new DrizzleReadingStore(createDbClient(pool));
-    assert.equal(await store.upsert(readingOf({ deviceId: 'D-3', entryTime: new Date('2023-11-14T12:05:00.000Z') })), 'inserted');
+    assert.equal(
+      await store.upsert(readingOf({ deviceId: 'D-3', entryTime: new Date('2023-11-14T12:05:00.000Z') })),
+      'inserted',
+    );
     assert.equal(
       await store.upsert(
-        readingOf({ deviceId: 'D-3', entryTime: new Date('2023-11-14T12:00:00.000Z'), temperatureCelsius: null, shipmentId: null }),
+        readingOf({
+          deviceId: 'D-3',
+          entryTime: new Date('2023-11-14T12:00:00.000Z'),
+          temperatureCelsius: null,
+          shipmentId: null,
+        }),
       ),
       'inserted',
     );
@@ -124,12 +127,12 @@ describe('R4: upsert de alerts por (alert_id, is_closed)', () => {
     const id = randomUUID();
     assert.equal(await store.upsert(alertOf({ alertId: id })), 'inserted');
     assert.equal(await store.upsert(alertOf({ alertId: id })), 'duplicate');
-    const { rows } = await pool.query(
-      `SELECT occurred_at, alert_type, source FROM alerts WHERE alert_id = $1`,
-      [id],
-    );
+    const { rows } = await pool.query(`SELECT occurred_at, alert_type, source FROM alerts WHERE alert_id = $1`, [id]);
     assert.equal(rows.length, 1);
-    assert.equal((rows[0] as Record<string, unknown> & { occurred_at: Date })['occurred_at'].toISOString(), '2026-12-01T10:00:00.000Z');
+    assert.equal(
+      (rows[0] as Record<string, unknown> & { occurred_at: Date })['occurred_at'].toISOString(),
+      '2026-12-01T10:00:00.000Z',
+    );
     assert.equal((rows[0] as Record<string, unknown>)['alert_type'], 'temperature');
     assert.equal((rows[0] as Record<string, unknown>)['source'], 'webhook');
     await pool.query(`DELETE FROM alerts`);

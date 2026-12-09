@@ -5,10 +5,17 @@ import type { IncidentDetail, IncidentSummary, Telemetry } from './types.ts';
 type ListRead = (params: URLSearchParams, signal: AbortSignal) => Promise<IncidentPage>;
 
 const mxClock = new Intl.DateTimeFormat('es-MX', {
-  timeZone: MX_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  timeZone: MX_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
 });
 const mxCalendar = new Intl.DateTimeFormat('es-MX', {
-  timeZone: MX_ZONE, weekday: 'long', day: 'numeric', month: 'short',
+  timeZone: MX_ZONE,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
 });
 
 export function roomClock(now: number) {
@@ -32,7 +39,8 @@ export function wallKpis(kpis: DashboardKpis, now: number) {
       label: 'Más antigua sin atender',
       value: kpis.oldestUnattended === null ? '—' : duration(kpis.oldestUnattended.openedAt, now),
       tone: kpis.oldestUnattended?.overTarget ? 'critica' : undefined,
-      hint: kpis.oldestUnattended?.targetMinutes == null ? undefined : `Meta: ${kpis.oldestUnattended.targetMinutes} min`,
+      hint:
+        kpis.oldestUnattended?.targetMinutes == null ? undefined : `Meta: ${kpis.oldestUnattended.targetMinutes} min`,
     },
     { label: 'Resueltas en el turno', value: String(kpis.resolvedInShiftCount), tone: 'ok' },
   ];
@@ -44,9 +52,14 @@ export function attentionLabel(item: IncidentSummary): string {
 }
 
 export function criticalOpen(items: readonly IncidentSummary[]): IncidentSummary[] {
-  return items.filter((item) => item.severity === 'critica' && item.status !== 'resolved').sort((a, b) =>
-    Number(a.status !== 'open') - Number(b.status !== 'open') ||
-    Date.parse(a.openedAt) - Date.parse(b.openedAt) || a.id.localeCompare(b.id));
+  return items
+    .filter((item) => item.severity === 'critica' && item.status !== 'resolved')
+    .sort(
+      (a, b) =>
+        Number(a.status !== 'open') - Number(b.status !== 'open') ||
+        Date.parse(a.openedAt) - Date.parse(b.openedAt) ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export async function loadOpenIncidents(read: ListRead, filters: URLSearchParams, signal: AbortSignal) {
@@ -71,7 +84,11 @@ export async function loadOpenIncidents(read: ListRead, filters: URLSearchParams
   return [...new Map(pages.flat().map((item) => [item.id, item])).values()];
 }
 
-async function mapLimited<T, R>(items: readonly T[], project: (item: T) => Promise<R>, signal: AbortSignal): Promise<R[]> {
+async function mapLimited<T, R>(
+  items: readonly T[],
+  project: (item: T) => Promise<R>,
+  signal: AbortSignal,
+): Promise<R[]> {
   const pairs = items.entries();
   const result: R[] = [];
   async function work() {
@@ -95,16 +112,20 @@ export function loadLocations(
   read: (id: string, signal: AbortSignal) => Promise<Telemetry>,
   signal: AbortSignal,
 ): Promise<AlertLocation[]> {
-  return mapLimited(items, async (incident) => {
-    try {
-      const { location } = await read(incident.id, signal);
-      const valid = location !== null && Math.abs(location.latitude) <= 90 && Math.abs(location.longitude) <= 180;
-      return { incident, location: valid ? location : null, failed: false };
-    } catch {
-      signal.throwIfAborted();
-      return { incident, location: null, failed: true };
-    }
-  }, signal);
+  return mapLimited(
+    items,
+    async (incident) => {
+      try {
+        const { location } = await read(incident.id, signal);
+        const valid = location !== null && Math.abs(location.latitude) <= 90 && Math.abs(location.longitude) <= 180;
+        return { incident, location: valid ? location : null, failed: false };
+      } catch {
+        signal.throwIfAborted();
+        return { incident, location: null, failed: true };
+      }
+    },
+    signal,
+  );
 }
 
 export interface TickerEntry {
@@ -122,8 +143,9 @@ export async function loadTicker(
   detail: (id: string, signal: AbortSignal) => Promise<IncidentDetail>,
   signal: AbortSignal,
 ): Promise<TickerEntry[]> {
-  const pages = await Promise.all(['all', 'simulations'].map((view) =>
-    read(new URLSearchParams({ limit: '12', view }), signal)));
+  const pages = await Promise.all(
+    ['all', 'simulations'].map((view) => read(new URLSearchParams({ limit: '12', view }), signal)),
+  );
   const ids = [...new Set(pages.flatMap((page) => page.items.slice(0, 12).map((item) => item.id)))];
   const details = await mapLimited(ids, (id) => detail(id, signal), signal);
   const events = new Map<string, TickerEntry>();
@@ -135,8 +157,13 @@ export async function loadTicker(
       const key = `${item.id}:${kind}:${at}`;
       if (!events.has(key)) {
         events.set(key, {
-          key, kind, at, type: type ?? item.alertType, deviceId: item.deviceId,
-          simulation: item.simulation, time: formatMxDateTime(at).slice(11),
+          key,
+          kind,
+          at,
+          type: type ?? item.alertType,
+          deviceId: item.deviceId,
+          simulation: item.simulation,
+          time: formatMxDateTime(at).slice(11),
         });
       }
       return true;

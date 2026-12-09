@@ -1,11 +1,11 @@
-import type { RawEvent } from '../domain/worker-event.ts';
-import type { RawEventQueue } from '../domain/event-queue.ts';
-import type { ReadingStore } from '../domain/reading-store.ts';
-import type { AlertStore } from '../domain/alert-store.ts';
-import type { IncidentLifecycle } from '../../incidents/domain/incident-lifecycle.ts';
-import { WorkerError } from '../domain/worker-error.ts';
-import { classifyEvent } from '../domain/classification.ts';
-import { normalizeAlert, normalizeReading } from '../domain/normalize.ts';
+import type { RawEvent } from '@/processing/domain/worker-event.ts';
+import type { RawEventQueue } from '@/processing/domain/event-queue.ts';
+import type { ReadingStore } from '@/processing/domain/reading-store.ts';
+import type { AlertStore } from '@/processing/domain/alert-store.ts';
+import type { IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
+import { WorkerError } from '@/processing/domain/worker-error.ts';
+import { classifyEvent } from '@/processing/domain/classification.ts';
+import { normalizeAlert, normalizeReading } from '@/processing/domain/normalize.ts';
 
 export interface ProcessEventDeps {
   readonly queue: RawEventQueue;

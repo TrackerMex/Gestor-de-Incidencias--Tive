@@ -72,7 +72,12 @@ const FAKE_AUDIO = (): void => {
 };
 
 /** Inserta incidencia + alerta + evento de creación en una sola transacción. */
-async function insertArrival(incidentId: string, deviceId: string, alertId: string | null, origin: string | null): Promise<void> {
+async function insertArrival(
+  incidentId: string,
+  deviceId: string,
+  alertId: string | null,
+  origin: string | null,
+): Promise<void> {
   const client = new Client({ connectionString: dbUrl });
   await client.connect();
   try {
@@ -83,16 +88,15 @@ async function insertArrival(incidentId: string, deviceId: string, alertId: stri
         [alertId, deviceId],
       );
     }
-    await client.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`, [
-      incidentId,
-      deviceId,
-      alertId,
-    ]);
+    await client.query(
+      `INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`,
+      [incidentId, deviceId, alertId],
+    );
     if (origin !== null) {
-      await client.query(`INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`, [
-        incidentId,
-        JSON.stringify({ source: origin }),
-      ]);
+      await client.query(
+        `INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`,
+        [incidentId, JSON.stringify({ source: origin })],
+      );
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -249,9 +253,22 @@ test.describe('avisos audibles en el tablero público', () => {
     expect(spoken).toHaveLength(0);
     // La simulada ni suena ni se registra: una sola entrada (la recuperada) y nada en storage.
     await expect(log.locator('li')).toHaveCount(1);
-    const stored = await page.evaluate(() => JSON.parse(window.sessionStorage.getItem('tive-audio-log') ?? '[]') as Array<{ incidentId?: unknown; deviceId?: unknown }>);
-    assert.deepEqual(stored.map((entry) => entry.deviceId), ['dev-1']);
-    assert.ok(!stored.some((entry) => entry.deviceId === 'dev-sim' || entry.incidentId === '66666666-6666-4666-8666-666666666666'));
+    const stored = await page.evaluate(
+      () =>
+        JSON.parse(window.sessionStorage.getItem('tive-audio-log') ?? '[]') as Array<{
+          incidentId?: unknown;
+          deviceId?: unknown;
+        }>,
+    );
+    assert.deepEqual(
+      stored.map((entry) => entry.deviceId),
+      ['dev-1'],
+    );
+    assert.ok(
+      !stored.some(
+        (entry) => entry.deviceId === 'dev-sim' || entry.incidentId === '66666666-6666-4666-8666-666666666666',
+      ),
+    );
   });
 
   test('R3: lo llegado en un corte SSE va a bitácora sin audio al reconectar', async ({ page }) => {

@@ -5,6 +5,9 @@ import path from 'node:path';
 
 export const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
+/** Hook de resolución de `@/` para Node (#23); los hijos de Node lo reciben con `['--import', aliasHookPath]`. */
+export const aliasHookPath = path.join(repoRoot, 'tooling', 'alias-hook.ts');
+
 export interface PackageJson {
   name?: string;
   scripts?: Record<string, string>;

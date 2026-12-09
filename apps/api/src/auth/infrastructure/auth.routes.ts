@@ -1,13 +1,18 @@
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
-import type { AuthUser } from '../domain/auth-types.ts';
-import { DuplicateEmailError, InvalidCredentialsError, InvalidInputError, UserNotFoundError } from '../domain/auth-errors.ts';
-import type { AuditLogger, PasswordHasher, SessionService, UserRepository } from '../domain/auth-ports.ts';
-import { Login } from '../application/login.use-case.ts';
-import { GetCurrentUser } from '../application/get-current-user.use-case.ts';
-import { ListUsers } from '../application/list-users.use-case.ts';
-import { CreateUser } from '../application/create-user.use-case.ts';
-import { ChangeUserRole } from '../application/change-user-role.use-case.ts';
+import type { AuthUser } from '@/auth/domain/auth-types.ts';
+import {
+  DuplicateEmailError,
+  InvalidCredentialsError,
+  InvalidInputError,
+  UserNotFoundError,
+} from '@/auth/domain/auth-errors.ts';
+import type { AuditLogger, PasswordHasher, SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { Login } from '@/auth/application/login.use-case.ts';
+import { GetCurrentUser } from '@/auth/application/get-current-user.use-case.ts';
+import { ListUsers } from '@/auth/application/list-users.use-case.ts';
+import { CreateUser } from '@/auth/application/create-user.use-case.ts';
+import { ChangeUserRole } from '@/auth/application/change-user-role.use-case.ts';
 import { requireAuth, requirePermission, SESSION_COOKIE, type AuthContext } from './auth.middleware.ts';
 
 export interface AuthRouteDeps {

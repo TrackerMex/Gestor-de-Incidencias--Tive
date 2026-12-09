@@ -1,25 +1,25 @@
 <script lang="ts">
-  import type { BoardNotice } from '../lib/audio-board.svelte.ts';
+  import type { BoardNotice } from '@/lib/audio-board.svelte.ts';
 
-interface Props {
-  notice: BoardNotice | null;
-  onNavigate: (path: string) => void;
-  onDismiss: () => void;
-}
+  interface Props {
+    notice: BoardNotice | null;
+    onNavigate: (path: string) => void;
+    onDismiss: () => void;
+  }
 
-let { notice, onNavigate, onDismiss }: Props = $props();
+  let { notice, onNavigate, onDismiss }: Props = $props();
 </script>
 
 {#if notice !== null}
-  {@const sevKey = notice.severity.toLowerCase().includes('crít') || notice.severity.toLowerCase().includes('crit')
-    ? 'critica'
-    : notice.severity.toLowerCase().includes('relev')
-      ? 'relevante'
-      : 'ordinaria'}
+  {@const sevKey =
+    notice.severity.toLowerCase().includes('crít') || notice.severity.toLowerCase().includes('crit')
+      ? 'critica'
+      : notice.severity.toLowerCase().includes('relev')
+        ? 'relevante'
+        : 'ordinaria'}
   <div role="status" aria-label="Último aviso" class="audio-notice" data-severity={sevKey}>
     <p class="notice-text">
-      Nueva incidencia {notice.severity}. {notice.alertTypeLabel ?? 'Tipo no disponible'}.
-      Dispositivo {notice.deviceId}.
+      Nueva incidencia {notice.severity}. {notice.alertTypeLabel ?? 'Tipo no disponible'}. Dispositivo {notice.deviceId}.
     </p>
     {#if notice.degraded !== null}<p class="notice-degraded">{notice.degraded}</p>{/if}
     <div class="notice-row">
@@ -29,7 +29,8 @@ let { notice, onNavigate, onDismiss }: Props = $props();
         onclick={(event) => {
           event.preventDefault();
           onNavigate(`/incidents/${notice.incidentId}`);
-        }}>{notice.incidentId}</a>
+        }}>{notice.incidentId}</a
+      >
       <button type="button" class="notice-close" onclick={onDismiss}>Cerrar aviso</button>
     </div>
   </div>
@@ -94,7 +95,9 @@ let { notice, onNavigate, onDismiss }: Props = $props();
     font: inherit;
     font-size: 13px;
     cursor: pointer;
-    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
   }
   .notice-close:hover {
     background: var(--hover);

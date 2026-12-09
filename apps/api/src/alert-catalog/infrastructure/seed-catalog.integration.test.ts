@@ -2,14 +2,9 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { eq } from 'drizzle-orm';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import { alertCatalog } from '../../db/schema.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { alertCatalog } from '@/db/schema.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { seedAlertCatalog } from './seed-catalog.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

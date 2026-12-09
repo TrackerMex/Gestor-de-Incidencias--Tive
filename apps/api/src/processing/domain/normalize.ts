@@ -37,12 +37,9 @@ export interface NormalizedAlert {
 type JsonRecord = Record<string, unknown>;
 
 const recordOf = (value: unknown): JsonRecord | null =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : null;
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as JsonRecord) : null;
 
-const textOf = (value: unknown): string | null =>
-  typeof value === 'string' ? value : null;
+const textOf = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 const numberOf = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -72,9 +69,7 @@ export function normalizeReading(event: RawEvent): NormalizedReading {
   const record = recordOf(event.payload) ?? {};
   const deviceId = nonEmptyText(record['DeviceId'], 'missing-device-id');
   const entryTime =
-    parseTolerantDate(record['EntryTimeEpoch']) ??
-    parseTolerantDate(record['EntryTimeUtc']) ??
-    event.receivedAt;
+    parseTolerantDate(record['EntryTimeEpoch']) ?? parseTolerantDate(record['EntryTimeUtc']) ?? event.receivedAt;
   const temperature = recordOf(record['Temperature']);
   const humidity = recordOf(record['Humidity']);
   const pressure = recordOf(record['Pressure']);
@@ -117,10 +112,7 @@ export function normalizeAlert(event: RawEvent): NormalizedAlert {
     isClosed: alert['IsClosed'] as boolean,
     deviceId,
     shipmentId: alertShipment ?? shipmentOf(record),
-    occurredAt:
-      parseTolerantDate(record['RealDate']) ??
-      parseTolerantDate(record['AlertDate']) ??
-      event.receivedAt,
+    occurredAt: parseTolerantDate(record['RealDate']) ?? parseTolerantDate(record['AlertDate']) ?? event.receivedAt,
     alertType: textOf(alert['AlertType']) ?? textOf(record['AlertType']),
     source: event.source,
     raw: event.payload,

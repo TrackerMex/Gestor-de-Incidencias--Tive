@@ -2,8 +2,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { createAnalyticsRoutes } from './analytics.routes.ts';
-import type { AnalyticsRepository } from '../domain/analytics-repository.ts';
-import type { AnalyticsSummary } from '../domain/analytics-types.ts';
+import type { AnalyticsRepository } from '@/analytics/domain/analytics-repository.ts';
+import type { AnalyticsSummary } from '@/analytics/domain/analytics-types.ts';
 
 const summaryOf = (): AnalyticsSummary => ({
   period: '7d',
@@ -36,7 +36,16 @@ describe('R1: el endpoint valida period y rango sin sesión ni secretos', () => 
     const body = (await res.json()) as Record<string, unknown>;
     assert.equal(body['totalIncidents'], 1);
     const text = JSON.stringify(body).toLowerCase();
-    for (const secret of ['observation', 'closingnotes', 'nota', 'actor', 'email', 'password', 'audit_log', 'auditlog']) {
+    for (const secret of [
+      'observation',
+      'closingnotes',
+      'nota',
+      'actor',
+      'email',
+      'password',
+      'audit_log',
+      'auditlog',
+    ]) {
       assert.ok(!text.includes(secret), `fuga: ${secret}`);
     }
   });

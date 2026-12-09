@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowedTransition } from '../domain/transition-policy.ts';
+import { allowedTransition } from '@/incidents/domain/transition-policy.ts';
 
 /** Política de transición humana (R2, R3): resolver directo permitido, terminal bloqueado. */
 describe('R2: Atender avanza open a in_progress con objetivo 1', () => {

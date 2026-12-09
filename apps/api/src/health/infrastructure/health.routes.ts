@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { CheckHealth } from '../application/check-health.use-case.ts';
+import type { CheckHealth } from '@/health/application/check-health.use-case.ts';
 
 /** Rutas HTTP de salud: traduce el resultado del caso de uso a 200/503 (R4, R5). */
 export function healthRoutes(checkHealth: CheckHealth): Hono {

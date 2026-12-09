@@ -1,7 +1,7 @@
-import { readings } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { NormalizedReading } from '../domain/normalize.ts';
-import type { ReadingStore } from '../domain/reading-store.ts';
+import { readings } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { NormalizedReading } from '@/processing/domain/normalize.ts';
+import type { ReadingStore } from '@/processing/domain/reading-store.ts';
 
 const num = (value: number | null): string | null => (value === null ? null : String(value));
 

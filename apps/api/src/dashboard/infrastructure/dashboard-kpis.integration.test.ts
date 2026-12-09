@@ -2,19 +2,14 @@ import { describe, test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { Hono } from 'hono';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
-import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
-import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { createAlwaysUnavailableFeed } from './pg-change-feed.ts';
-import { mexicoMidnightUtc } from '../domain/mexico-time.ts';
+import { mexicoMidnightUtc } from '@/dashboard/domain/mexico-time.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('dashboard-kpis');
@@ -165,8 +160,18 @@ describe('R1 (#21): oldestUnattended es la incidencia open más antigua del conj
        ('TEMP_HIGH', 'Temperatura alta', 'critica', '[]', 600),
        ('SHOCK', 'Golpe', 'relevante', '[]', 600)`,
     );
-    await seedIncident({ id: IN_PROGRESS_OLDER, status: 'in_progress', openedAt: minutesAgo(now, 500), alertType: 'TEMP_HIGH' });
-    await seedIncident({ id: '0f000000-0000-4000-8000-000000000006', status: 'resolved', openedAt: minutesAgo(now, 480), alertType: 'TEMP_HIGH' });
+    await seedIncident({
+      id: IN_PROGRESS_OLDER,
+      status: 'in_progress',
+      openedAt: minutesAgo(now, 500),
+      alertType: 'TEMP_HIGH',
+    });
+    await seedIncident({
+      id: '0f000000-0000-4000-8000-000000000006',
+      status: 'resolved',
+      openedAt: minutesAgo(now, 480),
+      alertType: 'TEMP_HIGH',
+    });
     await seedIncident({
       id: SIMULATION_OLDER,
       status: 'open',
@@ -224,7 +229,12 @@ describe('R1 (#21): oldestUnattended es la incidencia open más antigua del conj
 
   test('sin incidencias open sigue siendo null y la forma de la respuesta no cambia', async () => {
     const now = new Date();
-    await seedIncident({ id: IN_PROGRESS_OLDER, status: 'in_progress', openedAt: minutesAgo(now, 90), alertType: 'TEMP_HIGH' });
+    await seedIncident({
+      id: IN_PROGRESS_OLDER,
+      status: 'in_progress',
+      openedAt: minutesAgo(now, 90),
+      alertType: 'TEMP_HIGH',
+    });
     const res = await get('/api/dashboard/kpis');
     assert.equal(res.status, 200);
     const body = (await res.json()) as Record<string, unknown>;
@@ -253,7 +263,12 @@ describe('R2 (#21): targetMinutes y overTarget salen de la incidencia elegida; l
     );
     const oldestId = '2a000000-0000-4000-8000-000000000001';
     await seedIncident({ id: oldestId, status: 'open', openedAt: minutesAgo(now, 240), alertType: 'WIDE_TARGET' });
-    await seedIncident({ id: '2b000000-0000-4000-8000-000000000002', status: 'open', openedAt: minutesAgo(now, 60), alertType: 'SHORT_TARGET' });
+    await seedIncident({
+      id: '2b000000-0000-4000-8000-000000000002',
+      status: 'open',
+      openedAt: minutesAgo(now, 60),
+      alertType: 'SHORT_TARGET',
+    });
 
     const oldest = await oldestOf('/api/dashboard/kpis');
     assert.ok(oldest !== null);
@@ -270,7 +285,12 @@ describe('R2 (#21): targetMinutes y overTarget salen de la incidencia elegida; l
     );
     const oldestId = '3a000000-0000-4000-8000-000000000001';
     await seedIncident({ id: oldestId, status: 'open', openedAt: minutesAgo(now, 240), alertType: 'SIN_CATALOGO' });
-    await seedIncident({ id: '3b000000-0000-4000-8000-000000000002', status: 'open', openedAt: minutesAgo(now, 60), alertType: 'SHORT_TARGET' });
+    await seedIncident({
+      id: '3b000000-0000-4000-8000-000000000002',
+      status: 'open',
+      openedAt: minutesAgo(now, 60),
+      alertType: 'SHORT_TARGET',
+    });
 
     const oldest = await oldestOf('/api/dashboard/kpis');
     assert.ok(oldest !== null);
@@ -288,7 +308,12 @@ describe('R2 (#21): targetMinutes y overTarget salen de la incidencia elegida; l
     );
     const oldestId = '4a000000-0000-4000-8000-000000000001';
     await seedIncident({ id: oldestId, status: 'open', openedAt: minutesAgo(now, 180), alertType: 'MID_TARGET' });
-    await seedIncident({ id: '4b000000-0000-4000-8000-000000000002', status: 'open', openedAt: minutesAgo(now, 10), alertType: 'WIDE_TARGET' });
+    await seedIncident({
+      id: '4b000000-0000-4000-8000-000000000002',
+      status: 'open',
+      openedAt: minutesAgo(now, 10),
+      alertType: 'WIDE_TARGET',
+    });
 
     const oldest = await oldestOf('/api/dashboard/kpis');
     assert.ok(oldest !== null);

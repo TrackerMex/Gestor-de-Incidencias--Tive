@@ -1,6 +1,6 @@
-import type { DashboardReader } from '../domain/dashboard-ports.ts';
-import type { IncidentDetail } from '../domain/dashboard-types.ts';
-import { DashboardNotFoundError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
+import type { DashboardReader } from '@/dashboard/domain/dashboard-ports.ts';
+import type { IncidentDetail } from '@/dashboard/domain/dashboard-types.ts';
+import { DashboardNotFoundError, InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

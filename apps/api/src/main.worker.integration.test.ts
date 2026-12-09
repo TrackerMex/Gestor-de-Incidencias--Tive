@@ -3,12 +3,8 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from './db/test-helpers.ts';
+import { aliasHookArgs } from './test-support/alias-hook-args.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from './db/test-helpers.ts';
 
 const mainPath = fileURLToPath(new URL('./main.ts', import.meta.url));
 
@@ -63,7 +59,7 @@ describe('R11: el worker arranca con la API y procesa la cola', () => {
       } finally {
         await setup.end();
       }
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',
@@ -114,7 +110,7 @@ describe('R11: el worker arranca con la API y procesa la cola', () => {
       } finally {
         await setup.end();
       }
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',
@@ -132,9 +128,7 @@ describe('R11: el worker arranca con la API y procesa la cola', () => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       const check = new Pool({ connectionString: dbUrl });
       try {
-        const { rows } = await check.query<{ status: string }>(
-          `SELECT status FROM tive_events_raw`,
-        );
+        const { rows } = await check.query<{ status: string }>(`SELECT status FROM tive_events_raw`);
         assert.equal(rows.length, 1);
         assert.equal(rows[0]?.status, 'pending');
       } finally {

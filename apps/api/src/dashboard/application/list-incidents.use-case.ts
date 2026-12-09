@@ -1,6 +1,6 @@
-import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
-import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
-import { decodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
+import type { DashboardReader, IncidentPage } from '@/dashboard/domain/dashboard-ports.ts';
+import { InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
+import { decodeCursor, filterFingerprint } from '@/dashboard/domain/dashboard-cursor.ts';
 import { parseIncidentFilters, type RawIncidentFilters } from './parse-incident-filters.ts';
 
 export interface ListIncidentsInput extends RawIncidentFilters {

@@ -1,6 +1,6 @@
-import type { Shipment, TiveAlert, TrackerDataPoint } from '../../tive-api/domain/tive-types.ts';
-import type { NormalizedAlert, NormalizedReading } from '../../processing/domain/normalize.ts';
-import { parseTolerantDate } from '../../processing/domain/tolerant-date.ts';
+import type { Shipment, TiveAlert, TrackerDataPoint } from '@/tive-api/domain/tive-types.ts';
+import type { NormalizedAlert, NormalizedReading } from '@/processing/domain/normalize.ts';
+import { parseTolerantDate } from '@/processing/domain/tolerant-date.ts';
 
 /**
  * Mapeo REST → normalizado de #6 (R4). Puro y sin IO: `null` indica

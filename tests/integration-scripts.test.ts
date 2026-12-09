@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { allTestFiles, filesCoveredBy, repoRoot, workspacePackages } from './workspace.ts';
+import { aliasHookPath, allTestFiles, filesCoveredBy, repoRoot, workspacePackages } from './workspace.ts';
 
 const probeIntegrationTest = path.join(
   repoRoot,
@@ -13,7 +13,7 @@ const runProbeIntegrationTest = (env: NodeJS.ProcessEnv) => {
   // NODE_TEST_CONTEXT haría que el node --test hijo reporte al runner padre
   // en lugar de terminar con su propio exit code.
   const { DATABASE_URL: _url, NODE_TEST_CONTEXT: _ctx, ...baseEnv } = process.env;
-  return spawnSync(process.execPath, ['--test', probeIntegrationTest], {
+  return spawnSync(process.execPath, ['--import', aliasHookPath, '--test', probeIntegrationTest], {
     cwd: repoRoot,
     encoding: 'utf8',
     env: { ...baseEnv, ...env },
@@ -41,6 +41,7 @@ describe('R13: pnpm test:integration ejecuta los *.integration.test.ts contra Po
     const result = runProbeIntegrationTest({ DATABASE_URL: 'postgres://nobody:nothing@127.0.0.1:1/none' });
     assert.equal(typeof result.status, 'number');
     assert.notEqual(result.status, 0, result.stdout);
+    assert.doesNotMatch(`${result.stdout}${result.stderr}`, /ERR_MODULE_NOT_FOUND/);
     assert.match(result.stdout, /(?:ℹ|#) skipped 0/);
   });
 
@@ -49,6 +50,7 @@ describe('R13: pnpm test:integration ejecuta los *.integration.test.ts contra Po
     const result = runProbeIntegrationTest({});
     const elapsedMs = performance.now() - started;
     assert.notEqual(result.status, 0, result.stdout);
+    assert.doesNotMatch(`${result.stdout}${result.stderr}`, /ERR_MODULE_NOT_FOUND/);
     assert.match(result.stdout, /(?:ℹ|#) skipped 0/);
     // Sin handles vivos: el hijo debe terminar pronto en lugar de colgarse
     // (~60 s antes del fix, cuando la sonda abría un pool con URL vacía).

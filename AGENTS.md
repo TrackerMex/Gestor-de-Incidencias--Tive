@@ -48,6 +48,7 @@ duplica.
 | `.claude/agents/` | Definiciones de subagentes (leader, spec_author, explorer, implementer, reviewer) | Si orquestas trabajo |
 | `.claude/skills/` | Catálogo en `.claude/skills/README.md`. Cada skill tiene su propio `SKILL.md` | El leader usa `find-skills` para buscar capacidades y el implementer usa `systematic-debugging` ante fallos inesperados |
 | `init.config.sh` | Comandos de build/test/lint específicos de este proyecto | Antes de correr `init.sh` por primera vez |
+| `tooling/` | Herramientas del repo: `alias-hook.ts`, el hook de Node que resuelve el alias `@/` (#23), cargado con `--import` en los scripts y en los procesos hijos | Si Node no resuelve `@/` en un script o en un proceso hijo |
 | ver `docs/architecture.md` | Dónde vive el código de la aplicación y cómo se organiza | Para implementar |
 
 ---

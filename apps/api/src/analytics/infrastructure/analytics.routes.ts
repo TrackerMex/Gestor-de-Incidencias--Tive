@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { GetAnalytics } from '../application/get-analytics.use-case.ts';
-import { InvalidAnalyticsInputError } from '../domain/analytics-errors.ts';
-import type { AnalyticsRepository } from '../domain/analytics-repository.ts';
+import { GetAnalytics } from '@/analytics/application/get-analytics.use-case.ts';
+import { InvalidAnalyticsInputError } from '@/analytics/domain/analytics-errors.ts';
+import type { AnalyticsRepository } from '@/analytics/domain/analytics-repository.ts';
 
 export interface AnalyticsRouteDeps {
   readonly repository: AnalyticsRepository;

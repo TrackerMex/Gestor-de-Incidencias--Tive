@@ -1,7 +1,12 @@
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { AuditLogger } from '../../auth/domain/auth-ports.ts';
-import type { IncidentFilters } from '../../dashboard/domain/dashboard-types.ts';
-import { EXPORT_COLUMNS, toExportCells, type ExportWorkbookWriter, type IncidentExportReader } from '../domain/incident-export.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { AuditLogger } from '@/auth/domain/auth-ports.ts';
+import type { IncidentFilters } from '@/dashboard/domain/dashboard-types.ts';
+import {
+  EXPORT_COLUMNS,
+  toExportCells,
+  type ExportWorkbookWriter,
+  type IncidentExportReader,
+} from '@/incidents/domain/incident-export.ts';
 
 export interface ExportIncidentsInput {
   readonly filters: IncidentFilters;

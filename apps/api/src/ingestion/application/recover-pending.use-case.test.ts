@@ -1,9 +1,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReceivedDelivery } from '../domain/received-delivery.ts';
-import type { ReceiptStore } from '../domain/receipt-store.ts';
-import type { SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogEntry } from '../domain/ingestion-log.ts';
+import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
+import type { ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import type { SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogEntry } from '@/ingestion/domain/ingestion-log.ts';
 import { recoverPendingOnce } from './recover-pending.use-case.ts';
 
 const delivery = (receiptId: string): ReceivedDelivery => ({
@@ -85,9 +85,6 @@ describe('R7: recuperar pendientes conserva receipt_id y retira tras confirmar',
     const report = await recoverPendingOnce(deps);
     assert.deepEqual(report, { recovered: 1, kept: 0, corrupt: 1 });
     assert.deepEqual(fakes.removed, ['r-4']);
-    assert.deepEqual(fakes.logs, [
-      { receipt_id: 'r-4', category: 'recovered' },
-      { category: 'spool_corrupt' },
-    ]);
+    assert.deepEqual(fakes.logs, [{ receipt_id: 'r-4', category: 'recovered' }, { category: 'spool_corrupt' }]);
   });
 });

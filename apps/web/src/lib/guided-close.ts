@@ -43,11 +43,16 @@ export class CloseDraft {
 
 export function resolutionError(status: number | undefined): string {
   switch (status) {
-    case 400: return 'Revisa el resultado y las notas de cierre.';
-    case 401: return 'Inicia sesión para resolver.';
-    case 403: return 'No tienes permiso para resolver esta incidencia.';
-    case 409: return 'La incidencia cambió. Tus campos se conservaron. Revisa su estado antes de volver a confirmar.';
-    default: return 'No se pudo confirmar la resolución. Puedes reintentar.';
+    case 400:
+      return 'Revisa el resultado y las notas de cierre.';
+    case 401:
+      return 'Inicia sesión para resolver.';
+    case 403:
+      return 'No tienes permiso para resolver esta incidencia.';
+    case 409:
+      return 'La incidencia cambió. Tus campos se conservaron. Revisa su estado antes de volver a confirmar.';
+    default:
+      return 'No se pudo confirmar la resolución. Puedes reintentar.';
   }
 }
 

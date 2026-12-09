@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ConfigError, loadTiveConfig, type TiveClientConfig } from '../../config/config.ts';
-import { TiveApiError, TiveAuthError } from '../domain/tive-errors.ts';
+import { ConfigError, loadTiveConfig, type TiveClientConfig } from '@/config/config.ts';
+import { TiveApiError, TiveAuthError } from '@/tive-api/domain/tive-errors.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { HttpTiveApiClient } from './http-tive-api-client.ts';
 
@@ -26,7 +26,9 @@ const clientWith = (script: Scripted): HttpTiveApiClient => {
   const fetchFn: FetchFn = (url) => {
     if (url.endsWith('/authenticate')) {
       return Promise.resolve(
-        new Response(JSON.stringify({ access_token: TOKEN, token_type: 'Bearer', expires_in: '3600' }), { status: 200 }),
+        new Response(JSON.stringify({ access_token: TOKEN, token_type: 'Bearer', expires_in: '3600' }), {
+          status: 200,
+        }),
       );
     }
     const step = script[Math.min(ops, script.length - 1)] as { status?: number; body?: unknown; error?: string };
@@ -37,7 +39,11 @@ const clientWith = (script: Scripted): HttpTiveApiClient => {
   return new HttpTiveApiClient({ config: CONFIG, fetchFn, clock });
 };
 
-async function assertNoLeak(promise: Promise<unknown>, expected: new (...args: never[]) => Error, where: string): Promise<void> {
+async function assertNoLeak(
+  promise: Promise<unknown>,
+  expected: new (...args: never[]) => Error,
+  where: string,
+): Promise<void> {
   try {
     await promise;
     assert.fail(`${where}: debió lanzar`);
@@ -62,7 +68,12 @@ describe('R11: ningún error contiene secretos, tokens ni Authorization', () => 
     );
     await assertNoLeak(clientWith([{ status: 400, body: { Type: 'x' } }]).listAccounts(), TiveApiError, 'op-400');
     await assertNoLeak(
-      clientWith([{ status: 500, body: {} }, { status: 500, body: {} }, { status: 500, body: {} }, { status: 500, body: {} }]).listAccounts(),
+      clientWith([
+        { status: 500, body: {} },
+        { status: 500, body: {} },
+        { status: 500, body: {} },
+        { status: 500, body: {} },
+      ]).listAccounts(),
       TiveApiError,
       'op-500',
     );

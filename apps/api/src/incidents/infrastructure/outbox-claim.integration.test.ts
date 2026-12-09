@@ -1,13 +1,8 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleOperatorStore } from './drizzle-operator-store.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -77,9 +72,13 @@ const seedJob = async (input: {
 /** R11: reclamación exclusiva, recuperación y supersede; R9: aviso SSE al confirmar. */
 describe('R11: el outbox se reclama en exclusiva y se recupera tras interrupciones', () => {
   test('dos consumidores no reclaman el mismo trabajo', async () => {
-    const { rows: users } = await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('op@x.y', 'h', 'monitorista') RETURNING id`);
+    const { rows: users } = await pool.query(
+      `INSERT INTO users (email, password_hash, role) VALUES ('op@x.y', 'h', 'monitorista') RETURNING id`,
+    );
     const userId = (users[0] as Record<string, string>)['id'] as string;
-    const { rows: incidents } = await pool.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-1', now()) RETURNING id`);
+    const { rows: incidents } = await pool.query(
+      `INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-1', now()) RETURNING id`,
+    );
     const incidentId = (incidents[0] as Record<string, string>)['id'] as string;
     const jobId = await seedJob({ userId, incidentId });
     const storeA = new DrizzleOperatorStore(db);
@@ -95,9 +94,13 @@ describe('R11: el outbox se reclama en exclusiva y se recupera tras interrupcion
   });
 
   test('reclamo exclusivo, recuperación de reclamo vencido y supersede', async () => {
-    const { rows: users } = await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('op2@x.y', 'h', 'monitorista') RETURNING id`);
+    const { rows: users } = await pool.query(
+      `INSERT INTO users (email, password_hash, role) VALUES ('op2@x.y', 'h', 'monitorista') RETURNING id`,
+    );
     const userId = (users[0] as Record<string, string>)['id'] as string;
-    const { rows: incidents } = await pool.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-2', now()) RETURNING id`);
+    const { rows: incidents } = await pool.query(
+      `INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-2', now()) RETURNING id`,
+    );
     const incidentId = (incidents[0] as Record<string, string>)['id'] as string;
     const store = new DrizzleOperatorStore(db);
     const jobId = await seedJob({ userId, incidentId });
@@ -110,7 +113,10 @@ describe('R11: el outbox se reclama en exclusiva y se recupera tras interrupcion
     const recovered = await store.claimNext(later, 'worker-b', 300_000, 5);
     assert.ok(recovered !== null && recovered.id === jobId && recovered.attempts === 2);
     // Con 5 intentos ya no es elegible; failStuckExhausted lo cierra como failed.
-    await pool.query(`UPDATE incident_tive_outbox SET attempts = 5, claimed_at = now() - interval '1 hour' WHERE id = $1`, [jobId]);
+    await pool.query(
+      `UPDATE incident_tive_outbox SET attempts = 5, claimed_at = now() - interval '1 hour' WHERE id = $1`,
+      [jobId],
+    );
     assert.equal(await store.claimNext(new Date(), 'worker-c', 300_000, 5), null);
     const failedId = await store.failStuckExhausted(new Date(), 5);
     assert.equal(failedId, jobId);
@@ -131,9 +137,13 @@ describe('R11: el outbox se reclama en exclusiva y se recupera tras interrupcion
           resolve(String(message.payload ?? ''));
         });
       });
-      const { rows: users } = await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('op3@x.y', 'h', 'monitorista') RETURNING id`);
+      const { rows: users } = await pool.query(
+        `INSERT INTO users (email, password_hash, role) VALUES ('op3@x.y', 'h', 'monitorista') RETURNING id`,
+      );
       const userId = (users[0] as Record<string, string>)['id'] as string;
-      const { rows: incidents } = await pool.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-3', now()) RETURNING id`);
+      const { rows: incidents } = await pool.query(
+        `INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-3', now()) RETURNING id`,
+      );
       const incidentId = (incidents[0] as Record<string, string>)['id'] as string;
       const store = new DrizzleOperatorStore(db);
       const jobId = await seedJob({ userId, incidentId });

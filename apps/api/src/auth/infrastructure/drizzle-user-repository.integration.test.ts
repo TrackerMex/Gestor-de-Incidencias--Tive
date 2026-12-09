@@ -4,13 +4,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleUserRepository } from './drizzle-user-repository.ts';
 import { DrizzleAuditLogger } from './drizzle-audit-logger.ts';
 
@@ -47,18 +42,17 @@ describe('R10: audit_log existe con su migración versionada', () => {
     assert.ok(existsSync(journalPath), 'existe el journal de migraciones');
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> };
     const tags = journal.entries.map((e) => e.tag);
-    assert.ok(tags.some((t) => t.includes('audit')), `journal incluye la migración audit_log: ${tags.join(',')}`);
+    assert.ok(
+      tags.some((t) => t.includes('audit')),
+      `journal incluye la migración audit_log: ${tags.join(',')}`,
+    );
     const { rows } = await pool.query(
       `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'audit_log' ORDER BY column_name`,
     );
-    assert.deepEqual(rows.map((r) => (r as Record<string, unknown>)['column_name']), [
-      'action',
-      'actor_user_id',
-      'detail',
-      'id',
-      'occurred_at',
-      'target_id',
-    ]);
+    assert.deepEqual(
+      rows.map((r) => (r as Record<string, unknown>)['column_name']),
+      ['action', 'actor_user_id', 'detail', 'id', 'occurred_at', 'target_id'],
+    );
   });
 });
 
@@ -85,11 +79,14 @@ describe('R7: DrizzleUserRepository persiste y busca usuarios', () => {
   test('duplicado por email (case-insensitive) lanza DuplicateEmailError sin filtrar el hash', async () => {
     const repo = new DrizzleUserRepository(db);
     await repo.create({ email: 'dup@example.com', passwordHash: 'hash-1', role: 'monitorista' });
-    await assert.rejects(repo.create({ email: 'DUP@example.com', passwordHash: 'hash-2', role: 'admin' }), (error: unknown) => {
-      assert.match(String((error as Error).name), /DuplicateEmailError/);
-      assert.equal(String((error as Error).message).includes('hash-2'), false);
-      return true;
-    });
+    await assert.rejects(
+      repo.create({ email: 'DUP@example.com', passwordHash: 'hash-2', role: 'admin' }),
+      (error: unknown) => {
+        assert.match(String((error as Error).name), /DuplicateEmailError/);
+        assert.equal(String((error as Error).message).includes('hash-2'), false);
+        return true;
+      },
+    );
     await clean();
   });
 
@@ -105,8 +102,17 @@ describe('R6: DrizzleAuditLogger persiste actor, acción y objetivo', () => {
     const repo = new DrizzleUserRepository(db);
     const logger = new DrizzleAuditLogger(db);
     const actor = await repo.create({ email: 'actor@example.com', passwordHash: 'hash-SECRETO-xyz', role: 'admin' });
-    const target = await repo.create({ email: 'objetivo@example.com', passwordHash: 'hash-SECRETO-xyz', role: 'monitorista' });
-    await logger.log({ actorUserId: actor.id, action: 'users:create', targetId: target.id, detail: { email: target.email } });
+    const target = await repo.create({
+      email: 'objetivo@example.com',
+      passwordHash: 'hash-SECRETO-xyz',
+      role: 'monitorista',
+    });
+    await logger.log({
+      actorUserId: actor.id,
+      action: 'users:create',
+      targetId: target.id,
+      detail: { email: target.email },
+    });
     const { rows } = await pool.query(`SELECT actor_user_id, action, target_id, detail, occurred_at FROM audit_log`);
     assert.equal(rows.length, 1);
     const row = rows[0] as Record<string, unknown>;

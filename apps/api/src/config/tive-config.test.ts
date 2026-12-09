@@ -47,14 +47,17 @@ describe('R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido'
       ['TIVE_TOKEN_REFRESH_MARGIN_S', { ...BASE_ENV, TIVE_TOKEN_REFRESH_MARGIN_S: '-1' }],
     ];
     for (const [name, env] of cases) {
-      assert.throws(() => loadTiveConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, new RegExp(name));
-        for (const value of Object.values(env)) {
-          if (value !== '') assert.equal(error.message.includes(value), false, `fuga de "${value}"`);
-        }
-        return true;
-      });
+      assert.throws(
+        () => loadTiveConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, new RegExp(name));
+          for (const value of Object.values(env)) {
+            if (value !== '') assert.equal(error.message.includes(value), false, `fuga de "${value}"`);
+          }
+          return true;
+        },
+      );
     }
   });
 
@@ -67,10 +70,7 @@ describe('R1: loadTiveConfig lee credenciales de Tive solo del entorno recibido'
       'TIVE_API_TIMEOUT_MS',
       'TIVE_TOKEN_REFRESH_MARGIN_S',
     ]) {
-      assert.ok(
-        (CONFIG_ENV_VARS as readonly string[]).includes(name),
-        `${name} falta en CONFIG_ENV_VARS`,
-      );
+      assert.ok((CONFIG_ENV_VARS as readonly string[]).includes(name), `${name} falta en CONFIG_ENV_VARS`);
     }
   });
 });

@@ -16,9 +16,7 @@ const dateTime = new Intl.DateTimeFormat('es-MX', {
 
 /** `YYYY-MM-DD HH:mm:ss` en México (tooltip, resumen y fechas del detalle). */
 export function formatMxDateTime(iso: string): string {
-  const parts = Object.fromEntries(
-    dateTime.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
-  );
+  const parts = Object.fromEntries(dateTime.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
   return `${parts['year']}-${parts['month']}-${parts['day']} ${parts['hour']}:${parts['minute']}:${parts['second']}`;
 }
 

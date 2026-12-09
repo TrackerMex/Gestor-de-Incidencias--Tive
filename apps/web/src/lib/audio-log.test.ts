@@ -35,7 +35,10 @@ describe('R11: la bitácora guarda emitidos e informativos con hora UTC', () => 
       alertTypeLabel: 'Temperatura alta',
       deviceId: 'dev-1',
     });
-    log.finishAviso('i-1', 'ended', [{ channel: 'sound', result: 'ended' }, { channel: 'voice', result: 'ended' }]);
+    log.finishAviso('i-1', 'ended', [
+      { channel: 'sound', result: 'ended' },
+      { channel: 'voice', result: 'ended' },
+    ]);
     const entries = log.list();
     assert.equal(entries.length, 1);
     assert.deepEqual(entries[0], {
@@ -57,10 +60,7 @@ describe('R11: la bitácora guarda emitidos e informativos con hora UTC', () => 
   test('informativas de recuperación no cuentan como emitidas y llevan su nota', () => {
     const storage = memoryStorage();
     const log = new AudioLog(storage, () => new Date('2026-12-01T00:30:00.000Z'));
-    log.addInfo(
-      { incidentId: 'i-9', severity: 'relevante', alertTypeLabel: 'T', deviceId: 'd' },
-      'recovered',
-    );
+    log.addInfo({ incidentId: 'i-9', severity: 'relevante', alertTypeLabel: 'T', deviceId: 'd' }, 'recovered');
     const entries = log.list();
     assert.equal(entries.length, 1);
     assert.equal(entries[0]?.kind, 'info');
@@ -102,6 +102,9 @@ describe('R11: la bitácora guarda emitidos e informativos con hora UTC', () => 
     const first = new AudioLog(storage, () => new Date('2026-12-01T00:00:00.000Z'));
     first.addInfo({ incidentId: 'i-1', severity: 'critica', alertTypeLabel: 'T', deviceId: 'd' }, 'recovered');
     const second = new AudioLog(storage, () => new Date('2026-12-02T00:00:00.000Z'));
-    assert.deepEqual(second.list().map((e) => e.incidentId), ['i-1']);
+    assert.deepEqual(
+      second.list().map((e) => e.incidentId),
+      ['i-1'],
+    );
   });
 });

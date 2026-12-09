@@ -2,10 +2,14 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { createHmac } from 'node:crypto';
-import type { StoredUser, UserRepository } from '../../auth/domain/auth-ports.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import type { OperatorActionStore, RequeueCommand } from '../domain/operator-action-ports.ts';
-import { OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
+import type { StoredUser, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import type { OperatorActionStore, RequeueCommand } from '@/incidents/domain/operator-action-ports.ts';
+import {
+  OperatorConflictError,
+  OperatorForbiddenError,
+  OperatorNotFoundError,
+} from '@/incidents/domain/operator-action-errors.ts';
 import { createOperatorRoutes, type OperatorRouteDeps } from './operator.routes.ts';
 
 const SECRET = 'test-operator-secret-que-supera-32-chars!!';
@@ -32,11 +36,25 @@ const makeDeps = (): { deps: OperatorRouteDeps; db: FakeDb; sessions: HmacSessio
     calls: [],
   };
   const sessions = new HmacSessionService({ secret: SECRET, ttlSeconds: 3600 });
-  const users: StoredUser[] = [user('u-admin', 'admin@example.com', 'admin'), user('u-mon', 'mon@example.com', 'monitorista')];
+  const users: StoredUser[] = [
+    user('u-admin', 'admin@example.com', 'admin'),
+    user('u-mon', 'mon@example.com', 'monitorista'),
+  ];
   const store: OperatorActionStore = {
     getIncidentContext: (id: string) => {
       const row = db.incidents.get(id);
-      return Promise.resolve(row === undefined ? null : { id, status: row.status, shipmentId: row.shipmentId, alertId: row.alertId, alertType: 'temperature', raw: {} });
+      return Promise.resolve(
+        row === undefined
+          ? null
+          : {
+              id,
+              status: row.status,
+              shipmentId: row.shipmentId,
+              alertId: row.alertId,
+              alertType: 'temperature',
+              raw: {},
+            },
+      );
     },
     applyAttend: (input) => {
       db.calls.push('applyAttend');
@@ -46,13 +64,27 @@ const makeDeps = (): { deps: OperatorRouteDeps; db: FakeDb; sessions: HmacSessio
       const prior = db.receipts.get(key);
       if (prior !== undefined) {
         if (prior.contentHash !== JSON.stringify(input.content)) throw new OperatorConflictError(row.status);
-        return Promise.resolve({ receiptId: prior.receiptId, status: row.status as 'open', syncStatus: 'pending' as const, syncReason: null, jobId: 'job-replay', reused: true });
+        return Promise.resolve({
+          receiptId: prior.receiptId,
+          status: row.status as 'open',
+          syncStatus: 'pending' as const,
+          syncReason: null,
+          jobId: 'job-replay',
+          reused: true,
+        });
       }
       if (input.expectedStatus !== row.status) throw new OperatorConflictError(row.status);
       row.status = 'in_progress';
       const receiptId = `op-${db.receipts.size + 1}`;
       db.receipts.set(key, { contentHash: JSON.stringify(input.content), receiptId });
-      return Promise.resolve({ receiptId, status: 'in_progress' as const, syncStatus: 'pending' as const, syncReason: null, jobId: 'job-1', reused: false });
+      return Promise.resolve({
+        receiptId,
+        status: 'in_progress' as const,
+        syncStatus: 'pending' as const,
+        syncReason: null,
+        jobId: 'job-1',
+        reused: false,
+      });
     },
     applyResolve: (input) => {
       db.calls.push('applyResolve');
@@ -62,12 +94,26 @@ const makeDeps = (): { deps: OperatorRouteDeps; db: FakeDb; sessions: HmacSessio
       const prior = db.receipts.get(key);
       if (prior !== undefined) {
         if (prior.contentHash !== JSON.stringify(input)) throw new OperatorConflictError(row.status);
-        return Promise.resolve({ receiptId: prior.receiptId, status: row.status as 'resolved', syncStatus: 'pending' as const, syncReason: null, jobId: 'job-replay', reused: true });
+        return Promise.resolve({
+          receiptId: prior.receiptId,
+          status: row.status as 'resolved',
+          syncStatus: 'pending' as const,
+          syncReason: null,
+          jobId: 'job-replay',
+          reused: true,
+        });
       }
       row.status = 'resolved';
       const receiptId = `op-r-${db.receipts.size + 1}`;
       db.receipts.set(key, { contentHash: JSON.stringify(input), receiptId });
-      return Promise.resolve({ receiptId, status: 'resolved' as const, syncStatus: 'pending' as const, syncReason: null, jobId: 'job-2', reused: false });
+      return Promise.resolve({
+        receiptId,
+        status: 'resolved' as const,
+        syncStatus: 'pending' as const,
+        syncReason: null,
+        jobId: 'job-2',
+        reused: false,
+      });
     },
     addObservation: (input) => {
       db.calls.push('addObservation');
@@ -77,7 +123,14 @@ const makeDeps = (): { deps: OperatorRouteDeps; db: FakeDb; sessions: HmacSessio
     requeue: (input: RequeueCommand) => {
       db.calls.push('requeue');
       if (input.actor.role !== 'admin') throw new OperatorForbiddenError('solo admin');
-      return Promise.resolve({ receiptId: 'op-q', status: 'resolved' as const, syncStatus: 'pending' as const, syncReason: null, jobId: 'job-q', reused: false });
+      return Promise.resolve({
+        receiptId: 'op-q',
+        status: 'resolved' as const,
+        syncStatus: 'pending' as const,
+        syncReason: null,
+        jobId: 'job-q',
+        reused: false,
+      });
     },
   };
   const deps: OperatorRouteDeps = {
@@ -85,7 +138,12 @@ const makeDeps = (): { deps: OperatorRouteDeps; db: FakeDb; sessions: HmacSessio
     operations: {
       getOperations: () => Promise.resolve(null),
     },
-    catalog: async () => ({ severity: 'critica', protocolSteps: ['Paso 1'], responseTargetMinutes: 5, catalogPending: false }),
+    catalog: async () => ({
+      severity: 'critica',
+      protocolSteps: ['Paso 1'],
+      responseTargetMinutes: 5,
+      catalogPending: false,
+    }),
     sessions,
     users: {
       findByEmail: (email: string) => Promise.resolve(users.find((u) => u.email.toLowerCase() === email) ?? null),
@@ -103,8 +161,12 @@ const tokenFor = (sessions: HmacSessionService, userId: string, role: 'admin' | 
   `tive_session=${sessions.issue({ id: userId, role }).token}`;
 
 const expiredToken = (secret: string): string => {
-  const payload = Buffer.from(JSON.stringify({ sub: 'u-mon', role: 'monitorista', exp: 1 }), 'utf8').toString('base64url');
-  const sig = createHmac('sha256', Buffer.from(secret, 'utf8')).update(Buffer.from(payload, 'base64url')).digest('base64url');
+  const payload = Buffer.from(JSON.stringify({ sub: 'u-mon', role: 'monitorista', exp: 1 }), 'utf8').toString(
+    'base64url',
+  );
+  const sig = createHmac('sha256', Buffer.from(secret, 'utf8'))
+    .update(Buffer.from(payload, 'base64url'))
+    .digest('base64url');
   return `tive_session=${payload}.${sig}`;
 };
 
@@ -151,14 +213,25 @@ describe('R1: requireAuth y permiso protegen las rutas operativas', () => {
 
   test('sin auth configurado → 503 en las cuatro acciones', async () => {
     const { deps } = makeDeps();
-    const app = new Hono().route('/api/incidents', createOperatorRoutes({ store: deps.store, catalog: deps.catalog, operations: { getOperations: () => Promise.resolve(null) } }));
+    const app = new Hono().route(
+      '/api/incidents',
+      createOperatorRoutes({
+        store: deps.store,
+        catalog: deps.catalog,
+        operations: { getOperations: () => Promise.resolve(null) },
+      }),
+    );
     for (const path of [
       '/api/incidents/11111111-1111-4111-8111-111111111111/attend',
       '/api/incidents/11111111-1111-4111-8111-111111111111/resolve',
       '/api/incidents/11111111-1111-4111-8111-111111111111/observations',
       '/api/incidents/11111111-1111-4111-8111-111111111111/sync/requeue',
     ]) {
-      const res = await app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const res = await app.request(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
       assert.equal(res.status, 503, path);
     }
   });
@@ -199,7 +272,12 @@ describe('R6: idempotencia y conflictos en Atender', () => {
     const res = await app.request('/api/incidents/11111111-1111-4111-8111-111111111111/resolve', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ expectedStatus: 'in_progress', outcome: 'false_alarm', closingNotes: 'notas', idempotencyKey: key }),
+      body: JSON.stringify({
+        expectedStatus: 'in_progress',
+        outcome: 'false_alarm',
+        closingNotes: 'notas',
+        idempotencyKey: key,
+      }),
     });
     assert.equal(res.status, 409);
     assert.deepEqual(await res.json(), { error: 'conflict', status: 'in_progress' });

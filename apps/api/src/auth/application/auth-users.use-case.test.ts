@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { StoredUser, UserRepository, AuditLogger } from '../domain/auth-ports.ts';
-import { DuplicateEmailError, InvalidInputError, UserNotFoundError } from '../domain/auth-errors.ts';
+import type { StoredUser, UserRepository, AuditLogger } from '@/auth/domain/auth-ports.ts';
+import { DuplicateEmailError, InvalidInputError, UserNotFoundError } from '@/auth/domain/auth-errors.ts';
 import { ListUsers } from './list-users.use-case.ts';
 import { CreateUser } from './create-user.use-case.ts';
 import { ChangeUserRole } from './change-user-role.use-case.ts';
@@ -17,7 +17,9 @@ const user = (overrides: Partial<StoredUser> = {}): StoredUser => ({
   ...overrides,
 });
 
-const makeUsers = (stored: StoredUser[] = [user(), user({ id: 'u-2', email: 'admin@example.com', role: 'admin' })]): UserRepository & { created: StoredUser[]; touched: string[] } => {
+const makeUsers = (
+  stored: StoredUser[] = [user(), user({ id: 'u-2', email: 'admin@example.com', role: 'admin' })],
+): UserRepository & { created: StoredUser[]; touched: string[] } => {
   const repo: UserRepository & { created: StoredUser[]; touched: string[] } = {
     created: [],
     touched: [],
@@ -54,10 +56,13 @@ const makeUsers = (stored: StoredUser[] = [user(), user({ id: 'u-2', email: 'adm
 
 const audit = (): AuditLogger & { entries: unknown[] } => {
   const entries: unknown[] = [];
-  return { entries, log: (entry) => {
-    entries.push(entry);
-    return Promise.resolve();
-  } };
+  return {
+    entries,
+    log: (entry) => {
+      entries.push(entry);
+      return Promise.resolve();
+    },
+  };
 };
 
 const fakeHasher = {
@@ -78,7 +83,10 @@ describe('R7: gestión de usuarios solo para admin', () => {
   test('crear usuario válido hashea, guarda y audita sin exponer el hash', async () => {
     const users = makeUsers();
     const logs = audit();
-    const created = await new CreateUser(users, fakeHasher, logs).execute({ email: 'Nuevo@Example.com', password: 'secreta-123', role: 'monitorista' }, 'u-2');
+    const created = await new CreateUser(users, fakeHasher, logs).execute(
+      { email: 'Nuevo@Example.com', password: 'secreta-123', role: 'monitorista' },
+      'u-2',
+    );
     assert.deepEqual(created, { id: 'u-new', email: 'Nuevo@Example.com', role: 'monitorista' });
     assert.equal(users.created[0]?.passwordHash, 'hashed:secreta-123');
     assert.equal(logs.entries.length, 1);
@@ -98,8 +106,14 @@ describe('R7: gestión de usuarios solo para admin', () => {
   test('contraseña corta o rol inválido dan InvalidInputError', async () => {
     const users = makeUsers();
     const create = new CreateUser(users, fakeHasher, audit());
-    await assert.rejects(create.execute({ email: 'a@b.c', password: 'corta', role: 'monitorista' }, 'u-2'), InvalidInputError);
-    await assert.rejects(create.execute({ email: 'a@b.c', password: 'suficiente-123', role: 'super' as never }, 'u-2'), InvalidInputError);
+    await assert.rejects(
+      create.execute({ email: 'a@b.c', password: 'corta', role: 'monitorista' }, 'u-2'),
+      InvalidInputError,
+    );
+    await assert.rejects(
+      create.execute({ email: 'a@b.c', password: 'suficiente-123', role: 'super' as never }, 'u-2'),
+      InvalidInputError,
+    );
   });
 
   test('cambiar rol actualiza, audita y devuelve sin hash; inexistente da UserNotFoundError', async () => {
@@ -108,7 +122,10 @@ describe('R7: gestión de usuarios solo para admin', () => {
     const updated = await new ChangeUserRole(users, logs).execute({ userId: 'u-1', role: 'admin' }, 'u-2');
     assert.deepEqual(updated, { id: 'u-1', email: 'op@example.com', role: 'admin' });
     assert.equal(logs.entries.length, 1);
-    await assert.rejects(new ChangeUserRole(users, logs).execute({ userId: 'nope', role: 'admin' }, 'u-2'), UserNotFoundError);
+    await assert.rejects(
+      new ChangeUserRole(users, logs).execute({ userId: 'nope', role: 'admin' }, 'u-2'),
+      UserNotFoundError,
+    );
   });
 });
 
@@ -116,7 +133,10 @@ describe('R6: auditoría persistente con actorUserId, action y targetId', () => 
   test('CreateUser registra quién, qué y sobre quién sin secretos', async () => {
     const users = makeUsers();
     const logs = audit();
-    await new CreateUser(users, fakeHasher, logs).execute({ email: 'nuevo@example.com', password: 'secreta-123', role: 'monitorista' }, 'u-admin');
+    await new CreateUser(users, fakeHasher, logs).execute(
+      { email: 'nuevo@example.com', password: 'secreta-123', role: 'monitorista' },
+      'u-admin',
+    );
     assert.equal(logs.entries.length, 1);
     const entry = logs.entries[0] as Record<string, unknown>;
     assert.equal(entry['actorUserId'], 'u-admin');

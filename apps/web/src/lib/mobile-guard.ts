@@ -8,7 +8,7 @@ export const guardTabs = [
   { value: 'historico', label: 'Histórico' },
   { value: 'turno', label: 'Turno' },
 ] as const;
-export type GuardTab = typeof guardTabs[number]['value'];
+export type GuardTab = (typeof guardTabs)[number]['value'];
 
 const urlOf = (href: string) => new URL(href, 'https://guardia.example.test');
 
@@ -49,7 +49,8 @@ export function guardPublicFilters(href: string): URLSearchParams {
   const view = params.get('view');
   if (view === 'critical' || view === 'unattended' || view === 'simulations') query.set('view', view);
   for (const [source, target, format] of [
-    ['fromDay', 'from', mxDayStartUtc], ['toDay', 'to', mxDayEndUtc],
+    ['fromDay', 'from', mxDayStartUtc],
+    ['toDay', 'to', mxDayEndUtc],
   ] as const) {
     const day = params.get(source);
     if (day === null || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;

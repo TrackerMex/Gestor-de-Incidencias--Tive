@@ -1,15 +1,10 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import { createApp } from '../../app.ts';
-import { CheckHealth } from '../../health/application/check-health.use-case.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
+import { createApp } from '@/app.ts';
+import { CheckHealth } from '@/health/application/check-health.use-case.ts';
 import { DrizzleAnalyticsRepository } from './drizzle-analytics-repository.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -117,10 +112,12 @@ test('R1: cuenta dispositivos únicos de lecturas e incidencias en el mismo peri
     const request = new URLSearchParams({ from, to });
     const response = await app().request(`/api/analytics?${request}`);
     assert.equal(response.status, 200);
-    const body = await response.json() as Record<string, unknown>;
+    const body = (await response.json()) as Record<string, unknown>;
     return [
-      body['monitoredDeviceCount'], body['devicesWithIncidentsCount'],
-      body['devicesWithoutIncidentsCount'], body['totalIncidents'],
+      body['monitoredDeviceCount'],
+      body['devicesWithIncidentsCount'],
+      body['devicesWithoutIncidentsCount'],
+      body['totalIncidents'],
     ];
   };
 

@@ -15,7 +15,9 @@ const OUTCOMES: readonly string[] = ['resolved_with_contact', 'false_alarm', 'es
 
 /** Resultado válido de la maqueta o null. */
 export function validOutcome(value: unknown): ResolveOutcome | null {
-  return typeof value === 'string' && (OUTCOMES as readonly string[]).includes(value) ? (value as ResolveOutcome) : null;
+  return typeof value === 'string' && (OUTCOMES as readonly string[]).includes(value)
+    ? (value as ResolveOutcome)
+    : null;
 }
 
 /** Notas de cierre recortadas o null si están ausentes o en blanco. */

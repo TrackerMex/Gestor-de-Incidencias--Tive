@@ -15,7 +15,10 @@ describe('R9: la selección de voz prefiere es-MX sin distinguir mayúsculas', (
 
   test('sin es-MX usa otra variante de español', () => {
     assert.deepEqual(
-      selectVoice([{ name: 'English', lang: 'en-US' }, { name: 'Jorge', lang: 'es-US' }]),
+      selectVoice([
+        { name: 'English', lang: 'en-US' },
+        { name: 'Jorge', lang: 'es-US' },
+      ]),
       { name: 'Jorge', lang: 'es-US' },
     );
   });

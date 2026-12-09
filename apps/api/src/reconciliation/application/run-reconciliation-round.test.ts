@@ -1,19 +1,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import type {
-  Device,
-  Shipment,
-  TiveAlert,
-  TrackerDataPoint,
-} from '../../tive-api/domain/tive-types.ts';
-import type { NormalizedAlert, NormalizedReading } from '../../processing/domain/normalize.ts';
-import type { AlertLifecycleIdentity, IncidentLifecycle } from '../../incidents/domain/incident-lifecycle.ts';
-import type {
-  CheckpointStore,
-  ReconciliationStatusStore,
-} from '../domain/reconciliation-ports.ts';
-import type { ActiveShipmentSnapshot, ShipmentCheckpointState } from '../domain/reconciliation-types.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import type { Device, Shipment, TiveAlert, TrackerDataPoint } from '@/tive-api/domain/tive-types.ts';
+import type { NormalizedAlert, NormalizedReading } from '@/processing/domain/normalize.ts';
+import type { AlertLifecycleIdentity, IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
+import type { CheckpointStore, ReconciliationStatusStore } from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ActiveShipmentSnapshot, ShipmentCheckpointState } from '@/reconciliation/domain/reconciliation-types.ts';
 import { RunReconciliationRound } from './run-reconciliation-round.use-case.ts';
 
 const T0 = new Date('2026-12-08T00:00:00.000Z');
@@ -41,7 +33,9 @@ const fakeTive = (canned: CannedTive): TiveApiClient => {
       if (states === 'Completed' && canned.failCompleted !== undefined) return Promise.reject(canned.failCompleted);
       if (params?.shipmentIds !== undefined) {
         const wanted = new Set(params.shipmentIds);
-        return Promise.resolve((canned.active ?? []).filter((s) => wanted.has(s.shipmentId ?? '') || wanted.has(s.publicShipmentId ?? '')));
+        return Promise.resolve(
+          (canned.active ?? []).filter((s) => wanted.has(s.shipmentId ?? '') || wanted.has(s.publicShipmentId ?? '')),
+        );
       }
       return Promise.resolve(states === 'Completed' ? (canned.completed ?? []) : (canned.active ?? []));
     },
@@ -189,7 +183,10 @@ const memoryAlerts = (): {
   };
 };
 
-const memoryLifecycle = (): IncidentLifecycle & { opened: AlertLifecycleIdentity[]; closed: AlertLifecycleIdentity[] } => {
+const memoryLifecycle = (): IncidentLifecycle & {
+  opened: AlertLifecycleIdentity[];
+  closed: AlertLifecycleIdentity[];
+} => {
   const opened: AlertLifecycleIdentity[] = [];
   const closed: AlertLifecycleIdentity[] = [];
   return {
@@ -221,7 +218,10 @@ const restAlert = (alertId: string, deviceId: string, reasons: string[]): TiveAl
   details: [{ type: 'TEMP_HIGH', reasons }],
 });
 
-const depsOf = (canned: CannedTive, checkpoints?: MemoryCheckpoint): {
+const depsOf = (
+  canned: CannedTive,
+  checkpoints?: MemoryCheckpoint,
+): {
   deps: ConstructorParameters<typeof RunReconciliationRound>[0];
   checkpoints: MemoryCheckpoint;
   status: ReturnType<typeof memoryStatus>;
@@ -268,7 +268,10 @@ describe('R2: recuperación de activos con ventana y alcance', () => {
     const calls: string[] = [];
     const { deps } = depsOf({
       calls,
-      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }, { publicShipmentId: 'P2', deviceIds: [] }],
+      active: [
+        { shipmentId: 'S1', deviceIds: ['D1'] },
+        { publicShipmentId: 'P2', deviceIds: [] },
+      ],
       tracker: { S1: [point('D1', '2026-12-07T23:30:00Z')], P2: [] },
       alerts: { S1: [], P2: [] },
       devices: { D1: { deviceId: 'D1', transmissionIntervalMinutes: 15 } },
@@ -287,7 +290,15 @@ describe('R2: recuperación de activos con ventana y alcance', () => {
     const { deps } = depsOf(
       { calls, active: [{ shipmentId: 'S1', deviceIds: ['D1'] }], tracker: { S1: [] }, alerts: { S1: [] } },
       memoryCheckpoints([
-        { shipmentId: 'S1', cursorAt: new Date('2026-12-07T20:00:00.000Z'), consecutiveFailures: 0, parked: false, parkedAt: null, lastAttemptAt: new Date('2026-12-07T20:00:00.000Z'), closed: false },
+        {
+          shipmentId: 'S1',
+          cursorAt: new Date('2026-12-07T20:00:00.000Z'),
+          consecutiveFailures: 0,
+          parked: false,
+          parkedAt: null,
+          lastAttemptAt: new Date('2026-12-07T20:00:00.000Z'),
+          closed: false,
+        },
       ]),
     );
     await new RunReconciliationRound(deps).execute(roundInput());
@@ -298,14 +309,20 @@ describe('R2: recuperación de activos con ventana y alcance', () => {
     const calls: string[] = [];
     const { deps, checkpoints } = depsOf({
       calls,
-      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }, { shipmentId: 'SX', deviceIds: ['DX'] }],
+      active: [
+        { shipmentId: 'S1', deviceIds: ['D1'] },
+        { shipmentId: 'SX', deviceIds: ['DX'] },
+      ],
       tracker: { SX: [point('DX', '2026-12-07T23:00:00Z')] },
       alerts: { SX: [] },
     });
     const result = await new RunReconciliationRound(deps).execute(roundInput({ kind: 'shipment', shipmentId: 'SX' }));
     assert.equal(result.shipmentsProcessed, 1);
     assert.ok(!calls.some((c) => c.startsWith('tracker:S1:')), calls.join(','));
-    assert.ok(calls.some((c) => c.startsWith('tracker:SX:')), calls.join(','));
+    assert.ok(
+      calls.some((c) => c.startsWith('tracker:SX:')),
+      calls.join(','),
+    );
     assert.equal(checkpoints.states.get('SX')?.consecutiveFailures, 0);
     assert.equal(checkpoints.states.has('S1'), false);
   });
@@ -324,7 +341,15 @@ describe('R3: consulta final y cierre de envíos completados', () => {
         alerts: { SA: [], S9: [] },
       },
       memoryCheckpoints([
-        { shipmentId: 'S9', cursorAt: new Date('2026-12-07T20:00:00.000Z'), consecutiveFailures: 0, parked: false, parkedAt: null, lastAttemptAt: new Date('2026-12-07T20:00:00.000Z'), closed: false },
+        {
+          shipmentId: 'S9',
+          cursorAt: new Date('2026-12-07T20:00:00.000Z'),
+          consecutiveFailures: 0,
+          parked: false,
+          parkedAt: null,
+          lastAttemptAt: new Date('2026-12-07T20:00:00.000Z'),
+          closed: false,
+        },
       ]),
     );
     const result = await new RunReconciliationRound(deps).execute(roundInput());
@@ -354,7 +379,10 @@ describe('R5: conteo, checkpoint por envío y apartados', () => {
   test('un envío fallido conserva su cursor mientras los sanos avanzan a roundStartedAt', async () => {
     const failure = new Error('tive caído');
     const { deps, checkpoints } = depsOf({
-      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }, { shipmentId: 'S2', deviceIds: ['D2'] }],
+      active: [
+        { shipmentId: 'S1', deviceIds: ['D1'] },
+        { shipmentId: 'S2', deviceIds: ['D2'] },
+      ],
       tracker: { S1: [point('D1', '2026-12-07T23:00:00Z')], S2: failure },
       alerts: { S1: [], S2: [] },
     });
@@ -377,7 +405,15 @@ describe('R5: conteo, checkpoint por envío y apartados', () => {
         alerts: { S2: [] },
       },
       memoryCheckpoints([
-        { shipmentId: 'S2', cursorAt: new Date('2026-12-07T20:00:00.000Z'), consecutiveFailures: 4, parked: false, parkedAt: null, lastAttemptAt: new Date('2026-12-07T20:00:00.000Z'), closed: false },
+        {
+          shipmentId: 'S2',
+          cursorAt: new Date('2026-12-07T20:00:00.000Z'),
+          consecutiveFailures: 4,
+          parked: false,
+          parkedAt: null,
+          lastAttemptAt: new Date('2026-12-07T20:00:00.000Z'),
+          closed: false,
+        },
       ]),
     );
     const result = await new RunReconciliationRound(deps).execute(roundInput());
@@ -439,7 +475,10 @@ describe('R5: conteo, checkpoint por envío y apartados', () => {
     const freshResult = await new RunReconciliationRound(fresh.deps).execute(roundInput());
     assert.equal(freshResult.shipmentsProcessed, 0);
 
-    const aged = depsOf(canned(), memoryCheckpoints([{ ...parked, lastAttemptAt: new Date('2026-12-07T22:00:00.000Z') }]));
+    const aged = depsOf(
+      canned(),
+      memoryCheckpoints([{ ...parked, lastAttemptAt: new Date('2026-12-07T22:00:00.000Z') }]),
+    );
     const agedResult = await new RunReconciliationRound(aged.deps).execute(roundInput());
     assert.equal(agedResult.shipmentsProcessed, 1);
   });
@@ -518,14 +557,20 @@ describe('R10: instantánea de envíos activos e intervalos por ronda', () => {
     const calls: string[] = [];
     const { deps, context } = depsOf({
       calls,
-      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }, { shipmentId: 'SX', deviceIds: ['DX'] }],
+      active: [
+        { shipmentId: 'S1', deviceIds: ['D1'] },
+        { shipmentId: 'SX', deviceIds: ['DX'] },
+      ],
       tracker: { SX: [] },
       alerts: { SX: [] },
     });
     const result = await new RunReconciliationRound(deps).execute(roundInput({ kind: 'shipment', shipmentId: 'SX' }));
     assert.equal(result.shipmentsProcessed, 1);
     assert.equal(context.saved.length, 1);
-    assert.deepEqual((context.saved[0] as ActiveShipmentSnapshot).shipments.map((s) => s.shipmentId).sort(), ['S1', 'SX']);
+    assert.deepEqual((context.saved[0] as ActiveShipmentSnapshot).shipments.map((s) => s.shipmentId).sort(), [
+      'S1',
+      'SX',
+    ]);
     assert.ok(!calls.some((c) => c.startsWith('tracker:S1:')));
   });
 
@@ -538,13 +583,16 @@ describe('R10: instantánea de envíos activos e intervalos por ronda', () => {
     await new RunReconciliationRound(deps).execute(roundInput());
     const snapshot = context.saved[0] as ActiveShipmentSnapshot;
     // S1 no trae deviceIds y el detalle tampoco: asociaciones desconocidas.
-    assert.deepEqual(snapshot.shipments.find((s) => s.shipmentId === 'S1'), {
-      shipmentId: 'S1',
-      publicShipmentId: null,
-      startedAt: null,
-      devices: [],
-      devicesUnknown: true,
-    });
+    assert.deepEqual(
+      snapshot.shipments.find((s) => s.shipmentId === 'S1'),
+      {
+        shipmentId: 'S1',
+        publicShipmentId: null,
+        startedAt: null,
+        devices: [],
+        devicesUnknown: true,
+      },
+    );
     assert.equal(snapshot.shipments.find((s) => s.shipmentId === 'S2')?.devicesUnknown, false);
   });
 
@@ -558,12 +606,19 @@ describe('R10: instantánea de envíos activos e intervalos por ronda', () => {
     const result = await new RunReconciliationRound(deps).execute(roundInput());
     assert.equal(result.status, 'ok');
     const devices = (context.saved[0] as ActiveShipmentSnapshot).shipments[0]?.devices;
-    assert.deepEqual(devices?.map((d) => d.transmissionIntervalMinutes), [null, null, null]);
+    assert.deepEqual(
+      devices?.map((d) => d.transmissionIntervalMinutes),
+      [null, null, null],
+    );
   });
 
   test('si el listado falla se conserva la instantánea y hora previas', async () => {
     const failure = new Error('tive caído');
-    const seeded = depsOf({ active: [{ shipmentId: 'S1', deviceIds: ['D1'] }], tracker: { S1: [] }, alerts: { S1: [] } });
+    const seeded = depsOf({
+      active: [{ shipmentId: 'S1', deviceIds: ['D1'] }],
+      tracker: { S1: [] },
+      alerts: { S1: [] },
+    });
     await new RunReconciliationRound(seeded.deps).execute(roundInput());
     assert.equal(seeded.context.saved.length, 1);
 
@@ -574,7 +629,10 @@ describe('R10: instantánea de envíos activos e intervalos por ronda', () => {
     assert.equal(result.status, 'failed');
     const reloaded = await failing.deps.context.loadSnapshot();
     assert.deepEqual(reloaded?.observedAt, T0);
-    assert.deepEqual(reloaded?.shipments.map((s) => s.shipmentId), ['S1']);
+    assert.deepEqual(
+      reloaded?.shipments.map((s) => s.shipmentId),
+      ['S1'],
+    );
   });
 
   test('activeSince se conserva mientras el par siga confirmado y se reinicia al salir', async () => {
@@ -587,20 +645,29 @@ describe('R10: instantánea de envíos activos e intervalos por ronda', () => {
     await first.deps.context.saveSnapshot({
       accountId: '7',
       observedAt: old,
-      shipments: [{
-        shipmentId: 'S1', publicShipmentId: null, startedAt: null, devicesUnknown: false,
-        devices: [
-          { deviceId: 'D1', activeSince: old, transmissionIntervalMinutes: 15 },
-          { deviceId: 'D9', activeSince: old, transmissionIntervalMinutes: null },
-        ],
-      }],
+      shipments: [
+        {
+          shipmentId: 'S1',
+          publicShipmentId: null,
+          startedAt: null,
+          devicesUnknown: false,
+          devices: [
+            { deviceId: 'D1', activeSince: old, transmissionIntervalMinutes: 15 },
+            { deviceId: 'D9', activeSince: old, transmissionIntervalMinutes: null },
+          ],
+        },
+      ],
     });
     await new RunReconciliationRound(first.deps).execute(roundInput());
-    const devices = (first.context.saved[first.context.saved.length - 1] as ActiveShipmentSnapshot).shipments[0]?.devices;
+    const devices = (first.context.saved[first.context.saved.length - 1] as ActiveShipmentSnapshot).shipments[0]
+      ?.devices;
     // D1 conserva su referencia; D2 es primera observación (now); D9 salió.
     assert.deepEqual(devices?.find((d) => d.deviceId === 'D1')?.activeSince, old);
     assert.deepEqual(devices?.find((d) => d.deviceId === 'D2')?.activeSince, T0);
-    assert.equal(devices?.some((d) => d.deviceId === 'D9'), false);
+    assert.equal(
+      devices?.some((d) => d.deviceId === 'D9'),
+      false,
+    );
   });
 });
 describe('R9: el resumen de ronda usa códigos y nunca mensajes con secretos', () => {
@@ -617,7 +684,7 @@ describe('R9: el resumen de ronda usa códigos y nunca mensajes con secretos', (
   });
 
   test('auth y 4xx de Tive se codifican sin propagar el mensaje', async () => {
-    const { TiveApiError, TiveAuthError } = await import('../../tive-api/domain/tive-errors.ts');
+    const { TiveApiError, TiveAuthError } = await import('@/tive-api/domain/tive-errors.ts');
     const { deps } = depsOf({
       active: [{ shipmentId: 'S1', deviceIds: ['D1'] }],
       tracker: { S1: new TiveAuthError('auth x') },

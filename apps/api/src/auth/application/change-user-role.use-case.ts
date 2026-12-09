@@ -1,6 +1,6 @@
-import type { AuthUser, UserRole } from '../domain/auth-types.ts';
-import type { AuditLogger, UserRepository } from '../domain/auth-ports.ts';
-import { InvalidInputError, UserNotFoundError } from '../domain/auth-errors.ts';
+import type { AuthUser, UserRole } from '@/auth/domain/auth-types.ts';
+import type { AuditLogger, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { InvalidInputError, UserNotFoundError } from '@/auth/domain/auth-errors.ts';
 
 const VALID_ROLES: readonly string[] = ['admin', 'monitorista'];
 

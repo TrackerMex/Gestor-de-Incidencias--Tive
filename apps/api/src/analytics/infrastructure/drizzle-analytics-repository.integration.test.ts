@@ -1,13 +1,8 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleAnalyticsRepository } from './drizzle-analytics-repository.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -144,7 +139,7 @@ describe('analytics repository', () => {
   });
 
   /** R2: KPIs con atención humana y vencidas sin atender. */
-    describe('R2: KPIs del periodo desde eventos humanos de #10', () => {
+  describe('R2: KPIs del periodo desde eventos humanos de #10', () => {
     test('media, tasa con vencida fuera de meta y reincidentes distintos', async () => {
       await seedBase();
       const summary = await new DrizzleAnalyticsRepository(db).getSummary({
@@ -241,10 +236,10 @@ describe('analytics repository', () => {
       const { rows } = await pool.query(
         `SELECT indexname FROM pg_indexes WHERE tablename = 'incidents' AND indexname IN ('incidents_opened_at_idx', 'incidents_device_opened_at_idx')`,
       );
-      assert.deepEqual(
-        (rows as Array<{ indexname: string }>).map((r) => r.indexname).sort(),
-        ['incidents_device_opened_at_idx', 'incidents_opened_at_idx'],
-      );
+      assert.deepEqual((rows as Array<{ indexname: string }>).map((r) => r.indexname).sort(), [
+        'incidents_device_opened_at_idx',
+        'incidents_opened_at_idx',
+      ]);
       await seedBase();
       const summary = await new DrizzleAnalyticsRepository(db).getSummary({
         from: FROM,
@@ -257,5 +252,4 @@ describe('analytics repository', () => {
       await clean();
     });
   });
-
 });

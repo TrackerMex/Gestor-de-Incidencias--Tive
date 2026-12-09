@@ -2,21 +2,16 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import type { RawEvent } from '../domain/worker-event.ts';
+import { createDbClient } from '@/db/client.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
+import type { RawEvent } from '@/processing/domain/worker-event.ts';
 import { DrizzleEventQueue } from './drizzle-event-queue.ts';
 import { DrizzleReadingStore } from './drizzle-reading-store.ts';
 import { DrizzleAlertStore } from './drizzle-alert-store.ts';
-import { DrizzleIncidentRecords } from '../../incidents/infrastructure/drizzle-incident-records.ts';
-import { createIncidentLifecycle } from '../../incidents/application/manage-incident.use-case.ts';
-import { claimBatch } from '../application/claim-batch.use-case.ts';
-import { processEvent, type ProcessEventDeps } from '../application/process-event.use-case.ts';
+import { DrizzleIncidentRecords } from '@/incidents/infrastructure/drizzle-incident-records.ts';
+import { createIncidentLifecycle } from '@/incidents/application/manage-incident.use-case.ts';
+import { claimBatch } from '@/processing/application/claim-batch.use-case.ts';
+import { processEvent, type ProcessEventDeps } from '@/processing/application/process-event.use-case.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('worker-cycle');
@@ -36,9 +31,15 @@ const count = async (table: string): Promise<number> => {
 };
 
 const counts = async (): Promise<Record<string, number>> => ({
-  rawPending: Number((await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'pending'`)).rows[0]?.n ?? 0),
-  rawDone: Number((await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'done'`)).rows[0]?.n ?? 0),
-  rawError: Number((await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'error'`)).rows[0]?.n ?? 0),
+  rawPending: Number(
+    (await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'pending'`)).rows[0]?.n ?? 0,
+  ),
+  rawDone: Number(
+    (await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'done'`)).rows[0]?.n ?? 0,
+  ),
+  rawError: Number(
+    (await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'error'`)).rows[0]?.n ?? 0,
+  ),
   readings: await count('readings'),
   alerts: await count('alerts'),
   incidents: await count('incidents'),
@@ -89,7 +90,10 @@ const alertPayload = (alertId: string, isClosed: boolean, entryTimeEpoch: number
   EntryTimeEpoch: entryTimeEpoch,
 });
 
-const runCycle = async (deps: ProcessEventDeps, batchSize: number): Promise<{ claimed: number; done: number; errored: number }> => {
+const runCycle = async (
+  deps: ProcessEventDeps,
+  batchSize: number,
+): Promise<{ claimed: number; done: number; errored: number }> => {
   const claimed = await claimBatch(deps.queue, batchSize);
   let done = 0;
   let errored = 0;
@@ -114,7 +118,8 @@ describe('R8: el veneno no aborta el lote y el tope aparca en error', () => {
       readings: await (async () => (await pool.query(`SELECT COUNT(*) AS n FROM readings`)).rows[0]?.n)(),
       alerts: await (async () => (await pool.query(`SELECT COUNT(*) AS n FROM alerts`)).rows[0]?.n)(),
       incidents: await (async () => (await pool.query(`SELECT COUNT(*) AS n FROM incidents`)).rows[0]?.n)(),
-      error: await (async () => (await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'error'`)).rows[0]?.n)(),
+      error: await (async () =>
+        (await pool.query(`SELECT COUNT(*) AS n FROM tive_events_raw WHERE status = 'error'`)).rows[0]?.n)(),
     }))();
     assert.equal(Number(counts.readings), 1);
     assert.equal(Number(counts.alerts), 1);

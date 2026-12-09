@@ -49,7 +49,12 @@ export function decodeCursor(raw: string, status: IncidentFilter, fh: string): D
     if (typeof parsed['id'] !== 'string' || !UUID_RE.test(parsed['id'])) return null;
     if (parsed['status'] !== status) return null;
     if (typeof parsed['fh'] !== 'string' || !HEX8_RE.test(parsed['fh']) || parsed['fh'] !== fh) return null;
-    return { openedAt: parsed['openedAt'], id: parsed['id'], status: parsed['status'] as IncidentFilter, fh: parsed['fh'] };
+    return {
+      openedAt: parsed['openedAt'],
+      id: parsed['id'],
+      status: parsed['status'] as IncidentFilter,
+      fh: parsed['fh'],
+    };
   } catch {
     return null;
   }

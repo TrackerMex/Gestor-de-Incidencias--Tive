@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_ENV_VARS, ConfigError, loadConfig } from './config.ts';
+import { aliasHookArgs } from '@/test-support/alias-hook-args.ts';
 
 const mainPath = fileURLToPath(new URL('../main.ts', import.meta.url));
 const envExamplePath = fileURLToPath(new URL('../../../../.env.example', import.meta.url));
@@ -13,7 +14,7 @@ const DATABASE_URL = 'postgres://tive:tive@localhost:5432/tive';
 
 /** Lanza main.ts sin .env y con solo el entorno indicado (más PATH). */
 const runMain = (env: Record<string, string>) =>
-  spawnSync(process.execPath, [mainPath], {
+  spawnSync(process.execPath, [...aliasHookArgs, mainPath], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH ?? '', ...env },
     timeout: 10_000,
@@ -62,11 +63,14 @@ describe('R9: configuración solo desde variables de entorno', () => {
 
   test('DATABASE_URL ausente o vacía lanza ConfigError que nombra la variable', () => {
     for (const env of [{}, { DATABASE_URL: '' }, { DATABASE_URL: '   ' }]) {
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /DATABASE_URL/);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /DATABASE_URL/);
+          return true;
+        },
+      );
     }
   });
 
@@ -78,13 +82,16 @@ describe('R9: configuración solo desde variables de entorno', () => {
       ['HEALTH_DB_TIMEOUT_MS', { DATABASE_URL, HEALTH_DB_TIMEOUT_MS: 'pronto' }],
     ];
     for (const [name, env] of cases) {
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, new RegExp(name));
-        const value = env[name] ?? '';
-        assert.equal(error.message.includes(value), false, `el mensaje incluye "${value}"`);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, new RegExp(name));
+          const value = env[name] ?? '';
+          assert.equal(error.message.includes(value), false, `el mensaje incluye "${value}"`);
+          return true;
+        },
+      );
     }
   });
 
@@ -100,6 +107,7 @@ describe('R9: configuración solo desde variables de entorno', () => {
       const output = `${result.stdout}${result.stderr}`;
       assert.equal(typeof result.status, 'number', 'main.ts debe terminar por sí solo');
       assert.notEqual(result.status, 0);
+      assert.equal(output.includes('ERR_MODULE_NOT_FOUND'), false, output);
       assert.match(output, /DATABASE_URL/);
       for (const value of ['4567', '1234', 'sentinel-value-xyz']) {
         assert.equal(output.includes(value), false, `la salida imprime "${value}"`);
@@ -140,12 +148,15 @@ describe('R3: sección opcional de ingesta (sin secreto la API arranca con el we
         TIVE_WEBHOOK_SECRET: 's3cret',
       };
       if (spool !== undefined) env['INGESTION_SPOOL_DIR'] = spool;
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /INGESTION_SPOOL_DIR/);
-        assert.equal(error.message.includes('s3cret'), false);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /INGESTION_SPOOL_DIR/);
+          assert.equal(error.message.includes('s3cret'), false);
+          return true;
+        },
+      );
     }
   });
 
@@ -182,13 +193,16 @@ describe('R3: sección opcional de ingesta (sin secreto la API arranca con el we
       ['INGESTION_RECOVERY_INTERVAL_MS', { DATABASE_URL, INGESTION_RECOVERY_INTERVAL_MS: '-5' }],
     ];
     for (const [name, env] of cases) {
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, new RegExp(name));
-        const value = env[name] ?? '';
-        assert.equal(error.message.includes(value) && value !== '', false);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, new RegExp(name));
+          const value = env[name] ?? '';
+          assert.equal(error.message.includes(value) && value !== '', false);
+          return true;
+        },
+      );
     }
   });
 });

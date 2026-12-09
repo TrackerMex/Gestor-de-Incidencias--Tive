@@ -28,7 +28,11 @@ export interface TiveApiClient {
   listAccounts(): Promise<Account[]>;
   listShipments(params?: ListShipmentsParams): Promise<Shipment[]>;
   getShipment(shipmentId: string): Promise<Shipment>;
-  getShipmentStatus(shipmentId: string, options?: ShipmentStatusOptions, control?: TiveReadControl): Promise<ShipmentStatus>;
+  getShipmentStatus(
+    shipmentId: string,
+    options?: ShipmentStatusOptions,
+    control?: TiveReadControl,
+  ): Promise<ShipmentStatus>;
   getShipmentTrackerData(shipmentId: string, params?: TrackerDataParams): Promise<TrackerDataPoint[]>;
   getShipmentAlerts(shipmentId: string, params?: TimeRange, control?: TiveReadControl): Promise<TiveAlert[]>;
   listDevices(): Promise<Device[]>;

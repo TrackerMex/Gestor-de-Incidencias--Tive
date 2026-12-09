@@ -1,9 +1,17 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROLE_PERMISSIONS, type Permission, type UserRole } from '../domain/auth-types.ts';
+import { ROLE_PERMISSIONS, type Permission, type UserRole } from '@/auth/domain/auth-types.ts';
 import { hasPermission } from './permissions.ts';
 
-const ALL: Permission[] = ['tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage', 'catalog:manage', 'incidents:export', 'audit:read'];
+const ALL: Permission[] = [
+  'tive:alert:write',
+  'tive:read',
+  'tive:sync:run',
+  'users:manage',
+  'catalog:manage',
+  'incidents:export',
+  'audit:read',
+];
 
 describe('R10: matriz de permisos con incidents:export (matriz R5 de #9)', () => {
   test('monitorista opera alertas y consulta Tive, sin conciliación, gestión ni catálogo', () => {

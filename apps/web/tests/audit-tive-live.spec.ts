@@ -47,26 +47,51 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     const hasher = new ScryptPasswordHasher();
-    await queryDb(dbUrl, `INSERT INTO users (id, email, password_hash, role) VALUES ($1, 'admin@example.com', $2, 'admin')`, [
-      ADMIN_ID,
-      await hasher.hash('admin-12345678'),
-    ]);
-    await queryDb(dbUrl, `INSERT INTO users (id, email, password_hash, role) VALUES ($1, 'mon@example.com', $2, 'monitorista')`, [
-      MON_ID,
-      await hasher.hash('mon-12345678'),
-    ]);
+    await queryDb(
+      dbUrl,
+      `INSERT INTO users (id, email, password_hash, role) VALUES ($1, 'admin@example.com', $2, 'admin')`,
+      [ADMIN_ID, await hasher.hash('admin-12345678')],
+    );
+    await queryDb(
+      dbUrl,
+      `INSERT INTO users (id, email, password_hash, role) VALUES ($1, 'mon@example.com', $2, 'monitorista')`,
+      [MON_ID, await hasher.hash('mon-12345678')],
+    );
     await queryDb(
       dbUrl,
       `INSERT INTO alert_catalog (alert_type, label, severity, protocol_steps, response_target_minutes) VALUES ('TEMP_HIGH', 'Temperatura alta', 'critica', '["Revisar la lectura"]', 30)`,
     );
     await seedDashboard(dbUrl, {
       incidents: [
-        { id: INC_LIVE, status: 'open', deviceId: 'dev-a', shipmentId: 'ENV-88213', alertId: 'AL-LIVE', openedAt: iso(NOW - 3 * HOUR) },
+        {
+          id: INC_LIVE,
+          status: 'open',
+          deviceId: 'dev-a',
+          shipmentId: 'ENV-88213',
+          alertId: 'AL-LIVE',
+          openedAt: iso(NOW - 3 * HOUR),
+        },
         { id: INC_BARE, status: 'open', deviceId: 'dev-b', openedAt: iso(NOW - 5 * HOUR) },
       ],
-      alerts: [{ alertId: 'AL-LIVE', isClosed: false, deviceId: 'dev-a', shipmentId: 'ENV-88213', occurredAt: iso(NOW - 3 * HOUR), alertType: 'TEMP_HIGH' }],
+      alerts: [
+        {
+          alertId: 'AL-LIVE',
+          isClosed: false,
+          deviceId: 'dev-a',
+          shipmentId: 'ENV-88213',
+          occurredAt: iso(NOW - 3 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
+      ],
       readings: [
-        { deviceId: 'dev-a', entryTime: iso(NOW - 2 * HOUR), temperatureCelsius: 7.4, latitude: '19.43', longitude: '-99.13', address: 'Tepeji del Río, Hgo.' },
+        {
+          deviceId: 'dev-a',
+          entryTime: iso(NOW - 2 * HOUR),
+          temperatureCelsius: 7.4,
+          latitude: '19.43',
+          longitude: '-99.13',
+          address: 'Tepeji del Río, Hgo.',
+        },
       ],
     });
     // Fila fija para el cruce UTC/México + 29 filas para paginar (25 + 5).
@@ -97,7 +122,10 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
   async function stable(page: Page): Promise<void> {
     await stubTiles(page);
     await page.route('**/api/dashboard/events', (route) => route.abort());
-    await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
+    await page.addStyleTag({
+      content:
+        '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}',
+    });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.waitForTimeout(150);
   }
@@ -114,13 +142,18 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
 
   async function openAuditoria(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Administración' }).click();
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: /Auditoría/ }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: /Auditoría/ })
+      .click();
     await expect(page.getByRole('heading', { name: 'Auditoría' })).toBeVisible();
   }
 
   async function axeSerious(page: Page): Promise<string[]> {
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-    return results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}:${v.impact}:${v.nodes.length}`);
+    return results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}:${v.impact}:${v.nodes.length}`);
   }
 
   test('R5: admin ve Auditoría como cuarta sección con tabla en hora de México', async ({ page }) => {
@@ -177,7 +210,9 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.getByLabel('Usuario, acción o incidencia').fill('zzz-sin-coincidencia-123');
     await page.getByRole('search').getByRole('button', { name: 'Buscar' }).click();
     await expect(page.getByText('Sin resultados')).toBeVisible();
-    await page.route('**/api/admin/audit-log**', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"audit_unavailable"}' }));
+    await page.route('**/api/admin/audit-log**', (route) =>
+      route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"audit_unavailable"}' }),
+    );
     await page.getByLabel('Usuario, acción o incidencia').fill('');
     await page.getByRole('search').getByRole('button', { name: 'Buscar' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'No se pudo cargar la auditoría' })).toBeVisible();
@@ -266,12 +301,19 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     let calls = 0;
     await page.route('**/api/incidents/*/tive-live', async (route) => {
       calls += 1;
-      await route.fulfill({ status: 429, headers: { 'Retry-After': '7' }, contentType: 'application/json', body: '{"error":"tive_rate_limited"}' });
+      await route.fulfill({
+        status: 429,
+        headers: { 'Retry-After': '7' },
+        contentType: 'application/json',
+        body: '{"error":"tive_rate_limited"}',
+      });
     });
     await loginAs(page, 'mon@example.com', 'mon-12345678');
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INC_LIVE}`);
     await page.getByRole('button', { name: 'Consultar en Tive' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Límite de consultas alcanzado. Intenta en 7 s' })).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Límite de consultas alcanzado. Intenta en 7 s' }),
+    ).toBeVisible();
     await page.waitForTimeout(1200);
     expect(calls).toBe(1);
     await page.unrouteAll({ behavior: 'wait' });
@@ -287,7 +329,9 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.getByRole('button', { name: 'Consultar en Tive' }).click();
     await expect(page.getByText('Consulta en vivo').first()).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${INC_BARE}`);
-    await expect(page.getByRole('region', { name: 'Consulta en vivo a Tive' }).getByText('Resolución en Tive no disponible')).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'Consulta en vivo a Tive' }).getByText('Resolución en Tive no disponible'),
+    ).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Consultar en Tive' })).toBeVisible();
     await page.unrouteAll({ behavior: 'wait' });
   });
@@ -300,7 +344,11 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await expect(page.getByRole('heading', { name: 'Auditoría' })).toBeVisible();
     await expect(page.getByText(MX_FIXED_MX).first()).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
-    await page.screenshot({ path: path.join(shotsDir, 'admin-auditoria-oscuro.png'), animations: 'disabled', caret: 'hide' });
+    await page.screenshot({
+      path: path.join(shotsDir, 'admin-auditoria-oscuro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+    });
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-theme', 'light');
       try {
@@ -312,7 +360,11 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.waitForTimeout(150);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await axeSerious(page)).toEqual([]);
-    await page.screenshot({ path: path.join(shotsDir, 'admin-auditoria-claro.png'), animations: 'disabled', caret: 'hide' });
+    await page.screenshot({
+      path: path.join(shotsDir, 'admin-auditoria-claro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+    });
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-theme', 'dark');
       try {
@@ -331,11 +383,20 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.getByRole('button', { name: 'Consultar en Tive' }).click();
     await expect(page.getByText('Resolución en Tive no disponible')).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
-    await page.screenshot({ path: path.join(shotsDir, 'detalle-tive-live.png'), animations: 'disabled', caret: 'hide', fullPage: true });
+    await page.screenshot({
+      path: path.join(shotsDir, 'detalle-tive-live.png'),
+      animations: 'disabled',
+      caret: 'hide',
+      fullPage: true,
+    });
     // Comparación textual con la maqueta: Admin.dc.html y Main.dc.html.
     await expect(page.getByRole('button', { name: 'Consultar en Tive' })).toHaveAttribute('title', /Consulta en vivo/);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
-    await expect(page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: /Auditoría.*Quién hizo qué y cuándo/ })).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Secciones de administración' })
+        .getByRole('link', { name: /Auditoría.*Quién hizo qué y cuándo/ }),
+    ).toBeVisible();
   });
 
   test('R13: capturas con sesión de la consola comparables con Main.dc.html', async ({ page }) => {
@@ -351,7 +412,12 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await expect(page.getByText('mon@example.com · monitorista')).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
     await expect(page.locator('.uplot canvas')).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(shotsDir, 'main-sesion-oscuro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
+    await page.screenshot({
+      path: path.join(shotsDir, 'main-sesion-oscuro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+      fullPage: true,
+    });
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-theme', 'light');
       try {
@@ -363,6 +429,11 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.waitForTimeout(150);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await axeSerious(page)).toEqual([]);
-    await page.screenshot({ path: path.join(shotsDir, 'main-sesion-claro.png'), animations: 'disabled', caret: 'hide', fullPage: true });
+    await page.screenshot({
+      path: path.join(shotsDir, 'main-sesion-claro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+      fullPage: true,
+    });
   });
 });

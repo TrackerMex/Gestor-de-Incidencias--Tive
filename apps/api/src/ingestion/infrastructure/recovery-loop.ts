@@ -1,7 +1,7 @@
-import type { ReceiptStore } from '../domain/receipt-store.ts';
-import type { SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogger } from '../domain/ingestion-log.ts';
-import { recoverPendingOnce } from '../application/recover-pending.use-case.ts';
+import type { ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import type { SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogger } from '@/ingestion/domain/ingestion-log.ts';
+import { recoverPendingOnce } from '@/ingestion/application/recover-pending.use-case.ts';
 
 export interface RecoveryTimer {
   sleep(ms: number): Promise<void>;

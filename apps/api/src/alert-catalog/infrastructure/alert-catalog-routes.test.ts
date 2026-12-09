@@ -1,9 +1,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import type { StoredUser, UserRepository, PasswordHasher, AuditLogger } from '../../auth/domain/auth-ports.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
+import type { StoredUser, UserRepository, PasswordHasher, AuditLogger } from '@/auth/domain/auth-ports.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
 import { createAlertCatalogRoutes, type AlertCatalogRouteDeps } from './alert-catalog.routes.ts';
 
 const SECRET = 'test-catalog-secret-que-supera-32-chars!!';
@@ -46,7 +46,8 @@ const makeDeps = (): { deps: AlertCatalogRouteDeps; db: FakeDb; sessions: HmacSe
   const deps: AlertCatalogRouteDeps = {
     catalog: {
       list: () => Promise.resolve([...db.entries].sort((a, b) => (a.alertType < b.alertType ? -1 : 1))),
-      findByAlertType: (alertType: string) => Promise.resolve(db.entries.find((e) => e.alertType === alertType) ?? null),
+      findByAlertType: (alertType: string) =>
+        Promise.resolve(db.entries.find((e) => e.alertType === alertType) ?? null),
       findByAlertTypes: (types: string[]) => Promise.resolve(db.entries.filter((e) => types.includes(e.alertType))),
       create: (input) => {
         const created = entry({
