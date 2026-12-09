@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
+import { aliasHookArgs } from '../../../api/src/test-support/alias-hook-args.ts';
 
 const apiDir = fileURLToPath(new URL('../../../api/src/', import.meta.url));
 
@@ -76,7 +77,7 @@ const waitForOutput = async (output: () => string, marker: string, ms = 20_000):
 
 /** Arranca la API real del worktree contra la base indicada. */
 export async function startApi(dbUrl: string, port: number, extraEnv: Record<string, string> = {}): Promise<{ stop: () => Promise<void> }> {
-  const child: ChildProcess = spawn(process.execPath, [join(apiDir, 'main.ts')], {
+  const child: ChildProcess = spawn(process.execPath, [...aliasHookArgs, join(apiDir, 'main.ts')], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       PATH: process.env.PATH ?? '',

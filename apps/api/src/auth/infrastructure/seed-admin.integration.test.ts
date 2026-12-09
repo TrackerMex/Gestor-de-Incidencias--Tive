@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
+import { aliasHookArgs } from '@/test-support/alias-hook-args.ts';
 import { createDbClient } from '../../db/client.ts';
 import {
   createScratchDb,
@@ -65,7 +66,7 @@ describe('R12: seedAdmin crea o actualiza el admin sin filtrar secretos', () => 
     const mainPath = fileURLToPath(new URL('./seed-admin.ts', import.meta.url));
     const run = (env: Record<string, string>): Promise<{ code: number | null; stderr: string }> =>
       new Promise((resolve) => {
-        const child = spawn(process.execPath, [mainPath], {
+        const child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
           stdio: ['ignore', 'pipe', 'pipe'],
           env: { PATH: process.env.PATH ?? '', DATABASE_URL: dbUrl, ...env },
           timeout: 15_000,
@@ -78,9 +79,11 @@ describe('R12: seedAdmin crea o actualiza el admin sin filtrar secretos', () => 
       });
     const missing = await run({});
     assert.notEqual(missing.code, 0);
+    assert.equal(missing.stderr.includes('ERR_MODULE_NOT_FOUND'), false, missing.stderr);
     assert.match(missing.stderr, /ADMIN_EMAIL/);
     const short = await run({ ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'corta' });
     assert.notEqual(short.code, 0);
+    assert.equal(short.stderr.includes('ERR_MODULE_NOT_FOUND'), false, short.stderr);
     assert.match(short.stderr, /ADMIN_PASSWORD/);
     assert.equal(short.stderr.includes('corta'), false);
   });

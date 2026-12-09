@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_ENV_VARS, ConfigError, loadConfig } from './config.ts';
+import { aliasHookArgs } from '@/test-support/alias-hook-args.ts';
 
 const mainPath = fileURLToPath(new URL('../main.ts', import.meta.url));
 const envExamplePath = fileURLToPath(new URL('../../../../.env.example', import.meta.url));
@@ -13,7 +14,7 @@ const DATABASE_URL = 'postgres://tive:tive@localhost:5432/tive';
 
 /** Lanza main.ts sin .env y con solo el entorno indicado (más PATH). */
 const runMain = (env: Record<string, string>) =>
-  spawnSync(process.execPath, [mainPath], {
+  spawnSync(process.execPath, [...aliasHookArgs, mainPath], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH ?? '', ...env },
     timeout: 10_000,
@@ -100,6 +101,7 @@ describe('R9: configuración solo desde variables de entorno', () => {
       const output = `${result.stdout}${result.stderr}`;
       assert.equal(typeof result.status, 'number', 'main.ts debe terminar por sí solo');
       assert.notEqual(result.status, 0);
+      assert.equal(output.includes('ERR_MODULE_NOT_FOUND'), false, output);
       assert.match(output, /DATABASE_URL/);
       for (const value of ['4567', '1234', 'sentinel-value-xyz']) {
         assert.equal(output.includes(value), false, `la salida imprime "${value}"`);

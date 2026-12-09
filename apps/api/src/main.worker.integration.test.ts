@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
+import { aliasHookArgs } from './test-support/alias-hook-args.ts';
 import {
   createScratchDb,
   dropScratchDb,
@@ -63,7 +64,7 @@ describe('R11: el worker arranca con la API y procesa la cola', () => {
       } finally {
         await setup.end();
       }
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',
@@ -114,7 +115,7 @@ describe('R11: el worker arranca con la API y procesa la cola', () => {
       } finally {
         await setup.end();
       }
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',

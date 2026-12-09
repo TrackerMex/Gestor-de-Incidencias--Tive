@@ -5,6 +5,7 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aliasHookArgs } from './test-support/alias-hook-args.ts';
 
 const mainPath = fileURLToPath(new URL('./main.ts', import.meta.url));
 const PORT = 18081;
@@ -19,7 +20,7 @@ afterEach(() => {
 describe('R3: la API arranca sin secreto con la ingesta deshabilitada', () => {
   test('arranca, /webhooks/tive responde 503 con cuerpo vacío y no escribe nada', async () => {
     const spoolDir = await mkdtemp(path.join(tmpdir(), 'tive-spool-boot-'));
-    child = spawn(process.execPath, [mainPath], {
+    child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         PATH: process.env.PATH ?? '',
@@ -53,7 +54,7 @@ describe('R3: la API arranca sin secreto con la ingesta deshabilitada', () => {
   });
 
   test('con secreto pero sin directorio la API no arranca y nombra INGESTION_SPOOL_DIR', async () => {
-    child = spawn(process.execPath, [mainPath], {
+    child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         PATH: process.env.PATH ?? '',
@@ -71,6 +72,7 @@ describe('R3: la API arranca sin secreto con la ingesta deshabilitada', () => {
       child?.once('exit', resolve);
     });
     assert.notEqual(code, 0);
+    assert.equal(output.includes('ERR_MODULE_NOT_FOUND'), false, output);
     assert.match(output, /INGESTION_SPOOL_DIR/);
     assert.equal(output.includes('s3cret'), false);
   });

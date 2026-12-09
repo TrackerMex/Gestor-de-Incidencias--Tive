@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
+import { aliasHookArgs } from './test-support/alias-hook-args.ts';
 import {
   createScratchDb,
   dropScratchDb,
@@ -49,7 +50,7 @@ describe('R8: sin AUTH_SESSION_SECRET la API arranca y /api/auth responde 503', 
     await createScratchDb(dbUrl);
     try {
       assert.equal(runDbMigrate(dbUrl), 0);
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',
@@ -94,7 +95,7 @@ describe('R2: la API arranca con secreto y el login funciona de extremo a extrem
       } finally {
         await setup.end();
       }
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',

@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
+import { aliasHookArgs } from './test-support/alias-hook-args.ts';
 import {
   createScratchDb,
   dropScratchDb,
@@ -74,7 +75,7 @@ describe('R12: arranque con rutas operativas cableadas', () => {
       } finally {
         await setup.end();
       }
-      child = spawn(process.execPath, [mainPath], {
+      child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           PATH: process.env.PATH ?? '',
@@ -176,7 +177,7 @@ test('A4: el arranque en solo lectura concilia REST y muestra tipo, fecha y seve
     await pool.query("INSERT INTO users (email, password_hash, role) VALUES ('demo@example.test', $1, 'monitorista')", [hash]);
     const port = 18104;
     const root = `http://127.0.0.1:${port}`;
-    child = spawn(process.execPath, [mainPath], {
+    child = spawn(process.execPath, [...aliasHookArgs, mainPath], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         PATH: process.env.PATH ?? '', DATABASE_URL: dbUrl, PORT: String(port), WORKER_ENABLED: 'false',

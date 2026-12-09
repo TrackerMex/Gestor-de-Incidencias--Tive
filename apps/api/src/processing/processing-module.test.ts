@@ -52,3 +52,23 @@ describe('R13: processing/ e incidents/ tienen capas limpias', () => {
     assert.deepEqual(violations, []);
   });
 });
+
+describe('R10 (#23): el detector de processing/ trata @/ como una ruta interna de la app', () => {
+  test('detecta @/<módulo>/infrastructure/… igual que la ruta relativa', () => {
+    const sample = [
+      "import { X } from '../infrastructure/x.ts';",
+      "import { X } from '@/processing/infrastructure/x.ts';",
+      "export { Y } from '@/incidents/infrastructure/y.ts';",
+      "const m = await import('@/processing/infrastructure/z.ts');",
+    ].join('\n');
+    const reasons = importSpecifiers(sample).map(forbiddenReason);
+    assert.equal(reasons.length, 4);
+    assert.ok(reasons.every((r) => r === 'capa infrastructure'), JSON.stringify(reasons));
+  });
+
+  test('permite @/<módulo>/domain/… igual que ../domain/…, y @/ no se confunde con @hono/…', () => {
+    const sample = "import type { P } from '../domain/p.ts';\nimport type { Q } from '@/processing/domain/q.ts';";
+    assert.deepEqual(importSpecifiers(sample).map(forbiddenReason), [null, null]);
+    assert.equal(forbiddenReason('@hono/node-server'), 'framework HTTP (@hono/*)');
+  });
+});

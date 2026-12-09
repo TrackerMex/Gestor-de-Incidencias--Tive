@@ -66,3 +66,28 @@ describe('R8: domain y application no importan hono, pg ni infrastructure', () =
     assert.deepEqual(violations, []);
   });
 });
+
+describe('R10 (#23): el detector trata @/ como una ruta interna de la app', () => {
+  test('detecta @/<módulo>/infrastructure/… igual que la ruta relativa', () => {
+    const sample = [
+      "import { X } from '../infrastructure/x.ts';",
+      "import { X } from '@/health/infrastructure/x.ts';",
+      "export { Y } from '@/health/infrastructure/y.ts';",
+      "const m = await import('@/health/infrastructure/z.ts');",
+      "import '@/health/infrastructure/side-effect.ts';",
+    ].join('\n');
+    const reasons = importSpecifiers(sample).map(forbiddenReason);
+    assert.equal(reasons.length, 5);
+    assert.ok(reasons.every((r) => r === 'capa infrastructure'), JSON.stringify(reasons));
+  });
+
+  test('permite @/<módulo>/domain/… igual que ../domain/…', () => {
+    const sample = "import type { P } from '../domain/p.ts';\nimport type { Q } from '@/health/domain/q.ts';";
+    assert.deepEqual(importSpecifiers(sample).map(forbiddenReason), [null, null]);
+  });
+
+  test('@/ no se confunde con @hono/…', () => {
+    assert.equal(forbiddenReason('@/health/domain/hono.ts'), null);
+    assert.equal(forbiddenReason('@hono/node-server'), 'framework HTTP (@hono/*)');
+  });
+});
