@@ -76,6 +76,73 @@ describe('R2: rechaza firmas inválidas', () => { test('...', () => { /* ... */ 
 
 ---
 
+## Importaciones y alias `@/`
+
+Cada app (`apps/api`, `apps/web`) tiene el alias `@/` → su propio `src/` (#23). Todas las
+importaciones llevan la extensión real (`.ts`, `.svelte`, `.svelte.ts`): sin ella, `@/` es un error
+de typecheck, igual que una importación relativa.
+
+| Caso | Estilo | Ejemplo |
+|---|---|---|
+| Mismo directorio (o subcarpeta) | `./` | `import { ListAlertCatalog } from './list-alert-catalog.use-case.ts';` |
+| Otra carpeta del `src/` de la misma app | `@/` | `import type { AuthUser } from '@/auth/domain/auth-types.ts';` |
+| `apps/web/tests` → `src/` de la web | `@/` | `import type { IncidentSummary } from '@/lib/types.ts';` |
+| `apps/web/tests` → `apps/api/src` (excepción 1) | relativa | `import { runDbMigrate } from '../../api/src/db/test-helpers.ts';` |
+| Cierre web de la API (excepción 2) | relativa | `auth/infrastructure/scrypt-password-hasher.ts` → `'../domain/auth-ports.ts'` |
+
+- **Nunca `../`** para salir de la carpeta dentro de la misma app, y ninguna relativa cruza `../../`
+  fuera de las dos excepciones. Lo comprueba `tests/import-style.test.ts`, que lista cada infracción.
+- **Excepción 1, entre apps:** `@/` resuelve siempre hacia la app propia, así que los e2e importan los
+  helpers de la API en relativo.
+- **Excepción 2, cierre web de la API:** los archivos de `apps/api/src` que `apps/web/tests` importa,
+  directa o indirectamente (hoy `db/test-helpers.ts`, `test-support/alias-hook-args.ts`,
+  `auth/infrastructure/scrypt-password-hasher.ts`, `reconciliation/infrastructure/postgres-reconciliation-lock.ts`
+  y sus dependencias), también se comprueban con el `tsconfig` de la web, donde `@/` es `apps/web/src`.
+  Conservan las importaciones relativas. El test calcula el cierre en cada ejecución.
+- **Dónde se resuelve:** `paths` en el `tsconfig.json` de cada app (TypeScript, `svelte-check`,
+  Playwright y drizzle-kit), `resolve.alias` en `apps/web/vite.config.ts` y, para Node, el hook
+  `tooling/alias-hook.ts`.
+- **Node y el hook:** todo `node` de los scripts de `apps/*` lleva `--import=../../tooling/alias-hook.ts`
+  (los subprocesos de `node --test` lo heredan). Un proceso hijo lanzado con `process.execPath` no lo
+  hereda: pásalo de forma explícita con `[...aliasHookArgs, script]`
+  (`apps/api/src/test-support/alias-hook-args.ts`) o `['--import', aliasHookPath, …]` en `tests/`
+  (`tests/workspace.ts`). Nunca por `NODE_OPTIONS`. Un test que espera que el hijo falle comprueba
+  también que su salida no contiene `ERR_MODULE_NOT_FOUND`.
+
+---
+
+## Formato (Oxfmt)
+
+Oxfmt (`oxfmt`, versión exacta en el `package.json` raíz) formatea con el estilo del proyecto:
+comillas simples, punto y coma, 120 columnas y comas finales. La configuración está en `.oxfmtrc.json`
+(sin ordenar importaciones, clases de Tailwind ni claves de `package.json`; en `.svelte`,
+`htmlWhitespaceSensitivity: "strict"` para no cambiar el DOM).
+
+- `pnpm fmt` formatea en su sitio; `pnpm fmt:check` solo comprueba y falla nombrando los archivos.
+  `./init.sh` ejecuta `pnpm fmt:check` en su paso de lint (`LINT_CMD`): ejecútalo antes, porque el
+  lint va después de toda la suite.
+- **Alcance:** `.ts`, `.svelte`, `.css`, `.js`, `.json`, `.yaml`/`.yml` y `.html` de `apps/` (menos
+  `apps/api/drizzle/`, generado), `tests/`, `tooling/` y la configuración de la raíz. **No** se
+  formatea el Markdown (`**/*.md`), `docs/`, `specs/`, `progress/`, `.claude/`, `secret/`,
+  `graphify-out/`, `feature_list.json` ni `skills-lock.json`, además de lo que ignoran `.gitignore` y
+  Oxfmt (`node_modules`, lockfiles, `dist/`, `test-results/`).
+- Oxfmt es 0.x: actualizarlo es un commit propio con su `pnpm fmt`, que se añade a
+  `.git-blame-ignore-revs` si reformatea mucho.
+
+### `git blame` y fusión
+
+Los commits masivos y mecánicos (la conversión a `@/` y el formateo de #23) están en
+`.git-blame-ignore-revs`. GitHub lo aplica solo; en local, configúralo una vez:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+Las ramas se fusionan con commit de fusión, **sin squash ni rebase**: cambiarían los SHA y el archivo
+apuntaría a commits que no están en `main` (lo comprueba `tests/format.test.ts`).
+
+---
+
 ## Commits
 
 Conventional commits, en inglés:

@@ -32,8 +32,10 @@ las capas externas.
 ## Estructura de módulo en Node 26 + pnpm 12 · Hono · Drizzle ORM · PostgreSQL · Svelte 5 + Vite + Tailwind
 
 Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*`). Cada app es un paquete; la API vive
-en `apps/api`. TypeScript lo ejecuta Node 26 directamente (sin build): imports relativos
-con extensión `.ts`, `import type` para tipos y solo sintaxis borrable
+en `apps/api`. TypeScript lo ejecuta Node 26 directamente (sin build): imports con la
+extensión real (`.ts`), `@/` para otra carpeta del `src/` de la app y `./` dentro de la misma
+carpeta (alias y excepciones en `docs/conventions.md`; Node resuelve `@/` con el hook
+`tooling/alias-hook.ts`), `import type` para tipos y solo sintaxis borrable
 (`erasableSyntaxOnly`: nada de `enum`, `namespace` ni parameter properties).
 
 ```

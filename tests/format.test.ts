@@ -183,3 +183,25 @@ describe('R13 (#23): pnpm fmt formatea en su sitio y pnpm fmt:check solo comprue
     }
   });
 });
+
+describe('R17 (#23): .git-blame-ignore-revs lista commits completos alcanzables desde HEAD', () => {
+  const git = (args: string[]) => spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
+  const revs = (): string[] =>
+    readFileSync(path.join(repoRoot, '.git-blame-ignore-revs'), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('#'));
+
+  test('cada línea no comentada es un SHA completo de 40 caracteres hexadecimales', () => {
+    const shas = revs();
+    assert.ok(shas.length > 0, 'el archivo no lista ningún commit');
+    for (const sha of shas) assert.match(sha, /^[0-9a-f]{40}$/);
+  });
+
+  test('cada SHA es un commit alcanzable desde HEAD (fusión sin squash ni rebase)', () => {
+    for (const sha of revs()) {
+      assert.equal(git(['cat-file', '-t', sha]).stdout.trim(), 'commit', sha);
+      assert.equal(git(['merge-base', '--is-ancestor', sha, 'HEAD']).status, 0, `${sha} no es ancestro de HEAD`);
+    }
+  });
+});
