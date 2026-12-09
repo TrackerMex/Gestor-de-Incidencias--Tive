@@ -36,11 +36,11 @@ Los derivados REST preservan los campos, la estructura, los tipos, los booleanos
 Desde la raíz del worktree, con Postgres local en marcha y las credenciales ya disponibles en `.env`:
 
 ```sh
-node --env-file=.env apps/api/src/verification/webhook-live-account.ts
-node --env-file=.env apps/api/src/verification/webhook-live-phase1.ts
+node --env-file=.env --import=./tooling/alias-hook.ts apps/api/src/verification/webhook-live-account.ts
+node --env-file=.env --import=./tooling/alias-hook.ts apps/api/src/verification/webhook-live-phase1.ts
 ```
 
-El primer comando guarda el ID de Test solo en `.env`. El segundo ejecuta las pruebas HTTP locales en una base temporal migrada y vuelve a generar las muestras REST de las lecturas que se hayan podido realizar. Antes de versionar una nueva captura, revisar claves, ubicaciones y valores con el mismo criterio de privacidad. Los scripts muestran únicamente resultados y estados HTTP con rutas parametrizadas.
+Los scripts importan con el alias `@/`, así que necesitan el hook `--import=./tooling/alias-hook.ts`. El primer comando guarda el ID de Test solo en `.env`. El segundo ejecuta las pruebas HTTP locales en una base temporal migrada y vuelve a generar las muestras REST de las lecturas que se hayan podido realizar. Antes de versionar una nueva captura, revisar claves, ubicaciones y valores con el mismo criterio de privacidad. Los scripts muestran únicamente resultados y estados HTTP con rutas parametrizadas.
 
 Las muestras de #24 salieron de un script de un solo uso, no versionado. Su transporte solo admitía `POST /authenticate` y `GET` de cinco rutas parametrizadas, sin redirecciones y con un tope de 10 peticiones. Hizo 6, todas con 200: las cuatro de la tabla, el token y `GET /Devices/{deviceId}/status`, que no se versiona y cuya forma se describe en el [reporte de exploración](../../progress/explore_tive-location-mapping.md). En esas muestras los strings sustituidos empiezan en `muestra-200` y los números en `20000`, para no confundirlos con los alias de la cuenta Test. Las coordenadas son ficticias, de la forma `10.0xx` y `-20.0xx`. Las fechas se desplazan 400 días con la misma hora, precisión y zona. Se conservan los valores de enumeración (`locationMethod`, `type`, `reasons`) y se sustituyen las direcciones, los nombres y los identificadores. Un mismo valor de origen tiene el mismo alias en las cuatro muestras: `location` en `trackerData` y `formattedAddress` en las alertas coinciden.
 

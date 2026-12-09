@@ -27,7 +27,7 @@ tags: [harness, spec]
 | R17 | `apps/api/src/reconciliation/infrastructure/run-reconciliation-round.integration.test.ts::R17 (#24): de trackerData real a la telemetría de la consola` | `7063867` test(tive-location-mapping): chain from real trackerData to console telemetry location (R17) |
 | R18 | `apps/api/src/incidents/application/get-tive-live.use-case.test.ts::R18 (#24): «Consultar en Tive» devuelve medidas y ubicación del envío`; `apps/api/src/incidents/infrastructure/audit-and-tive-live.integration.test.ts::R18 (#24): con shipment-status.json devuelve medidas y ubicación sin tive_no_data ni peticiones extra` | `6846ce8` fix(tive-location-mapping): Consultar en Tive returns shipment location and accepts alerts by publicShipmentId (R18,R19) |
 | R19 | `apps/api/src/incidents/application/get-tive-live.use-case.test.ts::R19 (#24): selección de la alerta con shipmentId o publicShipmentId`; `apps/api/src/incidents/infrastructure/audit-and-tive-live.integration.test.ts::R19 (#24): con shipment-alerts.json acepta la alerta del envío por publicShipmentId` | `6846ce8` fix(tive-location-mapping): Consultar en Tive returns shipment location and accepts alerts by publicShipmentId (R18,R19) |
-| R20 | pendiente | pendiente |
+| R20 | `apps/web/tests/audit-tive-live.spec.ts::R20 (#24): fila «Ubicación» del panel con dirección, solo con coordenadas y sin ubicación`; `apps/web/src/lib/audit-and-tive-live.test.ts::R20 (#24): texto de la fila «Ubicación» con dirección, coordenadas o sin ubicación` | `7b45e49` feat(tive-location-mapping): live panel shows the shipment location row (R20) |
 | R21 | pendiente | pendiente |
 | R22 | pendiente | pendiente |
 | R23 | pendiente | pendiente |

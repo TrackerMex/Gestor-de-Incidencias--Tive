@@ -9,7 +9,10 @@ export type RestSampleName =
   | 'device-last-location.json'
   | 'shipment-status.json'
   | 'shipment-alerts.json'
-  | 'devices.json';
+  | 'devices.json'
+  | 'device.json'
+  | 'shipments.json'
+  | 'device-alerts.json';
 
 /** Texto de la muestra, sin transformar. */
 export function restSampleText(name: RestSampleName): string {

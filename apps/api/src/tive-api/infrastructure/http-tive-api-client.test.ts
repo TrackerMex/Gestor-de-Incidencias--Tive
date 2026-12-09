@@ -161,7 +161,7 @@ describe('R9: serialización de filtros, fechas y tolerancia de esquema', () => 
     assert.equal(formatTiveDate(new Date('2026-01-02T03:04:05.123Z')), '2026-01-02T03:04:05Z');
   });
 
-  test('campos extra se ignoran; null y ausentes son undefined sin lanzar', async () => {
+  test('respaldo (forma supuesta del envío, del estado del dispositivo y de las alertas): campos extra se ignoran; null y ausentes son undefined sin lanzar', async () => {
     const api = makeApi((url) => {
       if (
         url.includes('/Shipments/S9') &&
@@ -271,7 +271,7 @@ test('A1: normaliza detalles REST reales anonimizados, fecha más reciente y fal
   assert.equal(legacy.details?.[0]?.value, 3);
 });
 
-test('A2: normaliza accountName, measurementTime, battery e intervalo real sin perder campos previos', async () => {
+test('A2: normaliza accountName, measurementTime, battery e intervalo real sin perder campos previos (respaldo: forma supuesta de trackerData)', async () => {
   const api = makeApi((url) => {
     if (url.includes('/Accounts'))
       return jsonRes(200, {
@@ -598,5 +598,29 @@ describe('R6 (#24): publicShipmentId en las alertas REST', () => {
     const [first] = await client.getDeviceAlerts('muestra-201', { start: new Date('2025-11-04T00:00:00Z') });
     assert.equal(first?.shipmentId, 'muestra-216');
     assert.equal(first.publicShipmentId, 'muestra-200');
+  });
+});
+
+describe('R21 (#24): el resto de muestras REST reales se mapean sin inventar ubicación', () => {
+  test('device.json: sin lastLocation es undefined y la batería no numérica no se inventa', async () => {
+    const api = makeApi(() => sampleRes('device.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const device = await client.getDevice('muestra-4');
+    assert.equal(device.deviceId, 'muestra-4');
+    assert.equal(device.lastLocation, undefined);
+    assert.equal(device.batteryPercent, undefined);
+  });
+
+  test('shipments.json y device-alerts.json: páginas vacías dan listas vacías', async () => {
+    const shipments = makeApi(() => sampleRes('shipments.json'));
+    const shipmentClient = new HttpTiveApiClient({
+      config: CONFIG,
+      fetchFn: shipments.fetchFn,
+      clock: shipments.clock,
+    });
+    assert.deepEqual(await shipmentClient.listShipments({ states: ['Active'] }), []);
+    const alerts = makeApi(() => sampleRes('device-alerts.json'));
+    const alertClient = new HttpTiveApiClient({ config: CONFIG, fetchFn: alerts.fetchFn, clock: alerts.clock });
+    assert.deepEqual(await alertClient.getDeviceAlerts('muestra-4', { start: new Date('2025-11-04T00:00:00Z') }), []);
   });
 });
