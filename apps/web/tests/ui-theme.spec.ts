@@ -63,45 +63,37 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     assertLoaded(loaded);
   });
 
-  test('tokens: base 14px, radios 6/8/4 y escala KPI en la hoja', async ({ page }) => {
+  test('tokens: base 14px, radios 6/8/4 y escala KPI con estilos computados', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
+    await page.getByRole('button', { name: 'Avisos' }).click();
+    await expect(page.getByRole('group', { name: 'Modalidad de avisos' })).toBeVisible();
     const tokens = await page.evaluate(() => {
-      const body = getComputedStyle(document.body);
-      const panel = document.querySelector('.panel');
-      const rules: Record<string, string> = {};
-      for (const sheet of [...document.styleSheets]) {
-        let list: CSSRuleList | null = null;
-        try {
-          list = sheet.cssRules;
-        } catch {
-          continue;
-        }
-        if (list === null) continue;
-        for (const rule of [...list]) {
-          if (
-            rule instanceof CSSStyleRule &&
-            (rule.selectorText === '.sev' || rule.selectorText === '.kpi-valor' || rule.selectorText === '.chip')
-          ) {
-            rules[rule.selectorText] = rule.style.cssText;
-          }
-        }
-      }
+      const style = (element: Element | null) => (element === null ? null : getComputedStyle(element));
+      // La fila de prueba no tiene severidad: la etiqueta se mide con un elemento real de la misma clase.
+      const sev = document.createElement('span');
+      sev.className = 'sev sev-CRITICA';
+      sev.textContent = 'Crítica';
+      document.querySelector('main')?.append(sev);
+      const kpi = style(document.querySelector('[data-testid="kpi-valor"]'));
       return {
-        base: body.fontSize,
-        chipRadius: rules['.chip'] ?? null,
-        panelRadius: panel === null ? null : getComputedStyle(panel).borderRadius,
-        sev: rules['.sev'] ?? null,
-        kpiValor: rules['.kpi-valor'] ?? null,
+        base: getComputedStyle(document.body).fontSize,
+        chipRadius:
+          style(document.querySelector('[role="group"][aria-label="Modalidad de avisos"] button'))?.borderRadius ??
+          null,
+        panelRadius: style(document.querySelector('.panel'))?.borderRadius ?? null,
+        sevRadius: getComputedStyle(sev).borderRadius,
+        kpiSize: kpi?.fontSize ?? null,
+        kpiFamily: kpi?.fontFamily ?? null,
       };
     });
     expect(tokens.base).toBe('14px');
-    expect(tokens.chipRadius).toContain('border-radius: 6px');
+    expect(tokens.chipRadius).toBe('6px');
     expect(tokens.panelRadius).toBe('8px');
-    expect(tokens.sev).toContain('border-radius: 4px');
-    expect(tokens.kpiValor).toContain('26px');
-    expect(tokens.kpiValor).toContain('IBM Plex Mono');
+    expect(tokens.sevRadius).toBe('4px');
+    expect(tokens.kpiSize).toBe('26px');
+    expect(tokens.kpiFamily).toContain('IBM Plex Mono');
   });
   /** R6: conmutador de tema oscuro/claro persistente. */
   test('R6: alterna data-theme, cambia colores y persiste tras recargar', async ({ page }) => {
