@@ -399,7 +399,7 @@
     "id": 23,
     "name": "alias-and-format",
     "issue": "TIV-23",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P2",
     "description": "Herramientas de código: alias de importación `@/` y formateo con Oxfmt. Decisiones del humano (2026-12-09): (1) alias `@/` en apps/web (→ apps/web/src) Y en apps/api (→ apps/api/src). Vite y TypeScript lo resuelven con `resolve.alias` y `paths`, pero Node 26 ejecuta TypeScript directamente y no resuelve `@/`: hace falta un hook de resolución (module.registerHooks) cargado con `--import` en TODAS las invocaciones de Node: `start`, `test`, `test:integration`, `db:migrate`, `auth:seed-admin`, `webhook:demo` de la API, los `node --test` del web y de la raíz (`tests/**`), y los procesos hijos que lanzan los tests de arranque (`main.*.test.ts`). También hay que comprobar drizzle-kit (`drizzle.config.ts` y el esquema) y svelte-check. (2) Formateador Oxfmt (paquete npm oficial `oxfmt`, documentación en https://oxc.rs/docs/guide/usage/formatter.html; el dominio oxcjs.com NO es oficial y no se usa) conservando el estilo actual: comillas simples, punto y coma y ancho de 120 columnas, para que el primer formateo cambie lo menos posible. (3) Scripts `fmt` y `fmt:check`, `./init.sh` falla si hay código sin formatear (LINT_CMD en init.config.sh), y el commit del formateo masivo se registra en `.git-blame-ignore-revs`. Sin oxlint. (4) Orden: se implementa al cerrar #21 console-triage-fixes y ANTES de implementar #22 design-system.",
     "acceptance_criteria": [
