@@ -349,5 +349,50 @@
     "files_affected": [
       "apps/web/"
     ]
+  },
+  {
+    "id": 21,
+    "name": "console-triage-fixes",
+    "issue": "TIV-21",
+    "status": "in_progress",
+    "priority": "P1",
+    "description": "Corregir tres bugs de la consola confirmados por el leader el 2026-12-09 a partir del diagnóstico de UI (progress/ui_diagnostico/04_revision_codex.md, hallazgos UI-01, UI-02 y UI-06). (1) El KPI «Más antigua sin atender» devuelve la incidencia abierta MÁS RECIENTE: las tres subconsultas de id, apertura y meta de GET /api/dashboard/kpis ordenan por opened_at DESC (drizzle-dashboard-repository.ts, ~L240); afecta a Consola, Guardia y Modo muro, y el test de integración no lo detecta porque solo tiene una incidencia abierta. Decisión del humano (2026-12-09): debe ser la incidencia en status open con la apertura más antigua; la meta del catálogo (#12) solo decide si está vencida. (2) Cada señal SSE (de cualquier incidencia) incrementa reloadToken en App.svelte y el detalle abierto se recarga: pasa por el estado de carga y reinicia a false todos los pasos del protocolo marcados (Detail.svelte, load(), ~L192-215). (3) La fila de la cola cuyo detalle está abierto no se distingue: el enlace emite aria-current=\"page\" y app.css (~L276) solo estiliza .q-row[aria-current=\"true\"].",
+    "acceptance_criteria": [
+      "«Más antigua sin atender» corresponde a la incidencia en status open con opened_at más antiguo; id, apertura y meta salen de la misma incidencia, y un test con varias incidencias abiertas (aperturas y metas distintas) lo distingue",
+      "Una actualización en vivo (SSE) no borra los pasos del protocolo ya marcados en la incidencia abierta ni devuelve el detalle a estado de carga; al cambiar a otra incidencia los pasos empiezan sin marcar",
+      "Si el protocolo de la misma incidencia cambia al refrescar, se conservan las marcas de los pasos que siguen presentes",
+      "La fila de la incidencia abierta en el detalle se distingue de forma persistente en la cola, en tema claro y oscuro, y de forma distinta al foco y al puntero",
+      "Sin regresiones: tests unitarios, de integración y e2e verdes; si cambian capturas, se regeneran y las revisa el humano"
+    ],
+    "files_affected": [
+      "apps/api/src/dashboard/infrastructure/drizzle-dashboard-repository.ts",
+      "apps/api/src/dashboard/infrastructure/dashboard-kpis.integration.test.ts",
+      "apps/web/src/pages/Detail.svelte",
+      "apps/web/src/pages/Console.svelte",
+      "apps/web/src/app.css"
+    ]
+  },
+  {
+    "id": 22,
+    "name": "design-system",
+    "issue": "TIV-22",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Ordenar el design system del frontend SIN CAMBIAR EL ASPECTO aprobado en #20. Base: progress/ui_diagnostico/03_inventario_design_system.md (plan §4, fases 0–3 y 5) y 00_resumen.md. Hoy 11 de 16 componentes con <style> no usan tokens de escala (Consola y Detalle concentran los valores sueltos), hay 18 reglas de botón, 6 tratamientos de seleccionado, 3–4 de severidad, 14 tamaños de letra y Tailwind 4 solo aporta Preflight. Además no hay regresión visual: los tests sobrescriben las capturas (0 toHaveScreenshot) y tests/ui-theme.spec.ts lee el texto del CSSOM. Decisiones del humano (2026-12-09): (1) alcance = red de seguridad, tokens, adopción, componentes base y reglas, sin cambio visual; la consolidación visual (hueco 768–1279, muro, severidad, selección, márgenes…) va en features posteriores por lotes con aprobación humana; (2) Tailwind = Preflight + puente @theme de los tokens, sin migrar a utility-first; los estilos siguen en <style> usando tokens; (3) se conservan los nombres de token actuales (--panel, --muted, --crit…) como capa semántica, con primitivos debajo y alias en @theme; (4) regresión = huella de estilos computados (6 anchos × 2 temas, referencia JSON) + comparación de capturas PNG. Va después de #21 console-triage-fixes, para que las referencias incluyan su cambio de la fila seleccionada.",
+    "acceptance_criteria": [
+      "Una suite compara los estilos computados de cada estado de ui-redesign (6 anchos × 2 temas) y las capturas PNG con referencias versionadas, y falla ante cualquier diferencia; ui-theme.spec.ts deja de leer el texto de las reglas CSS",
+      "Tokens en capas (primitivos → semánticos con los nombres actuales → alias en @theme de Tailwind 4) definidos una sola vez en app.css, sin colores literales vivos en .svelte ni .ts",
+      "Los <style> de todos los componentes usan los tokens en lugar de los literales que ya valen lo mismo; los valores fuera de escala quedan listados para la consolidación visual",
+      "Componentes base reutilizables (al menos Button, SeverityBadge y Dialog) que reproducen exactamente cada aspecto actual",
+      "Cero cambios visuales: la huella de estilos y las capturas son idénticas antes y después, y los tests existentes siguen verdes",
+      "Reglas del design system documentadas en docs/ y un control automático que impide volver a introducir literales en las categorías cerradas"
+    ],
+    "files_affected": [
+      "apps/web/src/app.css",
+      "apps/web/src/components/",
+      "apps/web/src/pages/",
+      "apps/web/tests/",
+      "docs/"
+    ]
   }
 ]

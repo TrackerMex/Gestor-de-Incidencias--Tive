@@ -7,7 +7,20 @@
 
 ## Sesión en curso
 
-Ninguna feature en curso.
+```
+feature: console-triage-fixes
+id: 21 (TIV-21)
+inicio: 2026-12-09
+plan:
+  - implementer: TDD por R-id (R1–R11) en la rama TIV-21-console-triage-fixes
+  - reviewer: ./init.sh independiente y CHECKPOINTS C1–C7
+  - humano: revisar las capturas que cambien por R9/R10 (R11) antes del cierre
+estado: in_progress
+bloqueos: —
+spec_author: done (spec aprobada por humano el 2026-12-09)
+implementer: pendiente
+reviewer: pendiente
+```
 
 ---
 
@@ -52,3 +65,21 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - Se usará solo la cuenta **Omnisource** (la única con datos). No se hace la propuesta multi-cuenta.
 - En local: `TIVE_READ_ONLY=true`, Account ID de Omnisource en `.env` y conciliación inicial de 7 días (`RECONCILIATION_INITIAL_LOOKBACK_HOURS=168`).
 - Pendiente para la fase 2: el webhook de Tive sigue suscrito a Omnisource, Test y Kensa Logistics; conviene dejarlo solo en Omnisource para no recibir eventos de otras cuentas.
+
+### Nota del leader (2026-12-09): diagnóstico de UI (sin feature, solo lectura)
+
+- Skills de UI instaladas en la rama `chore-ui-skills` (commit `23c75b3`): impeccable, tailwind-design-system, svelte-core-bestpractices.
+- Impeccable: telemetría desactivada (`~/.impeccable/config.json`), sin login y sin hooks.
+- Material visual: las 136 capturas de #20 (`apps/web/tests/screenshots/ui-redesign/`); no se levanta la app.
+- Foco pedido por el humano: legibilidad de la consola, móvil y Modo muro, mantenibilidad del CSS, consistencia visual.
+- Agentes lanzados (cada uno escribe en `progress/ui_diagnostico/`):
+  - 01 auditoría técnica (Claude + impeccable audit)
+  - 02 crítica visual y de UX (Claude + impeccable critique)
+  - 03 inventario del design system (Claude + tailwind-design-system / svelte-core-bestpractices)
+  - 04 revisión independiente (Codex, sandbox de solo lectura)
+- Consolidado: `progress/ui_diagnostico/00_resumen.md` (lo escribe el leader).
+- graphify no estaba instalado (los hooks de `.claude/settings.json` y `init.sh` lo buscaban en el PATH): se instaló `graphifyy==0.9.127` con `uv tool install` (queda en `~/.local/bin/graphify`), se generó `graphify-out/` y se activaron sus git hooks con `graphify hook install`. `./init.sh --harness-only` vuelve a pasar en verde.
+- Diagnóstico terminado: los 4 reportes y el consolidado `progress/ui_diagnostico/00_resumen.md`. El leader verificó en el código UI-01, UI-02, UI-06, A-10, D-01 y D-02.
+- #21 `console-triage-fixes` (TIV-21) dada de alta como `pending` con los bugs UI-01, UI-02 y UI-06. Decisión del humano: «Más antigua sin atender» = apertura más antigua. `spec_author` redactando `specs/console-triage-fixes/`.
+- Spec de #21 escrita en `specs/console-triage-fixes/` (R1–R11, `status: draft`). spec_author la había pasado a `spec_ready`, pero `init.sh` exige `status: approved` para ese estado: la #21 vuelve a `pending` hasta la aprobación humana (mismo patrón que #20).
+- #22 `design-system` (TIV-22, P2) dada de alta como `pending`. Decisiones del humano: sin cambio visual (fases 0–3 y 5), Tailwind = Preflight + puente `@theme`, se conservan los nombres de token, regresión con estilos computados + píxeles. spec_author redactando `specs/design-system/`.
