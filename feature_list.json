@@ -451,7 +451,7 @@
     "id": 25,
     "name": "ui-dashboard-redesign",
     "issue": "TIV-25",
-    "status": "spec_ready",
+    "status": "in_progress",
     "priority": "P1",
     "description": "Rediseño de toda la app con la estructura del dashboard de referencia que aportó el humano (barra lateral, cabecera, tarjetas de indicadores, gráfica y tabla): specs/ui-dashboard-redesign/reference/referencia-humano.png y el diseño publicado en https://claude.ai/artifact/AnfAzrY4DDw4cJhzyuVAt4 (fuente en specs/ui-dashboard-redesign/reference/dashboard-design.dc.html). Decisiones del humano (2026-12-09): (1) alcance: toda la app (Monitoreo, Histórico, Analítica, Guardia móvil, Modo muro, Admin y Login); (2) base grafito del diseño conservando los colores de severidad y de estado, con el contraste de #20; (3) tema oscuro según el diseño y variante clara equivalente, manteniendo el selector de tema; (4) orden: después de cerrar #24 tive-location-mapping y antes de implementar #22 design-system, cuya fase 0 tomará sus referencias sobre el nuevo aspecto (su spec necesitará un ajuste aprobado por el humano). Sustituye el aspecto aprobado en #20; no cambia la API ni la lógica.",
     "acceptance_criteria": [

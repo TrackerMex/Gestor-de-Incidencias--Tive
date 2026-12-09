@@ -8,9 +8,19 @@
 ## Sesión en curso
 
 ```
-feature: —
-estado: sin sesión activa (#24 cerrada el 2026-12-09; ver progress/history.md)
-siguiente: #25 ui-dashboard-redesign (spec aprobada el 2026-12-09), después #22 design-system
+feature: ui-dashboard-redesign
+id: 25 (TIV-25)
+inicio: 2026-12-09
+plan:
+  - fase 1 (tokens y estructura): implementer en la sub-rama TIV-25-fase-1, reviewer, capturas aprobadas por el humano, merge en TIV-25-ui-dashboard-redesign
+  - fase 2 (Monitoreo, Histórico y detalle): mismo ciclo
+  - fase 3 (resto de pantallas): mismo ciclo; al cerrar, spec_author redacta el ajuste de la spec de #22 (pregunta 11)
+  - cierre: merge de TIV-25-ui-dashboard-redesign en main con aprobación del humano
+estado: in_progress
+bloqueos: —
+spec_author: done (spec aprobada por humano el 2026-12-09, doce recomendaciones aceptadas, dependencia @fontsource/inter autorizada)
+implementer: fase 1 en curso
+reviewer: pendiente
 ```
 
 ### Nota del leader (2026-12-09): cierre de #24
