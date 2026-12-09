@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-09
 **Features completadas**: 21/24 (`feature_list.json`)
-**Pendientes**: 1 (#24 `tive-location-mapping`: la ubicación no carga; se hace antes de #22) · **in_progress**: 0 (#23 `alias-and-format` y #21 `console-triage-fixes` cerradas y fusionadas en `main`) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; se implementa después de #24 · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Pendientes**: 0 · **in_progress**: 1 (#24 `tive-location-mapping`: spec aprobada el 2026-12-09, implementación en curso; lecturas reales de R14 pendientes de autorización) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; se implementa después de #24 · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -86,7 +86,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 21 | `console-triage-fixes` | TIV-21 | P1 | ✅ done | Corrige 3 bugs de la consola: «Más antigua sin atender» muestra la más reciente, el SSE borra los pasos del protocolo marcados y la fila seleccionada no se marca |
 | 22 | `design-system` | TIV-22 | P2 | spec_ready | Ordena el design system sin cambiar el aspecto: regresión visual, tokens en capas con puente `@theme`, adopción de tokens, componentes base y reglas |
 | 23 | `alias-and-format` | TIV-23 | P2 | ✅ done | Alias `@/` en web y API (con hook de resolución para Node) y formateo con Oxfmt en el estilo actual, con check en `init.sh` |
-| 24 | `tive-location-mapping` | TIV-24 | P1 | pending | La ubicación no carga: corrige la traducción de la ubicación anidada de la API REST de Tive (lecturas y «Consultar en Tive») y recupera las lecturas guardadas sin ubicación |
+| 24 | `tive-location-mapping` | TIV-24 | P1 | in_progress | La ubicación no carga: corrige la traducción de la ubicación anidada de la API REST de Tive (lecturas y «Consultar en Tive») y recupera las lecturas guardadas sin ubicación |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.

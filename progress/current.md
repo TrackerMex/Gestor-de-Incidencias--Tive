@@ -8,9 +8,18 @@
 ## Sesión en curso
 
 ```
-feature: —
-estado: sin sesión activa (#23 cerrada el 2026-12-09; ver progress/history.md)
-siguiente: #22 design-system (spec_ready); propuesta pendiente: feature pequeña para los puertos fijos de los e2e (EADDRINUSE)
+feature: tive-location-mapping
+id: 24 (TIV-24)
+inicio: 2026-12-09
+plan:
+  - explorer: forma real de la ubicación con lectura de solo GET autorizada (hecho, a3c6852)
+  - implementer: TDD por R-id (R1–R23) en la rama TIV-24-tive-location-mapping; R14 solo con la autorización de lecturas reales marcada
+  - reviewer: ./init.sh independiente y CHECKPOINTS C1–C7
+estado: in_progress
+bloqueos: R14 (lecturas reales del relleno) pendiente de autorización explícita del humano
+spec_author: done (spec aprobada por humano el 2026-12-09, ocho recomendaciones aceptadas)
+implementer: en curso
+reviewer: pendiente
 ```
 
 ---

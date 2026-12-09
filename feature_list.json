@@ -428,7 +428,7 @@
     "id": 24,
     "name": "tive-location-mapping",
     "issue": "TIV-24",
-    "status": "pending",
+    "status": "in_progress",
     "priority": "P1",
     "description": "La ubicación no carga en la consola: las 2775 lecturas que trae la conciliación REST tienen latitude, longitude y location_address en null. Causa: `mapTrackerPoint` (apps/api/src/tive-api/infrastructure/http-tive-api-client.ts:157-158) lee latitude/longitude en la raíz del punto, pero la API REST real de Tive anida la ubicación (en docs/payloads/rest/devices.json: `lastLocation.coordinates.latitude`); `reconciliation-rest-mapper.ts:39-40` descarta siempre dirección y método; `mapDevice` (L178) lee `currentLocation` en vez de `lastLocation`, así que «Consultar en Tive» tampoco recibe la ubicación. Mismo tipo de fallo que el de las alertas del 2026-12-08 (tipo y fecha en `details[]`). Decisión del humano (2026-12-09): se hace antes de #22, e incluye una lectura (solo GET, `TIVE_READ_ONLY=true`) de un envío de Omnisource para guardar un ejemplo anonimizado de `GET /Shipments/{id}/trackerData` en docs/payloads/rest/.",
     "acceptance_criteria": [
