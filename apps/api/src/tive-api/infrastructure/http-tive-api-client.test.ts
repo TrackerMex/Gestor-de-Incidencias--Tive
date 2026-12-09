@@ -574,3 +574,29 @@ describe('R5 (#24): estado del envío con la forma real', () => {
     assert.equal(status.currentLocation, undefined);
   });
 });
+
+describe('R6 (#24): publicShipmentId en las alertas REST', () => {
+  test('shipment-alerts.json: shipmentId es otro identificador y publicShipmentId el de la ruta', async () => {
+    const api = makeApi(() => sampleRes('shipment-alerts.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const [first, second] = await client.getShipmentAlerts('muestra-200');
+    assert.equal(first?.alertId, 'muestra-215');
+    assert.equal(first.shipmentId, 'muestra-216');
+    assert.equal(first.publicShipmentId, 'muestra-200');
+    assert.equal(first.deviceId, 'muestra-201');
+    assert.equal(first.details?.[1]?.location?.latitude, 10.021);
+    assert.equal(first.details[1].location.longitude, -20.016);
+    assert.equal(first.details[1].location.address, 'muestra-206');
+    assert.equal(second?.publicShipmentId, 'muestra-200');
+    assert.equal(second.details?.[0]?.location?.latitude, 10.018);
+    assert.equal(second.details[0].location.method, 'Unknown');
+  });
+
+  test('getDeviceAlerts también expone publicShipmentId', async () => {
+    const api = makeApi(() => sampleRes('shipment-alerts.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const [first] = await client.getDeviceAlerts('muestra-201', { start: new Date('2025-11-04T00:00:00Z') });
+    assert.equal(first?.shipmentId, 'muestra-216');
+    assert.equal(first.publicShipmentId, 'muestra-200');
+  });
+});

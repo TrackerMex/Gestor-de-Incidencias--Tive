@@ -143,6 +143,7 @@ const mapAlert = (value: unknown): TiveAlert => {
     alertId: asString(record['alertId'] ?? record['id']),
     deviceId: asString(record['deviceId']),
     shipmentId: asString(record['shipmentId']),
+    publicShipmentId: asString(record['publicShipmentId']),
     type: latestType ?? asString(recordOf(record['trigger'])?.['type']) ?? asString(record['type']),
     value: asUnknown(record['value']),
     dateTime: latestDate ?? asString(record['dateTime']),

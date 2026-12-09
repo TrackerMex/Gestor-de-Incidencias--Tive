@@ -130,7 +130,10 @@ export interface TiveAlert {
   readonly isClosed?: boolean;
   readonly alertId?: string;
   readonly deviceId?: string;
+  /** En la forma real es otro identificador del envío, no el de la ruta (#24, E2). */
   readonly shipmentId?: string;
+  /** En la forma real es el `shipmentId` de la ruta `/Shipments/{shipmentId}/alerts` (#24, E2). */
+  readonly publicShipmentId?: string;
   readonly type?: string;
   readonly value?: unknown;
   readonly dateTime?: string;

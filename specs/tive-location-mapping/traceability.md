@@ -12,7 +12,7 @@ tags: [harness, spec]
 | R2 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R2 (#24): reglas tolerantes de la ubicación de un punto de trackerData` | `f073b23` feat(tive-location-mapping): tolerant location rules for trackerData points (R2) |
 | R3 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R3 (#24): objeto de ubicación compartido y dirección compuesta` | `9981c0e` feat(tive-location-mapping): shared location object with composed address (R3) |
 | R4 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R4 (#24): lastLocation del dispositivo y estado del dispositivo con la forma real` | `ccb639d` feat(tive-location-mapping): device lastLocation and device status battery fallback (R4) |
-| R5 | pendiente | pendiente |
+| R5 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R5 (#24): estado del envío con la forma real` | `964028d` fix(tive-location-mapping): read shipment status measures and location from the real shape (R5) |
 | R6 | pendiente | pendiente |
 | R7 | pendiente | pendiente |
 | R8 | pendiente | pendiente |
