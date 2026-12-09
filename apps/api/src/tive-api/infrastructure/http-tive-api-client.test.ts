@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { TiveApiError } from '@/tive-api/domain/tive-errors.ts';
 import type { TiveClientConfig } from '@/config/config.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
-import { HttpTiveApiClient, formatTiveDate } from './http-tive-api-client.ts';
-import { restSampleText, type RestSampleName } from '@/test-support/rest-samples.ts';
+import { HttpTiveApiClient, formatTiveDate, mapLocation } from './http-tive-api-client.ts';
+import { restSample, restSampleText, type RestSampleName } from '@/test-support/rest-samples.ts';
 
 const CONFIG: TiveClientConfig = {
   clientId: 'cid',
@@ -430,4 +430,60 @@ describe('R2 (#24): reglas tolerantes de la ubicación de un punto de trackerDat
       );
     });
   }
+});
+
+describe('R3 (#24): objeto de ubicación compartido y dirección compuesta', () => {
+  const field = (value: unknown, key: string): unknown => (value as Record<string, unknown>)[key];
+
+  test('alertas: la primera fase de la primera alerta de shipment-alerts.json', async () => {
+    const api = makeApi(() => sampleRes('shipment-alerts.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const [alert] = await client.getShipmentAlerts('muestra-200');
+    const location = alert?.details?.[0]?.location;
+    assert.equal(location?.latitude, 10.016);
+    assert.equal(location.longitude, -20.011);
+    assert.equal(location.address, 'muestra-206');
+    assert.equal(location.method, 'Unknown');
+  });
+
+  test('dispositivo: lastLocation de device-last-location.json compone la dirección objeto sin los vacíos', () => {
+    const location = mapLocation(field(restSample('device-last-location.json'), 'lastLocation'));
+    assert.equal(location?.latitude, 10.027);
+    assert.equal(location.longitude, -20.019);
+    assert.equal(location.address, 'muestra-210, muestra-211, muestra-212, muestra-213');
+    assert.equal(location.method, 'gps');
+  });
+
+  test('estado del envío: currentLocation de shipment-status.json, sin método', () => {
+    const location = mapLocation(field(restSample('shipment-status.json'), 'currentLocation'));
+    assert.equal(location?.latitude, 10.027);
+    assert.equal(location.longitude, -20.019);
+    assert.equal(location.address, 'muestra-210, muestra-211, muestra-212, muestra-213');
+    assert.equal(location.method, undefined);
+  });
+
+  test('direcciones objeto sintéticas: todos los campos en orden fijo, ninguno, y precedencia de claves', () => {
+    const full = mapLocation({
+      coordinates: { latitude: 1, longitude: 2 },
+      address: {
+        country: 'MX',
+        postalCode: '01000',
+        state: 'Estado',
+        locality: ' Ciudad ',
+        sublocality: 'Centro',
+        street: 'Calle 1',
+      },
+    });
+    assert.equal(full?.address, 'Calle 1, Centro, Ciudad, Estado, 01000, MX');
+    assert.equal(mapLocation({ address: {} })?.address, undefined);
+    assert.equal(mapLocation({ address: { street: '  ', country: '', state: 7 } })?.address, undefined);
+    assert.equal(mapLocation({ formattedAddress: 'Formateada', address: 'Texto' })?.address, 'Formateada');
+    assert.equal(mapLocation({ formattedAddress: ' ', address: 'Texto' })?.address, 'Texto');
+    assert.equal(mapLocation({ address: '', formattedAddress: '' })?.address, undefined);
+    assert.equal(mapLocation({ locationMethod: 'gps', method: 'wifi' })?.method, 'gps');
+    assert.equal(mapLocation({ method: 'wifi' })?.method, 'wifi');
+    assert.equal(mapLocation({ locationMethod: '' })?.method, undefined);
+    assert.equal(mapLocation({ latitude: 3, longitude: 4 })?.latitude, 3);
+    assert.equal(mapLocation('no es objeto'), undefined);
+  });
 });

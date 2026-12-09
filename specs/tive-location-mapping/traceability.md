@@ -9,7 +9,7 @@ tags: [harness, spec]
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
 | R1 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R1 (#24): trackerData con la forma real (coordinates, location string, locationMethod)` | `95aa052` feat(tive-location-mapping): map trackerData location from the real REST shape (R1) |
-| R2 | pendiente | pendiente |
+| R2 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R2 (#24): reglas tolerantes de la ubicación de un punto de trackerData` | `f073b23` feat(tive-location-mapping): tolerant location rules for trackerData points (R2) |
 | R3 | pendiente | pendiente |
 | R4 | pendiente | pendiente |
 | R5 | pendiente | pendiente |

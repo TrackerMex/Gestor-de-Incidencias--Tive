@@ -75,7 +75,26 @@ export const formatTiveDate = (date: Date): string => date.toISOString().replace
 /** Identificadores opacos codificados por segmento (decisión 1 de la spec). */
 export const encodeTiveId = (id: string): string => encodeURIComponent(id);
 
-const mapLocation = (value: unknown): DeviceLocation | undefined => {
+/** Partes de una dirección objeto (`address` de dispositivos y estados), en el orden fijo de #24 R3. */
+const ADDRESS_PARTS = ['street', 'sublocality', 'locality', 'state', 'postalCode', 'country'] as const;
+
+/** Dirección objeto → texto: cada parte recortada, sin las vacías y unidas con «, »; sin partes, `undefined`. */
+const composeAddress = (value: unknown): string | undefined => {
+  const record = recordOf(value);
+  if (record === undefined) return undefined;
+  const parts = ADDRESS_PARTS.map((key) => record[key])
+    .filter((part): part is string => typeof part === 'string')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  return parts.length === 0 ? undefined : parts.join(', ');
+};
+
+/**
+ * Objeto de ubicación de Tive (#24, R3): `details[].location` de las alertas, `lastLocation` del
+ * dispositivo y `currentLocation` de los estados. Dirección: `formattedAddress`, `address` string o
+ * `address` objeto compuesto. Método: `locationMethod`, con `method` como respaldo, tal cual llega.
+ */
+export const mapLocation = (value: unknown): DeviceLocation | undefined => {
   const record = recordOf(value);
   if (record === undefined) return undefined;
   const { latitude, longitude } = coordinatesOf(record);
@@ -83,8 +102,8 @@ const mapLocation = (value: unknown): DeviceLocation | undefined => {
     name: asString(record['name']),
     latitude,
     longitude,
-    address: asString(record['address'] ?? record['formattedAddress']),
-    method: asString(record['method'] ?? record['locationMethod']),
+    address: asText(record['formattedAddress']) ?? asText(record['address']) ?? composeAddress(record['address']),
+    method: asText(record['locationMethod']) ?? asText(record['method']),
   };
 };
 
