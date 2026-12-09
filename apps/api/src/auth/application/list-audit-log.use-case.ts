@@ -1,5 +1,5 @@
-import { auditActions, auditUuid, incidentAuditActions } from '../domain/audit-log.ts';
-import type { AuditLogItem, AuditLogReader, AuditLogRow, AuditPosition } from '../domain/audit-log.ts';
+import { auditActions, auditUuid, incidentAuditActions } from '@/auth/domain/audit-log.ts';
+import type { AuditLogItem, AuditLogReader, AuditLogRow, AuditPosition } from '@/auth/domain/audit-log.ts';
 
 export class InvalidAuditQuery extends Error {}
 

@@ -1,13 +1,13 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleOperatorStore } from './drizzle-operator-store.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

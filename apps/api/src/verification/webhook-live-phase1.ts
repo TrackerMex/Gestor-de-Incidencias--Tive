@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { loadTiveConfig } from '../config/config.ts';
-import { HttpTiveApiClient } from '../tive-api/infrastructure/http-tive-api-client.ts';
+import { loadTiveConfig } from '@/config/config.ts';
+import { HttpTiveApiClient } from '@/tive-api/infrastructure/http-tive-api-client.ts';
 import { createAnonymizer } from './webhook-live-evidence.ts';
 import { exerciseLocalWebhook } from './webhook-live-local.ts';
 import { liveTiveConfig, makeReadOnlyTransport } from './webhook-live-rest.ts';

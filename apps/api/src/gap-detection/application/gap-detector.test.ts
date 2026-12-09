@@ -1,16 +1,16 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ActiveShipmentSnapshot } from '../../reconciliation/domain/reconciliation-types.ts';
-import type { ReconciliationTrigger } from '../../reconciliation/domain/reconciliation-ports.ts';
-import type { ReconciliationTriggerResult } from '../../reconciliation/domain/reconciliation-types.ts';
+import type { ActiveShipmentSnapshot } from '@/reconciliation/domain/reconciliation-types.ts';
+import type { ReconciliationTrigger } from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationTriggerResult } from '@/reconciliation/domain/reconciliation-types.ts';
 import { GapDetector } from './gap-detector.ts';
 import type {
   GapClock,
   GapMetrics,
   ReadingProbe,
   WebhookReceptionReader,
-} from '../domain/gap-ports.ts';
-import type { ActiveShipmentContextReader } from '../../reconciliation/domain/reconciliation-ports.ts';
+} from '@/gap-detection/domain/gap-ports.ts';
+import type { ActiveShipmentContextReader } from '@/reconciliation/domain/reconciliation-ports.ts';
 
 const T0 = new Date('2026-12-08T00:00:00.000Z');
 const MIN = 60_000;

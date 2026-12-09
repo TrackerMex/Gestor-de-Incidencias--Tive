@@ -2,13 +2,13 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
+import { createDbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleEventQueue } from './drizzle-event-queue.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

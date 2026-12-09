@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { FileSpoolStore } from './file-spool.ts';
-import { SpoolUnavailableError } from '../domain/spool-store.ts';
+import { SpoolUnavailableError } from '@/ingestion/domain/spool-store.ts';
 
 let dir = '';
 let spool: FileSpoolStore;

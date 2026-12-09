@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
-import type { AuditLogger } from '../../auth/domain/auth-ports.ts';
-import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '../domain/alert-catalog-errors.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import type { AuditLogger } from '@/auth/domain/auth-ports.ts';
+import { DuplicateCatalogEntryError, InvalidCatalogEntryError } from '@/alert-catalog/domain/alert-catalog-errors.ts';
 import { UpsertAlertCatalogEntry } from './upsert-alert-catalog.use-case.ts';
 
 const stored = (overrides: Partial<AlertCatalogEntry> = {}): AlertCatalogEntry => ({

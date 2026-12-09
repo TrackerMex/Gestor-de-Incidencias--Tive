@@ -1,20 +1,20 @@
 import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { alerts, incidents } from '../../db/schema.ts';
-import { readings } from '../../db/schema.ts';
-import { incidentAudioArrivals, incidentEvents } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { DashboardKpis } from '../domain/dashboard-types.ts';
-import type { DashboardReader, IncidentPage } from '../domain/dashboard-ports.ts';
-import type { ExportSourceRow, IncidentExportReader } from '../../incidents/domain/incident-export.ts';
-import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, IncidentFilters, Telemetry } from '../domain/dashboard-types.ts';
-import { InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
-import { encodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
-import { INCIDENT_ARRIVAL_PAGE_LIMIT } from '../domain/dashboard-arrivals.ts';
-import { isSimulatedRaw, simulationSqlPredicate } from '../../simulation/domain/simulation.ts';
-import { severitySqlPredicate } from '../../alert-catalog/domain/alert-catalog-severity-sql.ts';
-import type { AlertCatalogRepository, SeverityOverrideReader } from '../../alert-catalog/domain/alert-catalog-ports.ts';
-import { ResolveAlertCatalogEntry } from '../../alert-catalog/application/resolve-alert-catalog.use-case.ts';
-import type { ResolvedAlertCatalog } from '../../alert-catalog/domain/alert-catalog-types.ts';
+import { alerts, incidents } from '@/db/schema.ts';
+import { readings } from '@/db/schema.ts';
+import { incidentAudioArrivals, incidentEvents } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { DashboardKpis } from '@/dashboard/domain/dashboard-types.ts';
+import type { DashboardReader, IncidentPage } from '@/dashboard/domain/dashboard-ports.ts';
+import type { ExportSourceRow, IncidentExportReader } from '@/incidents/domain/incident-export.ts';
+import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, IncidentFilters, Telemetry } from '@/dashboard/domain/dashboard-types.ts';
+import { InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
+import { encodeCursor, filterFingerprint } from '@/dashboard/domain/dashboard-cursor.ts';
+import { INCIDENT_ARRIVAL_PAGE_LIMIT } from '@/dashboard/domain/dashboard-arrivals.ts';
+import { isSimulatedRaw, simulationSqlPredicate } from '@/simulation/domain/simulation.ts';
+import { severitySqlPredicate } from '@/alert-catalog/domain/alert-catalog-severity-sql.ts';
+import type { AlertCatalogRepository, SeverityOverrideReader } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import { ResolveAlertCatalogEntry } from '@/alert-catalog/application/resolve-alert-catalog.use-case.ts';
+import type { ResolvedAlertCatalog } from '@/alert-catalog/domain/alert-catalog-types.ts';
 
 export interface DashboardCatalogDeps {
   readonly repository: AlertCatalogRepository;

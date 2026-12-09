@@ -1,7 +1,7 @@
-import { alertCatalog } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { InitialCatalogEntry } from '../domain/alert-catalog-initial.ts';
-import { initialCatalogEntries } from '../domain/alert-catalog-initial.ts';
+import { alertCatalog } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { InitialCatalogEntry } from '@/alert-catalog/domain/alert-catalog-initial.ts';
+import { initialCatalogEntries } from '@/alert-catalog/domain/alert-catalog-initial.ts';
 /**
  * Inicializador idempotente del catálogo (R2): inserta las entradas iniciales
  * sin sobrescribir ediciones previas del `admin` (`ON CONFLICT DO NOTHING`).

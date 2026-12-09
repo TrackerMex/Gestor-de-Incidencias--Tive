@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import { auditLog, users } from '../../db/schema.ts';
-import { auditActions, auditUuid, incidentAuditActions } from '../domain/audit-log.ts';
-import type { AuditLogReader, AuditPosition } from '../domain/audit-log.ts';
+import type { DbClient } from '@/db/client.ts';
+import { auditLog, users } from '@/db/schema.ts';
+import { auditActions, auditUuid, incidentAuditActions } from '@/auth/domain/audit-log.ts';
+import type { AuditLogReader, AuditPosition } from '@/auth/domain/audit-log.ts';
 
 export class DrizzleAuditLogReader implements AuditLogReader {
   private readonly db: DbClient;

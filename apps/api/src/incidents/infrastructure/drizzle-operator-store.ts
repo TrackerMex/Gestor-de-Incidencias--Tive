@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents, users } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
+import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents, users } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
 import { findTiveAlertReferences } from './tive-alert-reference.ts';
 import { fingerprintContent } from './content-fingerprint.ts';
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { OutboxStore } from '../domain/operator-action-ports.ts';
-import type { ClaimedOutboxJob, FinalizeOutcome } from '../domain/operator-action-ports.ts';
-import { DASHBOARD_CHANNEL } from '../../dashboard/infrastructure/pg-change-feed.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { OutboxStore } from '@/incidents/domain/operator-action-ports.ts';
+import type { ClaimedOutboxJob, FinalizeOutcome } from '@/incidents/domain/operator-action-ports.ts';
+import { DASHBOARD_CHANNEL } from '@/dashboard/infrastructure/pg-change-feed.ts';
 import type {
   AttendCommand,
   IncidentOperatorContext,
@@ -16,12 +16,12 @@ import type {
   RequeueCommand,
   ResolveCommand,
   TransitionResult,
-} from '../domain/operator-action-ports.ts';
-import type { HumanStatus, SyncDisplayState } from '../domain/operator-actions.ts';
-import { allowedTransition } from '../domain/transition-policy.ts';
-import { OperatorConflictError, OperatorNotFoundError, InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
-import { encodeOperationsCursor } from '../application/operations-cursor.ts';
-import type { OperationsReader, OperationsView } from '../application/operations-reader.ts';
+} from '@/incidents/domain/operator-action-ports.ts';
+import type { HumanStatus, SyncDisplayState } from '@/incidents/domain/operator-actions.ts';
+import { allowedTransition } from '@/incidents/domain/transition-policy.ts';
+import { OperatorConflictError, OperatorNotFoundError, InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
+import { encodeOperationsCursor } from '@/incidents/application/operations-cursor.ts';
+import type { OperationsReader, OperationsView } from '@/incidents/application/operations-reader.ts';
 
 type Tx = Parameters<Parameters<DbClient['transaction']>[0]>[0];
 

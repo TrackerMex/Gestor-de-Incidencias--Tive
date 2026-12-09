@@ -1,15 +1,15 @@
 import { describe, test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleOperatorStore } from './drizzle-operator-store.ts';
-import { OperatorConflictError } from '../domain/operator-action-errors.ts';
+import { OperatorConflictError } from '@/incidents/domain/operator-action-errors.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('incident-operator');

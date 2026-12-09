@@ -1,6 +1,6 @@
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../../tive-api/domain/tive-errors.ts';
-import type { OutboxStore } from '../domain/operator-action-ports.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
+import type { OutboxStore } from '@/incidents/domain/operator-action-ports.ts';
 
 export interface DispatchOutboxDeps {
   readonly store: OutboxStore;

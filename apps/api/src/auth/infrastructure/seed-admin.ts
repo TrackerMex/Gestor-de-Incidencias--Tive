@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { users } from '../../db/schema.ts';
-import { createDbClient, type DbClient } from '../../db/client.ts';
-import { ConfigError, loadSeedAdminConfig } from '../../config/config.ts';
-import type { AuthUser } from '../domain/auth-types.ts';
-import type { PasswordHasher } from '../domain/auth-ports.ts';
+import { users } from '@/db/schema.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
+import { ConfigError, loadSeedAdminConfig } from '@/config/config.ts';
+import type { AuthUser } from '@/auth/domain/auth-types.ts';
+import type { PasswordHasher } from '@/auth/domain/auth-ports.ts';
 import { DrizzleUserRepository } from './drizzle-user-repository.ts';
 import { ScryptPasswordHasher } from './scrypt-password-hasher.ts';
 

@@ -1,6 +1,6 @@
-import type { ReceiptStore } from '../domain/receipt-store.ts';
-import type { SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogger } from '../domain/ingestion-log.ts';
+import type { ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import type { SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogger } from '@/ingestion/domain/ingestion-log.ts';
 
 export interface RecoverPendingDeps {
   readonly store: ReceiptStore;

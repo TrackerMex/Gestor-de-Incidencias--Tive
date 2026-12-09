@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runReconciliationLoop } from './reconciliation-loop.ts';
-import type { ReconciliationTrigger } from '../domain/reconciliation-ports.ts';
-import type { ReconciliationTriggerInput } from '../domain/reconciliation-types.ts';
+import type { ReconciliationTrigger } from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationTriggerInput } from '@/reconciliation/domain/reconciliation-types.ts';
 
 /** R6: bucle automático cada intervalo, sin ronda inmediata al arrancar y con parada limpia. */
 describe('R6: el bucle programa rondas scheduled sin ráfaga inicial', () => {

@@ -1,8 +1,8 @@
-import type { RawEventQueue } from '../domain/event-queue.ts';
-import type { ReadingStore } from '../domain/reading-store.ts';
-import type { AlertStore } from '../domain/alert-store.ts';
-import type { IncidentLifecycle } from '../../incidents/domain/incident-lifecycle.ts';
-import { runWorkerCycle, type RunWorkerCycleDeps } from '../application/run-worker-cycle.use-case.ts';
+import type { RawEventQueue } from '@/processing/domain/event-queue.ts';
+import type { ReadingStore } from '@/processing/domain/reading-store.ts';
+import type { AlertStore } from '@/processing/domain/alert-store.ts';
+import type { IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
+import { runWorkerCycle, type RunWorkerCycleDeps } from '@/processing/application/run-worker-cycle.use-case.ts';
 
 export interface WorkerTimer {
   sleep(ms: number): Promise<void>;

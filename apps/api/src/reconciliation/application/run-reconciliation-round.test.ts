@@ -1,19 +1,19 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
 import type {
   Device,
   Shipment,
   TiveAlert,
   TrackerDataPoint,
-} from '../../tive-api/domain/tive-types.ts';
-import type { NormalizedAlert, NormalizedReading } from '../../processing/domain/normalize.ts';
-import type { AlertLifecycleIdentity, IncidentLifecycle } from '../../incidents/domain/incident-lifecycle.ts';
+} from '@/tive-api/domain/tive-types.ts';
+import type { NormalizedAlert, NormalizedReading } from '@/processing/domain/normalize.ts';
+import type { AlertLifecycleIdentity, IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
 import type {
   CheckpointStore,
   ReconciliationStatusStore,
-} from '../domain/reconciliation-ports.ts';
-import type { ActiveShipmentSnapshot, ShipmentCheckpointState } from '../domain/reconciliation-types.ts';
+} from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ActiveShipmentSnapshot, ShipmentCheckpointState } from '@/reconciliation/domain/reconciliation-types.ts';
 import { RunReconciliationRound } from './run-reconciliation-round.use-case.ts';
 
 const T0 = new Date('2026-12-08T00:00:00.000Z');
@@ -617,7 +617,7 @@ describe('R9: el resumen de ronda usa códigos y nunca mensajes con secretos', (
   });
 
   test('auth y 4xx de Tive se codifican sin propagar el mensaje', async () => {
-    const { TiveApiError, TiveAuthError } = await import('../../tive-api/domain/tive-errors.ts');
+    const { TiveApiError, TiveAuthError } = await import('@/tive-api/domain/tive-errors.ts');
     const { deps } = depsOf({
       active: [{ shipmentId: 'S1', deviceIds: ['D1'] }],
       tracker: { S1: new TiveAuthError('auth x') },

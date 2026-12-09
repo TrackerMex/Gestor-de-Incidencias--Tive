@@ -2,20 +2,20 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { Hono } from 'hono';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import { DrizzleDashboardRepository } from '../../dashboard/infrastructure/drizzle-dashboard-repository.ts';
-import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
-import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
-import { DrizzleUserRepository } from '../../auth/infrastructure/drizzle-user-repository.ts';
-import { DrizzleAuditLogger } from '../../auth/infrastructure/drizzle-audit-logger.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import { ScryptPasswordHasher } from '../../auth/infrastructure/scrypt-password-hasher.ts';
+} from '@/db/test-helpers.ts';
+import { DrizzleDashboardRepository } from '@/dashboard/infrastructure/drizzle-dashboard-repository.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { DrizzleUserRepository } from '@/auth/infrastructure/drizzle-user-repository.ts';
+import { DrizzleAuditLogger } from '@/auth/infrastructure/drizzle-audit-logger.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import { ScryptPasswordHasher } from '@/auth/infrastructure/scrypt-password-hasher.ts';
 import { ExcelExportWorkbook, readExportCells } from './excel-export-workbook.ts';
 import { createIncidentExportRoutes } from './incident-export.routes.ts';
 

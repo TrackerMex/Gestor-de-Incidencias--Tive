@@ -1,6 +1,6 @@
-import { parseTolerantDate } from '../../processing/domain/tolerant-date.ts';
-import type { TiveClientConfig } from '../../config/config.ts';
-import type { TiveApiClient, TiveReadControl } from '../domain/tive-api-client.ts';
+import { parseTolerantDate } from '@/processing/domain/tolerant-date.ts';
+import type { TiveClientConfig } from '@/config/config.ts';
+import type { TiveApiClient, TiveReadControl } from '@/tive-api/domain/tive-api-client.ts';
 import type {
   Account,
   AlertDetail,
@@ -17,13 +17,13 @@ import type {
   TiveAlert,
   TrackerDataParams,
   TrackerDataPoint,
-} from '../domain/tive-types.ts';
+} from '@/tive-api/domain/tive-types.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { defaultFetch, systemClock, withAbort } from './tive-transport.ts';
 import { TiveTokenProvider } from './tive-token-provider.ts';
 import { TiveRateLimiter } from './tive-rate-limiter.ts';
 import { performTiveRequest } from './tive-request.ts';
-import { TiveApiError } from '../domain/tive-errors.ts';
+import { TiveApiError } from '@/tive-api/domain/tive-errors.ts';
 
 /* Mapeo tolerante: lo ausente o null es undefined, lo desconocido se ignora. */
 const asString = (value: unknown): string | undefined =>

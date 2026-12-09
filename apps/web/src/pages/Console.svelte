@@ -1,14 +1,14 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
-  import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
-  import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
-  import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
-  import { session } from '../lib/auth.svelte.ts';
-  import { onVisualArrival } from '../lib/audio-board.svelte.ts';
-  import { decideVisualSelect, isNewerSeq, type VisualArrival } from '../lib/arrival-select.ts';
-  import KpiStrip from '../components/KpiStrip.svelte';
-  import ContextPanel from '../components/ContextPanel.svelte';
+import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '@/lib/api.ts';
+  import { isEditableTarget, resolveShortcut } from '@/lib/shortcuts.ts';
+  import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
+  import { severityLabel, statusLabel, type IncidentSummary } from '@/lib/types.ts';
+  import { session } from '@/lib/auth.svelte.ts';
+  import { onVisualArrival } from '@/lib/audio-board.svelte.ts';
+  import { decideVisualSelect, isNewerSeq, type VisualArrival } from '@/lib/arrival-select.ts';
+  import KpiStrip from '@/components/KpiStrip.svelte';
+  import ContextPanel from '@/components/ContextPanel.svelte';
   import Detail from './Detail.svelte';
 
   interface Props {

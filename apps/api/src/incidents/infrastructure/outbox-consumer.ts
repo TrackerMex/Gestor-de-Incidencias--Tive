@@ -1,4 +1,4 @@
-import type { DispatchResult } from '../application/dispatch-outbox.use-case.ts';
+import type { DispatchResult } from '@/incidents/application/dispatch-outbox.use-case.ts';
 
 export interface OutboxTimer {
   sleep(ms: number): Promise<void>;

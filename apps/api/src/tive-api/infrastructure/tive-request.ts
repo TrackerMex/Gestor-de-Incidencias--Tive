@@ -1,5 +1,5 @@
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../domain/tive-errors.ts';
-import type { TiveReadControl } from '../domain/tive-api-client.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
+import type { TiveReadControl } from '@/tive-api/domain/tive-api-client.ts';
 import { withAbort, type FetchFn, type TiveClock } from './tive-transport.ts';
 import type { TiveRateLimiter } from './tive-rate-limiter.ts';
 

@@ -1,10 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { OperatorActionStore } from '../domain/operator-action-ports.ts';
-import type { ResolvedAlertCatalog } from '../../alert-catalog/domain/alert-catalog-types.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import type { ResolvedAlertCatalog } from '@/alert-catalog/domain/alert-catalog-types.ts';
 import { ResolveIncident } from './resolve-incident.use-case.ts';
-import { InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
+import { InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
 
 const actor: AuthActor = { userId: 'u-1', role: 'monitorista' };
 

@@ -2,21 +2,21 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
+import { createDbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import type { RawEvent } from '../domain/worker-event.ts';
+} from '@/db/test-helpers.ts';
+import type { RawEvent } from '@/processing/domain/worker-event.ts';
 import { DrizzleEventQueue } from './drizzle-event-queue.ts';
 import { DrizzleReadingStore } from './drizzle-reading-store.ts';
 import { DrizzleAlertStore } from './drizzle-alert-store.ts';
-import { DrizzleIncidentRecords } from '../../incidents/infrastructure/drizzle-incident-records.ts';
-import { createIncidentLifecycle } from '../../incidents/application/manage-incident.use-case.ts';
-import { claimBatch } from '../application/claim-batch.use-case.ts';
-import { processEvent, type ProcessEventDeps } from '../application/process-event.use-case.ts';
+import { DrizzleIncidentRecords } from '@/incidents/infrastructure/drizzle-incident-records.ts';
+import { createIncidentLifecycle } from '@/incidents/application/manage-incident.use-case.ts';
+import { claimBatch } from '@/processing/application/claim-batch.use-case.ts';
+import { processEvent, type ProcessEventDeps } from '@/processing/application/process-event.use-case.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('worker-cycle');

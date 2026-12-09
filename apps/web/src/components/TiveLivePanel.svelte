@@ -1,9 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { getTiveLive, TiveLiveRequestError } from '../lib/api.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import { LatestRequest } from '../lib/latest-request.ts';
-  import { liveMessage, type TiveLiveView } from '../lib/tive-live-view.ts';
+  import { getTiveLive, TiveLiveRequestError } from '@/lib/api.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import { LatestRequest } from '@/lib/latest-request.ts';
+  import { liveMessage, type TiveLiveView } from '@/lib/tive-live-view.ts';
 
   let {
     incidentId,

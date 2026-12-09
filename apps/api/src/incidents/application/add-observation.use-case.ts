@@ -1,7 +1,7 @@
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { ObserveCommand, OperatorActionStore } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
-import { canonicalContent, trimmedText, validUuid } from '../domain/transition-policy.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { ObserveCommand, OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
+import { canonicalContent, trimmedText, validUuid } from '@/incidents/domain/transition-policy.ts';
 
 export interface AddObservationInput {
   readonly incidentId: string;

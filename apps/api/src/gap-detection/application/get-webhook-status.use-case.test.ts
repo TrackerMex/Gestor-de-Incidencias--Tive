@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GetWebhookStatus } from './get-webhook-status.use-case.ts';
-import type { PublicWebhookView } from '../domain/gap-types.ts';
+import type { PublicWebhookView } from '@/gap-detection/domain/gap-types.ts';
 
 const viewOf = (overrides: Partial<PublicWebhookView> = {}): PublicWebhookView => ({
   status: 'online',

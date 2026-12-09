@@ -2,11 +2,11 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
-import { runMigrations } from '../../db/migrate.ts';
-import { createScratchDb, dropScratchDb, scratchDatabaseUrl } from '../../db/test-helpers.ts';
+import { createDbClient } from '@/db/client.ts';
+import { runMigrations } from '@/db/migrate.ts';
+import { createScratchDb, dropScratchDb, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleReceiptStore } from './drizzle-receipt-store.ts';
-import { PrimaryUnavailableError } from '../domain/receipt-store.ts';
+import { PrimaryUnavailableError } from '@/ingestion/domain/receipt-store.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('ingest-store');

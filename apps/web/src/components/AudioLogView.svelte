@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { formatMxDateTime } from '../lib/format-mx.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
 import {
   GAP_LOG_TEXT,
   NO_SEVERITY_LOG_TEXT,
   RECOVERED_LOG_TEXT,
   type StoredLogEntry,
-} from '../lib/audio-log.ts';
+} from '@/lib/audio-log.ts';
 
 interface Props {
   log: StoredLogEntry[];

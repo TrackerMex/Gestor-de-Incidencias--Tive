@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import type { ReconciliationLock, ReconciliationRoundRunner } from '../domain/reconciliation-ports.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import type { ReconciliationLock, ReconciliationRoundRunner } from '@/reconciliation/domain/reconciliation-ports.ts';
 import { ReconciliationTriggerService } from './reconciliation-trigger.ts';
 
 const fakeTive = {} as TiveApiClient;

@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { InMemoryGapMetrics } from './in-memory-gap-metrics.ts';
-import type { GapMotive, GapProposal } from '../domain/gap-types.ts';
+import type { GapMotive, GapProposal } from '@/gap-detection/domain/gap-types.ts';
 
 /** R11: métricas y logs con etiquetas cerradas, sin IDs ni secretos. */
 describe('R11: la observabilidad solo usa campos acotados', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { DashboardKpis } from '../lib/api.ts';
+  import type { DashboardKpis } from '@/lib/api.ts';
 
   interface Props {
     kpis: DashboardKpis | null;

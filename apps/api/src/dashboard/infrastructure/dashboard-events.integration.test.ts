@@ -1,17 +1,17 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
-import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
-import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
 import { createAlwaysUnavailableFeed, PgChangeFeed } from './pg-change-feed.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

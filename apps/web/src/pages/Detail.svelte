@@ -1,14 +1,14 @@
 <script lang="ts">
   import uPlot from 'uplot';
-  import GuidedCloseDialog from '../components/GuidedCloseDialog.svelte';
+  import GuidedCloseDialog from '@/components/GuidedCloseDialog.svelte';
   import 'uplot/dist/uPlot.min.css';
-  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, type OperationsSync, type OperationsView } from '../lib/api.ts';
+  import { ApiError, getCatalog, getIncident, getOperations, getTelemetry, postAttend, postObservation, postRequeue, type OperationsSync, type OperationsView } from '@/lib/api.ts';
 import { onMount } from 'svelte';
-  import { session } from '../lib/auth.svelte.ts';
-  import TiveLivePanel from '../components/TiveLivePanel.svelte';
-  import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
-  import { reconcileProtocolMarks } from '../lib/protocol-marks.ts';
-  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type IncidentSummary, type Telemetry } from '../lib/types.ts';
+  import { session } from '@/lib/auth.svelte.ts';
+  import TiveLivePanel from '@/components/TiveLivePanel.svelte';
+  import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
+  import { reconcileProtocolMarks } from '@/lib/protocol-marks.ts';
+  import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type IncidentSummary, type Telemetry } from '@/lib/types.ts';
 
   interface Props {
     id: string;

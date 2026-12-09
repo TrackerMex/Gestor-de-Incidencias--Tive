@@ -2,15 +2,15 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { createHmac } from 'node:crypto';
-import type { StoredUser, UserRepository, PasswordHasher, AuditLogger } from '../domain/auth-ports.ts';
-import type { UserRole } from '../domain/auth-types.ts';
+import type { StoredUser, UserRepository, PasswordHasher, AuditLogger } from '@/auth/domain/auth-ports.ts';
+import type { UserRole } from '@/auth/domain/auth-types.ts';
 import { HmacSessionService } from './hmac-session-service.ts';
 import { createAuthRoutes, type AuthRouteDeps } from './auth.routes.ts';
-import { createApp } from '../../app.ts';
-import { CheckHealth } from '../../health/application/check-health.use-case.ts';
-import type { IngestionRouteDeps } from '../../ingestion/infrastructure/ingestion.routes.ts';
-import type { DashboardReader } from '../../dashboard/domain/dashboard-ports.ts';
-import { createAlwaysUnavailableFeed } from '../../dashboard/infrastructure/pg-change-feed.ts';
+import { createApp } from '@/app.ts';
+import { CheckHealth } from '@/health/application/check-health.use-case.ts';
+import type { IngestionRouteDeps } from '@/ingestion/infrastructure/ingestion.routes.ts';
+import type { DashboardReader } from '@/dashboard/domain/dashboard-ports.ts';
+import { createAlwaysUnavailableFeed } from '@/dashboard/infrastructure/pg-change-feed.ts';
 
 const SECRET = 'test-session-secret-que-supera-32-chars!!';
 

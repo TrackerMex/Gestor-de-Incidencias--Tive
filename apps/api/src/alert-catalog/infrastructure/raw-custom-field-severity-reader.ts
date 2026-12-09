@@ -1,5 +1,5 @@
-import type { SeverityOverrideReader } from '../domain/alert-catalog-ports.ts';
-import { ALERT_SEVERITIES, type AlertSeverity } from '../domain/alert-catalog-types.ts';
+import type { SeverityOverrideReader } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import { ALERT_SEVERITIES, type AlertSeverity } from '@/alert-catalog/domain/alert-catalog-types.ts';
 
 /**
  * Lee una eventual severidad de `alerts.raw` sin depender de #4 (R4): acepta

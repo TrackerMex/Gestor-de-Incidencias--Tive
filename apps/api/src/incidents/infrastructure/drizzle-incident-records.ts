@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
-import { incidents, incidentEvents } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
-import type { IncidentRecord, IncidentRecords, IncidentEventKind } from '../domain/incident-records.ts';
+import { incidents, incidentEvents } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { IncidentRecord, IncidentRecords, IncidentEventKind } from '@/incidents/domain/incident-records.ts';
 
 /** Persistencia de incidencias sobre el esquema de #2 (R6, R7). */
 export class DrizzleIncidentRecords implements IncidentRecords {

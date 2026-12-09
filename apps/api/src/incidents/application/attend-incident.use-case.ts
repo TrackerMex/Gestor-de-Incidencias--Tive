@@ -1,8 +1,8 @@
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { HumanStatus } from '../domain/operator-actions.ts';
-import type { AttendCommand, OperatorActionStore } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
-import { canonicalContent, validUuid } from '../domain/transition-policy.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { HumanStatus } from '@/incidents/domain/operator-actions.ts';
+import type { AttendCommand, OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
+import { canonicalContent, validUuid } from '@/incidents/domain/transition-policy.ts';
 
 export interface AttendIncidentInput {
   readonly incidentId: string;

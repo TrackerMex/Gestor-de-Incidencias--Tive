@@ -1,15 +1,15 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleCheckpointStore } from './drizzle-checkpoint-store.ts';
-import type { ReconciliationLastRun } from '../domain/reconciliation-types.ts';
+import type { ReconciliationLastRun } from '@/reconciliation/domain/reconciliation-types.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('reconciliation-checkpoints');

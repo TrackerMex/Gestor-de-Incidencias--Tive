@@ -1,18 +1,18 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleAlertCatalogRepository } from './drizzle-alert-catalog-repository.ts';
-import { DrizzleAuditLogger } from '../../auth/infrastructure/drizzle-audit-logger.ts';
-import { DrizzleUserRepository } from '../../auth/infrastructure/drizzle-user-repository.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import { ScryptPasswordHasher } from '../../auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleAuditLogger } from '@/auth/infrastructure/drizzle-audit-logger.ts';
+import { DrizzleUserRepository } from '@/auth/infrastructure/drizzle-user-repository.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import { ScryptPasswordHasher } from '@/auth/infrastructure/scrypt-password-hasher.ts';
 import { createAlertCatalogRoutes } from './alert-catalog.routes.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

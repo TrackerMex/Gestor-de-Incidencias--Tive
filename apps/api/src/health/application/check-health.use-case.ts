@@ -1,5 +1,5 @@
-import type { DatabaseHealthProbe } from '../domain/database-health-probe.ts';
-import type { DatabaseStatus, HealthReport } from '../domain/database-status.ts';
+import type { DatabaseHealthProbe } from '@/health/domain/database-health-probe.ts';
+import type { DatabaseStatus, HealthReport } from '@/health/domain/database-status.ts';
 
 export interface CheckHealthOptions {
   /** Tiempo máximo de la comprobación de la base antes de darla por caída (R6). */

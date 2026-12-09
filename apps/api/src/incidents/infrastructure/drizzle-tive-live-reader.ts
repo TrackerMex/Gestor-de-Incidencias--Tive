@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import { incidents } from '../../db/schema.ts';
-import type { TiveLiveLink, TiveLiveReader } from '../domain/tive-live.ts';
+import type { DbClient } from '@/db/client.ts';
+import { incidents } from '@/db/schema.ts';
+import type { TiveLiveLink, TiveLiveReader } from '@/incidents/domain/tive-live.ts';
 import { findTiveAlertReferences } from './tive-alert-reference.ts';
 
 const record = (value: unknown): Record<string, unknown> =>

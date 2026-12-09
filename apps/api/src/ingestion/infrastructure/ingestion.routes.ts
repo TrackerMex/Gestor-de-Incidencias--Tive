@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
-import type { IngestionLogger } from '../domain/ingestion-log.ts';
-import { saveReception, type SaveReceptionDeps } from '../application/save-reception.use-case.ts';
+import type { IngestionLogger } from '@/ingestion/domain/ingestion-log.ts';
+import { saveReception, type SaveReceptionDeps } from '@/ingestion/application/save-reception.use-case.ts';
 import { parseJsonObject, readCappedBody } from './request-body.ts';
 import { verifyTiveSignature } from './tive-signature.ts';
 

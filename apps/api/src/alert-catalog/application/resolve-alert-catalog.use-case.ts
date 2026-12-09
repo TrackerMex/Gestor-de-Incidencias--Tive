@@ -1,9 +1,9 @@
 import type {
   AlertCatalogRepository,
   SeverityOverrideReader,
-} from '../domain/alert-catalog-ports.ts';
-import { DEFAULT_CATALOG_ENTRY, type ResolvedAlertCatalog } from '../domain/alert-catalog-types.ts';
-import { ALERT_SEVERITIES } from '../domain/alert-catalog-types.ts';
+} from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import { DEFAULT_CATALOG_ENTRY, type ResolvedAlertCatalog } from '@/alert-catalog/domain/alert-catalog-types.ts';
+import { ALERT_SEVERITIES } from '@/alert-catalog/domain/alert-catalog-types.ts';
 
 export interface ResolveInput {
   readonly alertType: string | null;

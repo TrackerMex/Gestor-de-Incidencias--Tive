@@ -1,13 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import type { OperatorActionStore } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError } from '../domain/operator-action-errors.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import type { OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
 import { AttendIncident } from './attend-incident.use-case.ts';
 import { ResolveIncident } from './resolve-incident.use-case.ts';
 import { AddObservation } from './add-observation.use-case.ts';
 import { RequeueSync } from './requeue-sync.use-case.ts';
-import { OperatorForbiddenError } from '../domain/operator-action-errors.ts';
+import { OperatorForbiddenError } from '@/incidents/domain/operator-action-errors.ts';
 
 const actor = (userId: string, role: 'admin' | 'monitorista' = 'monitorista'): AuthActor & { userId: string; role: 'admin' | 'monitorista' } => ({
   userId,

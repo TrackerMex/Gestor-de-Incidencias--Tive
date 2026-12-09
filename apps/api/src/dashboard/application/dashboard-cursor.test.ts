@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeCursor, encodeCursor, filterFingerprint } from '../domain/dashboard-cursor.ts';
-import type { IncidentFilters } from '../domain/dashboard-types.ts';
+import { decodeCursor, encodeCursor, filterFingerprint } from '@/dashboard/domain/dashboard-cursor.ts';
+import type { IncidentFilters } from '@/dashboard/domain/dashboard-types.ts';
 
 const filters = (overrides: Partial<IncidentFilters> = {}): IncidentFilters => ({
   status: 'all',

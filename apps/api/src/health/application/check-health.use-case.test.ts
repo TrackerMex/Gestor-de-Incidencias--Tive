@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CheckHealth } from './check-health.use-case.ts';
-import type { DatabaseHealthProbe } from '../domain/database-health-probe.ts';
+import type { DatabaseHealthProbe } from '@/health/domain/database-health-probe.ts';
 
 const probe = (check: DatabaseHealthProbe['check']): DatabaseHealthProbe => ({ check });
 

@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { startWeb } from './helpers/servers.ts';
-import type { IncidentSummary } from '../src/lib/types.ts';
+import type { IncidentSummary } from '@/lib/types.ts';
 
 const port = 57241;
 const root = `http://127.0.0.1:${port}`;

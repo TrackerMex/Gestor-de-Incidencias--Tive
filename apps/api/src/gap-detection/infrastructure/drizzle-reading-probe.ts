@@ -1,7 +1,7 @@
 import { and, eq, gt, isNotNull, lte, max } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import { readings } from '../../db/schema.ts';
-import type { ReadingProbe } from '../domain/gap-ports.ts';
+import type { DbClient } from '@/db/client.ts';
+import { readings } from '@/db/schema.ts';
+import type { ReadingProbe } from '@/gap-detection/domain/gap-ports.ts';
 
 /**
  * Última medición válida por par (R5): mayor `entry_time` normalizado con

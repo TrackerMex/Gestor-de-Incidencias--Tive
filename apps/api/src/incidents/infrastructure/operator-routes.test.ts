@@ -2,10 +2,10 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { createHmac } from 'node:crypto';
-import type { StoredUser, UserRepository } from '../../auth/domain/auth-ports.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import type { OperatorActionStore, RequeueCommand } from '../domain/operator-action-ports.ts';
-import { OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
+import type { StoredUser, UserRepository } from '@/auth/domain/auth-ports.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import type { OperatorActionStore, RequeueCommand } from '@/incidents/domain/operator-action-ports.ts';
+import { OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '@/incidents/domain/operator-action-errors.ts';
 import { createOperatorRoutes, type OperatorRouteDeps } from './operator.routes.ts';
 
 const SECRET = 'test-operator-secret-que-supera-32-chars!!';

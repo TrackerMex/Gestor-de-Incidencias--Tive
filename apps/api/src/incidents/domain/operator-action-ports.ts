@@ -1,4 +1,4 @@
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
 import type {
   HumanStatus,
   OutboxJobState,

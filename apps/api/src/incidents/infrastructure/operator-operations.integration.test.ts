@@ -2,20 +2,20 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleOperatorStore } from './drizzle-operator-store.ts';
-import { DrizzleAlertCatalogRepository } from '../../alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
-import { RawCustomFieldSeverityReader } from '../../alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
-import { ResolveAlertCatalogEntry } from '../../alert-catalog/application/resolve-alert-catalog.use-case.ts';
-import { DrizzleUserRepository } from '../../auth/infrastructure/drizzle-user-repository.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import { ScryptPasswordHasher } from '../../auth/infrastructure/scrypt-password-hasher.ts';
+import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
+import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
+import { ResolveAlertCatalogEntry } from '@/alert-catalog/application/resolve-alert-catalog.use-case.ts';
+import { DrizzleUserRepository } from '@/auth/infrastructure/drizzle-user-repository.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import { ScryptPasswordHasher } from '@/auth/infrastructure/scrypt-password-hasher.ts';
 import { createOperatorRoutes } from './operator.routes.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

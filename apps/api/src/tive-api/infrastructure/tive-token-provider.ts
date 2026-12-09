@@ -1,4 +1,4 @@
-import { TiveApiError, TiveAuthError } from '../domain/tive-errors.ts';
+import { TiveApiError, TiveAuthError } from '@/tive-api/domain/tive-errors.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 
 export interface TokenProviderDeps {

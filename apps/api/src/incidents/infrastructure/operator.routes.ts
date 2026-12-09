@@ -1,17 +1,17 @@
 import { Hono, type Context } from 'hono';
-import type { AuthActor } from '../../auth/domain/auth-types.ts';
-import { GetCurrentUser } from '../../auth/application/get-current-user.use-case.ts';
-import type { OperatorActionStore } from '../domain/operator-action-ports.ts';
-import type { OperationsReader } from '../application/operations-reader.ts';
-import type { CatalogResolver } from '../domain/operator-action-ports.ts';
-import { InvalidOperatorInputError, OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
-import { AttendIncident } from '../application/attend-incident.use-case.ts';
-import { ResolveIncident } from '../application/resolve-incident.use-case.ts';
-import { AddObservation } from '../application/add-observation.use-case.ts';
-import { RequeueSync } from '../application/requeue-sync.use-case.ts';
-import { GetOperations } from '../application/get-operations.use-case.ts';
-import { requireAuth, requirePermission, type AuthContext } from '../../auth/infrastructure/auth.middleware.ts';
-import type { SessionService, UserRepository } from '../../auth/domain/auth-ports.ts';
+import type { AuthActor } from '@/auth/domain/auth-types.ts';
+import { GetCurrentUser } from '@/auth/application/get-current-user.use-case.ts';
+import type { OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import type { OperationsReader } from '@/incidents/application/operations-reader.ts';
+import type { CatalogResolver } from '@/incidents/domain/operator-action-ports.ts';
+import { InvalidOperatorInputError, OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '@/incidents/domain/operator-action-errors.ts';
+import { AttendIncident } from '@/incidents/application/attend-incident.use-case.ts';
+import { ResolveIncident } from '@/incidents/application/resolve-incident.use-case.ts';
+import { AddObservation } from '@/incidents/application/add-observation.use-case.ts';
+import { RequeueSync } from '@/incidents/application/requeue-sync.use-case.ts';
+import { GetOperations } from '@/incidents/application/get-operations.use-case.ts';
+import { requireAuth, requirePermission, type AuthContext } from '@/auth/infrastructure/auth.middleware.ts';
+import type { SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
 
 export interface OperatorRouteDeps {
   readonly store: OperatorActionStore;

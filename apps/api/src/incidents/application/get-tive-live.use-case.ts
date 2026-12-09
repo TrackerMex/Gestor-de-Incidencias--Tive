@@ -1,8 +1,8 @@
-import { parseTolerantDate } from '../../processing/domain/tolerant-date.ts';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../../tive-api/domain/tive-errors.ts';
-import type { ShipmentStatus, TiveAlert } from '../../tive-api/domain/tive-types.ts';
-import type { TiveLiveErrorCode, TiveLiveIssue, TiveLiveReader, TiveLiveView } from '../domain/tive-live.ts';
+import { parseTolerantDate } from '@/processing/domain/tolerant-date.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
+import type { ShipmentStatus, TiveAlert } from '@/tive-api/domain/tive-types.ts';
+import type { TiveLiveErrorCode, TiveLiveIssue, TiveLiveReader, TiveLiveView } from '@/incidents/domain/tive-live.ts';
 
 export class TiveLiveError extends Error {
   readonly code: TiveLiveErrorCode;

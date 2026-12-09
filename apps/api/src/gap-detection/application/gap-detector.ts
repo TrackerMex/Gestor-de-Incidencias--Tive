@@ -1,23 +1,23 @@
 import type {
   ActiveShipmentContextReader,
   ReconciliationTrigger,
-} from '../../reconciliation/domain/reconciliation-ports.ts';
-import type { ActiveShipmentSnapshot } from '../../reconciliation/domain/reconciliation-types.ts';
+} from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ActiveShipmentSnapshot } from '@/reconciliation/domain/reconciliation-types.ts';
 import type {
   GapClock,
   GapEvaluation,
   GapMetrics,
   ReadingProbe,
   WebhookReceptionReader,
-} from '../domain/gap-ports.ts';
+} from '@/gap-detection/domain/gap-ports.ts';
 import type {
   GapAlarmKind,
   GapMotive,
   GapProposal,
   GapSuppressionCause,
   PublicWebhookView,
-} from '../domain/gap-types.ts';
-import type { ReconciliationScope } from '../../reconciliation/domain/reconciliation-types.ts';
+} from '@/gap-detection/domain/gap-types.ts';
+import type { ReconciliationScope } from '@/reconciliation/domain/reconciliation-types.ts';
 
 export interface GapDetectorConfig {
   readonly webhookSilenceMs: number;

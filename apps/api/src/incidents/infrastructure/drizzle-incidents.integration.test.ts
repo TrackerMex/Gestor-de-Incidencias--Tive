@@ -2,15 +2,15 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createDbClient } from '../../db/client.ts';
+import { createDbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleIncidentRecords } from './drizzle-incident-records.ts';
-import { createIncidentLifecycle } from '../application/manage-incident.use-case.ts';
+import { createIncidentLifecycle } from '@/incidents/application/manage-incident.use-case.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('worker-incidents');

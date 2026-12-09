@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OperationsReader, OperationsView } from './operations-reader.ts';
 import { GetOperations } from './get-operations.use-case.ts';
-import { InvalidOperatorInputError, OperatorNotFoundError } from '../domain/operator-action-errors.ts';
+import { InvalidOperatorInputError, OperatorNotFoundError } from '@/incidents/domain/operator-action-errors.ts';
 
 const view: OperationsView = {
   incident: { id: 'i-1', status: 'open' },

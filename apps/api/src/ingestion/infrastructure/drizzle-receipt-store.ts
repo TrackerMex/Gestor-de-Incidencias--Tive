@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { tiveEventsRaw } from '../../db/schema.ts';
-import type { DbClient } from '../../db/client.ts';
+import { tiveEventsRaw } from '@/db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
 import {
   PrimaryUnavailableError,
   type PrimaryResult,
   type ReceiptStore,
-} from '../domain/receipt-store.ts';
-import type { ReceivedDelivery } from '../domain/received-delivery.ts';
+} from '@/ingestion/domain/receipt-store.ts';
+import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
 
 /**
  * Primario Postgres/Drizzle sobre el esquema de #2 (R4, R8): inserta la fila

@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { TiveTokenProvider } from './tive-token-provider.ts';
-import { TiveApiError, TiveAuthError } from '../domain/tive-errors.ts';
+import { TiveApiError, TiveAuthError } from '@/tive-api/domain/tive-errors.ts';
 
 const SECRET = 'test-client-secret';
 

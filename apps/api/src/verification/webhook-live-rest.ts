@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { loadTiveConfig, type TiveClientConfig } from '../config/config.ts';
-import { HttpTiveApiClient } from '../tive-api/infrastructure/http-tive-api-client.ts';
-import type { FetchFn } from '../tive-api/infrastructure/tive-transport.ts';
+import { loadTiveConfig, type TiveClientConfig } from '@/config/config.ts';
+import { HttpTiveApiClient } from '@/tive-api/infrastructure/http-tive-api-client.ts';
+import type { FetchFn } from '@/tive-api/infrastructure/tive-transport.ts';
 
 const api = 'https://api.tive.com/public/v3';
 export const liveTiveConfig = (accountId: number): TiveClientConfig =>

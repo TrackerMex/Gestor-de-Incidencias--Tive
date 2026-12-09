@@ -1,10 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { RawEvent } from '../domain/worker-event.ts';
-import type { RawEventQueue } from '../domain/event-queue.ts';
-import type { ReadingStore } from '../domain/reading-store.ts';
-import type { AlertStore } from '../domain/alert-store.ts';
-import type { IncidentLifecycle } from '../../incidents/domain/incident-lifecycle.ts';
+import type { RawEvent } from '@/processing/domain/worker-event.ts';
+import type { RawEventQueue } from '@/processing/domain/event-queue.ts';
+import type { ReadingStore } from '@/processing/domain/reading-store.ts';
+import type { AlertStore } from '@/processing/domain/alert-store.ts';
+import type { IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
 import { runWorkerLoop, type WorkerLoopDeps } from './worker-loop.ts';
 
 const raw = (id: number): RawEvent => ({

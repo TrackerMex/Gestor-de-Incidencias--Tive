@@ -9,8 +9,8 @@ import {
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
+} from '@/db/test-helpers.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
 
 const mainPath = fileURLToPath(new URL('../../main.ts', import.meta.url));
 const SECRET = 'dashboard-boot-secret-que-supera-32-chars!!';

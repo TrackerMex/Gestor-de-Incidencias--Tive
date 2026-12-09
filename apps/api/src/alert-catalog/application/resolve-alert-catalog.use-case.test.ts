@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AlertCatalogEntry, AlertCatalogRepository } from '../domain/alert-catalog-ports.ts';
-import { DEFAULT_CATALOG_ENTRY } from '../domain/alert-catalog-types.ts';
+import type { AlertCatalogEntry, AlertCatalogRepository } from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import { DEFAULT_CATALOG_ENTRY } from '@/alert-catalog/domain/alert-catalog-types.ts';
 import { ResolveAlertCatalogEntry } from './resolve-alert-catalog.use-case.ts';
 
 const entry = (overrides: Partial<AlertCatalogEntry> = {}): AlertCatalogEntry => ({

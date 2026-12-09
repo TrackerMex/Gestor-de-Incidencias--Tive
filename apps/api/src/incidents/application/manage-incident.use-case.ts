@@ -1,5 +1,5 @@
-import type { AlertLifecycleIdentity, IncidentLifecycle } from '../domain/incident-lifecycle.ts';
-import type { IncidentRecords } from '../domain/incident-records.ts';
+import type { AlertLifecycleIdentity, IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
+import type { IncidentRecords } from '@/incidents/domain/incident-records.ts';
 
 const detailOf = (alert: AlertLifecycleIdentity, isClosed: boolean): Record<string, unknown> => ({
   alert_id: alert.alertId,

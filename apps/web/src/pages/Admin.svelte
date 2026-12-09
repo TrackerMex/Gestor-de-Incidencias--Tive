@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { ApiError, getAdminUsers, getCatalog, getMe, getReconciliationStatus, postReconciliationRun, updateCatalogEntry, type ReconciliationStatusView } from '../lib/api.ts';
-  import AuditLogView from '../components/AuditLogView.svelte';
-  import { session } from '../lib/auth.svelte.ts';
-  import { SEVERITY_LABELS, type AlertCatalogEntry, type AlertSeverity } from '../lib/types.ts';
-  import { formatMxDateTime, MX_LABEL } from '../lib/format-mx.ts';
+  import { ApiError, getAdminUsers, getCatalog, getMe, getReconciliationStatus, postReconciliationRun, updateCatalogEntry, type ReconciliationStatusView } from '@/lib/api.ts';
+  import AuditLogView from '@/components/AuditLogView.svelte';
+  import { session } from '@/lib/auth.svelte.ts';
+  import { SEVERITY_LABELS, type AlertCatalogEntry, type AlertSeverity } from '@/lib/types.ts';
+  import { formatMxDateTime, MX_LABEL } from '@/lib/format-mx.ts';
 
   interface Props {
     onNavigate: (path: string) => void;

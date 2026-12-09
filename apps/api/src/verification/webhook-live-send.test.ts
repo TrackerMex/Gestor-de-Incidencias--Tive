@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sendDemoExamples } from './webhook-live-send.ts';
-import { verifyTiveSignature } from '../ingestion/infrastructure/tive-signature.ts';
+import { verifyTiveSignature } from '@/ingestion/infrastructure/tive-signature.ts';
 
 test('R1: el comando demo envía tres ejemplos firmados y crea una alerta nueva en cada ejecución', async () => {
   const secret = 'demo-key-for-test-only';

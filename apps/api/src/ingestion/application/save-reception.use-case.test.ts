@@ -1,9 +1,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReceivedDelivery } from '../domain/received-delivery.ts';
-import { PrimaryUnavailableError, type ReceiptStore } from '../domain/receipt-store.ts';
-import { SpoolUnavailableError, type SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogEntry } from '../domain/ingestion-log.ts';
+import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
+import { PrimaryUnavailableError, type ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import { SpoolUnavailableError, type SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogEntry } from '@/ingestion/domain/ingestion-log.ts';
 import {
   BothDestinationsFailedError,
   saveReception,

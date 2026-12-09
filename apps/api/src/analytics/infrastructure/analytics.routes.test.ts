@@ -2,8 +2,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { createAnalyticsRoutes } from './analytics.routes.ts';
-import type { AnalyticsRepository } from '../domain/analytics-repository.ts';
-import type { AnalyticsSummary } from '../domain/analytics-types.ts';
+import type { AnalyticsRepository } from '@/analytics/domain/analytics-repository.ts';
+import type { AnalyticsSummary } from '@/analytics/domain/analytics-types.ts';
 
 const summaryOf = (): AnalyticsSummary => ({
   period: '7d',

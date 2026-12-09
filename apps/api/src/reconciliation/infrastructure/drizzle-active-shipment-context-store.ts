@@ -1,11 +1,11 @@
-import type { DbClient } from '../../db/client.ts';
-import { reconciliationActiveShipmentContext } from '../../db/schema.ts';
+import type { DbClient } from '@/db/client.ts';
+import { reconciliationActiveShipmentContext } from '@/db/schema.ts';
 import type {
   ActiveShipmentContextReader,
   ActiveShipmentContextStore,
-} from '../domain/reconciliation-ports.ts';
-import type { ActiveShipmentSnapshot } from '../domain/reconciliation-types.ts';
-import type { ActiveShipmentEntry } from '../domain/reconciliation-types.ts';
+} from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ActiveShipmentSnapshot } from '@/reconciliation/domain/reconciliation-types.ts';
+import type { ActiveShipmentEntry } from '@/reconciliation/domain/reconciliation-types.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;

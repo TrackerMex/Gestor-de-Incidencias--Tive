@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { importSpecifiers, forbiddenReason } from '../architecture.test.ts';
+import { importSpecifiers, forbiddenReason } from '@/architecture.test.ts';
 import { ROLE_PERMISSIONS } from './domain/auth-types.ts';
 
 const srcDir = fileURLToPath(new URL('.', import.meta.url));

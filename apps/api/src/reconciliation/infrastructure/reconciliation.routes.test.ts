@@ -1,13 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import type { StoredUser, UserRepository } from '../../auth/domain/auth-ports.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import type { StoredUser, UserRepository } from '@/auth/domain/auth-ports.ts';
 import type {
   ReconciliationStatusStore,
   ReconciliationTrigger,
-} from '../domain/reconciliation-ports.ts';
-import type { ReconciliationLastRun, ReconciliationTriggerResult } from '../domain/reconciliation-types.ts';
+} from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationLastRun, ReconciliationTriggerResult } from '@/reconciliation/domain/reconciliation-types.ts';
 import { createReconciliationRoutes } from './reconciliation.routes.ts';
 
 const SECRET = 'test-reconciliation-secret-que-supera-32-chars!!';

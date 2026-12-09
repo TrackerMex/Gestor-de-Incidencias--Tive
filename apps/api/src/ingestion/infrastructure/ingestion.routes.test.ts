@@ -1,10 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import type { ReceivedDelivery } from '../domain/received-delivery.ts';
-import type { ReceiptStore } from '../domain/receipt-store.ts';
-import type { SpoolStore } from '../domain/spool-store.ts';
-import type { IngestionLogEntry } from '../domain/ingestion-log.ts';
+import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
+import type { ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
+import type { SpoolStore } from '@/ingestion/domain/spool-store.ts';
+import type { IngestionLogEntry } from '@/ingestion/domain/ingestion-log.ts';
 import { ingestionRoutes, type IngestionRouteDeps } from './ingestion.routes.ts';
 
 const SECRET = 'test-webhook-secret';

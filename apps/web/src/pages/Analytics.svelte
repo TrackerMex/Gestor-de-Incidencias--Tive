@@ -1,8 +1,8 @@
 <script lang="ts">
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
-  import { getAnalytics, type AnalyticsSummary } from '../lib/api.ts';
-  import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
+  import { getAnalytics, type AnalyticsSummary } from '@/lib/api.ts';
+  import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
 
   type View =
     | { kind: 'loading' }

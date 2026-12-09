@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { login, session } from '../lib/auth.svelte.ts';
+  import { login, session } from '@/lib/auth.svelte.ts';
 
   interface Props {
     onNavigate: (path: string) => void;

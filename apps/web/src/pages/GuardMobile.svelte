@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount, untrack, type Snippet } from 'svelte';
-  import OpenAlertsMap from '../components/OpenAlertsMap.svelte';
-  import { ApiError, getCatalog, getIncidents, getKpis, postAttend, type DashboardKpis, type SessionUser } from '../lib/api.ts';
-  import { extensionPanel } from '../lib/extension-panel.svelte.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import { canAttend, guardTab, guardTabs, guardHref, guardHistoryChange, guardHistorySearch, guardPublicFilters } from '../lib/mobile-guard.ts';
-  import { attentionLabel, duration, loadOpenIncidents } from '../lib/room-data.ts';
-  import { severityLabel, type IncidentSummary } from '../lib/types.ts';
-  import type { StreamStatus } from '../lib/sse.ts';
+  import OpenAlertsMap from '@/components/OpenAlertsMap.svelte';
+  import { ApiError, getCatalog, getIncidents, getKpis, postAttend, type DashboardKpis, type SessionUser } from '@/lib/api.ts';
+  import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import { canAttend, guardTab, guardTabs, guardHref, guardHistoryChange, guardHistorySearch, guardPublicFilters } from '@/lib/mobile-guard.ts';
+  import { attentionLabel, duration, loadOpenIncidents } from '@/lib/room-data.ts';
+  import { severityLabel, type IncidentSummary } from '@/lib/types.ts';
+  import type { StreamStatus } from '@/lib/sse.ts';
 
   type HistoryInput = { search: string; reloadToken: number; onNavigate: (path: string) => void };
   let { href, actor, onNavigate, reloadToken = 0, streamStatus = 'conectado', history }: {

@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ConfigError, loadAuthConfig, loadSeedAdminConfig } from '../config/config.ts';
+import { ConfigError, loadAuthConfig, loadSeedAdminConfig } from '@/config/config.ts';
 import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.ts';
 import { HmacSessionService } from './infrastructure/hmac-session-service.ts';
 

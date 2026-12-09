@@ -2,10 +2,10 @@
   import { onMount, untrack } from 'svelte';
   import type * as Leaflet from 'leaflet';
   import 'leaflet/dist/leaflet.css';
-  import { getTelemetry } from '../lib/api.ts';
-  import { extensionPanel } from '../lib/extension-panel.svelte.ts';
-  import { attentionLabel, loadLocations, type AlertLocation } from '../lib/room-data.ts';
-  import { SEVERITY_LABELS, severityLabel, type IncidentSummary } from '../lib/types.ts';
+  import { getTelemetry } from '@/lib/api.ts';
+  import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
+  import { attentionLabel, loadLocations, type AlertLocation } from '@/lib/room-data.ts';
+  import { SEVERITY_LABELS, severityLabel, type IncidentSummary } from '@/lib/types.ts';
 
   let { incidents, room = false, onNavigate }: {
     incidents: readonly IncidentSummary[];

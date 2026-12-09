@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
-import type { DatabaseHealthProbe } from '../domain/database-health-probe.ts';
-import type { DatabaseStatus } from '../domain/database-status.ts';
+import type { DatabaseHealthProbe } from '@/health/domain/database-health-probe.ts';
+import type { DatabaseStatus } from '@/health/domain/database-status.ts';
 
 export interface PostgresDatabaseHealthProbeOptions {
   readonly connectionString: string;

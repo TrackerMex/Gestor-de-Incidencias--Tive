@@ -1,5 +1,5 @@
 /** Tipos públicos del tablero (proyección local del webhook, R2–R5). Sin secretos. */
-import type { AlertSeverity } from '../../alert-catalog/domain/alert-catalog-types.ts';
+import type { AlertSeverity } from '@/alert-catalog/domain/alert-catalog-types.ts';
 
 export type IncidentStatus = 'open' | 'in_progress' | 'resolved';
 

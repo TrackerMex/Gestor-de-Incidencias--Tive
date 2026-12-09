@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { HttpTiveApiClient } from '../tive-api/infrastructure/http-tive-api-client.ts';
+import { HttpTiveApiClient } from '@/tive-api/infrastructure/http-tive-api-client.ts';
 import { test } from 'node:test';
 import { discoverTestAccount, makeReadOnlyTransport } from './webhook-live-rest.ts';
 import { createAnonymizer } from './webhook-live-evidence.ts';

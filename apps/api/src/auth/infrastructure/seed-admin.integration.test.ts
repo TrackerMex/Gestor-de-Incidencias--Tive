@@ -4,13 +4,13 @@ import { spawn } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
 import { aliasHookArgs } from '@/test-support/alias-hook-args.ts';
-import { createDbClient } from '../../db/client.ts';
+import { createDbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
+} from '@/db/test-helpers.ts';
 import { DrizzleUserRepository } from './drizzle-user-repository.ts';
 import { ScryptPasswordHasher } from './scrypt-password-hasher.ts';
 import { seedAdmin } from './seed-admin.ts';

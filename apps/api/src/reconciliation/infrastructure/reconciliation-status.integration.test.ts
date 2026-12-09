@@ -2,19 +2,19 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { Pool, Client } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import { DrizzleUserRepository } from '../../auth/infrastructure/drizzle-user-repository.ts';
-import { DrizzleAuditLogger } from '../../auth/infrastructure/drizzle-audit-logger.ts';
-import { ScryptPasswordHasher } from '../../auth/infrastructure/scrypt-password-hasher.ts';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import type { ReconciliationRoundRunner } from '../domain/reconciliation-ports.ts';
+} from '@/db/test-helpers.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import { DrizzleUserRepository } from '@/auth/infrastructure/drizzle-user-repository.ts';
+import { DrizzleAuditLogger } from '@/auth/infrastructure/drizzle-audit-logger.ts';
+import { ScryptPasswordHasher } from '@/auth/infrastructure/scrypt-password-hasher.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import type { ReconciliationRoundRunner } from '@/reconciliation/domain/reconciliation-ports.ts';
 import { PostgresReconciliationLock } from './postgres-reconciliation-lock.ts';
 import { ReconciliationTriggerService } from './reconciliation-trigger.ts';
 import { DrizzleCheckpointStore } from './drizzle-checkpoint-store.ts';

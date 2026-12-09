@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runOutboxLoop } from './outbox-consumer.ts';
-import type { DispatchResult } from '../application/dispatch-outbox.use-case.ts';
+import type { DispatchResult } from '@/incidents/application/dispatch-outbox.use-case.ts';
 
 /** R11: el bucle despacha por ciclos con parada ordenada. */
 describe('R11: runOutboxLoop despacha y respeta la parada', () => {

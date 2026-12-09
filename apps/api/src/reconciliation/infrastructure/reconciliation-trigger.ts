@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
 import type {
   ReconciliationLock,
   ReconciliationRoundRunner,
   ReconciliationTrigger,
-} from '../domain/reconciliation-ports.ts';
-import type { ReconciliationTriggerInput, ReconciliationTriggerResult } from '../domain/reconciliation-types.ts';
+} from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationTriggerInput, ReconciliationTriggerResult } from '@/reconciliation/domain/reconciliation-types.ts';
 
 export interface ReconciliationTriggerDeps {
   /** `RECONCILIATION_ENABLED` (R6): desactivado responde `unavailable`. */

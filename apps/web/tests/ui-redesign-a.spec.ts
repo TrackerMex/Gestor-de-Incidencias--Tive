@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { startWeb } from './helpers/servers.ts';
-import type { AnalyticsSummary } from '../src/lib/api.ts';
-import type { IncidentSummary } from '../src/lib/types.ts';
+import type { AnalyticsSummary } from '@/lib/api.ts';
+import type { IncidentSummary } from '@/lib/types.ts';
 
 const firstPort = 57306;
 let root: string;

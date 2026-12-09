@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { IncidentLifecycle } from '../domain/incident-lifecycle.ts';
-import type { IncidentRecords } from '../domain/incident-records.ts';
+import type { IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
+import type { IncidentRecords } from '@/incidents/domain/incident-records.ts';
 import { createIncidentLifecycle } from './manage-incident.use-case.ts';
 
 interface StoredIncident {

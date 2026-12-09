@@ -1,5 +1,5 @@
-import type { IncidentFilter, IncidentFilters, IncidentView } from '../domain/dashboard-types.ts';
-import { DashboardUnauthorizedError, InvalidDashboardInputError } from '../domain/dashboard-errors.ts';
+import type { IncidentFilter, IncidentFilters, IncidentView } from '@/dashboard/domain/dashboard-types.ts';
+import { DashboardUnauthorizedError, InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
 
 export interface RawIncidentFilters {
   readonly status?: string;

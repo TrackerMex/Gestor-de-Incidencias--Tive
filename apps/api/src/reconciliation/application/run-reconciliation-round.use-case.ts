@@ -1,24 +1,24 @@
-import type { IncidentLifecycle } from '../../incidents/domain/incident-lifecycle.ts';
-import type { AlertStore } from '../../processing/domain/alert-store.ts';
-import type { ReadingStore } from '../../processing/domain/reading-store.ts';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import type { Shipment } from '../../tive-api/domain/tive-types.ts';
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../../tive-api/domain/tive-errors.ts';
+import type { IncidentLifecycle } from '@/incidents/domain/incident-lifecycle.ts';
+import type { AlertStore } from '@/processing/domain/alert-store.ts';
+import type { ReadingStore } from '@/processing/domain/reading-store.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import type { Shipment } from '@/tive-api/domain/tive-types.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
 import type {
   ActiveShipmentContextStore,
   CheckpointStore,
   ReconciliationRoundInput,
   ReconciliationStatusStore,
-} from '../domain/reconciliation-ports.ts';
+} from '@/reconciliation/domain/reconciliation-ports.ts';
 import type {
   ActiveShipmentEntry,
   ActiveShipmentSnapshot,
   ReconciliationErrorItem,
   ReconciliationRoundResult,
   ShipmentCheckpointState,
-} from '../domain/reconciliation-types.ts';
-import { isParkedEligible } from '../domain/shipment-checkpoint.ts';
-import { mapShipmentAlert, mapTrackerReading, shipmentQueryId } from '../domain/reconciliation-rest-mapper.ts';
+} from '@/reconciliation/domain/reconciliation-types.ts';
+import { isParkedEligible } from '@/reconciliation/domain/shipment-checkpoint.ts';
+import { mapShipmentAlert, mapTrackerReading, shipmentQueryId } from '@/reconciliation/domain/reconciliation-rest-mapper.ts';
 
 export interface RunReconciliationRoundDeps {
   readonly tive: TiveApiClient;

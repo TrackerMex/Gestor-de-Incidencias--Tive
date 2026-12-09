@@ -1,4 +1,4 @@
-import type { GapEvaluation } from '../domain/gap-ports.ts';
+import type { GapEvaluation } from '@/gap-detection/domain/gap-ports.ts';
 
 export interface GapLoopTimer {
   sleep(ms: number): Promise<void>;

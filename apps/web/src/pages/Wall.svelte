@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import OpenAlertsMap from '../components/OpenAlertsMap.svelte';
-  import WebhookIndicator from '../components/WebhookIndicator.svelte';
-  import { getIncident, getIncidents, getKpis, type DashboardKpis } from '../lib/api.ts';
-  import { extensionPanel } from '../lib/extension-panel.svelte.ts';
-  import { attentionLabel, criticalOpen, duration, loadOpenIncidents, loadTicker, roomClock, wallKpis, type TickerEntry } from '../lib/room-data.ts';
-  import type { IncidentSummary } from '../lib/types.ts';
-  import type { StreamStatus } from '../lib/sse.ts';
+  import OpenAlertsMap from '@/components/OpenAlertsMap.svelte';
+  import WebhookIndicator from '@/components/WebhookIndicator.svelte';
+  import { getIncident, getIncidents, getKpis, type DashboardKpis } from '@/lib/api.ts';
+  import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
+  import { attentionLabel, criticalOpen, duration, loadOpenIncidents, loadTicker, roomClock, wallKpis, type TickerEntry } from '@/lib/room-data.ts';
+  import type { IncidentSummary } from '@/lib/types.ts';
+  import type { StreamStatus } from '@/lib/sse.ts';
 
   let { reloadToken = 0, streamStatus = 'conectado' }: { reloadToken?: number; streamStatus?: StreamStatus } = $props();
   const summary = extensionPanel<DashboardKpis>();

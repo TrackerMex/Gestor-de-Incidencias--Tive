@@ -1,15 +1,15 @@
 import { sql } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import type { AnalyticsRepository } from '../domain/analytics-repository.ts';
+import type { DbClient } from '@/db/client.ts';
+import type { AnalyticsRepository } from '@/analytics/domain/analytics-repository.ts';
 import type {
   AnalyticsDeviceCount,
   AnalyticsHourBucket,
   AnalyticsSummary,
   AnalyticsTypeCount,
-} from '../domain/analytics-types.ts';
-import { mxHourLabel } from '../domain/analytics-period.ts';
-import { simulationSqlPredicate } from '../../simulation/domain/simulation.ts';
-import { severitySqlPredicate } from '../../alert-catalog/domain/alert-catalog-severity-sql.ts';
+} from '@/analytics/domain/analytics-types.ts';
+import { mxHourLabel } from '@/analytics/domain/analytics-period.ts';
+import { simulationSqlPredicate } from '@/simulation/domain/simulation.ts';
+import { severitySqlPredicate } from '@/alert-catalog/domain/alert-catalog-severity-sql.ts';
 
 /** Normaliza timestamptz crudo (`db.execute` lo devuelve como texto). */
 const asDate = (value: unknown): Date => (value instanceof Date ? value : new Date(value as string));

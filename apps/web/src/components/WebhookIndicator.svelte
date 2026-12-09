@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import { webhookUi } from '../lib/webhook-status-board.svelte.ts';
-  import { formatWebhookIndicator } from '../lib/webhook-status-view.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import { webhookUi } from '@/lib/webhook-status-board.svelte.ts';
+  import { formatWebhookIndicator } from '@/lib/webhook-status-view.ts';
 
   interface Props {
     /** `true` mientras el SSE de #11 está reconectando (estado desactualizado). */

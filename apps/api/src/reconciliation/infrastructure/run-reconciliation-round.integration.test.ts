@@ -1,20 +1,20 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { createDbClient, type DbClient } from '../../db/client.ts';
+import { createDbClient, type DbClient } from '@/db/client.ts';
 import {
   createScratchDb,
   dropScratchDb,
   runDbMigrate,
   scratchDatabaseUrl,
-} from '../../db/test-helpers.ts';
-import type { TiveApiClient } from '../../tive-api/domain/tive-api-client.ts';
-import type { NormalizedAlert, NormalizedReading } from '../../processing/domain/normalize.ts';
-import { DrizzleReadingStore } from '../../processing/infrastructure/drizzle-reading-store.ts';
-import { DrizzleAlertStore } from '../../processing/infrastructure/drizzle-alert-store.ts';
-import { DrizzleIncidentRecords } from '../../incidents/infrastructure/drizzle-incident-records.ts';
-import { createIncidentLifecycle } from '../../incidents/application/manage-incident.use-case.ts';
-import { RunReconciliationRound } from '../application/run-reconciliation-round.use-case.ts';
+} from '@/db/test-helpers.ts';
+import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
+import type { NormalizedAlert, NormalizedReading } from '@/processing/domain/normalize.ts';
+import { DrizzleReadingStore } from '@/processing/infrastructure/drizzle-reading-store.ts';
+import { DrizzleAlertStore } from '@/processing/infrastructure/drizzle-alert-store.ts';
+import { DrizzleIncidentRecords } from '@/incidents/infrastructure/drizzle-incident-records.ts';
+import { createIncidentLifecycle } from '@/incidents/application/manage-incident.use-case.ts';
+import { RunReconciliationRound } from '@/reconciliation/application/run-reconciliation-round.use-case.ts';
 import { DrizzleCheckpointStore } from './drizzle-checkpoint-store.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { ApiError, getAuditLog } from '../lib/api.ts';
-  import { formatAuditDetail, type AuditLogPage } from '../lib/audit-log-view.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import { LatestRequest } from '../lib/latest-request.ts';
+  import { ApiError, getAuditLog } from '@/lib/api.ts';
+  import { formatAuditDetail, type AuditLogPage } from '@/lib/audit-log-view.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import { LatestRequest } from '@/lib/latest-request.ts';
 
   let { actorId, canRead }: { actorId: string | null; canRead: boolean } = $props();
   const requests = new LatestRequest();

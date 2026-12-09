@@ -1,4 +1,4 @@
-import type { PublicWebhookView } from '../domain/gap-types.ts';
+import type { PublicWebhookView } from '@/gap-detection/domain/gap-types.ts';
 
 export interface WebhookStatusDto {
   readonly status: PublicWebhookView['status'];

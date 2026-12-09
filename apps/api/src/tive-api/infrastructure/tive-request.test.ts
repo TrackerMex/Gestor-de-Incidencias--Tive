@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TiveApiError, TiveAuthError, TiveRateLimitError } from '../domain/tive-errors.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { TiveRateLimiter } from './tive-rate-limiter.ts';
 import { performTiveRequest, type TokenSource } from './tive-request.ts';

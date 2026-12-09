@@ -1,10 +1,10 @@
 <script lang="ts">
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
-  import { getIncident, getTelemetry } from '../lib/api.ts';
-import type { Telemetry } from '../lib/types.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import type { AlertPhase, AlertSeverity } from '../lib/types.ts';
+  import { getIncident, getTelemetry } from '@/lib/api.ts';
+import type { Telemetry } from '@/lib/types.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import type { AlertPhase, AlertSeverity } from '@/lib/types.ts';
 
   interface Props {
     incidentId: string | null;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { BoardNotice } from '../lib/audio-board.svelte.ts';
+  import type { BoardNotice } from '@/lib/audio-board.svelte.ts';
 
 interface Props {
   notice: BoardNotice | null;

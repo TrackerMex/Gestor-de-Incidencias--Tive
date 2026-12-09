@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TiveApiError } from '../domain/tive-errors.ts';
-import type { TiveClientConfig } from '../../config/config.ts';
+import { TiveApiError } from '@/tive-api/domain/tive-errors.ts';
+import type { TiveClientConfig } from '@/config/config.ts';
 import type { FetchFn, TiveClock } from './tive-transport.ts';
 import { HttpTiveApiClient, formatTiveDate } from './http-tive-api-client.ts';
 

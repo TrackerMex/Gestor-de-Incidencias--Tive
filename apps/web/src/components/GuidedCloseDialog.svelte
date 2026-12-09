@@ -1,9 +1,9 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { ApiError, postResolve, type ActionReceipt, type SessionUser } from '../lib/api.ts';
-  import { formatMxDateTime } from '../lib/format-mx.ts';
-  import { canResolve, CloseDraft, closeOutcomes, resolutionError, resolveFocus } from '../lib/guided-close.ts';
-  import type { IncidentSummary } from '../lib/types.ts';
+  import { ApiError, postResolve, type ActionReceipt, type SessionUser } from '@/lib/api.ts';
+  import { formatMxDateTime } from '@/lib/format-mx.ts';
+  import { canResolve, CloseDraft, closeOutcomes, resolutionError, resolveFocus } from '@/lib/guided-close.ts';
+  import type { IncidentSummary } from '@/lib/types.ts';
 
   let {
     open, incident, actor, initialChecked, focusFallback, onClose, onResolved, onConflict,

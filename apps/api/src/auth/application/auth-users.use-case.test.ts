@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { StoredUser, UserRepository, AuditLogger } from '../domain/auth-ports.ts';
-import { DuplicateEmailError, InvalidInputError, UserNotFoundError } from '../domain/auth-errors.ts';
+import type { StoredUser, UserRepository, AuditLogger } from '@/auth/domain/auth-ports.ts';
+import { DuplicateEmailError, InvalidInputError, UserNotFoundError } from '@/auth/domain/auth-errors.ts';
 import { ListUsers } from './list-users.use-case.ts';
 import { CreateUser } from './create-user.use-case.ts';
 import { ChangeUserRole } from './change-user-role.use-case.ts';

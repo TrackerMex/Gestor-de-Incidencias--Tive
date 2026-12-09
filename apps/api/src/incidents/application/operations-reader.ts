@@ -1,4 +1,4 @@
-import type { HumanStatus, SyncDisplayState } from '../domain/operator-actions.ts';
+import type { HumanStatus, SyncDisplayState } from '@/incidents/domain/operator-actions.ts';
 
 export interface OperationsActor {
   readonly id: string;

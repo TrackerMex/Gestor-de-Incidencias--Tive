@@ -1,5 +1,5 @@
 import { Client } from 'pg';
-import type { ChangeFeed, ChangeListener } from '../domain/dashboard-ports.ts';
+import type { ChangeFeed, ChangeListener } from '@/dashboard/domain/dashboard-ports.ts';
 
 export const DASHBOARD_CHANNEL = 'dashboard_invalidate';
 

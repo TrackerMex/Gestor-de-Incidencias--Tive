@@ -1,11 +1,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import { HmacSessionService } from '../../auth/infrastructure/hmac-session-service.ts';
-import type { OperatorActionStore } from '../domain/operator-action-ports.ts';
-import type { OperationsView } from '../application/operations-reader.ts';
+import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
+import type { OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
+import type { OperationsView } from '@/incidents/application/operations-reader.ts';
 import { createOperatorRoutes } from './operator.routes.ts';
-import type { StoredUser, UserRepository } from '../../auth/domain/auth-ports.ts';
+import type { StoredUser, UserRepository } from '@/auth/domain/auth-ports.ts';
 
 const SECRET = 'test-operations-secret-que-supera-32-chars!!';
 

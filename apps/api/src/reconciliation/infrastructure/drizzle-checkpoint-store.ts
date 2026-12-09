@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
-import type { DbClient } from '../../db/client.ts';
-import { syncCheckpoints } from '../../db/schema.ts';
-import type { CheckpointStore, ReconciliationStatusStore } from '../domain/reconciliation-ports.ts';
-import type { ReconciliationLastRun, ShipmentCheckpointState } from '../domain/reconciliation-types.ts';
-import { nextFailureState, nextSuccessState } from '../domain/shipment-checkpoint.ts';
+import type { DbClient } from '@/db/client.ts';
+import { syncCheckpoints } from '@/db/schema.ts';
+import type { CheckpointStore, ReconciliationStatusStore } from '@/reconciliation/domain/reconciliation-ports.ts';
+import type { ReconciliationLastRun, ShipmentCheckpointState } from '@/reconciliation/domain/reconciliation-types.ts';
+import { nextFailureState, nextSuccessState } from '@/reconciliation/domain/shipment-checkpoint.ts';
 
 const SHIPMENT_PREFIX = 'reconciliation:shipment:';
 const LAST_RUN_KEY = 'reconciliation:last_run';
