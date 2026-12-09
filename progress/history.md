@@ -202,3 +202,9 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 
 - Parte A (Codex: tokens, navegación, Analítica, Admin, Login, Muro) y parte B (OpenCode: Monitoreo, detalle, Histórico, Guardia móvil). Guía: skill design-taste-frontend adaptada a tablero.
 - Revisión: Antigravity → progress/review_ui-redesign.md (rechazo por color de prueba y trazabilidad; corregido y aprobado). 136 capturas; aprobadas por el humano. Merge local 58416f8, sin push.
+
+## 2026-12-09 — #21 console-triage-fixes (TIV-21) ✅
+
+- R1–R3 KPI «Más antigua sin atender» (open más antigua, con su meta), R4–R8 refresco del detalle sin «Cargando…» ni pérdida de marcas, R9–R10 marca de la fila seleccionada.
+- Implementación: Claude implementer (993ed2f, fc7af8b, e4b73ed, capturas 75b163f). Revisión: Claude reviewer → progress/review_console-triage-fixes.md, aprobada a la primera. Rama TIV-21-console-triage-fixes, sin merge ni push.
+- 8 capturas de R11 pendientes de aprobación humana. Nota no normativa añadida en specs/dashboard-filters/requirements.md (#14 R2).

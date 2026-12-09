@@ -8,18 +8,9 @@
 ## Sesión en curso
 
 ```
-feature: console-triage-fixes
-id: 21 (TIV-21)
-inicio: 2026-12-09
-plan:
-  - implementer: TDD por R-id (R1–R11) en la rama TIV-21-console-triage-fixes
-  - reviewer: ./init.sh independiente y CHECKPOINTS C1–C7
-  - humano: revisar las capturas que cambien por R9/R10 (R11) antes del cierre
-estado: in_progress
-bloqueos: —
-spec_author: done (spec aprobada por humano el 2026-12-09)
-implementer: en curso (rama TIV-21-console-triage-fixes)
-reviewer: pendiente
+feature: —
+estado: sin sesión activa (#21 cerrada el 2026-12-09; ver progress/history.md)
+siguiente: #23 alias-and-format (spec en espera de aprobación humana), después #22 design-system
 ```
 
 ---
@@ -91,3 +82,10 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - #23 dada de alta como `pending`; spec_author redactando `specs/alias-and-format/`. Se avisó al spec_author de #22 de la nueva precondición.
 - #22 design-system: spec aprobada por el humano (2026-12-09) con las ocho recomendaciones; en la 5, referencias PNG ligadas al entorno donde se generan, sin imagen Docker. #22 → `spec_ready`; se implementa después de cerrar #21 y #23.
 - Pendiente de commit (spec de #22, `feature_list.json`, `STATUS.md` y estas notas): se hará cuando el implementer de #21 termine, para no compartir el índice de git con él mientras hace commits en `TIV-21-console-triage-fixes`.
+
+### Nota del leader (2026-12-09): cierre de #21 y pendientes
+
+- #21 aprobada por el reviewer (`progress/review_console-triage-fixes.md`) y marcada `done` (96f378e). Queda la aprobación humana de las 8 capturas de R11 (commit `75b163f`); si el humano rechaza alguna, #21 se reabre.
+- Para #22, fase 0: las capturas de `apps/web/tests/screenshots/ui-redesign/` de #20 parte B (`monitoreo-detalle-*`, `guardia-*`, `historico-*`, `cierre-guiado-{390,768,1440}-*`, `detalle-sin-ubicacion-*`) no las escribe ningún spec y son anteriores a #21: las referencias de la fase 0 se generan de nuevo con sus tests, nunca se dan por buenas esas PNG.
+- Observaciones no bloqueantes del reviewer para un lote futuro: región viva de R7 montada con su contenido, `untrack` en el efecto de carga de `Detail.svelte` y foco con `{#each}` sin clave si el catálogo reordena pasos.
+- Intermitencia conocida: puertos fijos de los e2e (47xxx/57xxx) dentro del rango efímero (`EADDRINUSE`).
