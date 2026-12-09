@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 18/19 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 0 · **spec_ready**: 1 (#4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Features completadas**: 18/20 (`feature_list.json`)
+**Pendientes**: 1 (#20 `ui-redesign`, spec en redacción) · **in_progress**: 0 · **spec_ready**: 1 (#4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -82,6 +82,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 17 | `ui-extensions` | TIV-17 | P2 | ✅ done | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
 | 18 | `audit-and-tive-live` | TIV-18 | P2 | ✅ done | Auditoría en Administración y «Consultar en Tive» en vivo (API + front) |
 | 19 | `prototype-extras` | TIV-19 | P2 | ✅ done | Extras del prototipo: KPIs de dispositivos, franja de alarma, probar/elegir voz, selección automática y sonidos por tipo |
+| 20 | `ui-redesign` | TIV-20 | P1 | pending | Rediseño de todas las pantallas: claro, con todos los datos, responsivo 360–1920 px y sin aspecto de plantilla |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.

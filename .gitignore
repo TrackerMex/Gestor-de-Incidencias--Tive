@@ -26,3 +26,7 @@ apps/web/test-results/
 
 # Credenciales reales (nunca se versionan)
 secrets/
+
+# Skill de diseño de terceros (instalada localmente, 40 MB)
+.claude/skills/design-taste-frontend/
+.taste-skill/

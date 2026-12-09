@@ -331,5 +331,23 @@
       "apps/api/",
       "apps/web/"
     ]
+  },
+  {
+    "id": 20,
+    "name": "ui-redesign",
+    "issue": "TIV-20",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Rediseño visual de todas las pantallas (Monitoreo y detalle, Histórico, Analítica, Administración, Login, Modo muro y móvil): jerarquía clara y fácil de entender, todos los datos visibles, responsivo al 100% de 360 a 1920 px y sin aspecto genérico «hecho por IA». Guía: skill design-taste-frontend (.claude/skills/design-taste-frontend) adaptada a un tablero de operaciones. Sustituye a la maqueta como referencia visual una vez aprobado.",
+    "acceptance_criteria": [
+      "Cada pantalla tiene una jerarquía clara: lo urgente primero, datos agrupados y etiquetados",
+      "Ningún dato que hoy se muestra se pierde",
+      "Sin desplazamiento horizontal ni recortes de 360 a 1920 px; capturas a 390, 768, 1024, 1440 y 1920 aprobadas",
+      "Aspecto propio y profesional, sin patrones genéricos de plantilla",
+      "Accesibilidad AA y los e2e existentes siguen verdes"
+    ],
+    "files_affected": [
+      "apps/web/"
+    ]
   }
 ]
