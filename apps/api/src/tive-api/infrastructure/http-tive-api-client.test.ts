@@ -548,3 +548,29 @@ describe('R4 (#24): lastLocation del dispositivo y estado del dispositivo con la
     assert.equal(status.currentLocation.method, 'gps');
   });
 });
+
+describe('R5 (#24): estado del envío con la forma real', () => {
+  test('shipment-status.json da medidas current*, lastUpdatedAt y currentLocation', async () => {
+    const api = makeApi(() => sampleRes('shipment-status.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const status = await client.getShipmentStatus('muestra-200');
+    assert.equal(status.temperatureCelsius, 20109.5);
+    assert.equal(status.humidityPercent, 20110);
+    assert.equal(status.lightLux, 20111.5);
+    assert.equal(status.pressurePsi, undefined);
+    assert.equal(status.lastUpdatedAt, '2025-11-04T19:19:38Z');
+    assert.equal(status.currentLocation?.latitude, 10.027);
+    assert.equal(status.currentLocation.longitude, -20.019);
+    assert.equal(status.currentLocation.address, 'muestra-210, muestra-211, muestra-212, muestra-213');
+    assert.equal(status.currentLocation.method, undefined);
+  });
+
+  test('respaldo: las claves que ya se leían tienen prioridad sobre current*', async () => {
+    const api = makeApi(() => jsonRes(200, { temperatureCelsius: 4, currentTemperature: 99, humidity: 30 }));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const status = await client.getShipmentStatus('S1');
+    assert.equal(status.temperatureCelsius, 4);
+    assert.equal(status.humidityPercent, 30);
+    assert.equal(status.currentLocation, undefined);
+  });
+});

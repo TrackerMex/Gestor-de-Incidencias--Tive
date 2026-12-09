@@ -178,10 +178,12 @@ const mapShipmentStatus = (value: unknown): ShipmentStatus => {
     totalDistanceKm: asNumber(record['totalDistanceKm'] ?? record['routeDistanceLeftInKm']),
     traveledDistanceKm: asNumber(record['traveledDistanceKm']),
     remainingDistanceKm: asNumber(record['remainingDistanceKm'] ?? record['routeDistanceLeftInKm']),
-    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature']),
-    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
+    // Forma real (#24, R5): `current*`, como respaldo de las claves que ya se leían. °C, como `trackerData`.
+    temperatureCelsius: asNumber(record['temperatureCelsius'] ?? record['temperature'] ?? record['currentTemperature']),
+    humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity'] ?? record['currentHumidity']),
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
-    lightLux: asNumber(record['lightLux'] ?? record['light']),
+    lightLux: asNumber(record['lightLux'] ?? record['light'] ?? record['currentLight']),
+    currentLocation: mapLocation(record['currentLocation']),
   };
 };
 

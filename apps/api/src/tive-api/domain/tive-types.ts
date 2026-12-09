@@ -64,6 +64,8 @@ export interface ShipmentStatus {
   readonly humidityPercent?: number;
   readonly pressurePsi?: number;
   readonly lightLux?: number;
+  /** Ubicación actual del envío (`currentLocation`), con la hora de `lastUpdatedAt` (#24). */
+  readonly currentLocation?: DeviceLocation;
 }
 
 export interface TrackerDataPoint {
