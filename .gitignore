@@ -30,3 +30,6 @@ secrets/
 # Skill de diseño de terceros (instalada localmente, 40 MB)
 .claude/skills/design-taste-frontend/
 .taste-skill/
+
+# Impeccable (skill de diseño): config local, reportes y capturas de revisión
+.impeccable/

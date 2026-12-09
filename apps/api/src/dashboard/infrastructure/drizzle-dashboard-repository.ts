@@ -219,6 +219,9 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
       oldestOpenedAt: string | null;
       oldestTarget: number | null;
     }
+    // «Más antigua sin atender» (R1–R2 de #21): una sola fila de origen, la `open`
+    // con el `opened_at` más antiguo (desempate por `id`), de la que salen ID,
+    // apertura y meta del catálogo. La meta no interviene en la elección.
     const rows = (
       await this.db.execute<KpiRow>(sql`
         WITH "f" AS (
@@ -227,6 +230,14 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
                  ${this.severityOf()} AS "sev",
                  "al"."alertType" AS "alertType", "al"."raw" AS "raw"
           ${this.filteredFromWhere(f)}
+        ),
+        "o" AS (
+          SELECT "ff"."id" AS "id", "ff"."openedAt" AS "openedAt", "ac"."response_target_minutes" AS "target"
+          FROM (
+            SELECT "id", "openedAt", "alertType" FROM "f"
+            WHERE "status" = 'open' ORDER BY "openedAt" ASC, "id" ASC LIMIT 1
+          ) AS "ff"
+          LEFT JOIN "alert_catalog" AS "ac" ON "ac"."alert_type" = "ff"."alertType"
         )
         SELECT
           COUNT(*) FILTER (WHERE "status" IN ('open', 'in_progress')) AS "openCount",
@@ -237,19 +248,9 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
           (SELECT COUNT(DISTINCT "e"."incident_id") FROM "incident_events" AS "e"
             WHERE "e"."kind" = 'resolved' AND "e"."occurred_at" >= ${input.shiftStart}
             AND "e"."incident_id" IN (SELECT "id" FROM "f")) AS "resolvedShift",
-          (SELECT "o"."id" FROM (
-            SELECT "ff"."id" AS "id" FROM "f" AS "ff"
-            WHERE "ff"."status" = 'open' ORDER BY "ff"."openedAt" DESC, "ff"."id" DESC LIMIT 1
-          ) AS "o") AS "oldestId",
-          (SELECT "o"."openedAt" FROM (
-            SELECT "ff"."openedAt" AS "openedAt" FROM "f" AS "ff"
-            WHERE "ff"."status" = 'open' ORDER BY "ff"."openedAt" DESC, "ff"."id" DESC LIMIT 1
-          ) AS "o") AS "oldestOpenedAt",
-          (SELECT "ac"."response_target_minutes" FROM "alert_catalog" AS "ac"
-            WHERE "ac"."alert_type" = (
-              SELECT "ff"."alertType" FROM "f" AS "ff"
-              WHERE "ff"."status" = 'open' ORDER BY "ff"."openedAt" DESC, "ff"."id" DESC LIMIT 1
-            ) LIMIT 1) AS "oldestTarget"
+          (SELECT "id" FROM "o") AS "oldestId",
+          (SELECT "openedAt" FROM "o") AS "oldestOpenedAt",
+          (SELECT "target" FROM "o") AS "oldestTarget"
         FROM "f"
       `)
     ).rows;
@@ -257,6 +258,8 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
     if (row === undefined) throw new Error('sin filas de KPIs');
     const toInt = (value: unknown): number => (typeof value === 'string' ? Number.parseInt(value, 10) : Number(value));
     const oldestOpenedAt = row.oldestOpenedAt === null ? null : new Date(row.oldestOpenedAt);
+    const elapsedMinutes =
+      oldestOpenedAt === null ? 0 : Math.max(0, Math.floor((input.now.getTime() - oldestOpenedAt.getTime()) / 60000));
     return {
       openCount: toInt(row.openCount),
       criticalCount: toInt(row.criticalCount),
@@ -270,11 +273,9 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
           : {
               id: row.oldestId,
               openedAt: oldestOpenedAt.toISOString(),
-              elapsedMinutes: Math.max(0, Math.floor((input.now.getTime() - oldestOpenedAt.getTime()) / 60000)),
+              elapsedMinutes,
               targetMinutes: row.oldestTarget,
-              overTarget:
-                row.oldestTarget !== null &&
-                Math.max(0, Math.floor((input.now.getTime() - oldestOpenedAt.getTime()) / 60000)) >= row.oldestTarget,
+              overTarget: row.oldestTarget !== null && elapsedMinutes >= row.oldestTarget,
             },
     };
   }

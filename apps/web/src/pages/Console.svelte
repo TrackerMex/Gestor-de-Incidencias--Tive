@@ -1014,6 +1014,17 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
   .q-row:hover {
     background: var(--hover);
   }
+  /* Fila abierta en el detalle (R9 y R10 de #21): fondo --selected y barra de
+     4 px de --accent con sombra interior, que no desplaza el contenido. Va
+     después de :hover y .new-arrival para ganarles con la misma especificidad. */
+  .q-row[aria-current='page'],
+  .q-row[aria-current='page']:hover {
+    background: var(--selected);
+    box-shadow: inset 4px 0 0 var(--accent);
+  }
+  .q-row[aria-current='page'].new-arrival {
+    box-shadow: inset 4px 0 0 var(--accent), inset 0 0 0 2px var(--accent);
+  }
   .q-row:active {
     transform: none;
   }

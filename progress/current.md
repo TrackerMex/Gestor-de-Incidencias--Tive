@@ -7,7 +7,11 @@
 
 ## Sesión en curso
 
-Ninguna feature en curso.
+```
+feature: —
+estado: sin sesión activa (#21 cerrada el 2026-12-09; ver progress/history.md)
+siguiente: #23 alias-and-format (spec en espera de aprobación humana), después #22 design-system
+```
 
 ---
 
@@ -52,3 +56,36 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - Se usará solo la cuenta **Omnisource** (la única con datos). No se hace la propuesta multi-cuenta.
 - En local: `TIVE_READ_ONLY=true`, Account ID de Omnisource en `.env` y conciliación inicial de 7 días (`RECONCILIATION_INITIAL_LOOKBACK_HOURS=168`).
 - Pendiente para la fase 2: el webhook de Tive sigue suscrito a Omnisource, Test y Kensa Logistics; conviene dejarlo solo en Omnisource para no recibir eventos de otras cuentas.
+
+### Nota del leader (2026-12-09): diagnóstico de UI (sin feature, solo lectura)
+
+- Skills de UI instaladas en la rama `chore-ui-skills` (commit `23c75b3`): impeccable, tailwind-design-system, svelte-core-bestpractices.
+- Impeccable: telemetría desactivada (`~/.impeccable/config.json`), sin login y sin hooks.
+- Material visual: las 136 capturas de #20 (`apps/web/tests/screenshots/ui-redesign/`); no se levanta la app.
+- Foco pedido por el humano: legibilidad de la consola, móvil y Modo muro, mantenibilidad del CSS, consistencia visual.
+- Agentes lanzados (cada uno escribe en `progress/ui_diagnostico/`):
+  - 01 auditoría técnica (Claude + impeccable audit)
+  - 02 crítica visual y de UX (Claude + impeccable critique)
+  - 03 inventario del design system (Claude + tailwind-design-system / svelte-core-bestpractices)
+  - 04 revisión independiente (Codex, sandbox de solo lectura)
+- Consolidado: `progress/ui_diagnostico/00_resumen.md` (lo escribe el leader).
+- graphify no estaba instalado (los hooks de `.claude/settings.json` y `init.sh` lo buscaban en el PATH): se instaló `graphifyy==0.9.127` con `uv tool install` (queda en `~/.local/bin/graphify`), se generó `graphify-out/` y se activaron sus git hooks con `graphify hook install`. `./init.sh --harness-only` vuelve a pasar en verde.
+- Diagnóstico terminado: los 4 reportes y el consolidado `progress/ui_diagnostico/00_resumen.md`. El leader verificó en el código UI-01, UI-02, UI-06, A-10, D-01 y D-02.
+- #21 `console-triage-fixes` (TIV-21) dada de alta como `pending` con los bugs UI-01, UI-02 y UI-06. Decisión del humano: «Más antigua sin atender» = apertura más antigua. `spec_author` redactando `specs/console-triage-fixes/`.
+- Spec de #21 escrita en `specs/console-triage-fixes/` (R1–R11, `status: draft`). spec_author la había pasado a `spec_ready`, pero `init.sh` exige `status: approved` para ese estado: la #21 vuelve a `pending` hasta la aprobación humana (mismo patrón que #20).
+- #22 `design-system` (TIV-22, P2) dada de alta como `pending`. Decisiones del humano: sin cambio visual (fases 0–3 y 5), Tailwind = Preflight + puente `@theme`, se conservan los nombres de token, regresión con estilos computados + píxeles. spec_author redactando `specs/design-system/`.
+
+### Nota del leader (2026-12-09): #23 alias-and-format
+
+- El humano pidió alias `@/` y formateo con Oxc. `oxcjs.com` resultó una copia no oficial: se usa el paquete npm `oxfmt` con la documentación de `oxc.rs`.
+- Decisiones: `@/` en web y API (con hook de resolución para Node), estilo actual (comillas simples, punto y coma, 120 columnas), `fmt:check` en `init.sh`, sin oxlint. Orden: después de #21 y antes de #22.
+- #23 dada de alta como `pending`; spec_author redactando `specs/alias-and-format/`. Se avisó al spec_author de #22 de la nueva precondición.
+- #22 design-system: spec aprobada por el humano (2026-12-09) con las ocho recomendaciones; en la 5, referencias PNG ligadas al entorno donde se generan, sin imagen Docker. #22 → `spec_ready`; se implementa después de cerrar #21 y #23.
+- Pendiente de commit (spec de #22, `feature_list.json`, `STATUS.md` y estas notas): se hará cuando el implementer de #21 termine, para no compartir el índice de git con él mientras hace commits en `TIV-21-console-triage-fixes`.
+
+### Nota del leader (2026-12-09): cierre de #21 y pendientes
+
+- #21 aprobada por el reviewer (`progress/review_console-triage-fixes.md`) y marcada `done` (96f378e). Queda la aprobación humana de las 8 capturas de R11 (commit `75b163f`); si el humano rechaza alguna, #21 se reabre.
+- Para #22, fase 0: las capturas de `apps/web/tests/screenshots/ui-redesign/` de #20 parte B (`monitoreo-detalle-*`, `guardia-*`, `historico-*`, `cierre-guiado-{390,768,1440}-*`, `detalle-sin-ubicacion-*`) no las escribe ningún spec y son anteriores a #21: las referencias de la fase 0 se generan de nuevo con sus tests, nunca se dan por buenas esas PNG.
+- Observaciones no bloqueantes del reviewer para un lote futuro: región viva de R7 montada con su contenido, `untrack` en el efecto de carga de `Detail.svelte` y foco con `{#each}` sin clave si el catálogo reordena pasos.
+- Intermitencia conocida: puertos fijos de los e2e (47xxx/57xxx) dentro del rango efímero (`EADDRINUSE`).

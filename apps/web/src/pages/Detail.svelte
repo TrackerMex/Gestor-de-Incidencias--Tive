@@ -7,6 +7,7 @@ import { onMount } from 'svelte';
   import { session } from '../lib/auth.svelte.ts';
   import TiveLivePanel from '../components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '../lib/format-mx.ts';
+  import { reconcileProtocolMarks } from '../lib/protocol-marks.ts';
   import { severityLabel, statusLabel, type AlertCatalogEntry, type IncidentDetail, type IncidentSummary, type Telemetry } from '../lib/types.ts';
 
   interface Props {
@@ -34,6 +35,9 @@ import { onMount } from 'svelte';
   let requestId = 0;
   let sensor: Sensor = $state('temperatureCelsius');
   let checkedSteps: boolean[] = $state([]);
+  // Un refresco de la misma incidencia que falló (R7 de #21): se conserva lo
+  // anterior y se avisa sin bloquear.
+  let refreshFailed = $state(false);
   let seen = $state({ id: '', token: -1 });
   let catalog: AlertCatalogEntry[] = $state([]);
 
@@ -189,35 +193,52 @@ import { onMount } from 'svelte';
   let chart: uPlot | null = null;
   let tooltipEl: HTMLElement | null = $state(null);
 
+  /**
+   * Carga el detalle. Si ya se muestra esta misma incidencia es un refresco
+   * (R4–R8 de #21): la vista sigue en su sitio hasta que llega la respuesta y
+   * las marcas del protocolo se concilian con las de ese momento. Si no, es
+   * una carga inicial o un cambio de incidencia: estado de carga y sin marcas.
+   */
   async function load(): Promise<void> {
     const current = ++requestId;
-    view = { kind: 'loading' };
+    const refreshing = detail()?.id === id;
+    if (!refreshing) {
+      view = { kind: 'loading' };
+      checkedSteps = [];
+      refreshFailed = false;
+    }
     void getCatalog()
       .then((entries) => {
         if (current === requestId) catalog = entries;
       })
       .catch(() => {});
     try {
-      const detail = await getIncident(id);
+      const next = await getIncident(id);
       if (current !== requestId) return;
-      let telemetry: Telemetry;
+      let telemetry: Telemetry | null;
       try {
         telemetry = await getTelemetry(id);
       } catch (error) {
         if (current !== requestId) return;
-        if (error instanceof ApiError && (error.code === 'not_found' || error.code === 'invalid_request')) {
-          view = { kind: 'error', detail, telemetry: null };
-          return;
-        }
-        throw error;
+        if (!(error instanceof ApiError && (error.code === 'not_found' || error.code === 'invalid_request'))) throw error;
+        telemetry = null;
       }
       if (current !== requestId) return;
-      view = { kind: 'ready', detail, telemetry };
-      checkedSteps = detail.protocolSteps.map(() => false);
+      checkedSteps = refreshing
+        ? reconcileProtocolMarks(detail()?.protocolSteps ?? [], checkedSteps, next.protocolSteps)
+        : next.protocolSteps.map(() => false);
+      view = telemetry === null ? { kind: 'error', detail: next, telemetry: null } : { kind: 'ready', detail: next, telemetry };
+      refreshFailed = false;
     } catch (error) {
       if (current !== requestId) return;
-      if (error instanceof ApiError && error.code === 'not_found') view = { kind: 'notfound' };
-      else view = { kind: 'error', detail: null, telemetry: null };
+      if (error instanceof ApiError && error.code === 'not_found') {
+        view = { kind: 'notfound' };
+        refreshFailed = false;
+      } else if (refreshing) {
+        refreshFailed = true;
+      } else {
+        view = { kind: 'error', detail: null, telemetry: null };
+      }
     }
   }
 
@@ -454,6 +475,12 @@ import { onMount } from 'svelte';
     {#if d !== null}
       {@const lastCard = lastReading()}
       {@const age = ageMinutes()}
+      {#if refreshFailed}
+        <div class="refresh-failed" role="status">
+          <span>No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.</span>
+          <button type="button" class="ghost" onclick={retry}>Reintentar</button>
+        </div>
+      {/if}
       <div class="det-head">
         <div class="det-title">
           <span class="det-top">
@@ -753,6 +780,28 @@ import { onMount } from 'svelte';
     transition: background-color 120ms ease-out;
   }
   .back-btn:hover {
+    background: var(--hover);
+  }
+  /* Aviso no bloqueante de un refresco fallido (R7 de #21), con tokens existentes. */
+  .refresh-failed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel2);
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+  }
+  .refresh-failed button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+  }
+  .refresh-failed button:hover {
     background: var(--hover);
   }
   .cards {
