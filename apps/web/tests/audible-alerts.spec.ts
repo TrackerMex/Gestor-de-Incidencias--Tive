@@ -176,6 +176,7 @@ test.describe('avisos audibles en el tablero público', () => {
     const notice = page.getByLabel('Último aviso');
     await expect(notice).toContainText('Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.');
     await expect(notice.getByRole('link')).toHaveAttribute('href', '/incidents/22222222-2222-4222-8222-222222222222');
+    await expect.poll(() => spokenOf(page).then((spoken) => spoken.length), { timeout: 8000 }).toBe(1);
     const spoken = await spokenOf(page);
     expect(spoken).toHaveLength(1);
     assertSpoken(spoken, 'Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.', 'es-MX');
@@ -191,6 +192,7 @@ test.describe('avisos audibles en el tablero público', () => {
     await page.getByRole('group', { name: 'Modalidad de avisos' }).getByRole('button', { name: 'Todas' }).click();
     await insertArrival('44444444-4444-4333-8444-444444444444', 'dev-1', 'AL-E2E-4', 'webhook');
     await expect(page.getByLabel('Último aviso')).toContainText('dev-1');
+    await expect.poll(() => spokenOf(page).then((spoken) => spoken.length), { timeout: 8000 }).toBe(1);
     const spoken = await spokenOf(page);
     expect(spoken).toHaveLength(1);
     assertSpoken(spoken, 'Nueva incidencia Crítica. Temperatura alta. Dispositivo dev-1.', 'es-MX');
@@ -218,6 +220,7 @@ test.describe('avisos audibles en el tablero público', () => {
     const log = page.getByLabel('Bitácora de avisos');
     await expect(log.getByText(/^Aviso emitido$/)).toBeVisible();
     await expect(log.getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/).first()).toBeVisible();
+    await expect.poll(() => spokenOf(page).then((spoken) => spoken.length), { timeout: 8000 }).toBeGreaterThan(0);
     const before = (await spokenOf(page)).length;
     expect(before).toBeGreaterThan(0);
     await page.reload();

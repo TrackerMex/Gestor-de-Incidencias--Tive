@@ -123,16 +123,28 @@
     <p>Cargando…</p>
   {:else if view.kind === 'error'}
     <p>No se pudo cargar · <button onclick={retry}>Reintentar</button></p>
-  {:else if view.summary.totalIncidents === 0}
-    <p>Sin incidencias en el periodo</p>
   {:else}
     <div class="an-kpis" role="list" aria-label="KPIs">
       <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Total: <strong class="mono an-kpi-valor">{view.summary.totalIncidents}</strong></span><span class="kpi-nota">Incidencias en el periodo</span></div>
       <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Tiempo medio de atención: {#if view.summary.meanAttentionMinutes === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.meanAttentionMinutes} min</strong>{/if}</span><span class="kpi-nota">Meta: 5 min</span></div>
       <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Tasa dentro de meta: {#if view.summary.attentionRateWithinTarget === null}<span class="an-kpi-nodata">sin datos</span>{:else}<strong class="mono an-kpi-valor">{view.summary.attentionRateWithinTarget} %</strong>{/if}</span><span class="kpi-nota">Resueltas dentro de la meta</span></div>
       <div class="panel an-kpi" role="listitem"><span class="an-kpi-top">Dispositivos reincidentes: <strong class="mono an-kpi-valor">{view.summary.repeatDeviceCount}</strong></span><span class="kpi-nota">3 o más del mismo tipo</span></div>
+      <div class="panel an-kpi" role="listitem">
+        <span class="an-kpi-top">Dispositivos monitoreados: <strong class="mono an-kpi-valor">{view.summary.monitoredDeviceCount}</strong></span>
+      </div>
+      <div class="panel an-kpi" role="listitem">
+        <span class="an-kpi-top">Con incidencias: <strong class="mono an-kpi-valor">{view.summary.devicesWithIncidentsCount}</strong></span>
+      </div>
+      <div class="panel an-kpi" role="listitem">
+        <span class="an-kpi-top">Sin incidencias: <strong class="mono an-kpi-valor">{view.summary.devicesWithoutIncidentsCount}</strong></span>
+      </div>
     </div>
+    {#if view.summary.totalIncidents === 0}
+      <p>Sin incidencias en el periodo</p>
+    {/if}
+  {/if}
 
+  {#if view.kind === 'ready' && view.summary.totalIncidents > 0}
     <div class="an-grid">
     <section aria-label="Evolución por hora" class="an-card">
       <h2 id="hHora">Evolución por hora</h2><span class="an-sub">Hora de México</span>

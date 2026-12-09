@@ -1,5 +1,6 @@
 import type { AudioMode } from './audio-modes.ts';
 import { modeAllows } from './audio-modes.ts';
+import { DEFAULT_SOUND, type SoundPattern } from './sound-patterns.ts';
 import type { IncidentArrival } from './types.ts';
 
 export type AudioChannel = 'sound' | 'voice';
@@ -10,6 +11,8 @@ export interface AnnounceRequest {
   readonly arrival: IncidentArrival;
   readonly text: string;
   readonly voiceText: string;
+  /** Patrón de sonido por familia (R8); por defecto el genérico. */
+  readonly sound?: SoundPattern;
 }
 
 export interface ChannelStart {
@@ -32,9 +35,9 @@ export interface BeepPlay {
   cancel(): void;
 }
 
-/** Pitido breve local; el rechazo `autoplay` indica bloqueo del navegador. */
+/** Pitido breve local; el rechazo `autoplay` indica bloqueo del navegador. Patrón R8 opcional. */
 export interface BeepAdapter {
-  play(): BeepPlay;
+  play(pattern?: SoundPattern): BeepPlay;
 }
 
 export interface VoiceInfo {
@@ -112,6 +115,11 @@ export class AudioEngine {
     return this.blocked;
   }
 
+  /** Reproducción en curso o encolada (R7: la prueba espera turno libre). */
+  isBusy(): boolean {
+    return this.active !== null || this.queue.length > 0;
+  }
+
   refreshVoices(): void {
     this.speech?.refreshVoices();
   }
@@ -173,7 +181,7 @@ export class AudioEngine {
     if (this.beep !== null) {
       let play: BeepPlay;
       try {
-        play = this.beep.play();
+        play = this.beep.play(req.sound ?? DEFAULT_SOUND);
       } catch {
         play = { finished: Promise.resolve({ status: 'failed', autoplay: false }), cancel: () => {} };
       }

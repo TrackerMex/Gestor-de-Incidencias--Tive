@@ -50,6 +50,8 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
 
     interface KpiRow extends Record<string, unknown> {
       total: string;
+      monitored: string;
+      withIncidents: string;
       attended: string;
       mean: string | null;
       within: string;
@@ -58,6 +60,12 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
     const kpiRows = (
       await this.db.execute<KpiRow>(sql`
         WITH "b" AS (${base}),
+        "monitored" AS (
+          SELECT "deviceId" FROM "b"
+          UNION
+          SELECT "device_id" FROM "readings"
+          WHERE "entry_time" >= ${from} AND "entry_time" < ${to}
+        ),
         "fh" AS (
           SELECT "incident_id" AS "id", MIN("occurred_at") AS "first_at"
           FROM "incident_events"
@@ -65,7 +73,9 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
             AND "incident_id" IN (SELECT "id" FROM "b")
           GROUP BY "incident_id"
         )
-        SELECT (SELECT COUNT(*) FROM "b") AS "total",
+        SELECT COUNT(*) AS "total",
+          (SELECT COUNT(*) FROM "monitored") AS "monitored",
+          COUNT(DISTINCT "b"."deviceId") AS "withIncidents",
           COUNT(*) FILTER (WHERE "fh"."first_at" IS NOT NULL) AS "attended",
           AVG(GREATEST(EXTRACT(EPOCH FROM ("fh"."first_at" - "b"."openedAt")) / 60.0, 0))
             FILTER (WHERE "fh"."first_at" IS NOT NULL) AS "mean",
@@ -84,6 +94,8 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
     ).rows;
     const kpi = kpiRows[0];
     if (kpi === undefined) throw new Error('sin filas de analítica');
+    const monitoredDeviceCount = toInt(kpi.monitored);
+    const devicesWithIncidentsCount = toInt(kpi.withIncidents);
     const attended = toInt(kpi.attended);
     const denom = toInt(kpi.denom);
     const mean = kpi.mean === null ? null : Math.round(Number(kpi.mean) * 100) / 100;
@@ -195,6 +207,9 @@ export class DrizzleAnalyticsRepository implements AnalyticsRepository {
       from: from.toISOString(),
       to: to.toISOString(),
       totalIncidents: toInt(kpi.total),
+      monitoredDeviceCount,
+      devicesWithIncidentsCount,
+      devicesWithoutIncidentsCount: monitoredDeviceCount - devicesWithIncidentsCount,
       meanAttentionMinutes: attended === 0 ? null : mean,
       attentionRateWithinTarget: rate,
       repeatDeviceCount: new Set(repeatDevices.map((d) => d.deviceId)).size,

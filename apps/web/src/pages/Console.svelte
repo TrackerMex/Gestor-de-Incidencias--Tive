@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
+  import { untrack } from 'svelte';
+import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '../lib/api.ts';
   import { isEditableTarget, resolveShortcut } from '../lib/shortcuts.ts';
   import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '../lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '../lib/types.ts';
   import { session } from '../lib/auth.svelte.ts';
+  import { onVisualArrival } from '../lib/audio-board.svelte.ts';
+  import { decideVisualSelect, isNewerSeq, type VisualArrival } from '../lib/arrival-select.ts';
   import KpiStrip from '../components/KpiStrip.svelte';
   import ContextPanel from '../components/ContextPanel.svelte';
   import Detail from './Detail.svelte';
@@ -13,7 +16,7 @@
     search: string;
     reloadToken: number;
     selectedId: string | null;
-    onNavigate: (path: string) => void;
+    onNavigate: (path: string, opts?: { replace?: boolean }) => void;
     /** `true` en `/history` (filtros completos); `false` en Monitoreo (una fila de chips). */
     history: boolean;
     presentation?: 'full' | 'history-only' | 'detail-only';
@@ -245,6 +248,86 @@
     return items.find((item) => item.id === selectedId) ?? null;
   }
 
+  // Selección visual de altas SSE (R4–R5): independiente del motor de audio,
+  // sin robar foco ni historial; lo manual o protegido solo se señala.
+  type VisualPending = {
+    seq: string;
+    incidentId: string;
+    origin: VisualArrival['origin'];
+    gap: boolean;
+    selectedAt: string | null;
+    genAtArrival: number;
+    attempts: number;
+  };
+  let pending: VisualPending | null = $state(null);
+  let lastAutoId: string | null = $state(null);
+  let lastAutoSeq: string | null = $state(null);
+  let highlightId: string | null = $state(null);
+  let pillId: string | null = $state(null);
+  /** Generación de la cola visible; avanza con cada recarga. */
+  let listGen = $state(0);
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function scheduleEvaluate(ms: number): void {
+    if (pendingTimer !== null) return;
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      evaluateVisual();
+    }, ms);
+  }
+
+  function evaluateVisual(): void {
+    const current = pending;
+    if (current === null) return;
+    // Solo contra página confirmada: en 'loading'/'error' la copia puede ser vieja.
+    if (view.kind !== 'ready' && current.attempts < 5) {
+      current.attempts += 1;
+      scheduleEvaluate(700);
+      return;
+    }
+    const visible = items.some((item) => item.id === current.incidentId);
+    const editing = isEditableTarget(document.activeElement);
+    const dialogOpen = document.querySelector('dialog[open]') !== null || session.loginOpen;
+    // La protección decide de inmediato; sin protección y sin fila visible se
+    // espera brevemente por si la recarga aún no incorporó el alta.
+    if (!editing && !dialogOpen && !visible && listGen <= current.genAtArrival && current.attempts < 5) {
+      current.attempts += 1;
+      scheduleEvaluate(700);
+      return;
+    }
+    const decision = decideVisualSelect({
+      arrival: { seq: current.seq, incidentId: current.incidentId, simulation: false, origin: current.origin },
+      gap: current.gap,
+      visibleInQueue: visible,
+      editing,
+      dialogOpen,
+      selectedNow: selectedId,
+      selectedAtArrival: current.selectedAt,
+      lastAutoId,
+      hasSelection: selectedId !== null,
+    });
+    if (decision.kind === 'select') {
+      lastAutoId = decision.incidentId;
+      lastAutoSeq = current.seq;
+      pending = null;
+      highlightId = null;
+      pillId = null;
+      onNavigate(`/incidents/${decision.incidentId}${window.location.search}`, { replace: true });
+    } else if (decision.kind === 'highlight') {
+      highlightId = decision.incidentId;
+      pillId = null;
+      pending = null;
+    } else if (decision.kind === 'pill') {
+      pillId = decision.incidentId;
+      highlightId = null;
+      pending = null;
+    } else {
+      pending = null;
+      if (pillId === current.incidentId) pillId = null;
+      if (highlightId === current.incidentId) highlightId = null;
+    }
+  }
+
   function onKeydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey || session.loginOpen ||
         document.querySelector('dialog[open]') !== null) return;
@@ -340,6 +423,55 @@
       void load(null, false);
     }
   });
+
+  // Suscripción visual a altas SSE (R4–R5): solo en Monitoreo.
+  $effect(() => {
+    if (history) return;
+    return onVisualArrival((arrival, gap) => {
+      if (arrival.simulation) return;
+      if (!isNewerSeq(arrival.seq, lastAutoSeq)) return;
+      pending = {
+        seq: arrival.seq,
+        incidentId: arrival.incidentId,
+        origin: arrival.origin,
+        gap,
+        selectedAt: selectedId,
+        genAtArrival: listGen,
+        attempts: 0,
+      };
+      evaluateVisual();
+      scheduleEvaluate(1500);
+    });
+  });
+
+  // La lista asentada puede revelar la pendiente (R4). La generación solo
+  // avanza con páginas confirmadas, nunca con copias de carga; sin
+  // seguimiento dentro del efecto para no realimentarlo.
+  $effect(() => {
+    const confirmed = view.kind === 'ready';
+    void items;
+    untrack(() => {
+      if (confirmed) listGen += 1;
+      if (pending !== null) evaluateVisual();
+    });
+  });
+
+  // Una selección manual descarta píldora, resaltado y pendiente (R5).
+  $effect(() => {
+    const id = selectedId;
+    if (id !== lastAutoId) {
+      pending = null;
+      pillId = null;
+      highlightId = null;
+    }
+  });
+
+  function goPill(): void {
+    const id = pillId;
+    pillId = null;
+    highlightId = null;
+    if (id !== null) onNavigate(`/incidents/${id}${window.location.search}`);
+  }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -412,6 +544,11 @@
       </section>
 
       <section aria-label="Lista de incidencias">
+        {#if pillId !== null}
+          <div class="new-arrival-pill">
+            <button type="button" class="chip" onclick={() => goPill()}>Nueva incidencia</button>
+          </div>
+        {/if}
         {#if view.kind === 'loading' && view.items.length === 0}
           <p>Cargando…</p>
         {:else if view.kind === 'error' && view.items.length === 0}
@@ -432,7 +569,7 @@
                 <li class="panel">
                   <a
                     href={`/incidents/${item.id}`}
-                    class="q-row"
+                    class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
                     aria-label={item.id}
                     aria-current={selectedId === item.id ? 'page' : undefined}
                     onclick={(e) => { e.preventDefault(); onNavigate(`/incidents/${item.id}`); }}
@@ -479,6 +616,17 @@
         </div>
       {:else}
         {#key selectedId}
+          {@const sel = selectedItem()}
+          {#if sel !== null}
+            <section aria-label="Incidencia seleccionada" class="sel-strip panel">
+              {#if sel.severity !== null}
+                <span class={`sev sev-${sel.severity.toUpperCase()}`}>{severityLabel(sel.severity) ?? sel.severity}</span>
+              {/if}
+              <span class="mono">{sel.deviceId}</span>
+              <span>{typeLabel(sel.alertType)}</span>
+              {#if sel.simulation}<span class="tag-sim">Simulación</span>{/if}
+            </section>
+          {/if}
           <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
         {/key}
       {/if}
@@ -610,6 +758,26 @@
   .chip-count {
     font-size: 11px;
     color: var(--muted);
+  }
+  .q-row.new-arrival {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sel-strip {
+      animation: none;
+    }
+  }
+  .sel-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .new-arrival-pill {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px 0 0;
   }
   .col-detail {
     grid-area: detalle;
