@@ -354,7 +354,7 @@
     "id": 21,
     "name": "console-triage-fixes",
     "issue": "TIV-21",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P1",
     "description": "Corregir tres bugs de la consola confirmados por el leader el 2026-12-09 a partir del diagnóstico de UI (progress/ui_diagnostico/04_revision_codex.md, hallazgos UI-01, UI-02 y UI-06). (1) El KPI «Más antigua sin atender» devuelve la incidencia abierta MÁS RECIENTE: las tres subconsultas de id, apertura y meta de GET /api/dashboard/kpis ordenan por opened_at DESC (drizzle-dashboard-repository.ts, ~L240); afecta a Consola, Guardia y Modo muro, y el test de integración no lo detecta porque solo tiene una incidencia abierta. Decisión del humano (2026-12-09): debe ser la incidencia en status open con la apertura más antigua; la meta del catálogo (#12) solo decide si está vencida. (2) Cada señal SSE (de cualquier incidencia) incrementa reloadToken en App.svelte y el detalle abierto se recarga: pasa por el estado de carga y reinicia a false todos los pasos del protocolo marcados (Detail.svelte, load(), ~L192-215). (3) La fila de la cola cuyo detalle está abierto no se distingue: el enlace emite aria-current=\"page\" y app.css (~L276) solo estiliza .q-row[aria-current=\"true\"].",
     "acceptance_criteria": [
