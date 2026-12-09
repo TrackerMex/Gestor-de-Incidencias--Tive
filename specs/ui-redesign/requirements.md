@@ -1,6 +1,6 @@
 ---
 feature: "ui-redesign"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -47,4 +47,4 @@ tags: [harness, spec]
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-08)
