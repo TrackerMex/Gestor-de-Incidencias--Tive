@@ -6,6 +6,7 @@
   import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
   import { attentionLabel, loadLocations, type AlertLocation } from '@/lib/room-data.ts';
   import { SEVERITY_LABELS, severityLabel, type IncidentSummary } from '@/lib/types.ts';
+  import { themeColor } from '@/lib/theme-colors.ts';
 
   let {
     incidents,
@@ -26,21 +27,12 @@
   let leaflet = $state.raw<typeof Leaflet>();
   let tileError = $state(false);
   let mapError = $state(false);
-  /** Colores de severidad desde los tokens vigentes (`app.css` de Codex),
-      con repliegue a los valores actuales si aún no existen. */
-  const cssPin = (name: string, fallback: string): string => {
-    try {
-      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      return value === '' ? fallback : value;
-    } catch {
-      return fallback;
-    }
-  };
+  /** Colores de severidad desde los tokens vigentes de `app.css`, leídos al pintar (#25 R1). */
   const pinFor = (sev: string | null): { color: string; radius: number } => {
-    if (sev === 'critica') return { color: cssPin('--crit', '#d83242'), radius: 10 };
-    if (sev === 'relevante') return { color: cssPin('--rel', '#c27809'), radius: 8 };
-    if (sev === 'ordinaria') return { color: cssPin('--ord', '#657c9a'), radius: 6 };
-    return { color: cssPin('--muted', '#65717d'), radius: 5 };
+    if (sev === 'critica') return { color: themeColor('--crit'), radius: 10 };
+    if (sev === 'relevante') return { color: themeColor('--rel'), radius: 8 };
+    if (sev === 'ordinaria') return { color: themeColor('--ord'), radius: 6 };
+    return { color: themeColor('--muted'), radius: 5 };
   };
 
   onMount(() => {

@@ -284,7 +284,7 @@
     padding: 0;
   }
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.58);
+    background: var(--backdrop);
   }
   form {
     display: grid;

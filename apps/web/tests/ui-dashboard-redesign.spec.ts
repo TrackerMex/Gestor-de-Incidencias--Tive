@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { contrastRatio } from './helpers/contrast.ts';
 import { startWeb } from './helpers/servers.ts';
 import { fixture, type Role } from './helpers/visual/fixture.ts';
 
@@ -47,4 +48,171 @@ test('R36 (#25): ningún test lee el CSSOM', () => {
     for (const api of ['styleSheets', 'cssRules', 'cssText']) if (text.includes(api)) offenders.push(`${file}: ${api}`);
   }
   expect(offenders).toEqual([]);
+});
+
+/** Tokens de color de design.md, «Tokens de color». `--road` y `--road2` conservan los valores de #20. */
+const DARK: Record<string, string> = {
+  '--bg': '#0a0a0a',
+  '--content': '#0c0c0e',
+  '--panel': '#111113',
+  '--panel2': '#18181b',
+  '--hover': '#1c1c1f',
+  '--selected': '#27272a',
+  '--line': '#232327',
+  '--outline': '#2e2e33',
+  '--line2': '#71717a',
+  '--text': '#fafafa',
+  '--muted': '#a1a1aa',
+  '--subtle': '#8f8f98',
+  '--accent': '#e4e4e7',
+  '--on-accent': '#0a0a0a',
+  '--focus': '#a1a1aa',
+  '--count-bg': '#3f3f46',
+  '--chart-line': '#e4e4e7',
+  '--chart-fill': 'rgb(228 228 231 / 35%)',
+  '--pin-halo': '#0a0a0a',
+  '--backdrop': 'rgb(0 0 0 / 60%)',
+  '--map': '#111113',
+  '--crit': '#ffb4b4',
+  '--crit-bg': '#431d24',
+  '--rel': '#f8d685',
+  '--rel-bg': '#392d16',
+  '--ord': '#a5e8d5',
+  '--ord-bg': '#16382f',
+  '--ok': '#c3eea6',
+  '--ok-bg': '#294025',
+  '--invalid-border': '#ff7d7d',
+  '--road': '#38484b',
+  '--road2': '#586d70',
+};
+const LIGHT: Record<string, string> = {
+  '--bg': '#f1f1f3',
+  '--content': '#fafafa',
+  '--panel': '#ffffff',
+  '--panel2': '#f4f4f5',
+  '--hover': '#ececef',
+  '--selected': '#e4e4e7',
+  '--line': '#e4e4e7',
+  '--outline': '#d4d4d8',
+  '--line2': '#71717a',
+  '--text': '#09090b',
+  '--muted': '#52525b',
+  '--subtle': '#63636b',
+  '--accent': '#18181b',
+  '--on-accent': '#fafafa',
+  '--focus': '#52525b',
+  '--count-bg': '#d4d4d8',
+  '--chart-line': '#3f3f46',
+  '--chart-fill': 'rgb(63 63 70 / 22%)',
+  '--pin-halo': '#ffffff',
+  '--backdrop': 'rgb(9 9 11 / 40%)',
+  '--map': '#f4f4f5',
+  '--crit': '#831d27',
+  '--crit-bg': '#fce8e6',
+  '--rel': '#6a4600',
+  '--rel-bg': '#fff0ce',
+  '--ord': '#145c49',
+  '--ord-bg': '#e2f3ee',
+  '--ok': '#315a12',
+  '--ok-bg': '#edf7df',
+  '--invalid-border': '#831d27',
+  '--road': '#ffffff',
+  '--road2': '#cfdad7',
+};
+
+/** Resuelve cada token del documento y cada valor esperado al mismo formato `rgb()` con una sonda. */
+async function resolveTokens(page: Page, expected: Record<string, string>) {
+  return page.evaluate((table) => {
+    const probe = document.createElement('i');
+    document.body.append(probe);
+    const resolve = (value: string): string => {
+      probe.style.color = '';
+      probe.style.color = value;
+      return value === '' ? '' : getComputedStyle(probe).color;
+    };
+    const root = getComputedStyle(document.documentElement);
+    const actual: Record<string, string> = {};
+    const wanted: Record<string, string> = {};
+    for (const [name, value] of Object.entries(table)) {
+      actual[name] = resolve(root.getPropertyValue(name).trim());
+      wanted[name] = resolve(value);
+    }
+    probe.remove();
+    return { actual, wanted };
+  }, expected);
+}
+
+/** Colores literales de los `.svelte` y `.ts` de `apps/web/src` (sin tests) fuera del repliegue de un `var()`. */
+function literalColors(): string[] {
+  const src = path.join(import.meta.dirname, '..', 'src');
+  const found: string[] = [];
+  for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+    if (!/\.(svelte|ts)$/.test(file) || file.endsWith('.test.ts')) continue;
+    const lines = readFileSync(path.join(src, file), 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      const code = line.replace(/var\(--[\w-]+\s*,[^)\n]*\)/g, 'var()');
+      for (const match of code.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g)) {
+        found.push(`${file}:${index + 1}: ${match[0]}`);
+      }
+    });
+  }
+  return found;
+}
+
+async function toggleTheme(page: Page, to: 'light' | 'dark') {
+  await page.getByRole('button', { name: to === 'light' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', to);
+}
+
+test('R1 (#25): tokens del tema oscuro y sin colores literales', async ({ page }) => {
+  await open(page, '/');
+  const { actual, wanted } = await resolveTokens(page, DARK);
+  expect(actual).toEqual(wanted);
+  expect(literalColors()).toEqual([]);
+});
+
+test('R2 (#25): tokens del tema claro y respuesta al puntero', async ({ page }) => {
+  await open(page, '/');
+  const pointer = async () => {
+    const { actual } = await resolveTokens(page, { '--panel': '', '--panel2': '', '--hover': '', '--selected': '' });
+    expect(actual['--hover']).not.toBe(actual['--panel']);
+    expect(actual['--hover']).not.toBe(actual['--panel2']);
+    expect(actual['--selected']).not.toBe(actual['--hover']);
+  };
+  await pointer();
+  await toggleTheme(page, 'light');
+  const { actual, wanted } = await resolveTokens(page, LIGHT);
+  expect(actual).toEqual(wanted);
+  await pointer();
+});
+
+test('R3 (#25): contraste de los pares de token en ambos temas', async ({ page }) => {
+  await open(page, '/');
+  for (const theme of ['dark', 'light'] as const) {
+    if (theme === 'light') await toggleTheme(page, 'light');
+    const { actual: t } = await resolveTokens(page, DARK);
+    const color = (name: string) => t[name] as string;
+    const surfaces = ['--bg', '--content', '--panel', '--panel2', '--hover', '--selected'];
+    const failures: string[] = [];
+    const check = (fg: string, bg: string, min: number, a = color(fg), b = color(bg)) => {
+      const ratio = contrastRatio(a, b);
+      if (ratio < min) failures.push(`${theme} ${fg} / ${bg}: ${ratio.toFixed(2)} < ${min}`);
+    };
+    for (const fg of ['--text', '--muted', '--subtle', '--accent', '--crit', '--rel', '--ord', '--ok'])
+      for (const bg of surfaces) check(fg, bg, 4.5);
+    for (const sev of ['--crit', '--rel', '--ord', '--ok']) check(sev, `${sev}-bg`, 4.5);
+    check('--on-accent', '--accent', 4.5);
+    check('--text', '--count-bg', 4.5);
+    for (const fg of ['--line2', '--invalid-border', '--focus']) for (const bg of surfaces) check(fg, bg, 3);
+    check('--accent', '--selected', 3);
+    check('--accent', '--panel', 3);
+    check('--chart-line', '--panel', 3);
+    const tile = 'rgb(220, 229, 216)';
+    for (const sev of ['--crit', '--rel', '--ord']) {
+      const outer = Math.max(contrastRatio(color(sev), tile), contrastRatio(color('--pin-halo'), tile));
+      if (outer < 3) failures.push(`${theme} pin ${sev} frente a la tesela: ${outer.toFixed(2)}`);
+      check(sev, '--pin-halo', 3);
+    }
+    expect(failures).toEqual([]);
+  }
 });

@@ -3,6 +3,7 @@
   import 'uplot/dist/uPlot.min.css';
   import { getAnalytics, type AnalyticsSummary } from '@/lib/api.ts';
   import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
 
   type View = { kind: 'loading' } | { kind: 'ready'; summary: AnalyticsSummary } | { kind: 'error' };
 
@@ -86,7 +87,6 @@
     const hourly = view.summary.hourly;
     const timestamps = hourly.map((bucket) => Date.parse(bucket.hour) / 1000);
     const axisTime = (timestamps.at(-1) ?? 0) - (timestamps[0] ?? 0) < 86400 ? chartTime : chartDate;
-    const palette = () => getComputedStyle(el);
     const chart = new uPlot(
       {
         width: Math.max(el.clientWidth, 1),
@@ -97,15 +97,15 @@
             label: 'Hora (MX)',
             value: (_plot, value) => (value == null ? '—' : formatMxDateTime(new Date(value * 1000).toISOString())),
           },
-          { label: 'Incidencias', stroke: () => palette().getPropertyValue('--accent'), points: { show: false } },
+          { label: 'Incidencias', stroke: () => themeColor('--chart-line', el), points: { show: false } },
         ],
         axes: [
           {
-            stroke: () => palette().getPropertyValue('--muted'),
+            stroke: () => themeColor('--muted', el),
             values: (_plot, ticks) => ticks.map((tick) => axisTime.format(tick * 1000)),
             space: 84,
           },
-          { label: 'Incidencias', stroke: () => palette().getPropertyValue('--muted') },
+          { label: 'Incidencias', stroke: () => themeColor('--muted', el) },
         ],
       },
       [timestamps, hourly.map((bucket) => bucket.count)],
@@ -116,12 +116,11 @@
         chart.setSize({ width: el.clientWidth, height: 216 });
       }
     });
-    const theme = new MutationObserver(() => chart.redraw());
+    const stopTheme = onThemeChange(() => chart.redraw());
     resize.observe(el);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => {
       resize.disconnect();
-      theme.disconnect();
+      stopTheme();
       chart.destroy();
     };
   });

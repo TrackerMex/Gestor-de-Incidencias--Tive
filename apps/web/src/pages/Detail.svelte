@@ -19,6 +19,7 @@
   import TiveLivePanel from '@/components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
   import { reconcileProtocolMarks } from '@/lib/protocol-marks.ts';
+  import { themeColor } from '@/lib/theme-colors.ts';
   import {
     severityLabel,
     statusLabel,
@@ -413,15 +414,6 @@
     return 'ev-dot-muted';
   };
 
-  // Los ejes del canvas no resuelven var(--*): se leen una vez del documento.
-  const cssVar = (name: string, fallback: string): string => {
-    try {
-      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      return value === '' ? fallback : value;
-    } catch {
-      return fallback;
-    }
-  };
   $effect(() => {
     const points = telemetry()?.points ?? [];
     const el = chartEl;
@@ -445,8 +437,9 @@
             (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number,
           );
     const tooltip = tooltipEl;
-    const muted = cssVar('--muted', '#9aa4b2');
-    const hairline = cssVar('--line', '#252c36');
+    // El canvas no resuelve var(--*): los colores se leen de los tokens al dibujar (#25 R1).
+    const muted = themeColor('--muted');
+    const hairline = themeColor('--line');
     const tooltipPlugin = (): uPlot.Plugin => ({
       hooks: {
         setCursor: (u) => {
@@ -468,7 +461,7 @@
           {},
           {
             label: `${current.label} (${current.unit})`,
-            stroke: '#2563eb',
+            stroke: themeColor('--chart-line'),
             spanGaps: false,
             points: { show: false },
           },

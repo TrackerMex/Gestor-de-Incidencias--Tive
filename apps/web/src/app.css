@@ -1,20 +1,21 @@
 @import 'tailwindcss';
 
-/* Sistema de operaciones de #20. Los nombres de tokens existentes siguen vigentes. */
+/* Tokens semánticos de #25 (base grafito). Los nombres de #20 conservan su papel; los nuevos van al final de
+   cada bloque. Severidad, estado e inválido conservan los valores de #20. La capa de primitivos es de #22. */
 :root,
 [data-theme='dark'] {
-  --invalid-border: #ff7d7d;
-  --bg: #10171a;
-  --panel: #182226;
-  --panel2: #202d31;
-  --hover: #253439;
-  --line: #38484b;
-  --line2: #7e9497;
-  --text: #f0f4f3;
-  --muted: #b1c0bf;
-  --accent: #73dbc4;
-  --on-accent: #10171a;
-  --selected: #21413b;
+  --bg: #0a0a0a;
+  --panel: #111113;
+  --panel2: #18181b;
+  --hover: #1c1c1f;
+  --selected: #27272a;
+  --line: #232327;
+  --line2: #71717a;
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #e4e4e7;
+  --on-accent: #0a0a0a;
+  --focus: #a1a1aa;
   --crit: #ffb4b4;
   --crit-bg: #431d24;
   --rel: #f8d685;
@@ -23,25 +24,34 @@
   --ord-bg: #16382f;
   --ok: #c3eea6;
   --ok-bg: #294025;
-  --map: #182226;
+  --invalid-border: #ff7d7d;
+  --map: #111113;
   --road: #38484b;
   --road2: #586d70;
+  --content: #0c0c0e;
+  --outline: #2e2e33;
+  --subtle: #8f8f98;
+  --count-bg: #3f3f46;
+  --chart-line: #e4e4e7;
+  --chart-fill: rgb(228 228 231 / 35%);
+  --pin-halo: #0a0a0a;
+  --backdrop: rgb(0 0 0 / 60%);
   color-scheme: dark;
 }
 
 [data-theme='light'] {
-  --invalid-border: var(--crit);
-  --bg: #f2f5f4;
+  --bg: #f1f1f3;
   --panel: #ffffff;
-  --panel2: #e8efed;
-  --hover: #e8efed;
-  --line: #cfdad7;
-  --line2: #637775;
-  --text: #172321;
-  --muted: #435552;
-  --accent: #005f52;
-  --on-accent: #ffffff;
-  --selected: #e4f2ef;
+  --panel2: #f4f4f5;
+  --hover: #ececef;
+  --selected: #e4e4e7;
+  --line: #e4e4e7;
+  --line2: #71717a;
+  --text: #09090b;
+  --muted: #52525b;
+  --accent: #18181b;
+  --on-accent: #fafafa;
+  --focus: #52525b;
   --crit: #831d27;
   --crit-bg: #fce8e6;
   --rel: #6a4600;
@@ -50,9 +60,18 @@
   --ord-bg: #e2f3ee;
   --ok: #315a12;
   --ok-bg: #edf7df;
-  --map: #e8efed;
+  --invalid-border: var(--crit);
+  --map: #f4f4f5;
   --road: #ffffff;
   --road2: #cfdad7;
+  --content: #fafafa;
+  --outline: #d4d4d8;
+  --subtle: #63636b;
+  --count-bg: #d4d4d8;
+  --chart-line: #3f3f46;
+  --chart-fill: rgb(63 63 70 / 22%);
+  --pin-halo: #ffffff;
+  --backdrop: rgb(9 9 11 / 40%);
   color-scheme: light;
 }
 
@@ -81,7 +100,6 @@
   --motion-hover: 150ms;
   --motion-press: 90ms;
   --motion-panel: 200ms;
-  --focus: var(--accent);
 }
 
 @media (min-width: 390px) {
@@ -735,7 +753,7 @@ main {
   color: var(--text);
 }
 .session-dialog::backdrop {
-  background: rgb(16 23 26 / 60%);
+  background: var(--backdrop);
 }
 .session-dialog form,
 .session-dialog label {
