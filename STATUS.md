@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-07
-**Features completadas**: 17/19 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#19 `prototype-extras`) · **spec_ready**: 1 (#4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Features completadas**: 18/19 (`feature_list.json`)
+**Pendientes**: 0 · **in_progress**: 0 · **spec_ready**: 1 (#4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -81,7 +81,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 16 | `ui-console` | TIV-16 | P1 | ✅ done | Front según la maqueta (1): consola, cabecera, pie, tipografía, tema y atajos |
 | 17 | `ui-extensions` | TIV-17 | P2 | ✅ done | Front según la maqueta (2): Modo muro, Cierre guiado y móvil |
 | 18 | `audit-and-tive-live` | TIV-18 | P2 | ✅ done | Auditoría en Administración y «Consultar en Tive» en vivo (API + front) |
-| 19 | `prototype-extras` | TIV-19 | P2 | 🚧 in_progress | Extras del prototipo: KPIs de dispositivos, franja de alarma, probar/elegir voz, selección automática y sonidos por tipo |
+| 19 | `prototype-extras` | TIV-19 | P2 | ✅ done | Extras del prototipo: KPIs de dispositivos, franja de alarma, probar/elegir voz, selección automática y sonidos por tipo |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -157,7 +157,7 @@ estrategia (webhook + API con conciliación), se instaló el entorno local (gh, 
 graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
 al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
 agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #4 `webhook-live-test`: fase 1 local (R1–R6) aprobada e integrada (2026-12-08); sigue in_progress hasta la fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales), que espera VPS, DNS y permisos. Para probar en local: docs/probar-en-local.md (incluye `webhook:demo`). Falta el push cuando el humano lo autorice.
+**Sigue**: #19 `prototype-extras` cerrada (2026-12-08). Solo queda #4 fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales; dejar el webhook solo en Omnisource), que espera VPS, DNS y permisos. App local con Omnisource en solo lectura: docs/probar-en-local.md. Falta el push cuando el humano lo autorice.
 
 ---
 

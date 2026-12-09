@@ -192,3 +192,8 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 - Implementación: Codex (8d29d06). Revisión independiente: OpenCode → progress/review_webhook-live-test.md. Merge local sin push.
 - La cuenta Test aún no tiene envíos ni alertas: esas lecturas quedan sin verificar hasta que haya datos.
 - R7–R12 (fase 2) pendientes: VPS, DNS y permisos en Tive.
+
+## 2026-12-08 — #19 prototype-extras (TIV-19) ✅
+
+- R1–R2 Analítica (Codex) y R3–R9 consola, voz y sonidos (OpenCode, con diagnóstico de R4–R5 de Codex).
+- Revisión: Antigravity → progress/review_prototype-extras.md (parcial R1–R2 y final). Merge local 1e34421, sin push.

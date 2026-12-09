@@ -7,21 +7,7 @@
 
 ## Sesión en curso
 
-```
-feature: webhook-live-test
-id: 4
-issue: TIV-1
-inicio: 2026-12-08
-rama: TIV-1-webhook-live-test (worktree .worktrees/impl-webhook-live-test)
-plan:
-  - implementer: Codex (herdr w2:p1), fase 1 local R1–R6 → progress/impl_webhook-live-test.md (commit 8d29d06)
-  - reviewer: OpenCode (herdr w2:p3) → progress/review_webhook-live-test.md: fase 1 APROBADA e integrada; fase 2 (R7–R12) pendiente de VPS/DNS/permisos
-estado: in_progress
-modo: supervisor automático
-bloqueos: —
-implementer: en curso
-reviewer: pendiente
-```
+Ninguna feature en curso.
 
 ---
 
