@@ -27,7 +27,12 @@ export class DrizzleIncidentRecords implements IncidentRecords {
     return { id: row.id, status: row.status, openedAt: row.openedAt, closedAt: row.closedAt };
   }
 
-  async create(input: { alertId: string; deviceId: string; shipmentId: string | null; openedAt: Date }): Promise<string> {
+  async create(input: {
+    alertId: string;
+    deviceId: string;
+    shipmentId: string | null;
+    openedAt: Date;
+  }): Promise<string> {
     const inserted = await this.db
       .insert(incidents)
       .values({
@@ -51,7 +56,12 @@ export class DrizzleIncidentRecords implements IncidentRecords {
     return rows.length > 0;
   }
 
-  async addEvent(input: { incidentId: string; kind: IncidentEventKind; occurredAt: Date; detail: unknown }): Promise<void> {
+  async addEvent(input: {
+    incidentId: string;
+    kind: IncidentEventKind;
+    occurredAt: Date;
+    detail: unknown;
+  }): Promise<void> {
     await this.db.insert(incidentEvents).values({
       incidentId: input.incidentId,
       kind: input.kind,

@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleAlertCatalogRepository } from './drizzle-alert-catalog-repository.ts';
 import { RawCustomFieldSeverityReader } from './raw-custom-field-severity-reader.ts';
 import { ResolveAlertCatalogEntry } from '@/alert-catalog/application/resolve-alert-catalog.use-case.ts';
@@ -63,11 +58,15 @@ describe('R1: severitySqlPredicate coincide con ResolveAlertCatalogEntry', () =>
     ];
     for (const { alertType, raw } of cases) {
       const expected = await resolve(alertType, raw);
-      const { rows } = await pool.query(
-        `SELECT ${severitySqlPredicate('($1::text)', '($2::jsonb)')} AS severity`,
-        [alertType, JSON.stringify(raw)],
+      const { rows } = await pool.query(`SELECT ${severitySqlPredicate('($1::text)', '($2::jsonb)')} AS severity`, [
+        alertType,
+        JSON.stringify(raw),
+      ]);
+      assert.deepEqual(
+        (rows[0] as Record<string, unknown>)['severity'] ?? null,
+        expected,
+        JSON.stringify({ alertType, raw }),
       );
-      assert.deepEqual((rows[0] as Record<string, unknown>)['severity'] ?? null, expected, JSON.stringify({ alertType, raw }));
     }
   });
 });

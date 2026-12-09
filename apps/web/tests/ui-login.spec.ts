@@ -21,11 +21,20 @@ test.describe('R10: pantalla de inicio de sesión', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     const hasher = new ScryptPasswordHasher();
-    await queryDb(dbUrl, `INSERT INTO users (email, password_hash, role) VALUES ('mon@example.com', $1, 'monitorista')`, [
-      await hasher.hash('mon-12345678'),
-    ]);
+    await queryDb(
+      dbUrl,
+      `INSERT INTO users (email, password_hash, role) VALUES ('mon@example.com', $1, 'monitorista')`,
+      [await hasher.hash('mon-12345678')],
+    );
     await seedDashboard(dbUrl, {
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-l', openedAt: '2026-12-01T12:00:00.000Z' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-l',
+          openedAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));

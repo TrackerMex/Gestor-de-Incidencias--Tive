@@ -62,8 +62,7 @@ const makeDeps = (rows: RawEvent[][], failUpsertOnce = false): { deps: RunWorker
   };
 };
 
-const reading = (id: number): RawEvent =>
-  raw(id, { DeviceId: `D-${id}`, EntryTimeEpoch: 1700000000000 + id });
+const reading = (id: number): RawEvent => raw(id, { DeviceId: `D-${id}`, EntryTimeEpoch: 1700000000000 + id });
 
 describe('R11: el ciclo reclama hasta batchSize en FIFO y devuelve conteos', () => {
   test('pasa el tope al claim y cuenta done/errored', async () => {
@@ -71,7 +70,10 @@ describe('R11: el ciclo reclama hasta batchSize en FIFO y devuelve conteos', () 
     const report = await runWorkerCycle({ ...deps, batchSize: 10 });
     assert.deepEqual(report, { claimed: 2, done: 2, errored: 0 });
     assert.deepEqual(harness.limits, [10]);
-    assert.deepEqual([...harness.done].sort((a, b) => a - b), [1, 2]);
+    assert.deepEqual(
+      [...harness.done].sort((a, b) => a - b),
+      [1, 2],
+    );
   });
 
   test('un fallo inesperado del upsert cuenta como error sin abortar el ciclo', async () => {

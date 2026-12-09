@@ -20,9 +20,24 @@ test.describe('R12: teclado y ancho móvil', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     await seedDashboard(dbUrl, {
-      incidents: [{ id: INCIDENT_ID, status: 'open', deviceId: 'dev-kb', openedAt: '2026-12-01T12:00:00.000Z', closedAt: '2026-12-01T13:00:00.000Z' }],
+      incidents: [
+        {
+          id: INCIDENT_ID,
+          status: 'open',
+          deviceId: 'dev-kb',
+          openedAt: '2026-12-01T12:00:00.000Z',
+          closedAt: '2026-12-01T13:00:00.000Z',
+        },
+      ],
       readings: [
-        { deviceId: 'dev-kb', entryTime: '2026-12-01T11:00:00.000Z', temperatureCelsius: 20, latitude: '19.43', longitude: '-99.13', address: 'Calle Teclado 1' },
+        {
+          deviceId: 'dev-kb',
+          entryTime: '2026-12-01T11:00:00.000Z',
+          temperatureCelsius: 20,
+          latitude: '19.43',
+          longitude: '-99.13',
+          address: 'Calle Teclado 1',
+        },
       ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
@@ -76,7 +91,9 @@ test.describe('R12: teclado y ancho móvil', () => {
     expect(focused).toBe('Volver al listado');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/status=open.*guard=historico/);
-    await expect(page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Histórico' })).toHaveAttribute('aria-current', 'page');
+    await expect(
+      page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Histórico' }),
+    ).toHaveAttribute('aria-current', 'page');
     expect(await noOverflow()).toBe(true);
   });
 

@@ -23,7 +23,14 @@ test.describe('R8: Exportar Excel con sesión', () => {
     const hasher = new ScryptPasswordHasher();
     await seedDashboard(dbUrl, {
       users: [{ email: 'mon@example.com', passwordHash: await hasher.hash('mon-12345678'), role: 'monitorista' }],
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-a', openedAt: '2026-12-01T10:00:00.000Z' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-a',
+          openedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));

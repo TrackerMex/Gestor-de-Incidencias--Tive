@@ -25,7 +25,14 @@ test.describe('R9: vistas hermanas con el mismo lenguaje visual', () => {
       await hasher.hash('admin-12345678'),
     ]);
     await seedDashboard(dbUrl, {
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-a', openedAt: '2026-12-01T12:00:00.000Z' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-a',
+          openedAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -55,7 +62,11 @@ test.describe('R9: vistas hermanas con el mismo lenguaje visual', () => {
     await page.getByLabel('Contraseña').fill('admin-12345678');
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByText('admin@example.com · admin')).toBeVisible();
-    await page.getByRole('banner').getByRole('navigation', { name: 'Vistas' }).getByRole('button', { name: 'Administración' }).click();
+    await page
+      .getByRole('banner')
+      .getByRole('navigation', { name: 'Vistas' })
+      .getByRole('button', { name: 'Administración' })
+      .click();
     const side = page.getByRole('navigation', { name: 'Secciones de administración' });
     await expect(side.getByRole('link', { name: 'Usuarios y roles' })).toBeVisible();
     await expect(side.getByRole('link', { name: 'Conciliación con Tive' })).toBeVisible();

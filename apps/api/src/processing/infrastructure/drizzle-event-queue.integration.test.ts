@@ -3,12 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { createDbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleEventQueue } from './drizzle-event-queue.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -28,10 +23,7 @@ const insertRaw = async (status = 'pending', attempts = 0): Promise<number> => {
 };
 
 const statusOf = async (id: number): Promise<string> => {
-  const { rows } = await pool.query<{ status: string }>(
-    `SELECT status FROM tive_events_raw WHERE id = $1`,
-    [id],
-  );
+  const { rows } = await pool.query<{ status: string }>(`SELECT status FROM tive_events_raw WHERE id = $1`, [id]);
   const status = rows[0]?.status;
   assert.ok(status !== undefined);
   return status;
@@ -55,7 +47,10 @@ describe('R1: reclamar hasta WORKER_BATCH_SIZE en FIFO con SKIP LOCKED', () => {
     const extra = await insertRaw('done');
     const queue = new DrizzleEventQueue(createDbClient(pool));
     const claimed = await queue.claimBatch(100);
-    assert.deepEqual(claimed.map((row) => row.id), ids);
+    assert.deepEqual(
+      claimed.map((row) => row.id),
+      ids,
+    );
     for (const id of ids) {
       assert.equal(await statusOf(id), 'processing');
     }
@@ -97,10 +92,7 @@ describe('R10: resetear processing a pending al arrancar', () => {
     const queue = new DrizzleEventQueue(createDbClient(pool));
     assert.equal(await queue.resetStuck(), 1);
     assert.equal(await statusOf(id), 'pending');
-    const { rows } = await pool.query<{ attempts: number }>(
-      `SELECT attempts FROM tive_events_raw WHERE id = $1`,
-      [id],
-    );
+    const { rows } = await pool.query<{ attempts: number }>(`SELECT attempts FROM tive_events_raw WHERE id = $1`, [id]);
     assert.equal(rows[0]?.attempts, 2);
     assert.equal(await queue.resetStuck(), 0);
     await pool.query(`DELETE FROM tive_events_raw`);

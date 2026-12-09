@@ -1,6 +1,12 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { StoredUser, UserRepository, PasswordHasher, SessionService, AuditLogger } from '@/auth/domain/auth-ports.ts';
+import type {
+  StoredUser,
+  UserRepository,
+  PasswordHasher,
+  SessionService,
+  AuditLogger,
+} from '@/auth/domain/auth-ports.ts';
 import type { AuthUser } from '@/auth/domain/auth-types.ts';
 import { InvalidCredentialsError, InvalidInputError } from '@/auth/domain/auth-errors.ts';
 import { Login } from './login.use-case.ts';
@@ -85,12 +91,18 @@ describe('R2: Login valida credenciales y emite sesión', () => {
   test('usuario inexistente o contraseña inválida dan InvalidCredentials genérico', async () => {
     const missing = makeFakes(null);
     await assert.rejects(
-      new Login(missing.users, missing.passwords, missing.sessions).execute({ email: 'x@y.z', password: 'secreta-123' }),
+      new Login(missing.users, missing.passwords, missing.sessions).execute({
+        email: 'x@y.z',
+        password: 'secreta-123',
+      }),
       InvalidCredentialsError,
     );
     const wrong = makeFakes(user(), false);
     await assert.rejects(
-      new Login(wrong.users, wrong.passwords, wrong.sessions).execute({ email: 'op@example.com', password: 'mala-123456' }),
+      new Login(wrong.users, wrong.passwords, wrong.sessions).execute({
+        email: 'op@example.com',
+        password: 'mala-123456',
+      }),
       (error: unknown) => {
         assert.ok(error instanceof InvalidCredentialsError);
         assert.equal((error as Error).message.includes('op@example.com'), false);

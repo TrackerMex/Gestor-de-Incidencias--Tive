@@ -26,8 +26,24 @@ test.describe('R9: administración del catálogo', () => {
         { email: 'admin@example.com', passwordHash: await hasher.hash('admin-12345678'), role: 'admin' },
         { email: 'mon@example.com', passwordHash: await hasher.hash('mon-12345678'), role: 'monitorista' },
       ],
-      incidents: [{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', status: 'open', deviceId: 'dev-pend', alertId: 'al-pend', openedAt: '2026-12-01T12:00:00.000Z' }],
-      alerts: [{ alertId: 'al-pend', isClosed: false, deviceId: 'dev-pend', occurredAt: '2026-12-01T11:00:00.000Z', alertType: 'tipo-nuevo-r9' }],
+      incidents: [
+        {
+          id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          status: 'open',
+          deviceId: 'dev-pend',
+          alertId: 'al-pend',
+          openedAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
+      alerts: [
+        {
+          alertId: 'al-pend',
+          isClosed: false,
+          deviceId: 'dev-pend',
+          occurredAt: '2026-12-01T11:00:00.000Z',
+          alertType: 'tipo-nuevo-r9',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -52,7 +68,10 @@ test.describe('R9: administración del catálogo', () => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
     await expect(page.getByText('Usuarios: 2')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: 'Catálogo de severidad' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     await expect(page.getByText(/pendiente/i).first()).toBeVisible();
     const row = page.locator('tr', { hasText: 'temperature' });
@@ -63,9 +82,15 @@ test.describe('R9: administración del catálogo', () => {
     await row.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Catálogo actualizado')).toBeVisible();
     await page.reload();
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: 'Catálogo de severidad' })
+      .click();
     await expect(page.locator('tr', { hasText: 'temperature' }).getByText('Ordinaria')).toBeVisible();
-    const stored = await queryDb(dbUrl, `SELECT severity, response_target_minutes, is_default_pending FROM alert_catalog WHERE alert_type = 'temperature'`);
+    const stored = await queryDb(
+      dbUrl,
+      `SELECT severity, response_target_minutes, is_default_pending FROM alert_catalog WHERE alert_type = 'temperature'`,
+    );
     const persisted = stored[0] as Record<string, unknown>;
     assertPersisted(persisted);
   });
@@ -85,7 +110,10 @@ test.describe('R9: administración del catálogo', () => {
   test('401 al guardar reabre el login', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: 'Catálogo de severidad' })
+      .click();
     const row = page.locator('tr', { hasText: 'temperature' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await page.route('**/api/alert-catalog/**', async (route) => {
@@ -103,7 +131,10 @@ test.describe('R9: administración del catálogo', () => {
   test('403 al guardar muestra el aviso sin abrir el login', async ({ page }) => {
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.getByRole('button', { name: 'Administración' }).click();
-    await page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link', { name: 'Catálogo de severidad' }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: 'Catálogo de severidad' })
+      .click();
     const row = page.locator('tr', { hasText: 'temperature' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await page.route('**/api/alert-catalog/**', async (route) => {
@@ -121,7 +152,8 @@ test.describe('R9: administración del catálogo', () => {
 });
 
 const assertPersisted = (persisted: Record<string, unknown>): void => {
-  if (persisted['severity'] !== 'ordinaria') throw new Error(`severity no persistida: ${String(persisted['severity'])}`);
+  if (persisted['severity'] !== 'ordinaria')
+    throw new Error(`severity no persistida: ${String(persisted['severity'])}`);
   if (Number(persisted['response_target_minutes']) !== 45) throw new Error('meta no persistida');
   if (persisted['is_default_pending'] !== false) throw new Error('la edición debe limpiar el pendiente');
 };

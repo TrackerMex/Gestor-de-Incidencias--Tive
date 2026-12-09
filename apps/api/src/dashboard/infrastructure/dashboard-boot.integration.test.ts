@@ -4,12 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
 import { aliasHookArgs } from '@/test-support/alias-hook-args.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { HmacSessionService } from '@/auth/infrastructure/hmac-session-service.ts';
 
 const mainPath = fileURLToPath(new URL('../../main.ts', import.meta.url));
@@ -87,7 +82,10 @@ describe('R1 de #9: /api/dashboard/* público de extremo a extremo', () => {
         output += chunk.toString();
       });
       await waitForPort(() => output, 18086);
-      const expired = new HmacSessionService({ secret: SECRET, ttlSeconds: -1 }).issue({ id: 'u-x', role: 'monitorista' });
+      const expired = new HmacSessionService({ secret: SECRET, ttlSeconds: -1 }).issue({
+        id: 'u-x',
+        role: 'monitorista',
+      });
       const cookieSets: Array<Record<string, string>> = [
         {},
         { cookie: 'tive_session=aaa.bbb' },
@@ -99,7 +97,10 @@ describe('R1 de #9: /api/dashboard/* público de extremo a extremo', () => {
         assert.equal(list.headers.get('cache-control'), 'no-store');
         const listBody = (await list.json()) as { items: unknown[]; nextCursor: unknown };
         assert.equal(listBody.items.length, 1);
-        const detail = await fetch('http://127.0.0.1:18086/api/dashboard/incidents/11111111-1111-4111-8111-111111111111', { headers });
+        const detail = await fetch(
+          'http://127.0.0.1:18086/api/dashboard/incidents/11111111-1111-4111-8111-111111111111',
+          { headers },
+        );
         assert.equal(detail.status, 200, JSON.stringify(headers));
         const telemetry = await fetch(
           'http://127.0.0.1:18086/api/dashboard/incidents/11111111-1111-4111-8111-111111111111/telemetry?from=2026-12-01T00:00:00.000Z&to=2026-12-02T00:00:00.000Z',
@@ -107,7 +108,9 @@ describe('R1 de #9: /api/dashboard/* público de extremo a extremo', () => {
         );
         assert.equal(telemetry.status, 200, JSON.stringify(headers));
         // Misma proyección con y sin sesión.
-        const anonDetail = await (await fetch('http://127.0.0.1:18086/api/dashboard/incidents/11111111-1111-4111-8111-111111111111')).json();
+        const anonDetail = await (
+          await fetch('http://127.0.0.1:18086/api/dashboard/incidents/11111111-1111-4111-8111-111111111111')
+        ).json();
         assert.deepEqual(await detail.json(), anonDetail);
       }
       const events = await fetch('http://127.0.0.1:18086/api/dashboard/events');

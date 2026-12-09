@@ -34,10 +34,9 @@ describe('R13: dominio y SQL clasifican igual cada raw', () => {
       { Nested: { IsSimulation: true } },
     ];
     for (const raw of raws) {
-      const { rows } = await pool.query(
-        `SELECT ${simulationSqlPredicate('($1::jsonb)')} AS simulated`,
-        [JSON.stringify(raw)],
-      );
+      const { rows } = await pool.query(`SELECT ${simulationSqlPredicate('($1::jsonb)')} AS simulated`, [
+        JSON.stringify(raw),
+      ]);
       assert.equal(
         (rows[0] as Record<string, unknown>)['simulated'],
         classifySimulation(raw) === 'simulation',

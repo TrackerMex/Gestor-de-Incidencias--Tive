@@ -1,11 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { tiveEventsRaw } from '@/db/schema.ts';
 import type { DbClient } from '@/db/client.ts';
-import {
-  PrimaryUnavailableError,
-  type PrimaryResult,
-  type ReceiptStore,
-} from '@/ingestion/domain/receipt-store.ts';
+import { PrimaryUnavailableError, type PrimaryResult, type ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
 import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
 
 /**

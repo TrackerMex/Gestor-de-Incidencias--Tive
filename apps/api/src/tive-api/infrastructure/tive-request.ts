@@ -65,8 +65,11 @@ export async function performTiveRequest(deps: TiveRequestDeps, input: TiveReque
     token = await withAbort(signal, () => deps.provider.getToken());
   } catch (error) {
     signal?.throwIfAborted();
-    if (error instanceof TiveAuthError ||
-        (input.control !== undefined && error instanceof TiveApiError && error.status === 403)) throw error;
+    if (
+      error instanceof TiveAuthError ||
+      (input.control !== undefined && error instanceof TiveApiError && error.status === 403)
+    )
+      throw error;
     throw new TiveApiError('tive request failed: cannot authenticate');
   }
   let retried401 = false;
@@ -80,15 +83,18 @@ export async function performTiveRequest(deps: TiveRequestDeps, input: TiveReque
     try {
       const timeout = AbortSignal.timeout(deps.timeoutMs);
       const attempt = signal === undefined ? timeout : AbortSignal.any([timeout, signal]);
-      res = await withAbort(attempt, () => deps.fetchFn(input.url, {
-        method: input.method,
-        headers,
-        body: input.body,
-        signal: attempt,
-      }));
+      res = await withAbort(attempt, () =>
+        deps.fetchFn(input.url, {
+          method: input.method,
+          headers,
+          body: input.body,
+          signal: attempt,
+        }),
+      );
     } catch {
       signal?.throwIfAborted();
-      if (retry >= MAX_RETRIES) throw new TiveApiError(`tive request failed: ${input.method} ${input.routeTemplate} (network error)`);
+      if (retry >= MAX_RETRIES)
+        throw new TiveApiError(`tive request failed: ${input.method} ${input.routeTemplate} (network error)`);
       await sleep(backoffMs(retry));
       continue;
     }
@@ -99,8 +105,11 @@ export async function performTiveRequest(deps: TiveRequestDeps, input: TiveReque
         token = await withAbort(signal, () => deps.provider.getToken());
       } catch (error) {
         signal?.throwIfAborted();
-        if (error instanceof TiveAuthError ||
-            (input.control !== undefined && error instanceof TiveApiError && error.status === 403)) throw error;
+        if (
+          error instanceof TiveAuthError ||
+          (input.control !== undefined && error instanceof TiveApiError && error.status === 403)
+        )
+          throw error;
         throw new TiveApiError('tive request failed: cannot authenticate');
       }
       continue;
@@ -109,22 +118,37 @@ export async function performTiveRequest(deps: TiveRequestDeps, input: TiveReque
       throw new TiveAuthError(`tive request failed: ${input.method} ${input.routeTemplate} (unauthorized)`);
     }
     if (res.status === 429) {
-      const waitMs = parseRetryAfterMs(res.headers.get('retry-after'), deps.clock.now(), deps.retryAfterCapMs, backoffMs(retry));
+      const waitMs = parseRetryAfterMs(
+        res.headers.get('retry-after'),
+        deps.clock.now(),
+        deps.retryAfterCapMs,
+        backoffMs(retry),
+      );
       if (retry >= MAX_RETRIES || (input.control !== undefined && waitMs >= input.control.remainingMs())) {
-        throw new TiveRateLimitError(`tive request failed: ${input.method} ${input.routeTemplate} (rate limited)`, 429, waitMs);
+        throw new TiveRateLimitError(
+          `tive request failed: ${input.method} ${input.routeTemplate} (rate limited)`,
+          429,
+          waitMs,
+        );
       }
       await sleep(waitMs);
       continue;
     }
     if (res.status >= 500) {
       if (retry >= MAX_RETRIES) {
-        throw new TiveApiError(`tive request failed: ${input.method} ${input.routeTemplate} (status ${res.status})`, res.status);
+        throw new TiveApiError(
+          `tive request failed: ${input.method} ${input.routeTemplate} (status ${res.status})`,
+          res.status,
+        );
       }
       await sleep(backoffMs(retry));
       continue;
     }
     if (res.status >= 400) {
-      throw new TiveApiError(`tive request failed: ${input.method} ${input.routeTemplate} (status ${res.status})`, res.status);
+      throw new TiveApiError(
+        `tive request failed: ${input.method} ${input.routeTemplate} (status ${res.status})`,
+        res.status,
+      );
     }
     return res;
   }

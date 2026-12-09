@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
 import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
@@ -41,9 +36,7 @@ const waitFor = async (cond: () => boolean, label: string, ms = 8000): Promise<v
   }
 };
 
-const readEvents = (
-  body: ReadableStream<Uint8Array>,
-): { text: string; stop: () => Promise<void> } => {
+const readEvents = (body: ReadableStream<Uint8Array>): { text: string; stop: () => Promise<void> } => {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let text = '';
@@ -68,13 +61,9 @@ const readEvents = (
 
 describe('R9: migración de notificaciones y señales SSE de cambios confirmados', () => {
   test('la migración crea la función y los triggers por sentencia sobre incidents y readings', async () => {
-    const { rows: functions } = await pool.query(
-      `SELECT proname FROM pg_proc WHERE proname = 'dashboard_notify'`,
-    );
+    const { rows: functions } = await pool.query(`SELECT proname FROM pg_proc WHERE proname = 'dashboard_notify'`);
     assert.equal(functions.length, 1);
-    const { rows: triggers } = await pool.query(
-      `SELECT tgname FROM pg_trigger WHERE NOT tgisinternal ORDER BY tgname`,
-    );
+    const { rows: triggers } = await pool.query(`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal ORDER BY tgname`);
     const names = triggers.map((t) => String((t as Record<string, unknown>)['tgname']));
     for (const expected of [
       'incidents_dashboard_notify_insert',
@@ -94,7 +83,13 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
     feed.start();
     try {
       await waitFor(() => feed.available, 'canal disponible');
-      const server = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed });
+      const server = createDashboardRoutes({
+        reader: new DrizzleDashboardRepository(db, {
+          repository: new DrizzleAlertCatalogRepository(db),
+          overrides: new RawCustomFieldSeverityReader(),
+        }),
+        feed,
+      });
       const res = await server.request('/events');
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /text\/event-stream/);
@@ -126,7 +121,10 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
         await pool.query(
           `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-e', '2026-12-07T20:00:00.000Z', 20), ('dev-e', '2026-12-07T20:00:01.000Z', 21)`,
         );
-        await waitFor(() => (events.text.match(/event: invalidate/g) ?? []).length > countAfterCommit, 'invalidate tras lote');
+        await waitFor(
+          () => (events.text.match(/event: invalidate/g) ?? []).length > countAfterCommit,
+          'invalidate tras lote',
+        );
         const countAfterBatch = (events.text.match(/event: invalidate/g) ?? []).length;
         // Sentencia sin filas afectadas no emite.
         await pool.query(
@@ -149,7 +147,13 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
   });
 
   test('canal indisponible responde 503 y la pérdida cierra el stream liberando la suscripción', async () => {
-    const down = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed: createAlwaysUnavailableFeed() });
+    const down = createDashboardRoutes({
+      reader: new DrizzleDashboardRepository(db, {
+        repository: new DrizzleAlertCatalogRepository(db),
+        overrides: new RawCustomFieldSeverityReader(),
+      }),
+      feed: createAlwaysUnavailableFeed(),
+    });
     const unavailable = await down.request('/events');
     assert.equal(unavailable.status, 503);
     assert.deepEqual(await unavailable.json(), { code: 'unavailable' });
@@ -165,7 +169,13 @@ describe('R9: migración de notificaciones y señales SSE de cambios confirmados
       },
       close: () => Promise.resolve(),
     };
-    const server = createDashboardRoutes({ reader: new DrizzleDashboardRepository(db, { repository: new DrizzleAlertCatalogRepository(db), overrides: new RawCustomFieldSeverityReader() }), feed: flaky });
+    const server = createDashboardRoutes({
+      reader: new DrizzleDashboardRepository(db, {
+        repository: new DrizzleAlertCatalogRepository(db),
+        overrides: new RawCustomFieldSeverityReader(),
+      }),
+      feed: flaky,
+    });
     const res = await server.request('/events');
     assert.equal(res.status, 200);
     assert.ok(res.body !== null);

@@ -6,7 +6,14 @@
   import type { IncidentSummary } from '@/lib/types.ts';
 
   let {
-    open, incident, actor, initialChecked, focusFallback, onClose, onResolved, onConflict,
+    open,
+    incident,
+    actor,
+    initialChecked,
+    focusFallback,
+    onClose,
+    onResolved,
+    onConflict,
   }: {
     open: boolean;
     incident: IncidentSummary;
@@ -95,8 +102,9 @@
 
   function keepTabInside(event: KeyboardEvent): void {
     if (event.key !== 'Tab' || !dialog?.open) return;
-    const controls = [...dialog.querySelectorAll<HTMLElement>('button:enabled, input:enabled, textarea:enabled')]
-      .filter((control) => !(control instanceof HTMLInputElement && control.type === 'radio') || control.checked);
+    const controls = [
+      ...dialog.querySelectorAll<HTMLElement>('button:enabled, input:enabled, textarea:enabled'),
+    ].filter((control) => !(control instanceof HTMLInputElement && control.type === 'radio') || control.checked);
     const first = controls[0];
     const last = controls.at(-1);
     if (first === undefined || last === undefined) return;
@@ -171,7 +179,10 @@
     bind:this={dialog}
     aria-labelledby={`${id}-title`}
     onkeydown={keepTabInside}
-    oncancel={(event) => { event.preventDefault(); dismiss(); }}
+    oncancel={(event) => {
+      event.preventDefault();
+      dismiss();
+    }}
   >
     <form novalidate onsubmit={submit}>
       <header>
@@ -190,17 +201,32 @@
           <p>{doneCount} de {incident.protocolSteps.length} pasos</p>
           {#each incident.protocolSteps as step, index}
             <label class="step">
-              <input type="checkbox" checked={marked[index] ?? false}
-                onchange={(event) => { marked[index] = event.currentTarget.checked; }} /> {step}
+              <input
+                type="checkbox"
+                checked={marked[index] ?? false}
+                onchange={(event) => {
+                  marked[index] = event.currentTarget.checked;
+                }}
+              />
+              {step}
             </label>
           {/each}
           {#if doneCount < incident.protocolSteps.length}
-            <p class="note" role="status">{doneCount + 1 === incident.protocolSteps.length ? 'Queda un paso pendiente' : `Quedan ${incident.protocolSteps.length - doneCount} pasos pendientes`}. Puedes continuar con la resolución.</p>
+            <p class="note" role="status"
+              >{doneCount + 1 === incident.protocolSteps.length
+                ? 'Queda un paso pendiente'
+                : `Quedan ${incident.protocolSteps.length - doneCount} pasos pendientes`}. Puedes continuar con la
+              resolución.</p
+            >
           {/if}
         {/if}
       </fieldset>
 
-      <fieldset bind:this={outcomeGroup} disabled={busy || !allowed} aria-describedby={fieldError === 'result' ? `${id}-result-error` : undefined}>
+      <fieldset
+        bind:this={outcomeGroup}
+        disabled={busy || !allowed}
+        aria-describedby={fieldError === 'result' ? `${id}-result-error` : undefined}
+      >
         <legend>2 · Resultado de la atención</legend>
         <div class="options">
           {#each closeOutcomes as outcome (outcome.value)}
@@ -216,7 +242,11 @@
       <div class="notes">
         <label for={`${id}-notes`}>3 · Notas de cierre (obligatorias)</label>
         <textarea
-          id={`${id}-notes`} bind:this={notesField} bind:value={notes} rows="4" required
+          id={`${id}-notes`}
+          bind:this={notesField}
+          bind:value={notes}
+          rows="4"
+          required
           disabled={busy || !allowed}
           aria-invalid={fieldError === 'notes'}
           aria-describedby={fieldError === 'notes' ? `${id}-notes-hint ${id}-notes-error` : `${id}-notes-hint`}
@@ -231,7 +261,9 @@
         <p>Al confirmar se guarda la resolución local. La sincronización con Tive se muestra por separado.</p>
         <div class="controls">
           <button type="button" onclick={dismiss}>Cancelar</button>
-          <button type="submit" class="primary" disabled={busy || !allowed}>{busy ? 'Confirmando…' : 'Confirmar resolución'}</button>
+          <button type="submit" class="primary" disabled={busy || !allowed}
+            >{busy ? 'Confirmando…' : 'Confirmar resolución'}</button
+          >
         </div>
       </footer>
     </form>
@@ -239,38 +271,196 @@
 {/if}
 
 <style>
-  dialog { margin: auto; box-sizing: border-box; inline-size: min(48rem, calc(100% - 1rem)); max-block-size: calc(100dvh - 1rem); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 0; }
-  dialog::backdrop { background: rgb(0 0 0 / .58); }
-  form { display: grid; gap: 1rem; padding: clamp(.9rem, 3vw, 1.5rem); min-width: 0; }
-  h2 { font-size: 18px; font-weight: 600; line-height: 24px; margin: 0 0 .35rem; overflow-wrap: anywhere; }
-  p, legend { margin: 0; }
-  header p, small, .notes p, footer p { color: var(--muted); }
-  header p { overflow-wrap: anywhere; font-size: 13px; }
-  fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
-  legend, .notes label { font-size: 15px; font-weight: 600; line-height: 24px; margin-block-end: .4rem; }
-  .step { display: flex; gap: .55rem; align-items: center; padding: .5rem; border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
-  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-  .options label { display: flex; align-items: flex-start; gap: .45rem; padding: .65rem; border: 1px solid var(--line2); background: var(--panel2); border-radius: 6px; min-height: 44px; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
-  .options label:hover { background: var(--hover); }
-  .options label.selected { border-color: var(--accent); }
-  small { display: block; margin-block-start: .15rem; }
-  input { accent-color: var(--accent); flex: none; width: 20px; height: 20px; }
-  input[type='checkbox'], input[type='radio'] { min-width: 20px; min-height: 20px; }
-  .notes { display: grid; gap: .35rem; }
-  textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: .65rem; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font: inherit; transition: border-color 140ms ease-out, background-color 140ms ease-out; }
-  textarea:hover { border-color: var(--line2); background: var(--hover); }
-  .note, .failure { padding: .5rem; background: var(--panel2); border-inline-start: .25rem solid var(--accent); overflow-wrap: anywhere; }
-  footer { display: flex; justify-content: space-between; gap: .6rem; align-items: center; flex-wrap: wrap; }
-  .controls { display: flex; gap: .5rem; flex-wrap: wrap; margin-inline-start: auto; }
-  button { border: 1px solid var(--line2); padding: .45rem .7rem; min-block-size: 44px; min-inline-size: 44px; border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
-  button:hover { background: var(--hover); }
-  button:active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
-  button.primary { background: var(--accent); color: var(--on-accent, white); border-color: transparent; }
-  button.primary:hover { filter: brightness(1.08); }
-  button:disabled { opacity: .65; }
-  @media (max-width: 480px) { .options { grid-template-columns: minmax(0, 1fr); } }
+  dialog {
+    margin: auto;
+    box-sizing: border-box;
+    inline-size: min(48rem, calc(100% - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    overflow: auto;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line2);
+    border-radius: 8px;
+    padding: 0;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.58);
+  }
+  form {
+    display: grid;
+    gap: 1rem;
+    padding: clamp(0.9rem, 3vw, 1.5rem);
+    min-width: 0;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    margin: 0 0 0.35rem;
+    overflow-wrap: anywhere;
+  }
+  p,
+  legend {
+    margin: 0;
+  }
+  header p,
+  small,
+  .notes p,
+  footer p {
+    color: var(--muted);
+  }
+  header p {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  fieldset {
+    min-inline-size: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  legend,
+  .notes label {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 24px;
+    margin-block-end: 0.4rem;
+  }
+  .step {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .options label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.65rem;
+    border: 1px solid var(--line2);
+    background: var(--panel2);
+    border-radius: 6px;
+    min-height: 44px;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+  .options label:hover {
+    background: var(--hover);
+  }
+  .options label.selected {
+    border-color: var(--accent);
+  }
+  small {
+    display: block;
+    margin-block-start: 0.15rem;
+  }
+  input {
+    accent-color: var(--accent);
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    min-width: 20px;
+    min-height: 20px;
+  }
+  .notes {
+    display: grid;
+    gap: 0.35rem;
+  }
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem;
+    border-radius: 6px;
+    background: var(--panel2);
+    border: 1px solid var(--line2);
+    color: var(--text);
+    font: inherit;
+    transition:
+      border-color 140ms ease-out,
+      background-color 140ms ease-out;
+  }
+  textarea:hover {
+    border-color: var(--line2);
+    background: var(--hover);
+  }
+  .note,
+  .failure {
+    padding: 0.5rem;
+    background: var(--panel2);
+    border-inline-start: 0.25rem solid var(--accent);
+    overflow-wrap: anywhere;
+  }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .controls {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+  button {
+    border: 1px solid var(--line2);
+    padding: 0.45rem 0.7rem;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+  button:hover {
+    background: var(--hover);
+  }
+  button:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+  button.primary {
+    background: var(--accent);
+    color: var(--on-accent, white);
+    border-color: transparent;
+  }
+  button.primary:hover {
+    filter: brightness(1.08);
+  }
+  button:disabled {
+    opacity: 0.65;
+  }
+  @media (max-width: 480px) {
+    .options {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .options label, textarea, button { transition: none; }
-    button:active { transform: none; }
+    .options label,
+    textarea,
+    button {
+      transition: none;
+    }
+    button:active {
+      transform: none;
+    }
   }
 </style>

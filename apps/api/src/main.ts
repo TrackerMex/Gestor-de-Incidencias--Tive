@@ -8,7 +8,15 @@ import { DrizzleAuditLogReader } from './auth/infrastructure/drizzle-audit-log-r
 import { DrizzleTiveLiveReader } from './incidents/infrastructure/drizzle-tive-live-reader.ts';
 import { GetTiveLive } from './incidents/application/get-tive-live.use-case.ts';
 import { loadTiveLiveTimeout } from './config/config.ts';
-import { ConfigError, loadAuthConfig, loadConfig, loadTiveConfig, loadTiveReadOnly, type Config, type TiveClientConfig } from './config/config.ts';
+import {
+  ConfigError,
+  loadAuthConfig,
+  loadConfig,
+  loadTiveConfig,
+  loadTiveReadOnly,
+  type Config,
+  type TiveClientConfig,
+} from './config/config.ts';
 import { CheckHealth } from './health/application/check-health.use-case.ts';
 import { PostgresDatabaseHealthProbe } from './health/infrastructure/postgres-database-health-probe.ts';
 import { createDbClient } from './db/client.ts';
@@ -390,12 +398,22 @@ const server = serve(
         },
       },
       auth: authDeps,
-      auditLog: authDeps === undefined ? undefined : {
-        sessions: authDeps.sessions, users: authDeps.users, reader: new DrizzleAuditLogReader(authDb),
-      },
-      tiveLive: authDeps === undefined ? undefined : {
-        sessions: authDeps.sessions, users: authDeps.users, lookup: tiveLiveLookup,
-      },
+      auditLog:
+        authDeps === undefined
+          ? undefined
+          : {
+              sessions: authDeps.sessions,
+              users: authDeps.users,
+              reader: new DrizzleAuditLogReader(authDb),
+            },
+      tiveLive:
+        authDeps === undefined
+          ? undefined
+          : {
+              sessions: authDeps.sessions,
+              users: authDeps.users,
+              lookup: tiveLiveLookup,
+            },
       dashboard: {
         reader: dashboardReader,
         feed: dashboardFeed,
@@ -473,59 +491,65 @@ const shutdown = (): void => {
     void recoveryDone
       .catch(() => {})
       .finally(() => {
-        void workerDone.catch(() => {}).finally(() => {
-          void outboxDone.catch(() => {}).finally(() => {
-            void reconDone
+        void workerDone
+          .catch(() => {})
+          .finally(() => {
+            void outboxDone
               .catch(() => {})
               .finally(() => {
-                void gapDone.catch(() => {}).finally(() => {
-                  void ingestionPool
-                    .end()
-                    .catch(() => {})
-                    .finally(() => {
-                      void workerPool
-                        .end()
-                        .catch(() => {})
-                        .finally(() => {
-                          void dashboardFeed
-                            .close()
-                            .catch(() => {})
-                            .finally(() => {
-                              void dashboardPool
-                                .end()
-                                .catch(() => {})
-                                .finally(() => {
-                                  void authPool
-                                    .end()
-                                    .catch(() => {})
-                                    .finally(() => {
-                                      void incidentsPool
-                                        .end()
-                                        .catch(() => {})
-                                        .finally(() => {
-                                          if (outboxClient !== null) {
-                                            void outboxClient.end().catch(() => {});
-                                          }
-                                          if (reconLockClient !== null) {
-                                            void reconLockClient.end().catch(() => {});
-                                          }
-                                          void reconPool.end().catch(() => {});
-                                          void gapPool
-                                            .end()
-                                            .catch(() => {})
-                                            .finally(() => {
-                                              void probe.close().finally(() => process.exit(0));
-                                            });
-                                        });
-                                    });
-                                });
-                            });
-                        });
-                    });
-                });
+                void reconDone
+                  .catch(() => {})
+                  .finally(() => {
+                    void gapDone
+                      .catch(() => {})
+                      .finally(() => {
+                        void ingestionPool
+                          .end()
+                          .catch(() => {})
+                          .finally(() => {
+                            void workerPool
+                              .end()
+                              .catch(() => {})
+                              .finally(() => {
+                                void dashboardFeed
+                                  .close()
+                                  .catch(() => {})
+                                  .finally(() => {
+                                    void dashboardPool
+                                      .end()
+                                      .catch(() => {})
+                                      .finally(() => {
+                                        void authPool
+                                          .end()
+                                          .catch(() => {})
+                                          .finally(() => {
+                                            void incidentsPool
+                                              .end()
+                                              .catch(() => {})
+                                              .finally(() => {
+                                                if (outboxClient !== null) {
+                                                  void outboxClient.end().catch(() => {});
+                                                }
+                                                if (reconLockClient !== null) {
+                                                  void reconLockClient.end().catch(() => {});
+                                                }
+                                                void reconPool.end().catch(() => {});
+                                                void gapPool
+                                                  .end()
+                                                  .catch(() => {})
+                                                  .finally(() => {
+                                                    void probe.close().finally(() => process.exit(0));
+                                                  });
+                                              });
+                                          });
+                                      });
+                                  });
+                              });
+                          });
+                      });
+                  });
               });
           });
-        });
       });
   });
 };

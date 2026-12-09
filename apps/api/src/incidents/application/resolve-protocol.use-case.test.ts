@@ -23,7 +23,14 @@ const fakeStore = (onResolve: (input: unknown) => void): OperatorActionStore => 
   applyAttend: () => Promise.reject(new Error('no usado')),
   applyResolve: (input) => {
     onResolve(input);
-    return Promise.resolve({ receiptId: 'op-9', status: 'resolved', syncStatus: 'pending', syncReason: null, jobId: 'job-9', reused: false });
+    return Promise.resolve({
+      receiptId: 'op-9',
+      status: 'resolved',
+      syncStatus: 'pending',
+      syncReason: null,
+      jobId: 'job-9',
+      reused: false,
+    });
   },
   addObservation: () => Promise.reject(new Error('no usado')),
   requeue: () => Promise.reject(new Error('no usado')),
@@ -49,7 +56,9 @@ describe('R13: el cierre guiado valida pasos contra el catálogo vigente', () =>
       protocol: { steps: [{ id: 'step-0', checked: true }] },
       actor,
     });
-    const protocol = (sent as { protocol: { alertType: string; steps: Array<{ id: string; text: string; checked: boolean }> } }).protocol;
+    const protocol = (
+      sent as { protocol: { alertType: string; steps: Array<{ id: string; text: string; checked: boolean }> } }
+    ).protocol;
     assert.equal(protocol.alertType, 'temperature');
     assert.deepEqual(protocol.steps, [
       { id: 'step-0', text: 'Paso 1', checked: true },
@@ -66,7 +75,11 @@ describe('R13: el cierre guiado valida pasos contra el catálogo vigente', () =>
         return Promise.reject(new Error('no debe mutar'));
       },
     };
-    const strict = new ResolveIncident(rejecting, async () => resolvedOf(), () => new Date('2026-12-07T12:00:00.000Z'));
+    const strict = new ResolveIncident(
+      rejecting,
+      async () => resolvedOf(),
+      () => new Date('2026-12-07T12:00:00.000Z'),
+    );
     await assert.rejects(
       strict.execute({
         incidentId: '11111111-1111-4111-8111-111111111111',
@@ -90,7 +103,14 @@ describe('R13: el cierre guiado valida pasos contra el catálogo vigente', () =>
       applyAttend: () => Promise.reject(new Error('no usado')),
       applyResolve: (input) => {
         sent = input;
-        return Promise.resolve({ receiptId: 'op-9', status: 'resolved', syncStatus: 'not_applicable', syncReason: 'missing_ids', jobId: null, reused: false });
+        return Promise.resolve({
+          receiptId: 'op-9',
+          status: 'resolved',
+          syncStatus: 'not_applicable',
+          syncReason: 'missing_ids',
+          jobId: null,
+          reused: false,
+        });
       },
       addObservation: () => Promise.reject(new Error('no usado')),
       requeue: () => Promise.reject(new Error('no usado')),

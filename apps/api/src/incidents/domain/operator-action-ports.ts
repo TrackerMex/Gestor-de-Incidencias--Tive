@@ -102,7 +102,9 @@ export interface OutboxStore {
   markSupersededExcept(incidentId: string, jobId: string): Promise<void>;
   supersedeJob(jobId: string, now: Date): Promise<void>;
   failStuckExhausted(now: Date, maxAttempts: number): Promise<string | null>;
-  getLatestTransition(incidentId: string): Promise<{ readonly receiptId: string; readonly jobId: string | null } | null>;
+  getLatestTransition(
+    incidentId: string,
+  ): Promise<{ readonly receiptId: string; readonly jobId: string | null } | null>;
 }
 
 /** Resuelve el catálogo para un tipo de alerta (puerto de #12 ligado en composición). */

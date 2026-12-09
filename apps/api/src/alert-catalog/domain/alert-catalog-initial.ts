@@ -130,4 +130,3 @@ export function initialCatalogEntries(): InitialCatalogEntry[] {
     },
   ];
 }
-

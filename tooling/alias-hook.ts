@@ -30,11 +30,7 @@ const packageRootByDir = new Map<string, string | undefined>();
 function packageRootOf(dir: string): string | undefined {
   if (packageRootByDir.has(dir)) return packageRootByDir.get(dir);
   const parent = path.dirname(dir);
-  const root = existsSync(path.join(dir, 'package.json'))
-    ? dir
-    : parent === dir
-      ? undefined
-      : packageRootOf(parent);
+  const root = existsSync(path.join(dir, 'package.json')) ? dir : parent === dir ? undefined : packageRootOf(parent);
   packageRootByDir.set(dir, root);
   return root;
 }

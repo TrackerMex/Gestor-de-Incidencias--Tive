@@ -166,7 +166,12 @@ export function initAudioBoard(): void {
   speech.setPreferredVoice(audioUi.voiceUri);
   refreshVoiceList();
   engine = new AudioEngine(
-    { beep: beep.adapter, speech, clock: { sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }, mode: () => audioUi.mode },
+    {
+      beep: beep.adapter,
+      speech,
+      clock: { sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
+      mode: () => audioUi.mode,
+    },
     {
       onStarted: (req, channels) => {
         log?.beginAviso({

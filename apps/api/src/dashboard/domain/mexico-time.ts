@@ -36,7 +36,14 @@ export function mexicoMidnightUtc(now: Date): Date {
   let guess = Date.UTC(civil['year'] ?? 1970, (civil['month'] ?? 1) - 1, civil['day'] ?? 1, 12, 0, 0);
   for (let i = 0; i < 3; i += 1) {
     const wall = asRecord(new Date(guess), wallParts);
-    const wallMs = Date.UTC(wall['year'] ?? 1970, (wall['month'] ?? 1) - 1, wall['day'] ?? 1, (wall['hour'] ?? 0) % 24, wall['minute'] ?? 0, wall['second'] ?? 0);
+    const wallMs = Date.UTC(
+      wall['year'] ?? 1970,
+      (wall['month'] ?? 1) - 1,
+      wall['day'] ?? 1,
+      (wall['hour'] ?? 0) % 24,
+      wall['minute'] ?? 0,
+      wall['second'] ?? 0,
+    );
     guess += Date.UTC(civil['year'] ?? 1970, (civil['month'] ?? 1) - 1, civil['day'] ?? 1, 0, 0, 0) - wallMs;
   }
   return new Date(guess);

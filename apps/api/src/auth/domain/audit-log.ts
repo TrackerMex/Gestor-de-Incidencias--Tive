@@ -12,7 +12,10 @@ export const auditActions: Readonly<Record<string, string>> = Object.freeze({
 });
 
 export const incidentAuditActions = [
-  'incidents:attend', 'incidents:resolve', 'incidents:observe', 'incidents:requeue',
+  'incidents:attend',
+  'incidents:resolve',
+  'incidents:observe',
+  'incidents:requeue',
 ] as const;
 
 export const auditUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;

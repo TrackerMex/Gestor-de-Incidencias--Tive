@@ -31,7 +31,10 @@ function remoteFailure(error: unknown, signal: AbortSignal): TiveLiveError {
     return new TiveLiveError('tive_rate_limited', Math.max(1, Math.ceil(error.retryAfterMs / 1000)));
   }
   if (signal.aborted && error === signal.reason) return new TiveLiveError('tive_timeout');
-  if (error instanceof TiveAuthError || (error instanceof TiveApiError && (error.status === 401 || error.status === 403))) {
+  if (
+    error instanceof TiveAuthError ||
+    (error instanceof TiveApiError && (error.status === 401 || error.status === 403))
+  ) {
     return new TiveLiveError('tive_access_unavailable');
   }
   return new TiveLiveError('tive_unavailable');
@@ -61,9 +64,12 @@ function asAlert(alert: TiveAlert): TiveLiveView['alert'] {
     if (date !== null && Number.isFinite(date.getTime()) && (latest === null || date > latest)) latest = date;
   }
   return {
-    condition: alert.isClosed === true || (alert.isClosed === undefined && reasons.includes('Closed')) ? 'closed'
-      : alert.isClosed === false || reasons.includes('Created') || reasons.includes('Latest') ? 'active'
-        : 'unknown',
+    condition:
+      alert.isClosed === true || (alert.isClosed === undefined && reasons.includes('Closed'))
+        ? 'closed'
+        : alert.isClosed === false || reasons.includes('Created') || reasons.includes('Latest')
+          ? 'active'
+          : 'unknown',
     observedAt: latest?.toISOString() ?? null,
     resolutionStatus: null,
   };
@@ -127,9 +133,11 @@ export class GetTiveLive {
       const failure = (part: TiveLiveIssue['part'], reason: unknown): void => {
         const error = remoteFailure(reason, signal);
         failures.push(error);
-        issues.push(error.retryAfterSeconds === undefined
-          ? { part, code: error.code }
-          : { part, code: error.code, retryAfterSeconds: error.retryAfterSeconds });
+        issues.push(
+          error.retryAfterSeconds === undefined
+            ? { part, code: error.code }
+            : { part, code: error.code, retryAfterSeconds: error.retryAfterSeconds },
+        );
       };
       let shipmentView: TiveLiveView['shipment'] = null;
       if (shipment.status === 'fulfilled') {
@@ -143,10 +151,12 @@ export class GetTiveLive {
       } else if (alertList.status === 'rejected') {
         failure('alert', alertList.reason);
       } else {
-        const matches = alertList.value.filter((alert) => alert.alertId === alertId &&
-          (alert.shipmentId === undefined || alert.shipmentId === shipmentId));
+        const matches = alertList.value.filter(
+          (alert) => alert.alertId === alertId && (alert.shipmentId === undefined || alert.shipmentId === shipmentId),
+        );
         if (matches.length === 1) alertView = asAlert(matches[0]!);
-        else issues.push({ part: 'alert', code: matches.length === 0 ? 'tive_alert_not_found' : 'tive_alert_ambiguous' });
+        else
+          issues.push({ part: 'alert', code: matches.length === 0 ? 'tive_alert_not_found' : 'tive_alert_ambiguous' });
       }
 
       if (shipmentView === null && alertView === null && failures.length > 0) {
@@ -155,7 +165,13 @@ export class GetTiveLive {
           if (match !== undefined) throw match;
         }
       }
-      return { incidentId, checkedAt: new Date(this.now()).toISOString(), shipment: shipmentView, alert: alertView, issues };
+      return {
+        incidentId,
+        checkedAt: new Date(this.now()).toISOString(),
+        shipment: shipmentView,
+        alert: alertView,
+        issues,
+      };
     } finally {
       clearTimeout(timer);
       this.active.delete(userId);

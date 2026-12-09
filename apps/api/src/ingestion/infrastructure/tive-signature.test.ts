@@ -18,9 +18,7 @@ describe('R1: la firma es válida si y solo si v1 = Base64(HMAC-SHA256(secret, t
   test('un vector calculado al vuelo con espacios, saltos y UTF-8 también verifica', () => {
     const raw = '{"a": "á é\\n", "b": [1, 2]}';
     const t = '2026-01-02 03:04:05Z';
-    const v1 = createHmac('sha256', Buffer.from(SECRET, 'utf8'))
-      .update(`${t}.${raw}`, 'utf8')
-      .digest('base64');
+    const v1 = createHmac('sha256', Buffer.from(SECRET, 'utf8')).update(`${t}.${raw}`, 'utf8').digest('base64');
     assert.equal(
       verifyTiveSignature({ secret: SECRET, header: `t=${t},v1=${v1}`, rawBody: new TextEncoder().encode(raw) }),
       true,
@@ -36,8 +34,7 @@ describe('R1: la firma es válida si y solo si v1 = Base64(HMAC-SHA256(secret, t
   test('una representación Base64 no canónica de los mismos bytes no verifica', () => {
     // '...EVx=' decodifica a los mismos 32 bytes que '...EVw=' (bits de
     // relleno no nulos), pero no es el Base64 canónico del HMAC.
-    const nonCanonical =
-      't=2026-12-07 12:00:00Z,v1=vCWlI0N/AnNmL48TVCxFLFkgihMMatnvUbgTd723EVx=';
+    const nonCanonical = 't=2026-12-07 12:00:00Z,v1=vCWlI0N/AnNmL48TVCxFLFkgihMMatnvUbgTd723EVx=';
     assert.equal(verifyTiveSignature({ secret: SECRET, header: nonCanonical, rawBody: BODY }), false);
   });
 

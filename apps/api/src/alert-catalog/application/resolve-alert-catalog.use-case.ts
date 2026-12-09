@@ -1,7 +1,4 @@
-import type {
-  AlertCatalogRepository,
-  SeverityOverrideReader,
-} from '@/alert-catalog/domain/alert-catalog-ports.ts';
+import type { AlertCatalogRepository, SeverityOverrideReader } from '@/alert-catalog/domain/alert-catalog-ports.ts';
 import { DEFAULT_CATALOG_ENTRY, type ResolvedAlertCatalog } from '@/alert-catalog/domain/alert-catalog-types.ts';
 import { ALERT_SEVERITIES } from '@/alert-catalog/domain/alert-catalog-types.ts';
 
@@ -26,7 +23,14 @@ export class ResolveAlertCatalogEntry {
 
   async execute(input: ResolveInput): Promise<ResolvedAlertCatalog> {
     if (input.alertType === null) {
-      return { alertType: null, label: null, severity: null, protocolSteps: [], responseTargetMinutes: null, catalogPending: false };
+      return {
+        alertType: null,
+        label: null,
+        severity: null,
+        protocolSteps: [],
+        responseTargetMinutes: null,
+        catalogPending: false,
+      };
     }
     const stored = await this.catalog.findByAlertType(input.alertType);
     if (stored === null) {

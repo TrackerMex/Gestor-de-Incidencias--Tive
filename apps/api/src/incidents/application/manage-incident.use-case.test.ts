@@ -134,7 +134,10 @@ describe('R7: cerrar fija closed_at sin resolver y sin limpiar tardíos', () => 
     assert.equal(incidents.length, 1);
     assert.equal(incidents[0]?.status, 'open');
     assert.equal(incidents[0]?.closedAt?.toISOString(), '2026-12-01T12:00:00.000Z');
-    assert.deepEqual(events.map((e) => e.kind), ['closed']);
+    assert.deepEqual(
+      events.map((e) => e.kind),
+      ['closed'],
+    );
   });
 
   test('apertura tardía tras cierre no limpia closed_at ni reabre', async () => {

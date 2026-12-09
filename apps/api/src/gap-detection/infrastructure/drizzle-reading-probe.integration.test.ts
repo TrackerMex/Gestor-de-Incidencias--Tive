@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleReadingProbe } from './drizzle-reading-probe.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -43,22 +38,42 @@ describe('R5: la sonda lee la última medición posterior a la asociación', () 
        ('D2', '2026-12-08T00:30:00.000Z', 'S1', 'webhook')`,
     );
     assert.deepEqual(
-      await store.getLatestEntryTime('D1', 'S1', new Date('2026-12-08T00:00:00.000Z'), new Date('2026-12-08T01:00:00.000Z')),
+      await store.getLatestEntryTime(
+        'D1',
+        'S1',
+        new Date('2026-12-08T00:00:00.000Z'),
+        new Date('2026-12-08T01:00:00.000Z'),
+      ),
       new Date('2026-12-08T00:30:00.000Z'),
     );
     // Igual al inicio no cuenta (ventana abierta por la izquierda).
     assert.deepEqual(
-      await store.getLatestEntryTime('D1', 'S1', new Date('2026-12-08T00:30:00.000Z'), new Date('2026-12-08T01:00:00.000Z')),
+      await store.getLatestEntryTime(
+        'D1',
+        'S1',
+        new Date('2026-12-08T00:30:00.000Z'),
+        new Date('2026-12-08T01:00:00.000Z'),
+      ),
       null,
     );
     // Posterior a `now` no cuenta.
     assert.deepEqual(
-      await store.getLatestEntryTime('D1', 'S1', new Date('2026-12-08T00:00:00.000Z'), new Date('2026-12-08T00:25:00.000Z')),
+      await store.getLatestEntryTime(
+        'D1',
+        'S1',
+        new Date('2026-12-08T00:00:00.000Z'),
+        new Date('2026-12-08T00:25:00.000Z'),
+      ),
       new Date('2026-12-08T00:20:00.000Z'),
     );
     // Otro envío o sin lecturas: nulo.
     assert.equal(
-      await store.getLatestEntryTime('D9', 'S1', new Date('2026-12-08T00:00:00.000Z'), new Date('2026-12-08T01:00:00.000Z')),
+      await store.getLatestEntryTime(
+        'D9',
+        'S1',
+        new Date('2026-12-08T00:00:00.000Z'),
+        new Date('2026-12-08T01:00:00.000Z'),
+      ),
       null,
     );
     await pool.query(`DELETE FROM readings`);

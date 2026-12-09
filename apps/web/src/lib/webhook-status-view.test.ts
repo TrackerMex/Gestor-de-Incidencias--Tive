@@ -31,9 +31,19 @@ describe('R10: el indicador muestra estado, edad y tono', () => {
   });
 
   test('sin envíos, en espera y desconocido usan sus textos', () => {
-    assert.equal(formatWebhookIndicator(viewOf({ status: 'idle', ageSeconds: null, lastWebhookAt: null }), 0, false)?.text, 'Webhook Tive · sin envíos activos');
-    assert.equal(formatWebhookIndicator(viewOf({ status: 'waiting', ageSeconds: null, lastWebhookAt: null }), 0, false)?.text, 'Webhook Tive · esperando eventos');
-    const unknown = formatWebhookIndicator(viewOf({ status: 'unknown', ageSeconds: 120, lastWebhookAt: '2026-12-08T00:00:00.000Z' }), 120, false);
+    assert.equal(
+      formatWebhookIndicator(viewOf({ status: 'idle', ageSeconds: null, lastWebhookAt: null }), 0, false)?.text,
+      'Webhook Tive · sin envíos activos',
+    );
+    assert.equal(
+      formatWebhookIndicator(viewOf({ status: 'waiting', ageSeconds: null, lastWebhookAt: null }), 0, false)?.text,
+      'Webhook Tive · esperando eventos',
+    );
+    const unknown = formatWebhookIndicator(
+      viewOf({ status: 'unknown', ageSeconds: 120, lastWebhookAt: '2026-12-08T00:00:00.000Z' }),
+      120,
+      false,
+    );
     assert.equal(unknown?.text, 'Estado del webhook no disponible');
     assert.equal(unknown?.tone, 'bad');
     assert.equal(unknown?.absoluteMx, '2026-12-07 18:00:00');

@@ -18,7 +18,11 @@ import type {
   ShipmentCheckpointState,
 } from '@/reconciliation/domain/reconciliation-types.ts';
 import { isParkedEligible } from '@/reconciliation/domain/shipment-checkpoint.ts';
-import { mapShipmentAlert, mapTrackerReading, shipmentQueryId } from '@/reconciliation/domain/reconciliation-rest-mapper.ts';
+import {
+  mapShipmentAlert,
+  mapTrackerReading,
+  shipmentQueryId,
+} from '@/reconciliation/domain/reconciliation-rest-mapper.ts';
 
 export interface RunReconciliationRoundDeps {
   readonly tive: TiveApiClient;
@@ -135,7 +139,13 @@ export class RunReconciliationRound {
       if (state !== null && !isParkedEligible(state, input.scope, input.reason, input.now, this.parkedRetryMinutes)) {
         continue;
       }
-      const recovered = await this.recoverShipment(input, shipmentId, state, finalIds.includes(shipmentId), discrepancies);
+      const recovered = await this.recoverShipment(
+        input,
+        shipmentId,
+        state,
+        finalIds.includes(shipmentId),
+        discrepancies,
+      );
       if (recovered.ok) {
         readingsRecovered += recovered.readings;
         alertsRecovered += recovered.alerts;
@@ -188,9 +198,10 @@ export class RunReconciliationRound {
   ): Promise<string[]> {
     if (input.scope.kind === 'shipment') return [];
     const cursors = [...states.values()].map((state) => state.cursorAt.getTime());
-    const start = cursors.length === 0
-      ? new Date(input.startedAt.getTime() - this.initialLookbackHours * 3_600_000)
-      : new Date(Math.min(...cursors));
+    const start =
+      cursors.length === 0
+        ? new Date(input.startedAt.getTime() - this.initialLookbackHours * 3_600_000)
+        : new Date(Math.min(...cursors));
     let completed: Shipment[];
     try {
       completed = await this.tive.listShipments({ states: ['Completed'], start });
@@ -215,10 +226,14 @@ export class RunReconciliationRound {
     state: ShipmentCheckpointState | null,
     isFinal: boolean,
     discrepancies: string[],
-  ): Promise<{ ok: true; readings: number; alerts: number; incidents: number } | { ok: false; code: ReconciliationErrorItem['code'] }> {
-    const from = state === null
-      ? new Date(input.startedAt.getTime() - this.initialLookbackHours * 3_600_000)
-      : new Date(state.cursorAt.getTime() - this.overlapMinutes * 60_000);
+  ): Promise<
+    | { ok: true; readings: number; alerts: number; incidents: number }
+    | { ok: false; code: ReconciliationErrorItem['code'] }
+  > {
+    const from =
+      state === null
+        ? new Date(input.startedAt.getTime() - this.initialLookbackHours * 3_600_000)
+        : new Date(state.cursorAt.getTime() - this.overlapMinutes * 60_000);
     const window = isFinal ? { start: from, end: input.now } : { start: from };
     try {
       const [points, alerts] = await Promise.all([

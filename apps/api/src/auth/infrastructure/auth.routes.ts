@@ -1,7 +1,12 @@
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import type { AuthUser } from '@/auth/domain/auth-types.ts';
-import { DuplicateEmailError, InvalidCredentialsError, InvalidInputError, UserNotFoundError } from '@/auth/domain/auth-errors.ts';
+import {
+  DuplicateEmailError,
+  InvalidCredentialsError,
+  InvalidInputError,
+  UserNotFoundError,
+} from '@/auth/domain/auth-errors.ts';
 import type { AuditLogger, PasswordHasher, SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
 import { Login } from '@/auth/application/login.use-case.ts';
 import { GetCurrentUser } from '@/auth/application/get-current-user.use-case.ts';

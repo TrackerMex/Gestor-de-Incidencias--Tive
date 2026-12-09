@@ -27,7 +27,10 @@ const audit: AuditLogger = {
   },
 };
 
-const repo = (existing: AlertCatalogEntry | null, createBehavior: 'ok' | 'duplicate'): AlertCatalogRepository & { updated: unknown[] } => {
+const repo = (
+  existing: AlertCatalogEntry | null,
+  createBehavior: 'ok' | 'duplicate',
+): AlertCatalogRepository & { updated: unknown[] } => {
   const state: { updated: unknown[] } = { updated: [] };
   return {
     ...state,
@@ -119,7 +122,13 @@ describe('R6: UpsertAlertCatalogEntry valida y persiste con is_default_pending =
       logs.length = 0;
       await assert.rejects(
         new UpsertAlertCatalogEntry(repo(null, 'ok'), audit).execute(
-          input as { alertType: string; label: string; severity: string; protocolSteps: string[]; responseTargetMinutes: number },
+          input as {
+            alertType: string;
+            label: string;
+            severity: string;
+            protocolSteps: string[];
+            responseTargetMinutes: number;
+          },
           'u-admin',
         ),
         InvalidCatalogEntryError,

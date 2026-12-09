@@ -13,9 +13,13 @@ test('R1: el comando demo envía tres ejemplos firmados y crea una alerta nueva 
       assert.equal(url, 'http://127.0.0.1:3000/webhooks/tive');
       assert.equal(init.redirect, 'error');
       const bytes = new Uint8Array(init.body);
-      assert.ok(verifyTiveSignature({
-        secret, rawBody: bytes, header: new Headers(init.headers).get('x-tive-signature'),
-      }));
+      assert.ok(
+        verifyTiveSignature({
+          secret,
+          rawBody: bytes,
+          header: new Headers(init.headers).get('x-tive-signature'),
+        }),
+      );
       seen.push(JSON.parse(new TextDecoder().decode(bytes)));
       return new Response(null, { status: 200 });
     });

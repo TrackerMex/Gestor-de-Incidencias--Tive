@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleAlertCatalogRepository } from './drizzle-alert-catalog-repository.ts';
 import { DuplicateCatalogEntryError } from '@/alert-catalog/domain/alert-catalog-errors.ts';
 import { DEFAULT_CATALOG_ENTRY } from '@/alert-catalog/domain/alert-catalog-types.ts';

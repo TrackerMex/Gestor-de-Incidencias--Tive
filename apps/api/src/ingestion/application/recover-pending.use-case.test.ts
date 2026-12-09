@@ -85,9 +85,6 @@ describe('R7: recuperar pendientes conserva receipt_id y retira tras confirmar',
     const report = await recoverPendingOnce(deps);
     assert.deepEqual(report, { recovered: 1, kept: 0, corrupt: 1 });
     assert.deepEqual(fakes.removed, ['r-4']);
-    assert.deepEqual(fakes.logs, [
-      { receipt_id: 'r-4', category: 'recovered' },
-      { category: 'spool_corrupt' },
-    ]);
+    assert.deepEqual(fakes.logs, [{ receipt_id: 'r-4', category: 'recovered' }, { category: 'spool_corrupt' }]);
   });
 });

@@ -3,12 +3,7 @@ import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { Hono } from 'hono';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleDashboardRepository } from '@/dashboard/infrastructure/drizzle-dashboard-repository.ts';
 import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
 import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';

@@ -26,8 +26,7 @@ export function forbiddenReason(specifier: string): string | null {
   return null;
 }
 
-const innerLayerFiles = (): string[] =>
-  globSync('**/{domain,application}/**/*.ts', { cwd: srcDir }).sort();
+const innerLayerFiles = (): string[] => globSync('**/{domain,application}/**/*.ts', { cwd: srcDir }).sort();
 
 describe('R8: domain y application no importan hono, pg ni infrastructure', () => {
   test('el detector reconoce cada tipo de import prohibido', () => {
@@ -42,7 +41,10 @@ describe('R8: domain y application no importan hono, pg ni infrastructure', () =
     ].join('\n');
     const reasons = importSpecifiers(sample).map(forbiddenReason);
     assert.equal(reasons.length, 7);
-    assert.ok(reasons.every((r) => r !== null), JSON.stringify(reasons));
+    assert.ok(
+      reasons.every((r) => r !== null),
+      JSON.stringify(reasons),
+    );
   });
 
   test('permite imports del propio domain y de node:', () => {
@@ -52,8 +54,14 @@ describe('R8: domain y application no importan hono, pg ni infrastructure', () =
 
   test('el módulo health tiene archivos en domain y application', () => {
     const files = innerLayerFiles();
-    assert.ok(files.some((f) => f.includes(`health${path.sep}domain${path.sep}`)), files.join(', '));
-    assert.ok(files.some((f) => f.includes(`health${path.sep}application${path.sep}`)), files.join(', '));
+    assert.ok(
+      files.some((f) => f.includes(`health${path.sep}domain${path.sep}`)),
+      files.join(', '),
+    );
+    assert.ok(
+      files.some((f) => f.includes(`health${path.sep}application${path.sep}`)),
+      files.join(', '),
+    );
   });
 
   test('ningún archivo de domain/ ni application/ tiene imports prohibidos', () => {
@@ -78,7 +86,10 @@ describe('R10 (#23): el detector trata @/ como una ruta interna de la app', () =
     ].join('\n');
     const reasons = importSpecifiers(sample).map(forbiddenReason);
     assert.equal(reasons.length, 5);
-    assert.ok(reasons.every((r) => r === 'capa infrastructure'), JSON.stringify(reasons));
+    assert.ok(
+      reasons.every((r) => r === 'capa infrastructure'),
+      JSON.stringify(reasons),
+    );
   });
 
   test('permite @/<módulo>/domain/… igual que ../domain/…', () => {

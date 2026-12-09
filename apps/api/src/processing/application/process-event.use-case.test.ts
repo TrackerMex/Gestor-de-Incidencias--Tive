@@ -26,11 +26,13 @@ interface Calls {
   closed: number;
 }
 
-const makeDeps = (overrides: {
-  failStore?: boolean;
-  failTimes?: number;
-  maxAttempts?: number;
-} = {}): { deps: ProcessEventDeps; calls: Calls } => {
+const makeDeps = (
+  overrides: {
+    failStore?: boolean;
+    failTimes?: number;
+    maxAttempts?: number;
+  } = {},
+): { deps: ProcessEventDeps; calls: Calls } => {
   const calls: Calls = {
     markedDone: [],
     markedPending: [],

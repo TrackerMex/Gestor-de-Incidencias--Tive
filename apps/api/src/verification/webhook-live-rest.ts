@@ -20,7 +20,10 @@ function routeTemplate(path: string): string {
     .replace(/^(\/Devices\/)[^/]+/, '$1{deviceId}');
 }
 
-export function makeReadOnlyTransport(fetcher: (url: string, init: RequestInit) => Promise<Response> = fetch, paceMs = 750) {
+export function makeReadOnlyTransport(
+  fetcher: (url: string, init: RequestInit) => Promise<Response> = fetch,
+  paceMs = 750,
+) {
   const reads: ReadEvidence[] = [];
   let remaining = 30;
   let nextRequestAt = 0;
@@ -28,9 +31,19 @@ export function makeReadOnlyTransport(fetcher: (url: string, init: RequestInit) 
     const target = new URL(url);
     const route = routeTemplate(target.pathname);
     const auth = target.pathname === '/public/v3/authenticate' && init.method === 'POST';
-    const read = init.method === 'GET' && /^\/(Accounts|Devices(?:\/\{deviceId\}(?:\/alerts)?)?|Shipments(?:\/\{shipmentId\}(?:\/(?:trackerData|alerts))?)?)$/.test(route);
-    if (target.origin !== new URL(api).origin || target.username || target.password
-      || !target.pathname.startsWith('/public/v3/') || (!auth && !read) || remaining <= 0) {
+    const read =
+      init.method === 'GET' &&
+      /^\/(Accounts|Devices(?:\/\{deviceId\}(?:\/alerts)?)?|Shipments(?:\/\{shipmentId\}(?:\/(?:trackerData|alerts))?)?)$/.test(
+        route,
+      );
+    if (
+      target.origin !== new URL(api).origin ||
+      target.username ||
+      target.password ||
+      !target.pathname.startsWith('/public/v3/') ||
+      (!auth && !read) ||
+      remaining <= 0
+    ) {
       throw new Error('Solicitud fuera del alcance de la prueba');
     }
     remaining--;
@@ -40,7 +53,9 @@ export function makeReadOnlyTransport(fetcher: (url: string, init: RequestInit) 
     const page = !auth && target.searchParams.has('PageSize') && route !== '/Accounts';
     if (page) target.searchParams.set('PageSize', '5');
     const response = await fetcher(target.toString(), {
-      ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(10_000),
+      ...init,
+      redirect: 'error',
+      signal: init.signal ?? AbortSignal.timeout(10_000),
     });
     if (auth || route === '/Accounts' || !response.ok) {
       reads.push({ route, status: response.status });

@@ -11,9 +11,7 @@ const SECRET = 'test-webhook-secret';
 const MAX_BODY = 1_048_576;
 
 const sign = (secret: string, timestamp: string, raw: string): string => {
-  const v1 = createHmac('sha256', Buffer.from(secret, 'utf8'))
-    .update(`${timestamp}.${raw}`, 'utf8')
-    .digest('base64');
+  const v1 = createHmac('sha256', Buffer.from(secret, 'utf8')).update(`${timestamp}.${raw}`, 'utf8').digest('base64');
   return `t=${timestamp},v1=${v1}`;
 };
 
@@ -73,9 +71,10 @@ const makeRouteFakes = (overrides: Partial<IngestionRouteDeps> = {}): RouteFakes
       spoolBehavior = () => Promise.reject(new Error('disk down'));
     },
     deferStore: () => {
-      storeBehavior = () => new Promise<'stored' | 'duplicate'>((resolve) => {
-        releaseStore = () => resolve('stored');
-      });
+      storeBehavior = () =>
+        new Promise<'stored' | 'duplicate'>((resolve) => {
+          releaseStore = () => resolve('stored');
+        });
       return () => releaseStore();
     },
   };
@@ -104,9 +103,7 @@ describe('R2: firma inválida o ausente con secreto configurado → 401 sin escr
       sign('otro-secreto', '2026-12-07 12:00:00Z', '{"a":1}'),
     ]) {
       const fakes = makeRouteFakes();
-      const res = await ingestionRoutes(fakes.deps).request(
-        post('{"a":1}', { 'x-tive-signature': header }),
-      );
+      const res = await ingestionRoutes(fakes.deps).request(post('{"a":1}', { 'x-tive-signature': header }));
       assert.equal(res.status, 401, `debió rechazar ${header}`);
       assert.equal(fakes.storeCalls.length, 0);
       assert.equal(fakes.spoolCalls.length, 0);
@@ -176,9 +173,7 @@ describe('R4: firma válida y objeto JSON → 200 después de confirmar', () => 
     assert.ok(saved.receivedAt instanceof Date);
     assert.deepEqual(saved.rawBody, new TextEncoder().encode(body));
     assert.equal(fakes.spoolCalls.length, 0);
-    assert.deepEqual(fakes.logs, [
-      { receipt_id: saved.receiptId, category: 'stored', httpStatus: 200 },
-    ]);
+    assert.deepEqual(fakes.logs, [{ receipt_id: saved.receiptId, category: 'stored', httpStatus: 200 }]);
   });
 
   test('no responde antes de confirmar el primario', async () => {
@@ -186,9 +181,7 @@ describe('R4: firma válida y objeto JSON → 200 después de confirmar', () => 
     const release = fakes.deferStore();
     const body = '{"a":1}';
     let settled = false;
-    const pending = Promise.resolve(
-      ingestionRoutes(fakes.deps).request(post(body, SIGNED(body))),
-    ).then((res) => {
+    const pending = Promise.resolve(ingestionRoutes(fakes.deps).request(post(body, SIGNED(body)))).then((res) => {
       settled = true;
       return res;
     });

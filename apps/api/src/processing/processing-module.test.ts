@@ -63,7 +63,10 @@ describe('R10 (#23): el detector de processing/ trata @/ como una ruta interna d
     ].join('\n');
     const reasons = importSpecifiers(sample).map(forbiddenReason);
     assert.equal(reasons.length, 4);
-    assert.ok(reasons.every((r) => r === 'capa infrastructure'), JSON.stringify(reasons));
+    assert.ok(
+      reasons.every((r) => r === 'capa infrastructure'),
+      JSON.stringify(reasons),
+    );
   });
 
   test('permite @/<módulo>/domain/… igual que ../domain/…, y @/ no se confunde con @hono/…', () => {

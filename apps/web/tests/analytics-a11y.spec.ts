@@ -19,8 +19,24 @@ test.describe('R9: Analítica accesible y sin datos privados', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     await seedDashboard(dbUrl, {
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-1', openedAt: new Date(Date.now() - 3600_000).toISOString(), alertId: 'AL-1' }],
-      alerts: [{ alertId: 'AL-1', isClosed: false, deviceId: 'dev-1', occurredAt: new Date(Date.now() - 3600_000).toISOString(), alertType: 'OTRO' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-1',
+          openedAt: new Date(Date.now() - 3600_000).toISOString(),
+          alertId: 'AL-1',
+        },
+      ],
+      alerts: [
+        {
+          alertId: 'AL-1',
+          isClosed: false,
+          deviceId: 'dev-1',
+          occurredAt: new Date(Date.now() - 3600_000).toISOString(),
+          alertType: 'OTRO',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -40,7 +56,9 @@ test.describe('R9: Analítica accesible y sin datos privados', () => {
     await page.getByRole('button', { name: '30 días' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText(/Total: \d+/)).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow).toBeLessThanOrEqual(1);
   });
 

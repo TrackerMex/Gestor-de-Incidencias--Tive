@@ -33,10 +33,7 @@ export function parseVoiceUri(raw: unknown): string | null {
  * Voz efectiva (R6): la guardada si sigue disponible; si desapareció o no
  * hay guardada, la automática (`es-MX`, luego otra `es`).
  */
-export function resolveEffectiveVoice(
-  storedUri: string | null,
-  voices: readonly CompatVoice[],
-): CompatVoice | null {
+export function resolveEffectiveVoice(storedUri: string | null, voices: readonly CompatVoice[]): CompatVoice | null {
   if (storedUri !== null) {
     const kept = voices.find((voice) => voice.uri === storedUri);
     if (kept !== undefined) return kept;

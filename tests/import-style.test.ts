@@ -196,9 +196,15 @@ describe('R8 (#23): importaciones entre carpetas con @/, con sus dos excepciones
       write('apps/api/src/b/domain/y.ts', "import { c } from '../../../drizzle.config.ts';\n");
       write('apps/api/src/c/helpers.ts', "import { d } from '../d/ports.ts';\n");
       write('apps/api/src/d/ports.ts', "import { e } from '@/e/types.ts';\n");
-      write('apps/web/src/pages/P.svelte', "<script lang=\"ts\">\n  import { api } from '../lib/api.ts';\n</script>\n<p>x</p>\n");
-      write('apps/web/src/lib/api.ts', "export const api = 1;\n");
-      write('apps/web/tests/s.spec.ts', "import { h } from '../../api/src/c/helpers.ts';\nimport type { T } from '../src/lib/api.ts';\n");
+      write(
+        'apps/web/src/pages/P.svelte',
+        '<script lang="ts">\n  import { api } from \'../lib/api.ts\';\n</script>\n<p>x</p>\n',
+      );
+      write('apps/web/src/lib/api.ts', 'export const api = 1;\n');
+      write(
+        'apps/web/tests/s.spec.ts',
+        "import { h } from '../../api/src/c/helpers.ts';\nimport type { T } from '../src/lib/api.ts';\n",
+      );
       assert.deepEqual(webClosure(sourceFiles(root)), [
         path.join('apps/api/src/c/helpers.ts'),
         path.join('apps/api/src/d/ports.ts'),

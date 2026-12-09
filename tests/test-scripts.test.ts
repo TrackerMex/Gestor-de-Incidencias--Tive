@@ -4,14 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import {
-  aliasHookPath,
-  allTestFiles,
-  filesCoveredBy,
-  repoRoot,
-  testGlobs,
-  workspacePackages,
-} from './workspace.ts';
+import { aliasHookPath, allTestFiles, filesCoveredBy, repoRoot, testGlobs, workspacePackages } from './workspace.ts';
 
 const isIntegration = (file: string): boolean => file.endsWith('.integration.test.ts');
 
@@ -122,11 +115,17 @@ describe('R1 (#23): TypeScript resuelve @/ hacia el src/ de cada app, con extens
       writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n');
       mkdirSync(path.join(dir, 'src', 'lib'), { recursive: true });
       writeFileSync(path.join(dir, 'src', 'lib', 'value.ts'), 'export const value = 1;\n');
-      writeFileSync(path.join(dir, 'src', 'main.ts'), "import { value } from '@/lib/value.ts';\nexport const n: number = value;\n");
+      writeFileSync(
+        path.join(dir, 'src', 'main.ts'),
+        "import { value } from '@/lib/value.ts';\nexport const n: number = value;\n",
+      );
       const ok = spawnSync(tsc, ['--noEmit', '-p', dir], { encoding: 'utf8' });
       assert.equal(ok.status, 0, ok.stdout);
 
-      writeFileSync(path.join(dir, 'src', 'main.ts'), "import { value } from '@/lib/value';\nexport const n: number = value;\n");
+      writeFileSync(
+        path.join(dir, 'src', 'main.ts'),
+        "import { value } from '@/lib/value';\nexport const n: number = value;\n",
+      );
       const broken = spawnSync(tsc, ['--noEmit', '-p', dir], { encoding: 'utf8' });
       assert.notEqual(broken.status, 0, 'tsc debería fallar con @/ sin extensión');
       assert.match(broken.stdout, /main\.ts/);
@@ -181,8 +180,15 @@ describe('R6 (#23): los scripts que lanzan Node sobre código de una app precarg
     const invocations = Object.values(root?.manifest.scripts ?? {}).flatMap(nodeInvocations);
     assert.ok(invocations.length > 0);
     for (const { command, options } of invocations) {
-      assert.ok(testGlobs(command).every((glob) => glob.startsWith('tests/')), command);
-      assert.equal(options.some((option) => option.startsWith('--import')), false, command);
+      assert.ok(
+        testGlobs(command).every((glob) => glob.startsWith('tests/')),
+        command,
+      );
+      assert.equal(
+        options.some((option) => option.startsWith('--import')),
+        false,
+        command,
+      );
     }
   });
 

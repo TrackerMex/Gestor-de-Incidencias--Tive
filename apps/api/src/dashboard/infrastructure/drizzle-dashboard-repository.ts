@@ -6,7 +6,15 @@ import type { DbClient } from '@/db/client.ts';
 import type { DashboardKpis } from '@/dashboard/domain/dashboard-types.ts';
 import type { DashboardReader, IncidentPage } from '@/dashboard/domain/dashboard-ports.ts';
 import type { ExportSourceRow, IncidentExportReader } from '@/incidents/domain/incident-export.ts';
-import type { AlertPhase, ArrivalOrigin, ArrivalPage, IncidentArrival, IncidentDetail, IncidentFilters, Telemetry } from '@/dashboard/domain/dashboard-types.ts';
+import type {
+  AlertPhase,
+  ArrivalOrigin,
+  ArrivalPage,
+  IncidentArrival,
+  IncidentDetail,
+  IncidentFilters,
+  Telemetry,
+} from '@/dashboard/domain/dashboard-types.ts';
 import { InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
 import { encodeCursor, filterFingerprint } from '@/dashboard/domain/dashboard-cursor.ts';
 import { INCIDENT_ARRIVAL_PAGE_LIMIT } from '@/dashboard/domain/dashboard-arrivals.ts';
@@ -128,9 +136,7 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
     const f = input.filters;
     const extra: SQL[] = [];
     if (input.cursor !== null) {
-      extra.push(
-        sql`("i"."opened_at", "i"."id") < (${input.cursor.openedAt}::timestamptz, ${input.cursor.id}::uuid)`,
-      );
+      extra.push(sql`("i"."opened_at", "i"."id") < (${input.cursor.openedAt}::timestamptz, ${input.cursor.id}::uuid)`);
     }
     interface ListRow extends Record<string, unknown> {
       id: string;
@@ -161,7 +167,12 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
       alertIds.length === 0
         ? []
         : await this.db
-            .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
+            .select({
+              alertId: alerts.alertId,
+              isClosed: alerts.isClosed,
+              alertType: alerts.alertType,
+              raw: alerts.raw,
+            })
             .from(alerts)
             .where(inArray(alerts.alertId, alertIds));
     const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
@@ -281,7 +292,10 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
   }
 
   /** Filas de exportación (R4): mismas condiciones que lista/KPIs, más recientes primero. */
-  async listExportRows(filters: IncidentFilters, limit: number): Promise<{ rows: ExportSourceRow[]; hasMore: boolean }> {
+  async listExportRows(
+    filters: IncidentFilters,
+    limit: number,
+  ): Promise<{ rows: ExportSourceRow[]; hasMore: boolean }> {
     interface BaseRow extends Record<string, unknown> {
       id: string;
       status: string;
@@ -311,7 +325,12 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
       alertIds.length === 0
         ? []
         : await this.db
-            .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
+            .select({
+              alertId: alerts.alertId,
+              isClosed: alerts.isClosed,
+              alertType: alerts.alertType,
+              raw: alerts.raw,
+            })
             .from(alerts)
             .where(inArray(alerts.alertId, alertIds));
     const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
@@ -332,7 +351,10 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
           SELECT DISTINCT ON ("incident_id") "incident_id" AS "incidentId",
                  "actor_user_id" AS "actorId", "occurred_at" AS "occurredAt", "detail" AS "detail"
           FROM "incident_events"
-          WHERE "incident_id" IN ${sql`(${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`} AND "kind" = ${kind}
+          WHERE "incident_id" IN ${sql`(${sql.join(
+            ids.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})`} AND "kind" = ${kind}
           ORDER BY "incident_id", "occurred_at" DESC NULLS LAST, "id" DESC
         `)
       ).rows;
@@ -343,11 +365,16 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
       latestBy('resolved'),
       latestBy('observation_added'),
     ]);
-    const actorIds = [...new Set([...attended.values()].map((r) => r.actorId).filter((id): id is string => id !== null))];
+    const actorIds = [
+      ...new Set([...attended.values()].map((r) => r.actorId).filter((id): id is string => id !== null)),
+    ];
     const emailByUser = new Map<string, string>();
     if (actorIds.length > 0) {
       const userRows = await this.db.execute<{ id: string; email: string }>(
-        sql`SELECT "id" AS "id", "email" AS "email" FROM "users" WHERE "id" IN ${sql`(${sql.join(actorIds.map((id) => sql`${id}::uuid`), sql`, `)})`}`,
+        sql`SELECT "id" AS "id", "email" AS "email" FROM "users" WHERE "id" IN ${sql`(${sql.join(
+          actorIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`}`,
       );
       for (const u of userRows.rows) emailByUser.set(u.id, u.email);
     }
@@ -379,7 +406,9 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
               ? null
               : (emailByUser.get(attendedRow.actorId) ?? null),
           resolvedAt:
-            resolvedRow?.occurredAt === undefined || resolvedRow.occurredAt === null ? null : asDate(resolvedRow.occurredAt),
+            resolvedRow?.occurredAt === undefined || resolvedRow.occurredAt === null
+              ? null
+              : asDate(resolvedRow.occurredAt),
           outcome: resolvedRow === undefined ? null : detailText(resolvedRow.detail, 'outcome'),
           closingNotes: resolvedRow === undefined ? null : detailText(resolvedRow.detail, 'closingNotes'),
           lastObservation: observedRow === undefined ? null : detailText(observedRow.detail, 'text'),
@@ -397,7 +426,12 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
     let phasesRaw: unknown = null;
     if (row.alertId !== null) {
       const alertRows = await this.db
-        .select({ alertType: alerts.alertType, isClosed: alerts.isClosed, occurredAt: alerts.occurredAt, raw: alerts.raw })
+        .select({
+          alertType: alerts.alertType,
+          isClosed: alerts.isClosed,
+          occurredAt: alerts.occurredAt,
+          raw: alerts.raw,
+        })
         .from(alerts)
         .where(eq(alerts.alertId, row.alertId))
         .orderBy(alerts.isClosed, alerts.occurredAt);
@@ -428,7 +462,9 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
     };
   }
 
-  async resolveTelemetryScope(id: string): Promise<{ deviceId: string; shipmentId: string | null; closedAt: Date | null } | null> {
+  async resolveTelemetryScope(
+    id: string,
+  ): Promise<{ deviceId: string; shipmentId: string | null; closedAt: Date | null } | null> {
     const rows = await this.db
       .select({ deviceId: incidents.deviceId, shipmentId: incidents.shipmentId, closedAt: incidents.closedAt })
       .from(incidents)
@@ -458,35 +494,36 @@ export class DrizzleDashboardRepository implements DashboardReader, IncidentExpo
     const page = rows.slice(0, INCIDENT_ARRIVAL_PAGE_LIMIT);
     const hasMore = rows.length > INCIDENT_ARRIVAL_PAGE_LIMIT;
     const ids = [...new Set(page.map((row) => row.incidentId))];
-    const incidentRows = ids.length === 0
-      ? []
-      : await this.db.select().from(incidents).where(inArray(incidents.id, ids));
+    const incidentRows =
+      ids.length === 0 ? [] : await this.db.select().from(incidents).where(inArray(incidents.id, ids));
     const byIncident = new Map(incidentRows.map((row) => [row.id, row]));
     const alertIds = [...new Set(incidentRows.map((row) => row.alertId).filter((id): id is string => id !== null))];
-    const alertRows = alertIds.length === 0
-      ? []
-      : await this.db
-        .select({ alertId: alerts.alertId, isClosed: alerts.isClosed, alertType: alerts.alertType, raw: alerts.raw })
-        .from(alerts)
-        .where(inArray(alerts.alertId, alertIds));
+    const alertRows =
+      alertIds.length === 0
+        ? []
+        : await this.db
+            .select({
+              alertId: alerts.alertId,
+              isClosed: alerts.isClosed,
+              alertType: alerts.alertType,
+              raw: alerts.raw,
+            })
+            .from(alerts)
+            .where(inArray(alerts.alertId, alertIds));
     const byAlert = new Map<string, Array<{ isClosed: boolean; alertType: string | null; raw: unknown }>>();
     for (const row of alertRows) {
       const list = byAlert.get(row.alertId) ?? [];
       list.push({ isClosed: row.isClosed, alertType: row.alertType, raw: row.raw });
       byAlert.set(row.alertId, list);
     }
-    const eventRows = ids.length === 0
-      ? []
-      : await this.db
-        .select({ incidentId: incidentEvents.incidentId, kind: incidentEvents.kind, detail: incidentEvents.detail })
-        .from(incidentEvents)
-        .where(
-          and(
-            inArray(incidentEvents.incidentId, ids),
-            inArray(incidentEvents.kind, ['opened', 'closed']),
-          ),
-        )
-        .orderBy(incidentEvents.incidentId, incidentEvents.id);
+    const eventRows =
+      ids.length === 0
+        ? []
+        : await this.db
+            .select({ incidentId: incidentEvents.incidentId, kind: incidentEvents.kind, detail: incidentEvents.detail })
+            .from(incidentEvents)
+            .where(and(inArray(incidentEvents.incidentId, ids), inArray(incidentEvents.kind, ['opened', 'closed'])))
+            .orderBy(incidentEvents.incidentId, incidentEvents.id);
     const originOf = (incidentId: string): ArrivalOrigin => {
       const first = eventRows.find((row) => row.incidentId === incidentId);
       const source = (first?.detail as Record<string, unknown> | null)?.['source'];

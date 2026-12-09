@@ -4,12 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Pool } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('alert-catalog-schema');
@@ -68,8 +63,14 @@ describe('R1: tabla alert_catalog con columnas y constraints', () => {
        WHERE conrelid = 'alert_catalog'::regclass AND contype = 'c'`,
     );
     const defs = (checks as Array<{ def: string }>).map((c) => c.def);
-    assert.ok(defs.some((d) => d.includes('critica') && d.includes('relevante') && d.includes('ordinaria')), 'falta CHECK de severity');
-    assert.ok(defs.some((d) => d.includes('response_target_minutes') && d.includes('0')), 'falta CHECK de response_target_minutes > 0');
+    assert.ok(
+      defs.some((d) => d.includes('critica') && d.includes('relevante') && d.includes('ordinaria')),
+      'falta CHECK de severity',
+    );
+    assert.ok(
+      defs.some((d) => d.includes('response_target_minutes') && d.includes('0')),
+      'falta CHECK de response_target_minutes > 0',
+    );
     const { rows: fks } = await pool.query(
       `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
        WHERE conrelid = 'alert_catalog'::regclass AND contype = 'f'`,
@@ -86,6 +87,9 @@ describe('R1: tabla alert_catalog con columnas y constraints', () => {
     assert.ok(existsSync(journalPath), 'existe el journal de migraciones');
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> };
     const tags = journal.entries.map((e) => e.tag);
-    assert.ok(tags.some((t) => t.includes('alert-catalog')), `journal sin migración alert-catalog: ${tags.join(',')}`);
+    assert.ok(
+      tags.some((t) => t.includes('alert-catalog')),
+      `journal sin migración alert-catalog: ${tags.join(',')}`,
+    );
   });
 });

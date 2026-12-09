@@ -16,10 +16,7 @@ export class CreateUser {
     this.audit = audit;
   }
 
-  async execute(
-    input: { email: string; password: string; role: string },
-    actorId: string,
-  ): Promise<AuthUser> {
+  async execute(input: { email: string; password: string; role: string }, actorId: string): Promise<AuthUser> {
     const email = typeof input.email === 'string' ? input.email.trim() : '';
     if (email === '' || !email.includes('@')) {
       throw new InvalidInputError('email inválido');

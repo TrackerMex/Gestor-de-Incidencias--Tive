@@ -65,9 +65,11 @@ describe('R3: ResolveAlertCatalogEntry materializa tipos desconocidos como pendi
 
   test('alertType nulo no materializa y devuelve todo nulo', async () => {
     const ensured: string[] = [];
-    const resolved = await new ResolveAlertCatalogEntry(repo(null, ensured), { readSeverity: () => 'critica' }).execute({
-      alertType: null,
-    });
+    const resolved = await new ResolveAlertCatalogEntry(repo(null, ensured), { readSeverity: () => 'critica' }).execute(
+      {
+        alertType: null,
+      },
+    );
     assert.deepEqual(ensured, []);
     assert.deepEqual(resolved, {
       alertType: null,
@@ -104,10 +106,12 @@ describe('R4: el campo personalizado prioriza la severidad manteniendo protocolo
 
   test('override sobre tipo desconocido usa el protocolo y la meta por defecto', async () => {
     const ensured: string[] = [];
-    const resolved = await new ResolveAlertCatalogEntry(repo(null, ensured), { readSeverity: () => 'critica' }).execute({
-      alertType: 'tipo-nuevo-xyz',
-      raw: { severity: 'critica' },
-    });
+    const resolved = await new ResolveAlertCatalogEntry(repo(null, ensured), { readSeverity: () => 'critica' }).execute(
+      {
+        alertType: 'tipo-nuevo-xyz',
+        raw: { severity: 'critica' },
+      },
+    );
     assert.deepEqual(ensured, ['tipo-nuevo-xyz']);
     assert.equal(resolved.severity, 'critica');
     assert.deepEqual(resolved.protocolSteps, [...DEFAULT_CATALOG_ENTRY.protocolSteps]);

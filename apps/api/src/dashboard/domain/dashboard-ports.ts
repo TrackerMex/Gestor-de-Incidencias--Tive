@@ -1,4 +1,12 @@
-import type { ArrivalPage, DashboardKpis, IncidentDetail, IncidentFilter, IncidentFilters, IncidentSummary, Telemetry } from './dashboard-types.ts';
+import type {
+  ArrivalPage,
+  DashboardKpis,
+  IncidentDetail,
+  IncidentFilter,
+  IncidentFilters,
+  IncidentSummary,
+  Telemetry,
+} from './dashboard-types.ts';
 
 export type { ArrivalPage, DashboardKpis };
 
@@ -26,11 +34,7 @@ export interface DashboardReader {
   /** Altas posteriores a `after` (seq como decimal) en orden de creación; `null` = línea base. */
   listArrivals(after: string | null): Promise<ArrivalPage>;
   resolveTelemetryScope(id: string): Promise<TelemetryScope | null>;
-  readTelemetry(input: {
-    scope: TelemetryScope;
-    from: Date;
-    to: Date;
-  }): Promise<Omit<Telemetry, 'from' | 'to'>>;
+  readTelemetry(input: { scope: TelemetryScope; from: Date; to: Date }): Promise<Omit<Telemetry, 'from' | 'to'>>;
 }
 
 export interface ChangeListener {

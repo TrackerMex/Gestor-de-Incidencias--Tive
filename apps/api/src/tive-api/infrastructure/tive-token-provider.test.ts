@@ -11,7 +11,11 @@ interface ScriptedResponse {
   readonly body: unknown;
 }
 
-function makeTransport(script: ScriptedResponse[] = [{ status: 200, body: { access_token: 'tok-1', token_type: 'Bearer', expires_in: '3600' } }]): {
+function makeTransport(
+  script: ScriptedResponse[] = [
+    { status: 200, body: { access_token: 'tok-1', token_type: 'Bearer', expires_in: '3600' } },
+  ],
+): {
   fetchFn: FetchFn;
   calls: Array<{ url: string; form: Record<string, string> }>;
 } {
@@ -24,9 +28,7 @@ function makeTransport(script: ScriptedResponse[] = [{ status: 200, body: { acce
     }
     calls.push({ url, form });
     const next = script[Math.min(calls.length - 1, script.length - 1)] as ScriptedResponse;
-    return Promise.resolve(
-      new Response(JSON.stringify(next.body), { status: next.status }),
-    );
+    return Promise.resolve(new Response(JSON.stringify(next.body), { status: next.status }));
   };
   return { fetchFn, calls };
 }
@@ -120,9 +122,7 @@ describe('R3: un solo token compartido, single-flight y renovación preventiva',
   test('llamadas concurrentes comparten una sola petición', async () => {
     const transport = makeTransport();
     const provider = providerWith(transport, makeClock());
-    const tokens = await Promise.all(
-      Array.from({ length: 5 }, () => provider.getToken()),
-    );
+    const tokens = await Promise.all(Array.from({ length: 5 }, () => provider.getToken()));
     assert.deepEqual(tokens, ['tok-1', 'tok-1', 'tok-1', 'tok-1', 'tok-1']);
     assert.equal(transport.calls.length, 1);
   });

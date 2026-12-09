@@ -105,7 +105,12 @@ const monitorUser = (overrides: Partial<StoredUser> = {}): StoredUser => ({
   ...overrides,
 });
 
-const authed = async (app: Hono, cookie: string | null, path: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<Response> =>
+const authed = async (
+  app: Hono,
+  cookie: string | null,
+  path: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+): Promise<Response> =>
   app.request(path, {
     method: init.method,
     headers: { ...(init.headers ?? {}), ...(cookie === null ? {} : { cookie }) },
@@ -132,8 +137,15 @@ describe('R2: POST /api/auth/login emite sesión firmada', () => {
   test('usuario inexistente o contraseña inválida → 401 genérico sin filtrar', async () => {
     const { deps } = makeDeps([monitorUser()]);
     const app = new Hono().route('/', createAuthRoutes(deps));
-    for (const body of [{ email: 'nadie@example.com', password: 'x'.repeat(20) }, { email: 'mon@example.com', password: 'otra-contraseña-1' }]) {
-      const res = await app.request('/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    for (const body of [
+      { email: 'nadie@example.com', password: 'x'.repeat(20) },
+      { email: 'mon@example.com', password: 'otra-contraseña-1' },
+    ]) {
+      const res = await app.request('/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       assert.equal(res.status, 401);
       const payload = (await res.json()) as Record<string, unknown>;
       assert.deepEqual(Object.keys(payload), ['error']);
@@ -145,9 +157,17 @@ describe('R2: POST /api/auth/login emite sesión firmada', () => {
   test('JSON inválido o campos ausentes → 400', async () => {
     const { deps } = makeDeps([monitorUser()]);
     const app = new Hono().route('/', createAuthRoutes(deps));
-    const bad = await app.request('/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{mal' });
+    const bad = await app.request('/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{mal',
+    });
     assert.equal(bad.status, 400);
-    const missing = await app.request('/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'mon@example.com' }) });
+    const missing = await app.request('/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'mon@example.com' }),
+    });
     assert.equal(missing.status, 400);
   });
 
@@ -216,8 +236,12 @@ describe('R4: requireAuth rechaza sin sesión y relee el usuario vigente', () =>
     stored.role = 'monitorista';
     const res = await authed(app, cookie, '/me');
     assert.equal(res.status, 200);
-    assert.deepEqual((await res.json() as Record<string, unknown>)['role'], 'monitorista');
-    const denied = await authed(app, cookie, '/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'x@y.zz', password: 'secreta-123456', role: 'monitorista' }) });
+    assert.deepEqual(((await res.json()) as Record<string, unknown>)['role'], 'monitorista');
+    const denied = await authed(app, cookie, '/users', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'x@y.zz', password: 'secreta-123456', role: 'monitorista' }),
+    });
     assert.equal(denied.status, 403);
   });
 });
@@ -230,7 +254,11 @@ describe('R5: requirePermission aplica la matriz (monitorista vs admin)', () => 
     const cookie = cookieOf(login);
     assert.ok(cookie !== null);
     const before = db.users.length;
-    const res = await authed(app, cookie, '/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nuevo@example.com', password: 'secreta-9999', role: 'monitorista' }) });
+    const res = await authed(app, cookie, '/users', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'nuevo@example.com', password: 'secreta-9999', role: 'monitorista' }),
+    });
     assert.equal(res.status, 403);
     assert.equal(db.users.length, before);
   });
@@ -273,10 +301,22 @@ describe('R7: gestión de usuarios por admin', () => {
     const { deps } = makeDeps([adminUser(), monitorUser()]);
     const app = new Hono().route('/', createAuthRoutes(deps));
     const cookie = await loginAdmin(app);
-    const dup = await authed(app, cookie, '/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'MON@example.com', password: 'secreta-12345678', role: 'monitorista' }) });
+    const dup = await authed(app, cookie, '/users', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'MON@example.com', password: 'secreta-12345678', role: 'monitorista' }),
+    });
     assert.equal(dup.status, 409);
-    for (const body of [{ email: 'a@b.c', password: 'corta', role: 'monitorista' }, { email: 'a@b.c', password: 'suficiente-12345678', role: 'root' }, { email: 'no-email', password: 'suficiente-12345678', role: 'admin' }]) {
-      const bad = await authed(app, cookie, '/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    for (const body of [
+      { email: 'a@b.c', password: 'corta', role: 'monitorista' },
+      { email: 'a@b.c', password: 'suficiente-12345678', role: 'root' },
+      { email: 'no-email', password: 'suficiente-12345678', role: 'admin' },
+    ]) {
+      const bad = await authed(app, cookie, '/users', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       assert.equal(bad.status, 400, JSON.stringify(body));
     }
   });
@@ -285,11 +325,19 @@ describe('R7: gestión de usuarios por admin', () => {
     const { deps, db } = makeDeps([adminUser(), monitorUser()]);
     const app = new Hono().route('/', createAuthRoutes(deps));
     const cookie = await loginAdmin(app);
-    const res = await authed(app, cookie, '/users/u-mon/role', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'admin' }) });
+    const res = await authed(app, cookie, '/users/u-mon/role', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'admin' }),
+    });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { id: 'u-mon', email: 'mon@example.com', role: 'admin' });
     assert.equal(db.logs.filter((l) => (l as Record<string, unknown>)['action'] === 'users:change-role').length, 1);
-    const missing = await authed(app, cookie, '/users/nope/role', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'admin' }) });
+    const missing = await authed(app, cookie, '/users/nope/role', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'admin' }),
+    });
     assert.equal(missing.status, 404);
   });
 });
@@ -300,11 +348,27 @@ describe('R9 (rutas): cuerpos de error genéricos sin secretos', () => {
     const app = new Hono().route('/', createAuthRoutes(deps));
     const bodies: string[] = [];
     bodies.push(await (await app.request('/me')).text());
-    bodies.push(await (await app.request('/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'x@y.zz', password: 'SECRETO-MARCADOR-xyz' }) })).text());
+    bodies.push(
+      await (
+        await app.request('/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: 'x@y.zz', password: 'SECRETO-MARCADOR-xyz' }),
+        })
+      ).text(),
+    );
     const login = await loginAs(app, 'mon@example.com', 'mon-12345678');
     const cookie = cookieOf(login);
     assert.ok(cookie !== null);
-    bodies.push(await (await authed(app, cookie, '/users/u-mon/role', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'admin' }) })).text());
+    bodies.push(
+      await (
+        await authed(app, cookie, '/users/u-mon/role', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ role: 'admin' }),
+        })
+      ).text(),
+    );
     for (const body of bodies) {
       assert.equal(body.includes('SECRETO-MARCADOR-xyz'), false);
       assert.equal(body.includes('password'), false);
@@ -315,8 +379,12 @@ describe('R9 (rutas): cuerpos de error genéricos sin secretos', () => {
 
 /** Cookie firmada expirada construida a mano (sin depender del reloj del servicio). */
 function signExpiredCookie(secret: string): string {
-  const payload = Buffer.from(JSON.stringify({ sub: 'u-mon', role: 'monitorista', exp: 1 }), 'utf8').toString('base64url');
-  const sig = createHmac('sha256', Buffer.from(secret, 'utf8')).update(Buffer.from(payload, 'base64url')).digest('base64url');
+  const payload = Buffer.from(JSON.stringify({ sub: 'u-mon', role: 'monitorista', exp: 1 }), 'utf8').toString(
+    'base64url',
+  );
+  const sig = createHmac('sha256', Buffer.from(secret, 'utf8'))
+    .update(Buffer.from(payload, 'base64url'))
+    .digest('base64url');
   return `${payload}.${sig}`;
 }
 

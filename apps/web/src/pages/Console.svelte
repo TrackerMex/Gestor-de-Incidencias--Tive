@@ -1,6 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, type IncidentPage } from '@/lib/api.ts';
+  import {
+    getCatalog,
+    getIncidents,
+    getKpis,
+    downloadExport,
+    type DashboardKpis,
+    type IncidentPage,
+  } from '@/lib/api.ts';
   import { isEditableTarget, resolveShortcut } from '@/lib/shortcuts.ts';
   import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '@/lib/types.ts';
@@ -22,7 +29,16 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     presentation?: 'full' | 'history-only' | 'detail-only';
     onDetailBack?: (() => void) | undefined;
   }
-  let { filter, search, reloadToken, selectedId, onNavigate, history, presentation = 'full', onDetailBack }: Props = $props();
+  let {
+    filter,
+    search,
+    reloadToken,
+    selectedId,
+    onNavigate,
+    history,
+    presentation = 'full',
+    onDetailBack,
+  }: Props = $props();
 
   type State =
     | { kind: 'loading'; items: IncidentSummary[] }
@@ -221,13 +237,12 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     exporting = true;
     try {
       const { truncated } = await downloadExport(exportParams());
-      exportNotice = truncated
-        ? 'Exportación truncada a las 5000 más recientes'
-        : 'Exportación descargada';
+      exportNotice = truncated ? 'Exportación truncada a las 5000 más recientes' : 'Exportación descargada';
     } catch (error) {
-      exportError = (error as { status?: number }).status === 401
-        ? 'Inicia sesión para exportar'
-        : 'No se pudo exportar · Reintentar';
+      exportError =
+        (error as { status?: number }).status === 401
+          ? 'Inicia sesión para exportar'
+          : 'No se pudo exportar · Reintentar';
     } finally {
       exporting = false;
     }
@@ -329,8 +344,14 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || session.loginOpen ||
-        document.querySelector('dialog[open]') !== null) return;
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      session.loginOpen ||
+      document.querySelector('dialog[open]') !== null
+    )
+      return;
     const selected = selectedItem();
     const action = resolveShortcut(event.key, {
       inField: isEditableTarget(event.target),
@@ -342,7 +363,10 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     event.preventDefault();
     if (action === 'next') {
       const ids = items.map((item) => item.id);
-      const next = selectedId === null ? ids[0] : (ids[(ids.indexOf(selectedId) + 1) % Math.max(ids.length, 1)] as string | undefined);
+      const next =
+        selectedId === null
+          ? ids[0]
+          : (ids[(ids.indexOf(selectedId) + 1) % Math.max(ids.length, 1)] as string | undefined);
       if (next !== undefined) onNavigate(`/incidents/${next}`);
     } else if (action === 'prev') {
       const ids = items.map((item) => item.id);
@@ -475,176 +499,232 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-<div class={`console ${selectedId === null ? 'no-selection' : 'has-selection'}`} class:single-pane={presentation !== 'full'}>
+<div
+  class={`console ${selectedId === null ? 'no-selection' : 'has-selection'}`}
+  class:single-pane={presentation !== 'full'}
+>
   {#if presentation !== 'detail-only'}<KpiStrip {kpis} error={kpisError} />{/if}
 
   <div class="console-cols">
     {#if presentation !== 'detail-only'}
-    <section aria-label="Cola de incidencias" class="col-queue">
-      <section aria-label="Histórico" class="queue-panel">
-        <div class="queue-head">
-          <h2>Cola de atención</h2>
-          <span class="queue-sub">Severidad · antigüedad</span>
-        </div>
-        <label class="queue-search">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-          <span class="sr">Buscar incidencias</span>
-          <input type="search" name="q" id="cola-buscar" bind:value={q} placeholder="Rastreador, envío, ID o ubicación" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); syncUrl(); } }} />
-        </label>
-        <div class="chip-row">
-          {#if history}
-            <div role="group" aria-label="Filtrar por estado">
-              {#each FILTERS as [value, label]}
-                <button type="button" class="chip" aria-current={statusFromUrl === value ? 'true' : 'false'} onclick={() => setFilter(value)}>
-                  {label}
+      <section aria-label="Cola de incidencias" class="col-queue">
+        <section aria-label="Histórico" class="queue-panel">
+          <div class="queue-head">
+            <h2>Cola de atención</h2>
+            <span class="queue-sub">Severidad · antigüedad</span>
+          </div>
+          <label class="queue-search">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
+            >
+            <span class="sr">Buscar incidencias</span>
+            <input
+              type="search"
+              name="q"
+              id="cola-buscar"
+              bind:value={q}
+              placeholder="Rastreador, envío, ID o ubicación"
+              onkeydown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  syncUrl();
+                }
+              }}
+            />
+          </label>
+          <div class="chip-row">
+            {#if history}
+              <div role="group" aria-label="Filtrar por estado">
+                {#each FILTERS as [value, label]}
+                  <button
+                    type="button"
+                    class="chip"
+                    aria-current={statusFromUrl === value ? 'true' : 'false'}
+                    onclick={() => setFilter(value)}
+                  >
+                    {label}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+            <div role="group" aria-label="Vistas guardadas" class="views-pills">
+              {#each VIEWS as [value, label]}
+                {@const count = viewCounts[value] ?? null}
+                <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                  <span>{label}</span>{#if count !== null}<span class="mono chip-count">{count}</span>{/if}
                 </button>
               {/each}
             </div>
+          </div>
+          <p class="active-criterion" role="status">
+            {#if view.kind === 'ready'}
+              {items.length} en lista{#if viewChip !== 'all'}
+                · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''}
+                · con búsqueda{/if}{#if statusFromUrl !== ''}
+                · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
+            {:else}
+              Criterio aplicado a la cola
+            {/if}
+          </p>
+
+          {#if history}
+            <form aria-label="Filtros combinables" onsubmit={applyFilters}>
+              <details>
+                <summary>Filtros avanzados</summary>
+                <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
+                <label
+                  >Severidad
+                  <select name="severity" bind:value={severity}>
+                    <option value="">Todas</option>
+                    <option value="critica">Crítica</option>
+                    <option value="relevante">Relevante</option>
+                    <option value="ordinaria">Ordinaria</option>
+                  </select>
+                </label>
+                <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
+                <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
+                <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
+                <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
+                <button type="submit">Aplicar filtros</button>
+                <button type="button" onclick={clearFilters}>Limpiar</button>
+              </details>
+            </form>
           {/if}
-          <div role="group" aria-label="Vistas guardadas" class="views-pills">
-            {#each VIEWS as [value, label]}
-              {@const count = viewCounts[value] ?? null}
-              <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
-                <span>{label}</span>{#if count !== null}<span class="mono chip-count">{count}</span>{/if}
-              </button>
-            {/each}
-          </div>
-        </div>
-        <p class="active-criterion" role="status">
-          {#if view.kind === 'ready'}
-            {items.length} en lista{#if viewChip !== 'all'} · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''} · con búsqueda{/if}{#if statusFromUrl !== ''} · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
-          {:else}
-            Criterio aplicado a la cola
+
+          {#if session.user !== null}
+            <div class="export-row">
+              <button type="button" class="ghost export-btn" onclick={() => void exportExcel()} disabled={exporting}
+                >Exportar Excel</button
+              >
+            </div>
           {/if}
-        </p>
+          {#if exportNotice !== null}<p role="status">{exportNotice}</p>{/if}
+          {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
+        </section>
 
-        {#if history}
-          <form aria-label="Filtros combinables" onsubmit={applyFilters}>
-            <details>
-              <summary>Filtros avanzados</summary>
-              <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
-              <label>Severidad
-                <select name="severity" bind:value={severity}>
-                  <option value="">Todas</option>
-                  <option value="critica">Crítica</option>
-                  <option value="relevante">Relevante</option>
-                  <option value="ordinaria">Ordinaria</option>
-                </select>
-              </label>
-              <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
-              <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
-              <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
-              <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
-              <button type="submit">Aplicar filtros</button>
-              <button type="button" onclick={clearFilters}>Limpiar</button>
-            </details>
-          </form>
-        {/if}
-
-        {#if session.user !== null}
-          <div class="export-row">
-            <button type="button" class="ghost export-btn" onclick={() => void exportExcel()} disabled={exporting}>Exportar Excel</button>
-          </div>
-        {/if}
-        {#if exportNotice !== null}<p role="status">{exportNotice}</p>{/if}
-        {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
-      </section>
-
-      <section aria-label="Lista de incidencias">
-        {#if pillId !== null}
-          <div class="new-arrival-pill">
-            <button type="button" class="chip" onclick={() => goPill()}>Nueva incidencia</button>
-          </div>
-        {/if}
-        {#if view.kind === 'loading' && view.items.length === 0}
-          <p>Cargando…</p>
-        {:else if view.kind === 'error' && view.items.length === 0}
-          <p>{view.message}</p>
-          <button onclick={retry}>Reintentar</button>
-        {:else}
-          {#if view.kind === 'error'}
-            <p>{view.message} (puede estar desactualizado)</p>
+        <section aria-label="Lista de incidencias">
+          {#if pillId !== null}
+            <div class="new-arrival-pill">
+              <button type="button" class="chip" onclick={() => goPill()}>Nueva incidencia</button>
+            </div>
+          {/if}
+          {#if view.kind === 'loading' && view.items.length === 0}
+            <p>Cargando…</p>
+          {:else if view.kind === 'error' && view.items.length === 0}
+            <p>{view.message}</p>
             <button onclick={retry}>Reintentar</button>
-          {/if}
-          {#if items.length === 0}
-            <p>Sin incidencias</p>
           {:else}
-            <ul>
-              {#each items as item (item.id)}
-                {@const age = ageText(item)}
-                {@const owner = ownerOf(item)}
-                <li class="panel">
-                  <a
-                    href={`/incidents/${item.id}`}
-                    class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
-                    aria-label={item.id}
-                    aria-current={selectedId === item.id ? 'page' : undefined}
-                    onclick={(e) => { e.preventDefault(); onNavigate(`/incidents/${item.id}`); }}
-                  >
-                    <span class="row-top">
-                      {#if item.severity !== null}
-                        <span class={`sev sev-${item.severity.toUpperCase()}`}>{severityLabel(item.severity)}</span>
-                      {/if}
-                      <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
-                      <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{age.text}</span>
-                    </span>
-                    <span class="row-title">{typeLabel(item.alertType)}</span>
-                    <span class="row-meta mono">
-                      <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span>{#if item.shipmentId !== null}
-                        <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
-                      <span class="field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span>
-                    </span>
-                    <span class="row-meta">
-                      {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
-                        <span>{statusLabel(item)}</span>
-                      {/if}
-                      <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
-                      {#if item.simulation}<span class="tag-sim">Simulación</span>{/if}
-                      {#if item.status === 'open' && item.closedAt !== null}
-                        <span class="tag-cond" title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva">Condición cerrada</span>
-                      {/if}
-                      {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
-                    </span>
-                    <span class="sr">{item.id}</span>
-                  </a>
-                </li>
-              {/each}
-            </ul>
-            {#if view.kind === 'ready' && view.page.nextCursor !== null}
-              <button onclick={more}>Siguiente</button>
+            {#if view.kind === 'error'}
+              <p>{view.message} (puede estar desactualizado)</p>
+              <button onclick={retry}>Reintentar</button>
+            {/if}
+            {#if items.length === 0}
+              <p>Sin incidencias</p>
+            {:else}
+              <ul>
+                {#each items as item (item.id)}
+                  {@const age = ageText(item)}
+                  {@const owner = ownerOf(item)}
+                  <li class="panel">
+                    <a
+                      href={`/incidents/${item.id}`}
+                      class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
+                      aria-label={item.id}
+                      aria-current={selectedId === item.id ? 'page' : undefined}
+                      onclick={(e) => {
+                        e.preventDefault();
+                        onNavigate(`/incidents/${item.id}`);
+                      }}
+                    >
+                      <span class="row-top">
+                        {#if item.severity !== null}
+                          <span class={`sev sev-${item.severity.toUpperCase()}`}>{severityLabel(item.severity)}</span>
+                        {/if}
+                        <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
+                        <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
+                          ><svg
+                            aria-hidden="true"
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.4"
+                            stroke-linecap="round"
+                            ><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg
+                          >{age.text}</span
+                        >
+                      </span>
+                      <span class="row-title">{typeLabel(item.alertType)}</span>
+                      <span class="row-meta mono">
+                        <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span
+                        >{#if item.shipmentId !== null}
+                          <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                        <span class="field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span>
+                      </span>
+                      <span class="row-meta">
+                        {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
+                          <span>{statusLabel(item)}</span>
+                        {/if}
+                        <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
+                        {#if item.simulation}<span class="tag-sim">Simulación</span>{/if}
+                        {#if item.status === 'open' && item.closedAt !== null}
+                          <span
+                            class="tag-cond"
+                            title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
+                            >Condición cerrada</span
+                          >
+                        {/if}
+                        {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
+                      </span>
+                      <span class="sr">{item.id}</span>
+                    </a>
+                  </li>
+                {/each}
+              </ul>
+              {#if view.kind === 'ready' && view.page.nextCursor !== null}
+                <button onclick={more}>Siguiente</button>
+              {/if}
             {/if}
           {/if}
-        {/if}
+        </section>
       </section>
-    </section>
-
     {/if}
     {#if presentation !== 'history-only'}
-    <section aria-label="Detalle" class="col-detail">
-      {#if selectedId === null}
-        <div class="panel placeholder">
-          <p>Selecciona una incidencia de la cola para ver el detalle.</p>
-        </div>
-      {:else}
-        {#key selectedId}
-          {@const sel = selectedItem()}
-          {#if sel !== null}
-            {@const selOwner = ownerOf(sel)}
-            <section aria-label="Incidencia seleccionada" class="sel-strip panel">
-              {#if sel.severity !== null}
-                <span class={`sev sev-${sel.severity.toUpperCase()}`}>{severityLabel(sel.severity) ?? sel.severity}</span>
-              {/if}
-              <span class="mono sel-device">{sel.deviceId}</span>
-              <span class="sel-event">{typeLabel(sel.alertType)}</span>
-              <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
-              {#if sel.simulation}<span class="tag-sim">Simulación</span>{/if}
-            </section>
-          {/if}
-          <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
-        {/key}
-      {/if}
-    </section>
-
+      <section aria-label="Detalle" class="col-detail">
+        {#if selectedId === null}
+          <div class="panel placeholder">
+            <p>Selecciona una incidencia de la cola para ver el detalle.</p>
+          </div>
+        {:else}
+          {#key selectedId}
+            {@const sel = selectedItem()}
+            {#if sel !== null}
+              {@const selOwner = ownerOf(sel)}
+              <section aria-label="Incidencia seleccionada" class="sel-strip panel">
+                {#if sel.severity !== null}
+                  <span class={`sev sev-${sel.severity.toUpperCase()}`}
+                    >{severityLabel(sel.severity) ?? sel.severity}</span
+                  >
+                {/if}
+                <span class="mono sel-device">{sel.deviceId}</span>
+                <span class="sel-event">{typeLabel(sel.alertType)}</span>
+                <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
+                {#if sel.simulation}<span class="tag-sim">Simulación</span>{/if}
+              </section>
+            {/if}
+            <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
+          {/key}
+        {/if}
+      </section>
     {/if}
     {#if presentation === 'full'}
       <div class="col-context">
@@ -718,10 +798,18 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
       grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
     }
   }
-  .single-pane { padding: 0; }
-  .single-pane .console { padding: 0; }
-  .single-pane .console-cols { display: block; }
-  .single-pane .col-queue { display: flex; }
+  .single-pane {
+    padding: 0;
+  }
+  .single-pane .console {
+    padding: 0;
+  }
+  .single-pane .console-cols {
+    display: block;
+  }
+  .single-pane .col-queue {
+    display: flex;
+  }
   .col-queue {
     grid-area: cola;
     min-width: 0;
@@ -787,7 +875,9 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     color: var(--muted);
     margin-top: 10px;
     min-width: 0;
-    transition: border-color 140ms ease-out, background-color 140ms ease-out;
+    transition:
+      border-color 140ms ease-out,
+      background-color 140ms ease-out;
   }
   .queue-search:hover {
     background: var(--hover);
@@ -813,7 +903,9 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     gap: 6px;
     padding: 6px 12px;
     font-size: 13px;
-    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
   }
   .chip:hover {
     background: var(--hover);
@@ -870,7 +962,12 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     .sel-strip {
       animation: none;
     }
-    .chip, .queue-search, .export-btn, .q-row, .new-arrival-pill button, .col-queue button {
+    .chip,
+    .queue-search,
+    .export-btn,
+    .q-row,
+    .new-arrival-pill button,
+    .col-queue button {
       transition: none;
     }
     .chip:active {
@@ -1023,7 +1120,9 @@ import { getCatalog, getIncidents, getKpis, downloadExport, type DashboardKpis, 
     box-shadow: inset 4px 0 0 var(--accent);
   }
   .q-row[aria-current='page'].new-arrival {
-    box-shadow: inset 4px 0 0 var(--accent), inset 0 0 0 2px var(--accent);
+    box-shadow:
+      inset 4px 0 0 var(--accent),
+      inset 0 0 0 2px var(--accent);
   }
   .q-row:active {
     transform: none;

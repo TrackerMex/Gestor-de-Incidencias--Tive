@@ -72,11 +72,7 @@ describe('R5: el cuerpo debe ser un objeto JSON UTF-8 válido (parseo)', () => {
 
   test('arrays, escalares y null como raíz se rechazan', () => {
     for (const root of ['[]', '"x"', '42', 'null', 'true']) {
-      assert.equal(
-        parseJsonObject(new TextEncoder().encode(root)).ok,
-        false,
-        `debió rechazar ${root}`,
-      );
+      assert.equal(parseJsonObject(new TextEncoder().encode(root)).ok, false, `debió rechazar ${root}`);
     }
   });
 });

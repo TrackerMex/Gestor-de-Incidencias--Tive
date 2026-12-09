@@ -17,9 +17,7 @@ const DB_MARKER = 'MARKER-DB-FAIL password=s3cr3t user=tive';
 const DISK_MARKER = 'MARKER-DISK-FAIL /no/disk';
 
 const sign = (timestamp: string, raw: string): string => {
-  const v1 = createHmac('sha256', Buffer.from(SECRET, 'utf8'))
-    .update(`${timestamp}.${raw}`, 'utf8')
-    .digest('base64');
+  const v1 = createHmac('sha256', Buffer.from(SECRET, 'utf8')).update(`${timestamp}.${raw}`, 'utf8').digest('base64');
   return `t=${timestamp},v1=${v1}`;
 };
 
@@ -34,7 +32,18 @@ const assertClosedFields = (logs: IngestionLogEntry[]): void => {
       assert.ok(ALLOWED_KEYS.includes(key), `campo no permitido en logs: ${key}`);
     }
     assert.ok(
-      ['stored', 'spooled', 'rejected_auth', 'rejected_validation', 'rejected_limit', 'disabled', 'both_failed', 'recovered', 'recovery_failed', 'spool_corrupt'].includes(entry.category),
+      [
+        'stored',
+        'spooled',
+        'rejected_auth',
+        'rejected_validation',
+        'rejected_limit',
+        'disabled',
+        'both_failed',
+        'recovered',
+        'recovery_failed',
+        'spool_corrupt',
+      ].includes(entry.category),
       `categoría no cerrada: ${entry.category}`,
     );
   }
@@ -76,15 +85,11 @@ describe('R10: ni respuestas ni logs exponen payload, firma, secretos o errores 
 
     // 413 con payload que lleva marcador.
     const big = `{"m":"${PAYLOAD_MARKER}","p":"${'x'.repeat(1_048_576)}"}`;
-    const r413 = await route.request(
-      post(big, { 'x-tive-signature': sign('2026-12-07 12:00:00Z', big) }),
-    );
+    const r413 = await route.request(post(big, { 'x-tive-signature': sign('2026-12-07 12:00:00Z', big) }));
     bodies.push(await r413.text());
 
     // 200 con payload que lleva marcador (el store falla → spool falla → 500).
-    const r500 = await route.request(
-      post(marked, { 'x-tive-signature': sign('2026-12-07 12:00:00Z', marked) }),
-    );
+    const r500 = await route.request(post(marked, { 'x-tive-signature': sign('2026-12-07 12:00:00Z', marked) }));
     bodies.push(await r500.text());
 
     assert.deepEqual([r401.status, r400.status, r413.status, r500.status], [401, 400, 413, 500]);

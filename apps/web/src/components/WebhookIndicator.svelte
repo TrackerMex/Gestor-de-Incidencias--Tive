@@ -28,7 +28,16 @@
     class:warn={tone === 'warn'}
     class:bad={tone === 'bad'}
     title={shown.absoluteMx ?? undefined}
-  ><span aria-hidden="true" class="wh-dot" style={tone === 'ok' ? 'background: var(--ok)' : tone === 'warn' ? 'background: var(--rel)' : 'background: var(--crit)'}></span><span>{main}</span>{#if rest !== ''}<span class="wh-time">· {rest}</span>{/if}</p>
+    ><span
+      aria-hidden="true"
+      class="wh-dot"
+      style={tone === 'ok'
+        ? 'background: var(--ok)'
+        : tone === 'warn'
+          ? 'background: var(--rel)'
+          : 'background: var(--crit)'}
+    ></span><span>{main}</span>{#if rest !== ''}<span class="wh-time">· {rest}</span>{/if}</p
+  >
 {/if}
 
 <style>
@@ -48,7 +57,9 @@
     min-height: 32px;
     box-sizing: border-box;
     overflow: hidden;
-    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
   }
   .wh-pill span:not(.wh-dot):not(.wh-time) {
     flex: 1 1 auto;

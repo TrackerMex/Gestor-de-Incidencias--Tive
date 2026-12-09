@@ -20,11 +20,33 @@ test.describe('R7: lista y filtro navegable', () => {
   test.beforeAll(async () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
-    const incidents: Array<{ id: string; status: 'open' | 'in_progress' | 'resolved'; deviceId: string; openedAt: string; closedAt?: string }> = [
-      { id: OPEN_CLOSED, status: 'open' as const, deviceId: 'dev-oc', openedAt: '2026-12-03T12:00:00.000Z', closedAt: '2026-12-04T12:00:00.000Z' },
-      { id: '33333333-3333-4333-8333-333333333333', status: 'in_progress' as const, deviceId: 'dev-ip', openedAt: '2026-12-02T12:00:00.000Z' },
+    const incidents: Array<{
+      id: string;
+      status: 'open' | 'in_progress' | 'resolved';
+      deviceId: string;
+      openedAt: string;
+      closedAt?: string;
+    }> = [
+      {
+        id: OPEN_CLOSED,
+        status: 'open' as const,
+        deviceId: 'dev-oc',
+        openedAt: '2026-12-03T12:00:00.000Z',
+        closedAt: '2026-12-04T12:00:00.000Z',
+      },
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        status: 'in_progress' as const,
+        deviceId: 'dev-ip',
+        openedAt: '2026-12-02T12:00:00.000Z',
+      },
       // Instante UTC cuya fecha en México es el día anterior (2026-11-30).
-      { id: '44444444-4444-4444-8444-444444444444', status: 'resolved' as const, deviceId: 'dev-mx', openedAt: '2026-12-01T05:30:00.000Z' },
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        status: 'resolved' as const,
+        deviceId: 'dev-mx',
+        openedAt: '2026-12-01T05:30:00.000Z',
+      },
     ];
     for (let i = 0; i < 26; i += 1) {
       incidents.push({
@@ -89,7 +111,10 @@ test.describe('R7: lista y filtro navegable', () => {
     await expect(page.getByText('2026-11-30', { exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: '44444444-4444-4444-8444-444444444444' }).click();
     await expect(page.getByLabel('Detalle de la incidencia').getByText(/Recibida 2026-11-30 23:30:00/)).toBeVisible();
-    const rows = await queryDb(dbUrl, `SELECT opened_at FROM incidents WHERE id = '44444444-4444-4444-8444-444444444444'`);
+    const rows = await queryDb(
+      dbUrl,
+      `SELECT opened_at FROM incidents WHERE id = '44444444-4444-4444-8444-444444444444'`,
+    );
     expect(((rows[0] as Record<string, unknown>)['opened_at'] as Date).toISOString()).toContain('2026-12-01');
   });
 });

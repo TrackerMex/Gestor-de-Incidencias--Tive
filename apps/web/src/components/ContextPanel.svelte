@@ -2,7 +2,7 @@
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
   import { getIncident, getTelemetry } from '@/lib/api.ts';
-import type { Telemetry } from '@/lib/types.ts';
+  import type { Telemetry } from '@/lib/types.ts';
   import { formatMxDateTime } from '@/lib/format-mx.ts';
   import type { AlertPhase, AlertSeverity } from '@/lib/types.ts';
 
@@ -117,18 +117,33 @@ import type { Telemetry } from '@/lib/types.ts';
   {:else if view.kind === 'loading'}
     <p>Cargando mapa…</p>
   {:else if view.kind === 'error'}
-    <p>No se pudo cargar el mapa · <button onclick={() => incidentId !== null && void load(incidentId)}>Reintentar</button></p>
+    <p
+      >No se pudo cargar el mapa · <button onclick={() => incidentId !== null && void load(incidentId)}
+        >Reintentar</button
+      ></p
+    >
   {:else if view.location === null}
     <p>Ubicación no disponible</p>
   {:else}
     {@const osmUrl = `https://www.openstreetmap.org/?mlat=${view.location.latitude}&mlon=${view.location.longitude}#map=13/${view.location.latitude}/${view.location.longitude}`}
     <div class="panel map-card">
       <div class="map-wrap">
-        <div bind:this={mapEl} class="map-leaf" role="img" aria-label="Mapa de la ubicación" data-lat={view.location.latitude} data-lng={view.location.longitude}></div>
+        <div
+          bind:this={mapEl}
+          class="map-leaf"
+          role="img"
+          aria-label="Mapa de la ubicación"
+          data-lat={view.location.latitude}
+          data-lng={view.location.longitude}
+        ></div>
         <div class="map-coords mono">Ubicación: {view.location.latitude}, {view.location.longitude}</div>
-        <a class="map-osm" href="https://www.openstreetmap.org/copyright" aria-label="OpenStreetMap contributors">© OpenStreetMap</a>
+        <a class="map-osm" href="https://www.openstreetmap.org/copyright" aria-label="OpenStreetMap contributors"
+          >© OpenStreetMap</a
+        >
       </div>
-      <p class="map-foot"><span>Mapa del envío</span> <a href={osmUrl} target="_blank" rel="noreferrer">Abrir mapa completo</a></p>
+      <p class="map-foot"
+        ><span>Mapa del envío</span> <a href={osmUrl} target="_blank" rel="noreferrer">Abrir mapa completo</a></p
+      >
     </div>
   {/if}
   {#if view.kind === 'ready'}
@@ -142,8 +157,14 @@ import type { Telemetry } from '@/lib/types.ts';
             <li>
               <span aria-hidden="true" class="tl-dot"></span>
               <span>
-                <span>{phase.isClosed ? 'Cierre' : 'Apertura'} · {phase.alertType === null ? 'sin tipo' : (alertLabels[phase.alertType] ?? phase.alertType)}</span>
-                <span class="mono"> · {phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span>
+                <span
+                  >{phase.isClosed ? 'Cierre' : 'Apertura'} · {phase.alertType === null
+                    ? 'sin tipo'
+                    : (alertLabels[phase.alertType] ?? phase.alertType)}</span
+                >
+                <span class="mono">
+                  · {phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span
+                >
               </span>
             </li>
           {/each}

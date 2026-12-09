@@ -24,24 +24,18 @@ const arrival = (seq: string, incidentId: string, simulation = false) => ({
 /** R4: selección automática de la última alta no simulada sin robar foco ni historial. */
 describe('R4: decideVisualSelect selecciona la última alta visible y libre', () => {
   test('alta libre y visible se selecciona', () => {
-    assert.deepEqual(
-      decideVisualSelect({ ...base, arrival: arrival('10', 'a') }),
-      { kind: 'select', incidentId: 'a' },
-    );
+    assert.deepEqual(decideVisualSelect({ ...base, arrival: arrival('10', 'a') }), { kind: 'select', incidentId: 'a' });
   });
 
   test('simulación se ignora aunque esté visible', () => {
-    assert.deepEqual(
-      decideVisualSelect({ ...base, arrival: arrival('10', 'a', true) }),
-      { kind: 'ignore' },
-    );
+    assert.deepEqual(decideVisualSelect({ ...base, arrival: arrival('10', 'a', true) }), { kind: 'ignore' });
   });
 
   test('recuperación tras desconexión no selecciona: resalta si visible', () => {
-    assert.deepEqual(
-      decideVisualSelect({ ...base, gap: true, arrival: arrival('10', 'a') }),
-      { kind: 'highlight', incidentId: 'a' },
-    );
+    assert.deepEqual(decideVisualSelect({ ...base, gap: true, arrival: arrival('10', 'a') }), {
+      kind: 'highlight',
+      incidentId: 'a',
+    });
   });
 
   test('alta de conciliación (api) no selecciona: resalta si visible', () => {
@@ -62,10 +56,10 @@ describe('R4: decideVisualSelect selecciona la última alta visible y libre', ()
   });
 
   test('sin detalle abierto no navega aunque esté libre y visible: resalta', () => {
-    assert.deepEqual(
-      decideVisualSelect({ ...base, hasSelection: false, arrival: arrival('10', 'a') }),
-      { kind: 'highlight', incidentId: 'a' },
-    );
+    assert.deepEqual(decideVisualSelect({ ...base, hasSelection: false, arrival: arrival('10', 'a') }), {
+      kind: 'highlight',
+      incidentId: 'a',
+    });
   });
 
   test('sin detalle abierto y fila oculta: píldora en vez de selección', () => {
@@ -86,10 +80,10 @@ describe('R4: decideVisualSelect selecciona la última alta visible y libre', ()
 /** R5: protege la interacción en curso sin selecciones atrasadas. */
 describe('R5: decideVisualSelect protege edición, diálogo y filtro', () => {
   test('foco en edición con fila visible: resalta sin seleccionar', () => {
-    assert.deepEqual(
-      decideVisualSelect({ ...base, editing: true, arrival: arrival('10', 'a') }),
-      { kind: 'highlight', incidentId: 'a' },
-    );
+    assert.deepEqual(decideVisualSelect({ ...base, editing: true, arrival: arrival('10', 'a') }), {
+      kind: 'highlight',
+      incidentId: 'a',
+    });
   });
 
   test('diálogo abierto con fila oculta: píldora con acceso explícito', () => {
@@ -100,10 +94,10 @@ describe('R5: decideVisualSelect protege edición, diálogo y filtro', () => {
   });
 
   test('fila fuera del filtro sin protección: píldora', () => {
-    assert.deepEqual(
-      decideVisualSelect({ ...base, visibleInQueue: false, arrival: arrival('10', 'a') }),
-      { kind: 'pill', incidentId: 'a' },
-    );
+    assert.deepEqual(decideVisualSelect({ ...base, visibleInQueue: false, arrival: arrival('10', 'a') }), {
+      kind: 'pill',
+      incidentId: 'a',
+    });
   });
 
   test('selección manual posterior cancela la pendiente en silencio', () => {

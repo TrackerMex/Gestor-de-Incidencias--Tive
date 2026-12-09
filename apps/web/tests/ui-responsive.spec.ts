@@ -19,8 +19,24 @@ test.describe('R8: consola responsive hasta 360px', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     await seedDashboard(dbUrl, {
-      incidents: [{ id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-r', openedAt: '2026-12-01T12:00:00.000Z', alertId: 'AL-R' }],
-      alerts: [{ alertId: 'AL-R', isClosed: false, deviceId: 'dev-r', occurredAt: '2026-12-01T12:00:00.000Z', alertType: 'TEMP_HIGH' }],
+      incidents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-r',
+          openedAt: '2026-12-01T12:00:00.000Z',
+          alertId: 'AL-R',
+        },
+      ],
+      alerts: [
+        {
+          alertId: 'AL-R',
+          isClosed: false,
+          deviceId: 'dev-r',
+          occurredAt: '2026-12-01T12:00:00.000Z',
+          alertType: 'TEMP_HIGH',
+        },
+      ],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));

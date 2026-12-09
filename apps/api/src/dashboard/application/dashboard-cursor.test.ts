@@ -63,7 +63,14 @@ describe('R1: cursor opaco ligado al conjunto de filtros', () => {
     );
     assert.equal(
       decodeCursor(
-        Buffer.from(JSON.stringify({ openedAt: '2026-12-01T12:00:00.000Z', id: '11111111-1111-4111-8111-111111111111', status: 'all' }), 'utf8').toString('base64url'),
+        Buffer.from(
+          JSON.stringify({
+            openedAt: '2026-12-01T12:00:00.000Z',
+            id: '11111111-1111-4111-8111-111111111111',
+            status: 'all',
+          }),
+          'utf8',
+        ).toString('base64url'),
         'all',
         fh,
       ),

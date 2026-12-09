@@ -21,11 +21,7 @@ export interface SeedAdminInput {
  * existe actualiza `passwordHash` (scrypt) y fuerza `role='admin'`.
  * Nunca registra ni devuelve secretos.
  */
-export async function seedAdmin(
-  db: DbClient,
-  passwords: PasswordHasher,
-  input: SeedAdminInput,
-): Promise<AuthUser> {
+export async function seedAdmin(db: DbClient, passwords: PasswordHasher, input: SeedAdminInput): Promise<AuthUser> {
   const email = input.adminEmail.trim();
   const repo = new DrizzleUserRepository(db);
   const existing = await repo.findByEmail(email.toLowerCase());
@@ -45,8 +41,7 @@ export async function seedAdmin(
 }
 
 const invokedAsScript =
-  process.argv[1] !== undefined &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (invokedAsScript) {
   const connectionString = process.env.DATABASE_URL?.trim() ?? '';

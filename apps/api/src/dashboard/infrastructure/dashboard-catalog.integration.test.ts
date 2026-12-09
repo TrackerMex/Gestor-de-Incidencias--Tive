@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { createDashboardRoutes } from './dashboard.routes.ts';
 import { DrizzleDashboardRepository } from './drizzle-dashboard-repository.ts';
 import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
@@ -80,7 +75,12 @@ describe('R5: el tablero enriquece con el catálogo sin sesión', () => {
     assert.equal(list.items.length, 3);
     const known = list.items.find((i) => i['id'] === '11111111-1111-4111-8111-111111111111');
     assert.deepEqual(
-      { severity: known?.['severity'], protocolSteps: known?.['protocolSteps'], responseTargetMinutes: known?.['responseTargetMinutes'], catalogPending: known?.['catalogPending'] },
+      {
+        severity: known?.['severity'],
+        protocolSteps: known?.['protocolSteps'],
+        responseTargetMinutes: known?.['responseTargetMinutes'],
+        catalogPending: known?.['catalogPending'],
+      },
       { severity: 'critica', protocolSteps: ['Paso 1', 'Paso 2'], responseTargetMinutes: 5, catalogPending: false },
     );
     const unknown = list.items.find((i) => i['id'] === '22222222-2222-4222-8222-222222222222');
@@ -93,10 +93,18 @@ describe('R5: el tablero enriquece con el catálogo sin sesión', () => {
     assert.ok(materialized !== null && materialized.isDefaultPending);
     const none = list.items.find((i) => i['id'] === '33333333-3333-4333-8333-333333333333');
     assert.deepEqual(
-      { severity: none?.['severity'], protocolSteps: none?.['protocolSteps'], responseTargetMinutes: none?.['responseTargetMinutes'], catalogPending: none?.['catalogPending'] },
+      {
+        severity: none?.['severity'],
+        protocolSteps: none?.['protocolSteps'],
+        responseTargetMinutes: none?.['responseTargetMinutes'],
+        catalogPending: none?.['catalogPending'],
+      },
       { severity: null, protocolSteps: [], responseTargetMinutes: null, catalogPending: false },
     );
-    const detail = (await (await app.request('/incidents/11111111-1111-4111-8111-111111111111')).json()) as Record<string, unknown>;
+    const detail = (await (await app.request('/incidents/11111111-1111-4111-8111-111111111111')).json()) as Record<
+      string,
+      unknown
+    >;
     assert.equal(detail['severity'], 'critica');
     assert.deepEqual(detail['protocolSteps'], ['Paso 1', 'Paso 2']);
     await clean();

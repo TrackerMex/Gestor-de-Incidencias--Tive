@@ -38,10 +38,7 @@ const withTimeout = async <T>(task: Promise<T>, ms: number): Promise<T> => {
  * `BothDestinationsFailedError`. Cualquier error del primario deriva al
  * respaldo (al menos una vez): la idempotencia la da `receipt_id` (R8).
  */
-export async function saveReception(
-  delivery: ReceivedDelivery,
-  deps: SaveReceptionDeps,
-): Promise<SaveOutcome> {
+export async function saveReception(delivery: ReceivedDelivery, deps: SaveReceptionDeps): Promise<SaveOutcome> {
   try {
     await withTimeout(deps.store.save(delivery), deps.dbTimeoutMs);
     deps.log.log({ receipt_id: delivery.receiptId, category: 'stored', httpStatus: 200 });

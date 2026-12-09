@@ -105,7 +105,9 @@ describe('R12: GET /api/incidents/:id/operations exige sesión y expone la proye
     const cookie = cookieFor(sessions, 'u-admin');
     const bad = await app.request('/api/incidents/no-uuid/operations', { headers: { cookie } });
     assert.equal(bad.status, 400);
-    const missing = await app.request('/api/incidents/22222222-2222-4222-8222-222222222222/operations', { headers: { cookie } });
+    const missing = await app.request('/api/incidents/22222222-2222-4222-8222-222222222222/operations', {
+      headers: { cookie },
+    });
     assert.equal(missing.status, 404);
   });
 });

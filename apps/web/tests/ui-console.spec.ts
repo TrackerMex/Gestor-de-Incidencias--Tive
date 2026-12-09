@@ -36,21 +36,83 @@ test.describe('ui-console: consola de operación', () => {
     );
     await seedDashboard(dbUrl, {
       incidents: [
-        { id: '11111111-1111-4111-8111-111111111111', status: 'open', deviceId: 'dev-a', openedAt: iso(NOW - 3 * HOUR), alertId: 'AL-1' },
-        { id: '22222222-2222-4222-8222-222222222222', status: 'resolved', deviceId: 'dev-b', openedAt: iso(NOW - 26 * HOUR), alertId: 'AL-2' },
-        { id: '33333333-3333-4333-8333-333333333333', status: 'in_progress', deviceId: 'dev-c', openedAt: iso(NOW - 26 * HOUR), alertId: 'AL-3' },
-        { id: '44444444-4444-4444-8444-444444444444', status: 'open', deviceId: 'dev-sim', openedAt: iso(NOW - 5 * HOUR), alertId: 'AL-SIM' },
-        { id: '55555555-5555-4555-8555-555555555555', status: 'open', deviceId: 'dev-cc', openedAt: iso(NOW - 30 * HOUR), closedAt: iso(NOW - 29 * HOUR), alertId: 'AL-4' },
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'open',
+          deviceId: 'dev-a',
+          openedAt: iso(NOW - 3 * HOUR),
+          alertId: 'AL-1',
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          status: 'resolved',
+          deviceId: 'dev-b',
+          openedAt: iso(NOW - 26 * HOUR),
+          alertId: 'AL-2',
+        },
+        {
+          id: '33333333-3333-4333-8333-333333333333',
+          status: 'in_progress',
+          deviceId: 'dev-c',
+          openedAt: iso(NOW - 26 * HOUR),
+          alertId: 'AL-3',
+        },
+        {
+          id: '44444444-4444-4444-8444-444444444444',
+          status: 'open',
+          deviceId: 'dev-sim',
+          openedAt: iso(NOW - 5 * HOUR),
+          alertId: 'AL-SIM',
+        },
+        {
+          id: '55555555-5555-4555-8555-555555555555',
+          status: 'open',
+          deviceId: 'dev-cc',
+          openedAt: iso(NOW - 30 * HOUR),
+          closedAt: iso(NOW - 29 * HOUR),
+          alertId: 'AL-4',
+        },
       ],
       alerts: [
-        { alertId: 'AL-1', isClosed: false, deviceId: 'dev-a', occurredAt: iso(NOW - 3 * HOUR), alertType: 'TEMP_HIGH' },
+        {
+          alertId: 'AL-1',
+          isClosed: false,
+          deviceId: 'dev-a',
+          occurredAt: iso(NOW - 3 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
         { alertId: 'AL-2', isClosed: true, deviceId: 'dev-b', occurredAt: iso(NOW - 26 * HOUR), alertType: 'otro' },
-        { alertId: 'AL-3', isClosed: false, deviceId: 'dev-c', occurredAt: iso(NOW - 26 * HOUR), alertType: 'TEMP_HIGH' },
-        { alertId: 'AL-SIM', isClosed: false, deviceId: 'dev-sim', occurredAt: iso(NOW - 5 * HOUR), alertType: 'TEMP_HIGH' },
-        { alertId: 'AL-4', isClosed: false, deviceId: 'dev-cc', occurredAt: iso(NOW - 30 * HOUR), alertType: 'TEMP_HIGH' },
+        {
+          alertId: 'AL-3',
+          isClosed: false,
+          deviceId: 'dev-c',
+          occurredAt: iso(NOW - 26 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
+        {
+          alertId: 'AL-SIM',
+          isClosed: false,
+          deviceId: 'dev-sim',
+          occurredAt: iso(NOW - 5 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
+        {
+          alertId: 'AL-4',
+          isClosed: false,
+          deviceId: 'dev-cc',
+          occurredAt: iso(NOW - 30 * HOUR),
+          alertType: 'TEMP_HIGH',
+        },
       ],
       readings: [
-        { deviceId: 'dev-a', entryTime: iso(NOW - 2 * HOUR), temperatureCelsius: 21.5, latitude: '19.43', longitude: '-99.13', address: 'Tepeji del Río, Hgo.' },
+        {
+          deviceId: 'dev-a',
+          entryTime: iso(NOW - 2 * HOUR),
+          temperatureCelsius: 21.5,
+          latitude: '19.43',
+          longitude: '-99.13',
+          address: 'Tepeji del Río, Hgo.',
+        },
       ],
     });
     await queryDb(dbUrl, `UPDATE alerts SET raw = '{"IsSimulation":true}' WHERE alert_id = 'AL-SIM'`);
@@ -62,7 +124,6 @@ test.describe('ui-console: consola de operación', () => {
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT, { AUTH_SESSION_SECRET: SECRET }));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
   });
-
 
   test.afterAll(async () => {
     await stopWeb?.();
@@ -120,20 +181,24 @@ test.describe('ui-console: consola de operación', () => {
     await expect(page.getByRole('button', { name: 'Abiertas' })).toBeVisible();
   });
 
-/** R2: filas de la cola con severidad, antigüedad, dueño y etiquetas. */
+  /** R2: filas de la cola con severidad, antigüedad, dueño y etiquetas. */
   test('R2: filas con badge de severidad, antigüedad, dueño y etiquetas', async ({ page }) => {
     await stubTiles(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/?status=open`);
     const queue = page.getByRole('region', { name: 'Cola de incidencias' });
     await expect(queue.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
-    const firstRow = page.locator('li', { has: page.getByRole('link', { name: '55555555-5555-4555-8555-555555555555' }) });
+    const firstRow = page.locator('li', {
+      has: page.getByRole('link', { name: '55555555-5555-4555-8555-555555555555' }),
+    });
     await expect(firstRow.getByText('Crítica', { exact: true })).toBeVisible();
     await expect(firstRow.getByText('Sin atender')).toBeVisible();
     await expect(firstRow.getByText(/hace \d+ (min|h|d)/)).toBeVisible();
     await expect(firstRow.getByText('Condición cerrada', { exact: true })).toBeVisible();
     await page.goto(`http://127.0.0.1:${WEB_PORT}/?view=simulations`);
-    const simRow = page.locator('li', { has: page.getByRole('link', { name: '44444444-4444-4444-8444-444444444444' }) });
+    const simRow = page.locator('li', {
+      has: page.getByRole('link', { name: '44444444-4444-4444-8444-444444444444' }),
+    });
     await expect(simRow.getByText('Simulación')).toBeVisible();
   });
 
@@ -169,8 +234,7 @@ test.describe('ui-console: consola de operación', () => {
     await expect(page.getByRole('button', { name: 'Atender', exact: true })).toHaveCount(0);
   });
 
-
-/** R4: deep link abre la consola con la incidencia seleccionada. */
+  /** R4: deep link abre la consola con la incidencia seleccionada. */
   test('R4: carga directa muestra cola, detalle, mapa y bitácora sin pasar por la lista', async ({ page }) => {
     await stubTiles(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -178,7 +242,9 @@ test.describe('ui-console: consola de operación', () => {
     await expect(page.getByRole('region', { name: 'Cola de incidencias' })).toBeVisible();
     await expect(page.getByRole('link', { name: '22222222-2222-4222-8222-222222222222' })).toBeVisible();
     await expect(page.getByText('Lectura de la alerta')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Contexto' }).getByRole('img', { name: 'Mapa de la ubicación' })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Contexto' }).getByRole('img', { name: 'Mapa de la ubicación' }),
+    ).toBeVisible();
     // En escritorio (≥1280 px) no hay botón Volver (maqueta): se vuelve por la cabecera.
     await page.getByRole('banner').getByRole('link', { name: 'Monitoreo' }).click();
     await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/`);
@@ -226,5 +292,3 @@ test.describe('ui-console: consola de operación', () => {
     await expect(page.getByRole('dialog', { name: 'Resolver incidencia' }).getByRole('heading')).toBeFocused();
   });
 });
-
-

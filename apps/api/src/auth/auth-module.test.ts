@@ -41,10 +41,15 @@ describe('R10: módulo auth en Clean Architecture con audit_log versionado', () 
 
   test('la matriz de permisos cubre H2 (monitorista y admin)', () => {
     assert.deepEqual([...ROLE_PERMISSIONS.monitorista].sort(), ['incidents:export', 'tive:alert:write', 'tive:read']);
-    assert.deepEqual(
-      [...ROLE_PERMISSIONS.admin].sort(),
-      ['audit:read', 'catalog:manage', 'incidents:export', 'tive:alert:write', 'tive:read', 'tive:sync:run', 'users:manage'],
-    );
+    assert.deepEqual([...ROLE_PERMISSIONS.admin].sort(), [
+      'audit:read',
+      'catalog:manage',
+      'incidents:export',
+      'tive:alert:write',
+      'tive:read',
+      'tive:sync:run',
+      'users:manage',
+    ]);
   });
 
   test('audit_log está en el esquema y en una migración versionada', () => {
@@ -55,7 +60,10 @@ describe('R10: módulo auth en Clean Architecture con audit_log versionado', () 
     const journal = JSON.parse(readFileSync(path.join(rootDrizzle, 'meta', '_journal.json'), 'utf8')) as {
       entries: Array<{ tag: string }>;
     };
-    assert.ok(journal.entries.some((e) => e.tag.includes('audit')), 'el journal no incluye la migración audit_log');
+    assert.ok(
+      journal.entries.some((e) => e.tag.includes('audit')),
+      'el journal no incluye la migración audit_log',
+    );
   });
 
   test('domain/ y application/ de auth no importan hono, pg ni infrastructure', () => {

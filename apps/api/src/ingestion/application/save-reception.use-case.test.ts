@@ -4,11 +4,7 @@ import type { ReceivedDelivery } from '@/ingestion/domain/received-delivery.ts';
 import { PrimaryUnavailableError, type ReceiptStore } from '@/ingestion/domain/receipt-store.ts';
 import { SpoolUnavailableError, type SpoolStore } from '@/ingestion/domain/spool-store.ts';
 import type { IngestionLogEntry } from '@/ingestion/domain/ingestion-log.ts';
-import {
-  BothDestinationsFailedError,
-  saveReception,
-  type SaveReceptionDeps,
-} from './save-reception.use-case.ts';
+import { BothDestinationsFailedError, saveReception, type SaveReceptionDeps } from './save-reception.use-case.ts';
 
 const delivery = (overrides: Partial<ReceivedDelivery> = {}): ReceivedDelivery => ({
   receiptId: 'd1111111-1111-1111-1111-111111111111',
@@ -100,9 +96,7 @@ describe('R6: el caso de uso respalda en disco si el primario falla o agota el p
     assert.equal(await saveReception(input, fakes.deps), 'spooled');
     assert.equal(fakes.spoolCalls.length, 1);
     assert.deepEqual(fakes.spoolCalls[0], input);
-    assert.deepEqual(fakes.logs, [
-      { receipt_id: input.receiptId, category: 'spooled', httpStatus: 200 },
-    ]);
+    assert.deepEqual(fakes.logs, [{ receipt_id: input.receiptId, category: 'spooled', httpStatus: 200 }]);
   });
 
   test('primario que nunca confirma: el plazo único deriva al respaldo', async () => {

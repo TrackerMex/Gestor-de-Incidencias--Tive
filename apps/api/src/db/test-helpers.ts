@@ -48,10 +48,7 @@ export async function dropScratchDb(dbUrl: string): Promise<void> {
 
 /** Ejecuta `db:migrate` contra la base indicada en un proceso hijo. Devuelve su exit code. */
 export function runDbMigrate(dbUrl: string): number {
-  const migrateScript = path.join(
-    path.dirname(fileURLToPath(import.meta.url)),
-    'migrate.ts',
-  );
+  const migrateScript = path.join(path.dirname(fileURLToPath(import.meta.url)), 'migrate.ts');
   const result = spawnSync(process.execPath, [...aliasHookArgs, migrateScript], {
     encoding: 'utf8',
     env: { ...process.env, DATABASE_URL: dbUrl },

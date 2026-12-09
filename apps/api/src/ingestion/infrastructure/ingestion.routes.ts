@@ -37,7 +37,13 @@ export function ingestionRoutes(deps: IngestionRouteDeps): Hono {
       log.log({ category: 'rejected_validation', httpStatus: 400 });
       return new Response(null, { status: 400 });
     }
-    if (!verifyTiveSignature({ secret: deps.secret, header: c.req.header('x-tive-signature') ?? null, rawBody: read.bytes })) {
+    if (
+      !verifyTiveSignature({
+        secret: deps.secret,
+        header: c.req.header('x-tive-signature') ?? null,
+        rawBody: read.bytes,
+      })
+    ) {
       log.log({ category: 'rejected_auth', httpStatus: 401 });
       return new Response(null, { status: 401 });
     }
@@ -46,10 +52,7 @@ export function ingestionRoutes(deps: IngestionRouteDeps): Hono {
       return new Response(null, { status: 400 });
     }
     try {
-      await saveReception(
-        { receiptId: randomUUID(), receivedAt, rawBody: read.bytes },
-        deps.ports,
-      );
+      await saveReception({ receiptId: randomUUID(), receivedAt, rawBody: read.bytes }, deps.ports);
       return new Response(null, { status: 200 });
     } catch {
       // Cualquier fallo aquí es BothDestinationsFailedError del caso de uso;

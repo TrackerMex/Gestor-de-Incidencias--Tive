@@ -4,7 +4,12 @@ import { GetCurrentUser } from '@/auth/application/get-current-user.use-case.ts'
 import type { OperatorActionStore } from '@/incidents/domain/operator-action-ports.ts';
 import type { OperationsReader } from '@/incidents/application/operations-reader.ts';
 import type { CatalogResolver } from '@/incidents/domain/operator-action-ports.ts';
-import { InvalidOperatorInputError, OperatorConflictError, OperatorForbiddenError, OperatorNotFoundError } from '@/incidents/domain/operator-action-errors.ts';
+import {
+  InvalidOperatorInputError,
+  OperatorConflictError,
+  OperatorForbiddenError,
+  OperatorNotFoundError,
+} from '@/incidents/domain/operator-action-errors.ts';
 import { AttendIncident } from '@/incidents/application/attend-incident.use-case.ts';
 import { ResolveIncident } from '@/incidents/application/resolve-incident.use-case.ts';
 import { AddObservation } from '@/incidents/application/add-observation.use-case.ts';
@@ -84,7 +89,13 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
         expectedStatus: body['expectedStatus'],
       });
       return c.json(
-        { operationId: result.receiptId, incidentId: c.req.param('id'), status: result.status, syncStatus: result.syncStatus, ...(result.syncReason === null ? {} : { syncReason: result.syncReason }) },
+        {
+          operationId: result.receiptId,
+          incidentId: c.req.param('id'),
+          status: result.status,
+          syncStatus: result.syncStatus,
+          ...(result.syncReason === null ? {} : { syncReason: result.syncReason }),
+        },
         result.syncStatus === 'pending' ? 202 : 200,
       );
     } catch (error) {
@@ -108,7 +119,13 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
         protocol: body['protocol'],
       });
       return c.json(
-        { operationId: result.receiptId, incidentId: c.req.param('id'), status: result.status, syncStatus: result.syncStatus, ...(result.syncReason === null ? {} : { syncReason: result.syncReason }) },
+        {
+          operationId: result.receiptId,
+          incidentId: c.req.param('id'),
+          status: result.status,
+          syncStatus: result.syncStatus,
+          ...(result.syncReason === null ? {} : { syncReason: result.syncReason }),
+        },
         result.syncStatus === 'pending' ? 202 : 200,
       );
     } catch (error) {
@@ -129,7 +146,13 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
         text: body['text'] as string,
       });
       return c.json(
-        { operationId: result.receiptId, eventId: result.eventId, text: body['text'], actor: { id: me.actor.userId, email: me.email, role: me.actor.role }, occurredAt: result.occurredAt.toISOString() },
+        {
+          operationId: result.receiptId,
+          eventId: result.eventId,
+          text: body['text'],
+          actor: { id: me.actor.userId, email: me.email, role: me.actor.role },
+          occurredAt: result.occurredAt.toISOString(),
+        },
         201,
       );
     } catch (error) {
@@ -150,7 +173,15 @@ export function createOperatorRoutes(deps: OperatorRouteDeps): Hono<AppEnv> {
         idempotencyKey: body.idempotencyKey,
         failedOperationId: body['failedOperationId'] as string,
       });
-      return c.json({ operationId: result.receiptId, incidentId: c.req.param('id'), status: result.status, syncStatus: result.syncStatus }, 202);
+      return c.json(
+        {
+          operationId: result.receiptId,
+          incidentId: c.req.param('id'),
+          status: result.status,
+          syncStatus: result.syncStatus,
+        },
+        202,
+      );
     } catch (error) {
       return toError(c, error);
     }

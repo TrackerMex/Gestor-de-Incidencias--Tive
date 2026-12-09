@@ -2,7 +2,11 @@ import { Hono } from 'hono';
 import type { ChangeFeed, DashboardReader } from '@/dashboard/domain/dashboard-ports.ts';
 import type { AuthActor } from '@/auth/domain/auth-types.ts';
 import type { SessionService, UserRepository } from '@/auth/domain/auth-ports.ts';
-import { DashboardNotFoundError, DashboardUnauthorizedError, InvalidDashboardInputError } from '@/dashboard/domain/dashboard-errors.ts';
+import {
+  DashboardNotFoundError,
+  DashboardUnauthorizedError,
+  InvalidDashboardInputError,
+} from '@/dashboard/domain/dashboard-errors.ts';
 import { ListIncidents } from '@/dashboard/application/list-incidents.use-case.ts';
 import { GetDashboardKpis } from '@/dashboard/application/get-dashboard-kpis.use-case.ts';
 import { ListIncidentArrivals } from '@/dashboard/application/list-incident-arrivals.use-case.ts';

@@ -63,11 +63,14 @@ describe('R9: configuración solo desde variables de entorno', () => {
 
   test('DATABASE_URL ausente o vacía lanza ConfigError que nombra la variable', () => {
     for (const env of [{}, { DATABASE_URL: '' }, { DATABASE_URL: '   ' }]) {
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /DATABASE_URL/);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /DATABASE_URL/);
+          return true;
+        },
+      );
     }
   });
 
@@ -79,13 +82,16 @@ describe('R9: configuración solo desde variables de entorno', () => {
       ['HEALTH_DB_TIMEOUT_MS', { DATABASE_URL, HEALTH_DB_TIMEOUT_MS: 'pronto' }],
     ];
     for (const [name, env] of cases) {
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, new RegExp(name));
-        const value = env[name] ?? '';
-        assert.equal(error.message.includes(value), false, `el mensaje incluye "${value}"`);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, new RegExp(name));
+          const value = env[name] ?? '';
+          assert.equal(error.message.includes(value), false, `el mensaje incluye "${value}"`);
+          return true;
+        },
+      );
     }
   });
 
@@ -142,12 +148,15 @@ describe('R3: sección opcional de ingesta (sin secreto la API arranca con el we
         TIVE_WEBHOOK_SECRET: 's3cret',
       };
       if (spool !== undefined) env['INGESTION_SPOOL_DIR'] = spool;
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /INGESTION_SPOOL_DIR/);
-        assert.equal(error.message.includes('s3cret'), false);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /INGESTION_SPOOL_DIR/);
+          assert.equal(error.message.includes('s3cret'), false);
+          return true;
+        },
+      );
     }
   });
 
@@ -184,13 +193,16 @@ describe('R3: sección opcional de ingesta (sin secreto la API arranca con el we
       ['INGESTION_RECOVERY_INTERVAL_MS', { DATABASE_URL, INGESTION_RECOVERY_INTERVAL_MS: '-5' }],
     ];
     for (const [name, env] of cases) {
-      assert.throws(() => loadConfig(env), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, new RegExp(name));
-        const value = env[name] ?? '';
-        assert.equal(error.message.includes(value) && value !== '', false);
-        return true;
-      });
+      assert.throws(
+        () => loadConfig(env),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, new RegExp(name));
+          const value = env[name] ?? '';
+          assert.equal(error.message.includes(value) && value !== '', false);
+          return true;
+        },
+      );
     }
   });
 });

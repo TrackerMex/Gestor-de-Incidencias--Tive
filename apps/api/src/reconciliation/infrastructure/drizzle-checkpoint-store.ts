@@ -49,7 +49,8 @@ const writeNote = (state: ShipmentCheckpointState): string =>
 const toState = (shipmentId: string, cursorAt: Date, note: StoredNote): ShipmentCheckpointState => ({
   shipmentId,
   cursorAt,
-  consecutiveFailures: typeof note.failures === 'number' && Number.isInteger(note.failures) && note.failures >= 0 ? note.failures : 0,
+  consecutiveFailures:
+    typeof note.failures === 'number' && Number.isInteger(note.failures) && note.failures >= 0 ? note.failures : 0,
   parked: note.parked === true,
   parkedAt: dateOrNull(note.parkedAt),
   lastAttemptAt: dateOrNull(note.lastAttemptAt),
@@ -100,7 +101,11 @@ export class DrizzleCheckpointStore implements CheckpointStore, ReconciliationSt
       });
   }
 
-  async saveShipmentFailure(shipmentId: string, attemptedAt: Date, maxFailures: number): Promise<ShipmentCheckpointState> {
+  async saveShipmentFailure(
+    shipmentId: string,
+    attemptedAt: Date,
+    maxFailures: number,
+  ): Promise<ShipmentCheckpointState> {
     const previous = await this.getShipmentState(shipmentId);
     const next = nextFailureState(shipmentId, previous, attemptedAt, maxFailures);
     await this.db
@@ -115,16 +120,15 @@ export class DrizzleCheckpointStore implements CheckpointStore, ReconciliationSt
 
   async markShipmentClosed(shipmentId: string): Promise<void> {
     const previous = await this.getShipmentState(shipmentId);
-    const base: ShipmentCheckpointState =
-      previous ?? {
-        shipmentId,
-        cursorAt: new Date(),
-        consecutiveFailures: 0,
-        parked: false,
-        parkedAt: null,
-        lastAttemptAt: null,
-        closed: false,
-      };
+    const base: ShipmentCheckpointState = previous ?? {
+      shipmentId,
+      cursorAt: new Date(),
+      consecutiveFailures: 0,
+      parked: false,
+      parkedAt: null,
+      lastAttemptAt: null,
+      closed: false,
+    };
     const next: ShipmentCheckpointState = { ...base, closed: true };
     await this.db
       .insert(syncCheckpoints)
@@ -173,8 +177,7 @@ export class DrizzleCheckpointStore implements CheckpointStore, ReconciliationSt
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const parseLastRun = (note: string | null): ReconciliationLastRun | null => {
   if (note === null) return null;
@@ -196,11 +199,15 @@ const parseLastRun = (note: string | null): ReconciliationLastRun | null => {
     Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
   const asErrors = (value: unknown): ReconciliationLastRun['errors'] => {
     if (!Array.isArray(value)) return [];
-    const out: Array<{ shipmentId: string; code: 'tive_unavailable' | 'tive_rejected' | 'store_failed' | 'unexpected' }> = [];
+    const out: Array<{
+      shipmentId: string;
+      code: 'tive_unavailable' | 'tive_rejected' | 'store_failed' | 'unexpected';
+    }> = [];
     for (const item of value) {
       if (!isRecord(item) || typeof item['shipmentId'] !== 'string') continue;
       const code = item['code'];
-      if (code !== 'tive_unavailable' && code !== 'tive_rejected' && code !== 'store_failed' && code !== 'unexpected') continue;
+      if (code !== 'tive_unavailable' && code !== 'tive_rejected' && code !== 'store_failed' && code !== 'unexpected')
+        continue;
       out.push({ shipmentId: item['shipmentId'], code });
     }
     return out;

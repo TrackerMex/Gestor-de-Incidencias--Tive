@@ -34,12 +34,38 @@ test.describe('R8: mapa y gráficas del detalle', () => {
         { id: EMPTY_ID, status: 'open', deviceId: 'dev-vacio', openedAt: '2026-12-03T00:00:00.000Z' },
       ],
       alerts: [
-        { alertId: 'al-map', isClosed: false, deviceId: 'dev-map', occurredAt: '2026-12-01T04:00:00.000Z', alertType: 'TEMP_HIGH' },
-        { alertId: 'al-map', isClosed: true, deviceId: 'dev-map', occurredAt: '2026-12-02T06:00:00.000Z', alertType: null },
+        {
+          alertId: 'al-map',
+          isClosed: false,
+          deviceId: 'dev-map',
+          occurredAt: '2026-12-01T04:00:00.000Z',
+          alertType: 'TEMP_HIGH',
+        },
+        {
+          alertId: 'al-map',
+          isClosed: true,
+          deviceId: 'dev-map',
+          occurredAt: '2026-12-02T06:00:00.000Z',
+          alertType: null,
+        },
       ],
       readings: [
-        { deviceId: 'dev-map', entryTime: '2026-12-01T06:30:00.000Z', temperatureCelsius: 21.5, humidityPercent: 55, latitude: '19.4326077', longitude: '-99.1332079', address: 'Av. Juárez 123, CDMX' },
-        { deviceId: 'dev-map', entryTime: '2026-12-01T07:00:00.000Z', temperatureCelsius: null, humidityPercent: 0, lightLux: 100 },
+        {
+          deviceId: 'dev-map',
+          entryTime: '2026-12-01T06:30:00.000Z',
+          temperatureCelsius: 21.5,
+          humidityPercent: 55,
+          latitude: '19.4326077',
+          longitude: '-99.1332079',
+          address: 'Av. Juárez 123, CDMX',
+        },
+        {
+          deviceId: 'dev-map',
+          entryTime: '2026-12-01T07:00:00.000Z',
+          temperatureCelsius: null,
+          humidityPercent: 0,
+          lightLux: 100,
+        },
         { deviceId: 'dev-map', entryTime: '2026-12-01T08:00:00.000Z', temperatureCelsius: 0, batteryPercent: 80 },
       ],
     });

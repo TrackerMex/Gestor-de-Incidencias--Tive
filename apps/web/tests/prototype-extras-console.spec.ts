@@ -46,32 +46,41 @@ const FAKE_AUDIO = (): void => {
     addEventListener: () => {},
     removeEventListener: () => {},
   });
-  define('AudioContext', class {
-    state = 'suspended';
-    destination = {};
-    currentTime = 0;
-    async resume(): Promise<void> {
-      this.state = 'running';
-    }
-    createOscillator(): Record<string, unknown> {
-      const param = { value: 0 };
-      return {
-        frequency: param,
-        connect: () => {},
-        start: () => {
-          started.push(param.value);
-        },
-        stop: () => {},
-      };
-    }
-    createGain(): Record<string, unknown> {
-      const param = { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
-      return { gain: param, connect: () => {} };
-    }
-  });
+  define(
+    'AudioContext',
+    class {
+      state = 'suspended';
+      destination = {};
+      currentTime = 0;
+      async resume(): Promise<void> {
+        this.state = 'running';
+      }
+      createOscillator(): Record<string, unknown> {
+        const param = { value: 0 };
+        return {
+          frequency: param,
+          connect: () => {},
+          start: () => {
+            started.push(param.value);
+          },
+          stop: () => {},
+        };
+      }
+      createGain(): Record<string, unknown> {
+        const param = { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
+        return { gain: param, connect: () => {} };
+      }
+    },
+  );
 };
 
-async function insertArrival(incidentId: string, deviceId: string, alertId: string | null, alertType: string | null, origin: string | null): Promise<void> {
+async function insertArrival(
+  incidentId: string,
+  deviceId: string,
+  alertId: string | null,
+  alertType: string | null,
+  origin: string | null,
+): Promise<void> {
   const client = new Client({ connectionString: dbUrl });
   await client.connect();
   try {
@@ -82,16 +91,15 @@ async function insertArrival(incidentId: string, deviceId: string, alertId: stri
         [alertId, deviceId, alertType],
       );
     }
-    await client.query(`INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`, [
-      incidentId,
-      deviceId,
-      alertId,
-    ]);
+    await client.query(
+      `INSERT INTO incidents (id, status, device_id, alert_id, opened_at) VALUES ($1, 'open', $2, $3, now())`,
+      [incidentId, deviceId, alertId],
+    );
     if (origin !== null) {
-      await client.query(`INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`, [
-        incidentId,
-        JSON.stringify({ source: origin }),
-      ]);
+      await client.query(
+        `INSERT INTO incident_events (incident_id, kind, occurred_at, detail) VALUES ($1, 'opened', now(), $2)`,
+        [incidentId, JSON.stringify({ source: origin })],
+      );
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -105,7 +113,10 @@ async function insertArrival(incidentId: string, deviceId: string, alertId: stri
 /** Línea base del consumidor (GET sin `after`): el cursor ya está fijado. */
 async function waitForBaseline(page: Page): Promise<void> {
   await page.waitForResponse(
-    (response) => response.url().includes('/api/dashboard/incident-arrivals') && !response.url().includes('after=') && response.ok(),
+    (response) =>
+      response.url().includes('/api/dashboard/incident-arrivals') &&
+      !response.url().includes('after=') &&
+      response.ok(),
     { timeout: 15000 },
   );
 }
@@ -176,7 +187,9 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     }
   }
 
-  test('R3: franja con severidad, dispositivo y evento; simulación señalada; sin selección no hay franja', async ({ page }) => {
+  test('R3: franja con severidad, dispositivo y evento; simulación señalada; sin selección no hay franja', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await stubTiles(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -187,7 +200,11 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await expect(strip).toContainText('Temperatura alta');
     await expect(strip).not.toContainText('Simulación');
     expect(await axeSerious(page)).toEqual([]);
-    await page.screenshot({ path: path.join(shotsDir, 'main-franja-oscuro.png'), animations: 'disabled', caret: 'hide' });
+    await page.screenshot({
+      path: path.join(shotsDir, 'main-franja-oscuro.png'),
+      animations: 'disabled',
+      caret: 'hide',
+    });
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${ID_SIM}?view=simulations`);
     await expect(page.getByLabel('Incidencia seleccionada')).toContainText('Simulación');
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
@@ -210,10 +227,14 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/incidents/dddddddd-dddd-4ddd-8ddd-dddddddddddd`);
     await expect(page.getByLabel('Incidencia seleccionada')).toContainText('dev-d');
     expect(await page.evaluate(() => window.history.length)).toBe(before);
-    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).toBe('Actualizar ahora');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).toBe(
+      'Actualizar ahora',
+    );
   });
 
-  test('R4: sin detalle abierto el alta visible solo se resalta, sin navegar (convive con #11 R10)', async ({ page }) => {
+  test('R4: sin detalle abierto el alta visible solo se resalta, sin navegar (convive con #11 R10)', async ({
+    page,
+  }) => {
     const baseline = waitForBaseline(page);
     await stubTiles(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -225,7 +246,9 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await expect(page).toHaveURL(`http://127.0.0.1:${WEB_PORT}/`);
   });
 
-  test('R5: con foco en edición oculta no selecciona; la píldora da acceso explícito y no hay selección atrasada', async ({ page }) => {
+  test('R5: con foco en edición oculta no selecciona; la píldora da acceso explícito y no hay selección atrasada', async ({
+    page,
+  }) => {
     const baseline = waitForBaseline(page);
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
@@ -296,9 +319,14 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await expect(page.getByText('Audio activado')).toBeVisible();
     await page.getByRole('button', { name: 'Probar voz' }).click();
     await expect
-      .poll(async () => page.evaluate(() => (window as unknown as { __spoken: Array<{ text: string }> }).__spoken.length), { timeout: 5000 })
+      .poll(
+        async () => page.evaluate(() => (window as unknown as { __spoken: Array<{ text: string }> }).__spoken.length),
+        { timeout: 5000 },
+      )
       .toBe(1);
-    const spoken = await page.evaluate(() => (window as unknown as { __spoken: Array<{ text: string; lang: string }> }).__spoken);
+    const spoken = await page.evaluate(
+      () => (window as unknown as { __spoken: Array<{ text: string; lang: string }> }).__spoken,
+    );
     expect(spoken[0]).toEqual({ text: 'Prueba de voz del tablero.', lang: 'es-MX' });
     await expect(page.getByText('Bitácora de avisos (0)')).toBeVisible();
     await page.getByRole('button', { name: 'Silenciada' }).click();
@@ -315,9 +343,14 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await insertArrival('22222222-3333-4444-8555-666666666666', 'dev-h', 'AL-H', 'TEMP_HIGH', 'webhook');
     await waitForArrivalSeen(page, '22222222-3333-4444-8555-666666666666');
     await expect
-      .poll(async () => page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.length), { timeout: 8000 })
+      .poll(
+        async () => page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.length),
+        { timeout: 8000 },
+      )
       .toBeGreaterThan(1);
-    const temp = await page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.slice());
+    const temp = await page.evaluate(() =>
+      (window as unknown as { __oscillators: Array<number> }).__oscillators.slice(),
+    );
     expect(temp.slice(0, 2)).toEqual([660, 880]);
     await page.evaluate(() => {
       (window as unknown as { __oscillators: Array<number> }).__oscillators.length = 0;
@@ -325,9 +358,14 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await insertArrival('33333333-4444-4555-8666-777777777777', 'dev-i', 'AL-I', 'pressure', 'webhook');
     await waitForArrivalSeen(page, '33333333-4444-4555-8666-777777777777');
     await expect
-      .poll(async () => page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.length), { timeout: 8000 })
+      .poll(
+        async () => page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.length),
+        { timeout: 8000 },
+      )
       .toBeGreaterThan(0);
-    const fallback = await page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.slice());
+    const fallback = await page.evaluate(() =>
+      (window as unknown as { __oscillators: Array<number> }).__oscillators.slice(),
+    );
     expect(fallback[0]).toBe(600);
     expect(fallback).not.toEqual(temp);
   });
@@ -341,7 +379,9 @@ test.describe('R3–R9: extras del prototipo en la consola', () => {
     await insertArrival('44444444-5555-4666-8777-888888888888', 'dev-j', 'AL-J', 'TEMP_HIGH', 'webhook');
     await waitForArrivalSeen(page, '44444444-5555-4666-8777-888888888888');
     await page.waitForTimeout(2000);
-    expect(await page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.length)).toBe(0);
+    expect(
+      await page.evaluate(() => (window as unknown as { __oscillators: Array<number> }).__oscillators.length),
+    ).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { __spoken: Array<unknown> }).__spoken.length)).toBe(0);
   });
 });

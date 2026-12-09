@@ -14,11 +14,14 @@ describe('R5: loadAnalyticsConfig lee ANALYTICS_REPEAT_THRESHOLD', () => {
 
   test('rechaza valores inválidos nombrando la variable', () => {
     for (const raw of ['cero', '1', '0', '-2', '2.5']) {
-      assert.throws(() => loadAnalyticsConfig({ ANALYTICS_REPEAT_THRESHOLD: raw }), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /ANALYTICS_REPEAT_THRESHOLD/);
-        return true;
-      });
+      assert.throws(
+        () => loadAnalyticsConfig({ ANALYTICS_REPEAT_THRESHOLD: raw }),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /ANALYTICS_REPEAT_THRESHOLD/);
+          return true;
+        },
+      );
     }
   });
 

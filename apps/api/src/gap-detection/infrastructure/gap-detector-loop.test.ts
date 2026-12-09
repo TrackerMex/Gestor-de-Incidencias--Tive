@@ -12,9 +12,10 @@ const manualTimer = (): ManualTimer => {
   const waiters: Array<() => void> = [];
   return {
     pending: () => waiters.length,
-    sleep: () => new Promise<void>((resolve) => {
-      waiters.push(resolve);
-    }),
+    sleep: () =>
+      new Promise<void>((resolve) => {
+        waiters.push(resolve);
+      }),
     advance: () => {
       waiters.splice(0).forEach((resolve) => resolve());
     },

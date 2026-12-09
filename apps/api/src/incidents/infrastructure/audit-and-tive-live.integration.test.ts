@@ -26,8 +26,8 @@ const conflict = '66666666-6666-4666-8666-666666666666';
 const livePath = `/api/incidents/${incident}/tive-live`;
 const auditPath = '/api/admin/audit-log';
 type AuditPage = { items: AuditLogItem[]; nextCursor: string | null };
-const auditPage = async (response: Response): Promise<AuditPage> => await response.json() as AuditPage;
-const liveView = async (response: Response): Promise<TiveLiveView> => await response.json() as TiveLiveView;
+const auditPage = async (response: Response): Promise<AuditPage> => (await response.json()) as AuditPage;
+const liveView = async (response: Response): Promise<TiveLiveView> => (await response.json()) as TiveLiveView;
 let pool: Pool;
 let db: DbClient;
 const instant = Date.parse('2026-12-08T12:00:00Z');
@@ -39,18 +39,27 @@ before(async () => {
   assert.equal(runDbMigrate(dbUrl), 0);
   pool = new Pool({ connectionString: dbUrl });
   db = createDbClient(pool);
-  await pool.query(`INSERT INTO users (id,email,role,password_hash) VALUES
-    ($1,'Admin@fixture.test','admin','MARKER_HASH'),($2,'monitor@fixture.test','monitorista','MARKER_HASH')`, [admin, monitor]);
-  await pool.query(`INSERT INTO incidents (id,status,device_id,shipment_id,alert_id,opened_at) VALUES
+  await pool.query(
+    `INSERT INTO users (id,email,role,password_hash) VALUES
+    ($1,'Admin@fixture.test','admin','MARKER_HASH'),($2,'monitor@fixture.test','monitorista','MARKER_HASH')`,
+    [admin, monitor],
+  );
+  await pool.query(
+    `INSERT INTO incidents (id,status,device_id,shipment_id,alert_id,opened_at) VALUES
     ($1,'resolved','device','ship','alert-1',now()),($2,'open','device',null,null,now()),
-    ($3,'open','device','ship',null,now()),($4,'open','device','other-ship','alert-1-test-conflict',now())`, [incident, linkless, shipOnly, conflict]);
+    ($3,'open','device','ship',null,now()),($4,'open','device','other-ship','alert-1-test-conflict',now())`,
+    [incident, linkless, shipOnly, conflict],
+  );
   await pool.query(`INSERT INTO alerts (alert_id,is_closed,device_id,shipment_id,occurred_at) VALUES
     ('alert-1',false,'device','ship',now()), ('alert-1-test-conflict',false,'device','ship',now())`);
-  await pool.query(`INSERT INTO audit_log (id,actor_user_id,action,target_id,detail,occurred_at) VALUES
+  await pool.query(
+    `INSERT INTO audit_log (id,actor_user_id,action,target_id,detail,occurred_at) VALUES
     (9007199254740993,$1,'incidents:resolve',$2,'{"outcome":"false_alarm","notes":"MARKER_NOTES"}','2026-12-08T01:00:00.000002Z'),
     (9007199254740994,$1,'incidents:observe',$2,'{"token":"MARKER_TOKEN"}','2026-12-08T01:00:00.000002Z'),
     (9007199254740995,$1,'users:change-role',$2,'{"role":"admin"}','2026-12-08T01:00:00.000001Z'),
-    (1,$1,'MARKER_UNKNOWN',null,'{"password":"MARKER_PASSWORD"}','2026-12-07T01:00:00Z')`, [admin, incident]);
+    (1,$1,'MARKER_UNKNOWN',null,'{"password":"MARKER_PASSWORD"}','2026-12-07T01:00:00Z')`,
+    [admin, incident],
+  );
 });
 
 after(async () => {
@@ -62,15 +71,28 @@ function cookie(id = admin, role: 'admin' | 'monitorista' = 'admin'): RequestIni
   return { headers: { cookie: `tive_session=${sessions.issue({ id, role }).token}` } };
 }
 
-function fakeTransport(calls: string[], shipmentResponse?: () => Promise<Response>, alertResponse?: () => Promise<Response>): FetchFn {
+function fakeTransport(
+  calls: string[],
+  shipmentResponse?: () => Promise<Response>,
+  alertResponse?: () => Promise<Response>,
+): FetchFn {
   return async (url) => {
     const path = new URL(url);
     calls.push(path.pathname + path.search);
-    if (path.pathname.endsWith('/authenticate')) return Response.json({ access_token: 'MARKER_REMOTE_TOKEN', expires_in: 3600 });
+    if (path.pathname.endsWith('/authenticate'))
+      return Response.json({ access_token: 'MARKER_REMOTE_TOKEN', expires_in: 3600 });
     if (path.pathname.endsWith('/status')) return shipmentResponse?.() ?? Response.json({ temperatureCelsius: 0 });
     if (alertResponse !== undefined) return alertResponse();
     if (path.searchParams.get('PageNumber') === '2') {
-      return Response.json({ data: [{ alertId: 'alert-1', shipmentId: 'ship', details: [{ reasons: ['Latest'], dateTime: '2026-12-08T01:00:00' }] }] });
+      return Response.json({
+        data: [
+          {
+            alertId: 'alert-1',
+            shipmentId: 'ship',
+            details: [{ reasons: ['Latest'], dateTime: '2026-12-08T01:00:00' }],
+          },
+        ],
+      });
     }
     return Response.json({
       data: [{ alertId: 'alert-1', shipmentId: 'another', details: [{ reasons: ['Closed'] }] }],
@@ -81,7 +103,14 @@ function fakeTransport(calls: string[], shipmentResponse?: () => Promise<Respons
 
 function client(fetchFn: FetchFn) {
   return new HttpTiveApiClient({
-    config: { clientId: 'fixture', clientSecret: 'fixture-secret', accountId: 1, baseUrl: 'https://tive.fixture.test/public/v3', timeoutMs: 10_000, tokenRefreshMarginS: 60 },
+    config: {
+      clientId: 'fixture',
+      clientSecret: 'fixture-secret',
+      accountId: 1,
+      baseUrl: 'https://tive.fixture.test/public/v3',
+      timeoutMs: 10_000,
+      tokenRefreshMarginS: 60,
+    },
     clock: { now: () => instant, sleep: async () => {} },
     fetchFn,
   });
@@ -93,16 +122,20 @@ function app(fetchFn?: FetchFn, timeoutMs = 8000) {
   return createApp({
     checkHealth: new CheckHealth({ check: async () => 'up' }, { timeoutMs: 100 }),
     ingestion: {
-      secret: undefined, maxBodyBytes: 100,
+      secret: undefined,
+      maxBodyBytes: 100,
       ports: {
         store: { save: async () => 'stored' },
         spool: { save: async () => {}, list: async () => ({ deliveries: [], corrupt: [] }), remove: async () => {} },
-        log: { log: () => {} }, dbTimeoutMs: 100,
+        log: { log: () => {} },
+        dbTimeoutMs: 100,
       },
     },
     auditLog: { sessions, users, reader: new DrizzleAuditLogReader(db) },
     tiveLive: {
-      sessions, users, lookup: new GetTiveLive({ tive, reader: new DrizzleTiveLiveReader(db, 1), now: () => instant, timeoutMs }),
+      sessions,
+      users,
+      lookup: new GetTiveLive({ tive, reader: new DrizzleTiveLiveReader(db, 1), now: () => instant, timeoutMs }),
     },
   });
 }
@@ -118,12 +151,21 @@ test('R1 R2 R3 R4: auditoría con permiso vigente, búsqueda literal, cursor exa
   assert.equal(first.headers.get('cache-control'), 'no-store');
   const page = await auditPage(first);
   assert.equal(page.items[0]?.id, '9007199254740994');
-  await pool.query(`INSERT INTO audit_log (id,actor_user_id,action,occurred_at)
-    VALUES (2,$1,'incidents:export','2026-12-09T01:00:00Z')`, [admin]);
-  const second = await server.request(auditPath + '?q=Admin%40fixture.test&limit=1&cursor=' + encodeURIComponent(page.nextCursor ?? ''), cookie());
+  await pool.query(
+    `INSERT INTO audit_log (id,actor_user_id,action,occurred_at)
+    VALUES (2,$1,'incidents:export','2026-12-09T01:00:00Z')`,
+    [admin],
+  );
+  const second = await server.request(
+    auditPath + '?q=Admin%40fixture.test&limit=1&cursor=' + encodeURIComponent(page.nextCursor ?? ''),
+    cookie(),
+  );
   assert.equal((await auditPage(second)).items[0]?.id, '9007199254740993');
   await pool.query('DELETE FROM audit_log WHERE id=2');
-  assert.equal((await server.request(auditPath + '?q=other&cursor=' + encodeURIComponent(page.nextCursor ?? ''), cookie())).status, 400);
+  assert.equal(
+    (await server.request(auditPath + '?q=other&cursor=' + encodeURIComponent(page.nextCursor ?? ''), cookie())).status,
+    400,
+  );
   assert.equal((await server.request(auditPath + '?limit=101', cookie())).status, 400);
   for (const query of ['%', 'MARKER_NOTES', 'MARKER_UNKNOWN']) {
     const result = await server.request(auditPath + '?q=' + encodeURIComponent(query), cookie());
@@ -144,7 +186,10 @@ test('R6 R7 R8 R9: consulta protegida, IDs locales y GET paginado de solo lectur
   assert.equal((await server.request(livePath)).status, 401);
   assert.equal((await server.request(livePath + '?shipmentId=otro', cookie())).status, 400);
   assert.equal((await server.request('/api/incidents/invalid/tive-live', cookie())).status, 400);
-  assert.equal((await server.request('/api/incidents/00000000-0000-4000-8000-000000000000/tive-live', cookie())).status, 404);
+  assert.equal(
+    (await server.request('/api/incidents/00000000-0000-4000-8000-000000000000/tive-live', cookie())).status,
+    404,
+  );
   assert.equal((await server.request(`/api/incidents/${linkless}/tive-live`, cookie())).status, 409);
   assert.equal((await server.request(`/api/incidents/${conflict}/tive-live`, cookie())).status, 409);
   assert.equal(calls.length, 0);
@@ -182,10 +227,16 @@ test('R10 R11: cupo, credenciales, tiempo y resultado parcial sin exponer errore
   assert.equal(limited.status, 429);
   assert.equal(limited.headers.get('retry-after'), '60');
   assert.equal(calls.length, count);
-  const timeout = app(fakeTransport([], () => new Promise(() => {}), () => new Promise(() => {})), 10);
+  const timeout = app(
+    fakeTransport(
+      [],
+      () => new Promise(() => {}),
+      () => new Promise(() => {}),
+    ),
+    10,
+  );
   assert.equal((await timeout.request(livePath, cookie())).status, 504);
 });
-
 
 test('R10 R11: Retry-After remoto mayor que el plazo, token rechazado y página malformada', async () => {
   const calls: string[] = [];
@@ -215,8 +266,10 @@ test('R10: una consulta por actor, cuatro por proceso y ventana deslizante', asy
   };
   const tive = client(fakeTransport([], shipment));
   const lookup = new GetTiveLive({
-    tive, reader: { find: async () => ({ shipmentId: 'ship', alertId: null }) },
-    now: () => now, timeoutMs: loadTiveLiveTimeout({}),
+    tive,
+    reader: { find: async () => ({ shipmentId: 'ship', alertId: null }) },
+    now: () => now,
+    timeoutMs: loadTiveLiveTimeout({}),
   });
   const active = ['a', 'b', 'c', 'd'].map((actor) => lookup.execute(incident, actor));
   await assert.rejects(lookup.execute(incident, 'a'), { code: 'tive_rate_limited', retryAfterSeconds: 1 });
@@ -242,7 +295,8 @@ test('R10: cancelar una lectura no despacha la página siguiente ni invalida el 
   const tive = client(fetcher);
   const cancel = new AbortController();
   const operation = tive.getShipmentAlerts('ship', undefined, {
-    signal: cancel.signal, remainingMs: () => 8000,
+    signal: cancel.signal,
+    remainingMs: () => 8000,
   });
   const wireSignal = await started.promise;
   const other = await tive.getShipmentStatus('ship');

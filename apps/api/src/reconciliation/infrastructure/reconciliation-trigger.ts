@@ -5,7 +5,10 @@ import type {
   ReconciliationRoundRunner,
   ReconciliationTrigger,
 } from '@/reconciliation/domain/reconciliation-ports.ts';
-import type { ReconciliationTriggerInput, ReconciliationTriggerResult } from '@/reconciliation/domain/reconciliation-types.ts';
+import type {
+  ReconciliationTriggerInput,
+  ReconciliationTriggerResult,
+} from '@/reconciliation/domain/reconciliation-types.ts';
 
 export interface ReconciliationTriggerDeps {
   /** `RECONCILIATION_ENABLED` (R6): desactivado responde `unavailable`. */

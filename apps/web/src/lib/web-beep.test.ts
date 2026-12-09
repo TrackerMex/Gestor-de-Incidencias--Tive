@@ -70,7 +70,10 @@ describe('R8: createWebBeep reproduce la secuencia del patrón', () => {
     const { adapter } = createWebBeep();
     const play = adapter.play(pattern);
     for (const timer of [...timers]) timer();
-    assert.deepEqual(oscillators.map((o) => o.frequency.value), [660, 880]);
+    assert.deepEqual(
+      oscillators.map((o) => o.frequency.value),
+      [660, 880],
+    );
     assert.deepEqual(await play.finished, { status: 'ended', autoplay: false });
     assert.ok(oscillators.every((o) => o.stopped));
   });

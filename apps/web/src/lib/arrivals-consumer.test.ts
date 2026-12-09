@@ -19,7 +19,12 @@ interface Seen {
   errors: unknown[];
 }
 
-const feedOf = (pages: Record<string, { items: ArrivalItem[]; nextCursor: string; hasMore: boolean }>, baseline: string, seen: Seen, fail?: { baseline?: boolean; pages?: string[] }): ArrivalFeed => ({
+const feedOf = (
+  pages: Record<string, { items: ArrivalItem[]; nextCursor: string; hasMore: boolean }>,
+  baseline: string,
+  seen: Seen,
+  fail?: { baseline?: boolean; pages?: string[] },
+): ArrivalFeed => ({
   fetchBaseline: () => {
     if (fail?.baseline === true) return Promise.reject(new Error('red caída'));
     return Promise.resolve(baseline);
@@ -52,7 +57,10 @@ describe('R3: el consumidor avanza el cursor por UUID sin repetir avisos', () =>
     );
     await consumer.ready();
     await consumer.invalidate();
-    assert.deepEqual(seen.announced.map((a) => a.arrival.incidentId), ['a', 'b']);
+    assert.deepEqual(
+      seen.announced.map((a) => a.arrival.incidentId),
+      ['a', 'b'],
+    );
   });
 
   test('respuestas repetidas, señales duplicadas y reconexión no duplican', async () => {
@@ -67,7 +75,10 @@ describe('R3: el consumidor avanza el cursor por UUID sin repetir avisos', () =>
     await consumer.invalidate();
     // Página repetida y reconexión con el mismo intervalo: nada nuevo.
     await consumer.reconnect();
-    assert.deepEqual(seen.announced.map((a) => a.arrival.incidentId), ['a', 'b']);
+    assert.deepEqual(
+      seen.announced.map((a) => a.arrival.incidentId),
+      ['a', 'b'],
+    );
     assert.ok(seen.announced.every((a) => a.gap === false));
   });
 
@@ -94,7 +105,10 @@ describe('R3: el consumidor avanza el cursor por UUID sin repetir avisos', () =>
     release();
     await Promise.all([first, second]);
     assert.ok(calls >= 2);
-    assert.deepEqual(seen.announced.map((a) => a.arrival.incidentId), ['a', 'b']);
+    assert.deepEqual(
+      seen.announced.map((a) => a.arrival.incidentId),
+      ['a', 'b'],
+    );
   });
 
   test('página fallida conserva el cursor y la siguiente continúa', async () => {
@@ -118,10 +132,16 @@ describe('R3: el consumidor avanza el cursor por UUID sin repetir avisos', () =>
     const consumer = consumerOf(feed, seen);
     await consumer.ready();
     await consumer.invalidate();
-    assert.deepEqual(seen.announced.map((a) => a.arrival.incidentId), ['a']);
+    assert.deepEqual(
+      seen.announced.map((a) => a.arrival.incidentId),
+      ['a'],
+    );
     assert.equal(seen.errors.length, 1);
     await consumer.invalidate();
-    assert.deepEqual(seen.announced.map((a) => a.arrival.incidentId), ['a', 'b']);
+    assert.deepEqual(
+      seen.announced.map((a) => a.arrival.incidentId),
+      ['a', 'b'],
+    );
   });
 
   test('reconexión: lo previo al límite va sin audio y lo posterior fluye normal', async () => {
@@ -130,7 +150,8 @@ describe('R3: el consumidor avanza el cursor por UUID sin repetir avisos', () =>
     const feed: ArrivalFeed = {
       fetchBaseline: () => Promise.resolve(baselines.shift() ?? '11'),
       fetchPage: (after: string) => {
-        if (after === '9') return Promise.resolve({ items: [item('10', 'a'), item('11', 'b')], nextCursor: '11', hasMore: true });
+        if (after === '9')
+          return Promise.resolve({ items: [item('10', 'a'), item('11', 'b')], nextCursor: '11', hasMore: true });
         if (after === '11') return Promise.resolve({ items: [item('12', 'c')], nextCursor: '12', hasMore: false });
         return Promise.reject(new Error(`sin fixture para ${after}`));
       },

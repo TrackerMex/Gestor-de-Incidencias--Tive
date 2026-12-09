@@ -84,10 +84,7 @@ describe('R5 (#23): el hook resuelve @/ hacia el src/ de la app que importa', ()
     const result = runNode(withHook(path.join(dir, 'app-a/src/missing.ts')), dir);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /ERR_MODULE_NOT_FOUND/);
-    assert.ok(
-      result.stderr.includes(path.join(dir, 'app-a', 'src', 'lib', 'does-not-exist.ts')),
-      result.stderr,
-    );
+    assert.ok(result.stderr.includes(path.join(dir, 'app-a', 'src', 'lib', 'does-not-exist.ts')), result.stderr);
   });
 
   test('un módulo que no pertenece a una app con src/ falla con ERR_MODULE_NOT_FOUND', () => {
@@ -132,7 +129,7 @@ describe('R7 (#23): los procesos hijos reciben el hook de forma explícita', () 
     dir = mkdtempSync(path.join(tmpdir(), 'tive-r7-alias-'));
     writeTree(dir, {
       'app/package.json': '{ "type": "module" }\n',
-      'app/src/lib/value.ts': "export const value: number = 7;\n",
+      'app/src/lib/value.ts': 'export const value: number = 7;\n',
       'app/src/main.ts': "import { value } from '@/lib/value.ts';\nif (value !== 7) process.exit(3);\n",
     });
   });
@@ -163,7 +160,7 @@ describe('R7 (#23): los procesos hijos reciben el hook de forma explícita', () 
     assert.deepEqual(
       sites.filter((s) => !s.usesHook).map((s) => s.file),
       [],
-      'cada hijo de Node debe recibir [...aliasHookArgs, …] o [\'--import\', aliasHookPath, …]',
+      "cada hijo de Node debe recibir [...aliasHookArgs, …] o ['--import', aliasHookPath, …]",
     );
   });
 });

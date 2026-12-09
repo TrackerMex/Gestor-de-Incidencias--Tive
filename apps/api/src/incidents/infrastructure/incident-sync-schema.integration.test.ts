@@ -4,12 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Pool } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('incident-sync-schema');
@@ -53,24 +48,35 @@ describe('R15: tablas incident_action_receipts e incident_tive_outbox versionada
        WHERE conrelid = 'incident_tive_outbox'::regclass AND contype = 'c'`,
     );
     const defs = (checks as Array<{ def: string }>).map((c) => c.def);
-    assert.ok(defs.some((d) => d.includes('target_status') && d.includes('1') && d.includes('2')), 'falta CHECK de target 1|2');
     assert.ok(
-      defs.some((d) => d.includes('pending') && d.includes('synced') && d.includes('failed') && d.includes('superseded')),
+      defs.some((d) => d.includes('target_status') && d.includes('1') && d.includes('2')),
+      'falta CHECK de target 1|2',
+    );
+    assert.ok(
+      defs.some(
+        (d) => d.includes('pending') && d.includes('synced') && d.includes('failed') && d.includes('superseded'),
+      ),
       'falta CHECK de estados del outbox',
     );
     const { rows: fks } = await pool.query(
       `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
        WHERE conrelid = 'incident_tive_outbox'::regclass AND contype = 'f'`,
     );
-    assert.ok((fks as Array<{ def: string }>).some((f) => f.def.includes('incident_action_receipts')), 'falta FK al recibo');
+    assert.ok(
+      (fks as Array<{ def: string }>).some((f) => f.def.includes('incident_action_receipts')),
+      'falta FK al recibo',
+    );
   });
 
   test('la migración está versionada en el journal', () => {
     const drizzleDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'drizzle');
-    const journal = JSON.parse(
-      readFileSync(path.join(drizzleDir, 'meta', '_journal.json'), 'utf8'),
-    ) as { entries: Array<{ tag: string }> };
-    assert.ok(journal.entries.some((e) => e.tag.includes('incident-sync')), 'journal sin migración incident-sync');
+    const journal = JSON.parse(readFileSync(path.join(drizzleDir, 'meta', '_journal.json'), 'utf8')) as {
+      entries: Array<{ tag: string }>;
+    };
+    assert.ok(
+      journal.entries.some((e) => e.tag.includes('incident-sync')),
+      'journal sin migración incident-sync',
+    );
   });
 
   test('segunda ejecución no duplica ni pierde datos de #2 y #9', async () => {

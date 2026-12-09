@@ -45,7 +45,9 @@ export class DispatchOutboxJob {
         await store.finalize(job.id, { kind: 'failed', errorCode: classified.code }, now());
         return 'failed';
       }
-      const waitMs = this.deps.backoffsMs[Math.min(Math.max(job.attempts - 1, 0), this.deps.backoffsMs.length - 1)] as number;
+      const waitMs = this.deps.backoffsMs[
+        Math.min(Math.max(job.attempts - 1, 0), this.deps.backoffsMs.length - 1)
+      ] as number;
       await store.finalize(
         job.id,
         { kind: 'retry', nextAttemptAt: new Date(now().getTime() + waitMs), errorCode: classified.code },

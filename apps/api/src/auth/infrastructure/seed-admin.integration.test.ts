@@ -5,12 +5,7 @@ import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
 import { aliasHookArgs } from '@/test-support/alias-hook-args.ts';
 import { createDbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleUserRepository } from './drizzle-user-repository.ts';
 import { ScryptPasswordHasher } from './scrypt-password-hasher.ts';
 import { seedAdmin } from './seed-admin.ts';
@@ -37,7 +32,10 @@ describe('R12: seedAdmin crea o actualiza el admin sin filtrar secretos', () => 
   test('crea el admin cuando no existe y es idempotente al repetir', async () => {
     const db = createDbClient(pool);
     const passwords = new ScryptPasswordHasher();
-    const first = await seedAdmin(db, passwords, { adminEmail: 'Admin@Example.com', adminPassword: 'primera-12345678' });
+    const first = await seedAdmin(db, passwords, {
+      adminEmail: 'Admin@Example.com',
+      adminPassword: 'primera-12345678',
+    });
     assert.equal(first.email, 'Admin@Example.com');
     assert.equal(first.role, 'admin');
     assert.ok(!('passwordHash' in first));
@@ -48,7 +46,10 @@ describe('R12: seedAdmin crea o actualiza el admin sin filtrar secretos', () => 
     assert.equal(stored.role, 'admin');
     assert.equal(await passwords.verify('primera-12345678', stored.passwordHash), true);
 
-    const second = await seedAdmin(db, passwords, { adminEmail: 'admin@example.com', adminPassword: 'segunda-12345678' });
+    const second = await seedAdmin(db, passwords, {
+      adminEmail: 'admin@example.com',
+      adminPassword: 'segunda-12345678',
+    });
     assert.equal(second.id, first.id);
     const updated = await repo.findByEmail('admin@example.com');
     assert.ok(updated !== null);

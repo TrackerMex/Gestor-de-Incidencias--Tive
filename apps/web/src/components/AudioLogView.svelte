@@ -1,24 +1,19 @@
 <script lang="ts">
   import { formatMxDateTime } from '@/lib/format-mx.ts';
-import {
-  GAP_LOG_TEXT,
-  NO_SEVERITY_LOG_TEXT,
-  RECOVERED_LOG_TEXT,
-  type StoredLogEntry,
-} from '@/lib/audio-log.ts';
+  import { GAP_LOG_TEXT, NO_SEVERITY_LOG_TEXT, RECOVERED_LOG_TEXT, type StoredLogEntry } from '@/lib/audio-log.ts';
 
-interface Props {
-  log: StoredLogEntry[];
-  onNavigate: (path: string) => void;
-}
+  interface Props {
+    log: StoredLogEntry[];
+    onNavigate: (path: string) => void;
+  }
 
-let { log, onNavigate }: Props = $props();
+  let { log, onNavigate }: Props = $props();
 
-const noteText = (note: StoredLogEntry['note']): string => {
-  if (note === 'recovered') return RECOVERED_LOG_TEXT;
-  if (note === 'gap') return GAP_LOG_TEXT;
-  return NO_SEVERITY_LOG_TEXT;
-};
+  const noteText = (note: StoredLogEntry['note']): string => {
+    if (note === 'recovered') return RECOVERED_LOG_TEXT;
+    if (note === 'gap') return GAP_LOG_TEXT;
+    return NO_SEVERITY_LOG_TEXT;
+  };
 </script>
 
 <section aria-label="Bitácora de avisos" class="audio-log">
@@ -31,17 +26,23 @@ const noteText = (note: StoredLogEntry['note']): string => {
           {#if entry.kind === 'info'}
             <span class="log-kind">{noteText(entry.note)}</span>
           {:else}
-            <span class="log-kind">Aviso emitido{#if entry.outcome !== null && entry.outcome !== 'ended'} · {entry.outcome}{/if}</span>
+            <span class="log-kind"
+              >Aviso emitido{#if entry.outcome !== null && entry.outcome !== 'ended'}
+                · {entry.outcome}{/if}</span
+            >
           {/if}
-          <span class="log-meta">· <span class="mono" title={entry.at}>{formatMxDateTime(entry.at)}</span>
-          · <span class="mono log-device">{entry.deviceId}</span></span>
+          <span class="log-meta"
+            >· <span class="mono" title={entry.at}>{formatMxDateTime(entry.at)}</span>
+            · <span class="mono log-device">{entry.deviceId}</span></span
+          >
           <a
             class="log-link"
             href={`/incidents/${entry.incidentId}`}
             onclick={(event) => {
               event.preventDefault();
               onNavigate(`/incidents/${entry.incidentId}`);
-            }}>{entry.incidentId}</a>
+            }}>{entry.incidentId}</a
+          >
         </li>
       {/each}
     </ul>

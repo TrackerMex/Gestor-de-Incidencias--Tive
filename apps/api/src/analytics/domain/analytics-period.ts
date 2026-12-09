@@ -41,9 +41,7 @@ const asRecord = (date: Date, formatter: Intl.DateTimeFormat): Record<string, nu
 
 /** Etiqueta `YYYY-MM-DD HH:00` del cubo horario en `America/Mexico_City` (R4). */
 export function mxHourLabel(hourUtc: Date): string {
-  const parts = Object.fromEntries(
-    hourParts.formatToParts(hourUtc).map((part) => [part.type, part.value]),
-  );
+  const parts = Object.fromEntries(hourParts.formatToParts(hourUtc).map((part) => [part.type, part.value]));
   return `${parts['year']}-${parts['month']}-${parts['day']} ${parts['hour']}:00`;
 }
 

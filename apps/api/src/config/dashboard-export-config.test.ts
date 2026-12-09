@@ -14,11 +14,14 @@ describe('R5: loadDashboardExportConfig lee EXPORT_MAX_ROWS', () => {
 
   test('rechaza valores inválidos nombrando la variable', () => {
     for (const raw of ['cero', '0', '-1', '1.5']) {
-      assert.throws(() => loadDashboardExportConfig({ EXPORT_MAX_ROWS: raw }), (error: unknown) => {
-        assert.ok(error instanceof ConfigError);
-        assert.match(error.message, /EXPORT_MAX_ROWS/);
-        return true;
-      });
+      assert.throws(
+        () => loadDashboardExportConfig({ EXPORT_MAX_ROWS: raw }),
+        (error: unknown) => {
+          assert.ok(error instanceof ConfigError);
+          assert.match(error.message, /EXPORT_MAX_ROWS/);
+          return true;
+        },
+      );
     }
   });
 

@@ -7,8 +7,10 @@ import { LatestRequest } from './latest-request.ts';
 test('R5 (componente): la búsqueda reinicia el cursor y el detalle solo presenta metadatos conocidos', () => {
   assert.equal(auditPagePath(' correo+prueba ', null), '/api/admin/audit-log?q=correo%2Bprueba');
   assert.equal(auditPagePath('', 'curso+r'), '/api/admin/audit-log?cursor=curso%2Br');
-  assert.deepEqual(formatAuditDetail('incidencia-ficticia', { outcome: 'false_alarm', truncated: false, password: 'MARKER' }),
-    ['Incidencia: incidencia-ficticia', 'Resultado: Falsa alarma', 'Exportación truncada: No']);
+  assert.deepEqual(
+    formatAuditDetail('incidencia-ficticia', { outcome: 'false_alarm', truncated: false, password: 'MARKER' }),
+    ['Incidencia: incidencia-ficticia', 'Resultado: Falsa alarma', 'Exportación truncada: No'],
+  );
 });
 
 test('R5 R12 (componentes): una petición reemplazada o cancelada no puede actualizar la vista', () => {
@@ -46,8 +48,10 @@ test('R5 R12 (cliente): las dos lecturas son locales, arrastran la sesión y usa
     return new Response(null, { status: 429, headers: { 'Retry-After': '24' } });
   });
   assert.deepEqual(await getAuditLog('operador', 'pagina', signal), { items: [], nextCursor: null });
-  await assert.rejects(getTiveLive('incidencia/fixture', signal), (error: unknown) =>
-    error instanceof TiveLiveRequestError && error.code === 'tive_rate_limited' && error.retrySeconds === 24,
+  await assert.rejects(
+    getTiveLive('incidencia/fixture', signal),
+    (error: unknown) =>
+      error instanceof TiveLiveRequestError && error.code === 'tive_rate_limited' && error.retrySeconds === 24,
   );
   assert.equal(fetch.mock.callCount(), 2);
 });

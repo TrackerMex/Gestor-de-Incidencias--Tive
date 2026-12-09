@@ -5,9 +5,16 @@ import type { CheckHealth } from './health/application/check-health.use-case.ts'
 import { healthRoutes } from './health/infrastructure/health.routes.ts';
 import { ingestionRoutes, type IngestionRouteDeps } from './ingestion/infrastructure/ingestion.routes.ts';
 import { createAuthRoutes, type AuthRouteDeps } from './auth/infrastructure/auth.routes.ts';
-import { createAlertCatalogRoutes, type AlertCatalogRouteDeps } from './alert-catalog/infrastructure/alert-catalog.routes.ts';
+import {
+  createAlertCatalogRoutes,
+  type AlertCatalogRouteDeps,
+} from './alert-catalog/infrastructure/alert-catalog.routes.ts';
 import { createDashboardRoutes, type DashboardRouteDeps } from './dashboard/infrastructure/dashboard.routes.ts';
-import { createDisabledOperatorRoutes, createOperatorRoutes, type OperatorRouteDeps } from './incidents/infrastructure/operator.routes.ts';
+import {
+  createDisabledOperatorRoutes,
+  createOperatorRoutes,
+  type OperatorRouteDeps,
+} from './incidents/infrastructure/operator.routes.ts';
 import {
   createDisabledIncidentExportRoutes,
   createIncidentExportRoutes,

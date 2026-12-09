@@ -46,7 +46,8 @@ const makeDeps = (): { deps: AlertCatalogRouteDeps; db: FakeDb; sessions: HmacSe
   const deps: AlertCatalogRouteDeps = {
     catalog: {
       list: () => Promise.resolve([...db.entries].sort((a, b) => (a.alertType < b.alertType ? -1 : 1))),
-      findByAlertType: (alertType: string) => Promise.resolve(db.entries.find((e) => e.alertType === alertType) ?? null),
+      findByAlertType: (alertType: string) =>
+        Promise.resolve(db.entries.find((e) => e.alertType === alertType) ?? null),
       findByAlertTypes: (types: string[]) => Promise.resolve(db.entries.filter((e) => types.includes(e.alertType))),
       create: (input) => {
         const created = entry({

@@ -2,12 +2,7 @@ import { describe, test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleOperatorStore } from './drizzle-operator-store.ts';
 import { OperatorConflictError } from '@/incidents/domain/operator-action-errors.ts';
 
@@ -47,16 +42,33 @@ const NOW = new Date('2026-12-07T12:00:00.000Z');
 const KEY = '11111111-1111-4111-8111-111111111111';
 
 const seedUser = async (email: string, role: string): Promise<string> => {
-  const { rows } = await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ($1, 'hash', $2) RETURNING id`, [email, role]);
+  const { rows } = await pool.query(
+    `INSERT INTO users (email, password_hash, role) VALUES ($1, 'hash', $2) RETURNING id`,
+    [email, role],
+  );
   const id = (rows[0] as Record<string, string> | undefined)?.['id'];
   assert.ok(typeof id === 'string');
   return id;
 };
 
-const seedIncident = async (input: { status?: string; deviceId?: string; shipmentId?: string | null; alertId?: string | null; openedAt?: string; closedAt?: string | null }): Promise<string> => {
+const seedIncident = async (input: {
+  status?: string;
+  deviceId?: string;
+  shipmentId?: string | null;
+  alertId?: string | null;
+  openedAt?: string;
+  closedAt?: string | null;
+}): Promise<string> => {
   const { rows } = await pool.query(
     `INSERT INTO incidents (status, device_id, shipment_id, alert_id, opened_at, closed_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [input.status ?? 'open', input.deviceId ?? 'dev-1', (input.shipmentId === undefined ? 'S1' : input.shipmentId), (input.alertId === undefined ? 'A1' : input.alertId), input.openedAt ?? '2026-12-01T12:00:00.000Z', input.closedAt ?? null],
+    [
+      input.status ?? 'open',
+      input.deviceId ?? 'dev-1',
+      input.shipmentId === undefined ? 'S1' : input.shipmentId,
+      input.alertId === undefined ? 'A1' : input.alertId,
+      input.openedAt ?? '2026-12-01T12:00:00.000Z',
+      input.closedAt ?? null,
+    ],
   );
   const id = (rows[0] as Record<string, string> | undefined)?.['id'];
   assert.ok(typeof id === 'string');
@@ -64,7 +76,10 @@ const seedIncident = async (input: { status?: string; deviceId?: string; shipmen
 };
 
 const seedAlert = async (alertId: string, alertType: string, isClosed = false): Promise<void> => {
-  await pool.query(`INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type) VALUES ($1, $2, 'dev-1', '2026-12-01T11:00:00.000Z', $3)`, [alertId, isClosed, alertType]);
+  await pool.query(
+    `INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type) VALUES ($1, $2, 'dev-1', '2026-12-01T11:00:00.000Z', $3)`,
+    [alertId, isClosed, alertType],
+  );
 };
 
 const store = (): DrizzleOperatorStore => new DrizzleOperatorStore(db);
@@ -90,7 +105,9 @@ describe('R2: Atender cambia a in_progress con objetivo 1 y conserva closed_at',
     const { rows } = await pool.query(`SELECT status, closed_at FROM incidents WHERE id = $1`, [incidentId]);
     assert.equal((rows[0] as Record<string, unknown>)['status'], 'in_progress');
     assert.ok((rows[0] as Record<string, unknown>)['closed_at'] !== null);
-    const jobs = await pool.query(`SELECT target_status, state FROM incident_tive_outbox WHERE incident_id = $1`, [incidentId]);
+    const jobs = await pool.query(`SELECT target_status, state FROM incident_tive_outbox WHERE incident_id = $1`, [
+      incidentId,
+    ]);
     assert.equal(jobs.rows.length, 1);
     assert.equal((jobs.rows[0] as Record<string, unknown>)['target_status'], 1);
     assert.equal((jobs.rows[0] as Record<string, unknown>)['state'], 'pending');
@@ -116,16 +133,26 @@ describe('R3: Resolver admite open e in_progress con objetivo 2 y notas obligato
     });
     assert.equal(result.status, 'resolved');
     assert.equal(result.syncStatus, 'pending');
-    const { rows } = await pool.query(`SELECT kind, detail FROM incident_events WHERE incident_id = $1 ORDER BY id`, [incidentId]);
-    assert.deepEqual((rows as Array<Record<string, unknown>>).map((r) => r['kind']), ['resolved']);
+    const { rows } = await pool.query(`SELECT kind, detail FROM incident_events WHERE incident_id = $1 ORDER BY id`, [
+      incidentId,
+    ]);
+    assert.deepEqual(
+      (rows as Array<Record<string, unknown>>).map((r) => r['kind']),
+      ['resolved'],
+    );
     const row = rows[0] as Record<string, { outcome: string; closingNotes: string } | undefined> | undefined;
     assert.ok(row !== undefined);
     const detail = row['detail'];
     assert.ok(detail !== undefined);
     assert.equal(detail.outcome, 'false_alarm');
     assert.equal(detail.closingNotes, 'Falsa alarma NOTA-SECRETA-xyz');
-    const jobs = await pool.query(`SELECT target_status FROM incident_tive_outbox WHERE incident_id = $1`, [incidentId]);
-    assert.deepEqual((jobs.rows as Array<Record<string, unknown>>).map((j) => j['target_status']), [2]);
+    const jobs = await pool.query(`SELECT target_status FROM incident_tive_outbox WHERE incident_id = $1`, [
+      incidentId,
+    ]);
+    assert.deepEqual(
+      (jobs.rows as Array<Record<string, unknown>>).map((j) => j['target_status']),
+      [2],
+    );
     await clean();
   });
 
@@ -151,8 +178,13 @@ describe('R3: Resolver admite open e in_progress con objetivo 2 y notas obligato
       content: { action: 'resolve' },
       now: NOW,
     });
-    const { rows } = await pool.query(`SELECT detail FROM incident_events WHERE incident_id = $1 AND kind = 'resolved'`, [incidentId]);
-    const row = rows[0] as Record<string, { protocol: { alertType: string; version: string; steps: unknown[] } } | undefined> | undefined;
+    const { rows } = await pool.query(
+      `SELECT detail FROM incident_events WHERE incident_id = $1 AND kind = 'resolved'`,
+      [incidentId],
+    );
+    const row = rows[0] as
+      | Record<string, { protocol: { alertType: string; version: string; steps: unknown[] } } | undefined>
+      | undefined;
     assert.ok(row !== undefined && row['detail'] !== undefined);
     const detail = row['detail'];
     assert.equal(detail.protocol.alertType, 'temperature');
@@ -182,7 +214,9 @@ describe('R6: idempotencia y concurrencia contra Postgres', () => {
     const second = await new DrizzleOperatorStore(db).applyAttend(input);
     assert.equal(second.receiptId, first.receiptId);
     assert.equal(second.reused, true);
-    const { rows } = await pool.query(`SELECT COUNT(*) AS n FROM incident_action_receipts WHERE incident_id = $1`, [incidentId]);
+    const { rows } = await pool.query(`SELECT COUNT(*) AS n FROM incident_action_receipts WHERE incident_id = $1`, [
+      incidentId,
+    ]);
     assert.equal(Number((rows[0] as Record<string, number>)['n']), 1);
     const events = await pool.query(`SELECT COUNT(*) AS n FROM incident_events WHERE incident_id = $1`, [incidentId]);
     assert.equal(Number((events.rows[0] as Record<string, number>)['n']), 1);
@@ -266,14 +300,19 @@ describe('R5: observaciones con autor y hora sin tocar estado ni Tive', () => {
       now: NOW,
     });
     assert.notEqual(first.eventId, second.eventId);
-    const { rows } = await pool.query(`SELECT detail, actor_user_id, occurred_at FROM incident_events WHERE incident_id = $1 ORDER BY id`, [incidentId]);
+    const { rows } = await pool.query(
+      `SELECT detail, actor_user_id, occurred_at FROM incident_events WHERE incident_id = $1 ORDER BY id`,
+      [incidentId],
+    );
     assert.equal(rows.length, 2);
     assert.deepEqual((rows[0] as Record<string, { text: string }>)['detail'], { text: 'Primera nota CLAVE-1' });
     assert.equal((rows[0] as Record<string, string>)['actor_user_id'], actorId);
     assert.ok((rows[0] as Record<string, unknown>)['occurred_at'] instanceof Date);
     const incident = await pool.query(`SELECT status FROM incidents WHERE id = $1`, [incidentId]);
     assert.equal((incident.rows[0] as Record<string, unknown>)['status'], 'open');
-    const jobs = await pool.query(`SELECT COUNT(*) AS n FROM incident_tive_outbox WHERE incident_id = $1`, [incidentId]);
+    const jobs = await pool.query(`SELECT COUNT(*) AS n FROM incident_tive_outbox WHERE incident_id = $1`, [
+      incidentId,
+    ]);
     assert.equal(Number((jobs.rows[0] as Record<string, number>)['n']), 0);
     await clean();
   });
@@ -292,7 +331,10 @@ describe('R7: evento y auditoría comparten actor, incidencia y hora sin secreto
       content: { action: 'attend', expectedStatus: 'open' },
       now: NOW,
     });
-    const events = await pool.query(`SELECT kind, actor_user_id, occurred_at FROM incident_events WHERE incident_id = $1`, [incidentId]);
+    const events = await pool.query(
+      `SELECT kind, actor_user_id, occurred_at FROM incident_events WHERE incident_id = $1`,
+      [incidentId],
+    );
     assert.equal(events.rows.length, 1);
     assert.equal((events.rows[0] as Record<string, unknown>)['kind'], 'attended');
     const audits = await pool.query(`SELECT actor_user_id, action, target_id, detail, occurred_at FROM audit_log`, []);
@@ -337,7 +379,10 @@ describe('R8: sin destino válido se confirma local sin PUT', () => {
     assert.equal(blocked.syncStatus, 'blocked');
     assert.equal(blocked.syncReason, 'unconfirmed_link');
     assert.equal(blocked.jobId, null);
-    const jobs = await pool.query(`SELECT COUNT(*) AS n FROM incident_tive_outbox WHERE incident_id IN ($1, $2)`, [noIds, unlinked]);
+    const jobs = await pool.query(`SELECT COUNT(*) AS n FROM incident_tive_outbox WHERE incident_id IN ($1, $2)`, [
+      noIds,
+      unlinked,
+    ]);
     assert.equal(Number((jobs.rows[0] as Record<string, number>)['n']), 0);
     const observed = await store().addObservation({
       incidentId: unlinked,
@@ -357,8 +402,12 @@ describe('R4: la transacción revierte todo ante un fallo local', () => {
     const actorId = await seedUser('op@example.com', 'monitorista');
     const incidentId = await seedIncident({});
     await seedAlert('A1', 'temperature');
-    await pool.query(`CREATE OR REPLACE FUNCTION sabotage_resolved() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.kind = 'resolved' THEN RAISE EXCEPTION 'fallo inducido'; END IF; RETURN NEW; END; $$`);
-    await pool.query(`CREATE TRIGGER sabotage_resolved_trigger BEFORE INSERT ON incident_events FOR EACH ROW EXECUTE FUNCTION sabotage_resolved()`);
+    await pool.query(
+      `CREATE OR REPLACE FUNCTION sabotage_resolved() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.kind = 'resolved' THEN RAISE EXCEPTION 'fallo inducido'; END IF; RETURN NEW; END; $$`,
+    );
+    await pool.query(
+      `CREATE TRIGGER sabotage_resolved_trigger BEFORE INSERT ON incident_events FOR EACH ROW EXECUTE FUNCTION sabotage_resolved()`,
+    );
     try {
       await assert.rejects(
         store().applyResolve({
@@ -402,7 +451,10 @@ describe('R16: reprogramar exige admin, fallo vigente y destino válido', () => 
       now: NOW,
     });
     const jobId = applied.jobId as string;
-    await pool.query(`UPDATE incident_tive_outbox SET state = 'failed', attempts = 5, last_error_code = 'http_500' WHERE id = $1`, [jobId]);
+    await pool.query(
+      `UPDATE incident_tive_outbox SET state = 'failed', attempts = 5, last_error_code = 'http_500' WHERE id = $1`,
+      [jobId],
+    );
     return { adminId, incidentId, jobId };
   };
 
@@ -418,13 +470,21 @@ describe('R16: reprogramar exige admin, fallo vigente y destino válido', () => 
     });
     assert.equal(result.syncStatus, 'pending');
     assert.ok(result.jobId !== null && result.jobId !== jobId);
-    const { rows } = await pool.query(`SELECT id, state FROM incident_tive_outbox WHERE incident_id = $1 ORDER BY seq`, [incidentId]);
+    const { rows } = await pool.query(
+      `SELECT id, state FROM incident_tive_outbox WHERE incident_id = $1 ORDER BY seq`,
+      [incidentId],
+    );
     assert.equal(rows.length, 2);
     assert.equal((rows[0] as Record<string, unknown>)['state'], 'failed');
     assert.equal((rows[0] as Record<string, unknown>)['id'], jobId);
     assert.equal((rows[1] as Record<string, unknown>)['state'], 'pending');
-    const events = await pool.query(`SELECT kind FROM incident_events WHERE incident_id = $1 ORDER BY id`, [incidentId]);
-    assert.deepEqual((events.rows as Array<Record<string, unknown>>).map((r) => r['kind']), ['attended', 'sync_requeued']);
+    const events = await pool.query(`SELECT kind FROM incident_events WHERE incident_id = $1 ORDER BY id`, [
+      incidentId,
+    ]);
+    assert.deepEqual(
+      (events.rows as Array<Record<string, unknown>>).map((r) => r['kind']),
+      ['attended', 'sync_requeued'],
+    );
     await clean();
   });
 
@@ -460,7 +520,9 @@ describe('R16: reprogramar exige admin, fallo vigente y destino válido', () => 
       content: { action: 'attend', expectedStatus: 'open' },
       now: NOW,
     });
-    await pool.query(`UPDATE incident_tive_outbox SET state = 'failed', attempts = 5 WHERE id = $1`, [otherApplied.jobId]);
+    await pool.query(`UPDATE incident_tive_outbox SET state = 'failed', attempts = 5 WHERE id = $1`, [
+      otherApplied.jobId,
+    ]);
     await pool.query(`UPDATE incidents SET shipment_id = NULL WHERE id = $1`, [other]);
     await assert.rejects(
       store().requeue({
@@ -484,20 +546,39 @@ test('A3: Atender, Resolver y observar persisten localmente sin outbox en solo l
   await seedAlert('A1', 'Temperature');
   const local = new DrizzleOperatorStore(db, { tiveReadOnly: true });
   const attend = await local.applyAttend({
-    incidentId, actor, idempotencyKey: KEY, expectedStatus: 'open',
-    content: { action: 'attend', expectedStatus: 'open' }, now: NOW,
+    incidentId,
+    actor,
+    idempotencyKey: KEY,
+    expectedStatus: 'open',
+    content: { action: 'attend', expectedStatus: 'open' },
+    now: NOW,
   });
   assert.equal(attend.status, 'in_progress');
   assert.equal(attend.syncReason, 'read_only');
   assert.equal(attend.jobId, null);
   await local.addObservation({
-    incidentId, actor, idempotencyKey: '22222222-2222-4222-8222-222222222222', text: 'Observación ficticia',
-    content: { action: 'observe', text: 'Observación ficticia' }, now: new Date(NOW.getTime() + 1000),
+    incidentId,
+    actor,
+    idempotencyKey: '22222222-2222-4222-8222-222222222222',
+    text: 'Observación ficticia',
+    content: { action: 'observe', text: 'Observación ficticia' },
+    now: new Date(NOW.getTime() + 1000),
   });
   const resolve = await local.applyResolve({
-    incidentId, actor, idempotencyKey: '33333333-3333-4333-8333-333333333333', expectedStatus: 'in_progress',
-    outcome: 'false_alarm', closingNotes: 'Notas ficticias', protocol: null,
-    content: { action: 'resolve', expectedStatus: 'in_progress', outcome: 'false_alarm', closingNotes: 'Notas ficticias', checklist: [] },
+    incidentId,
+    actor,
+    idempotencyKey: '33333333-3333-4333-8333-333333333333',
+    expectedStatus: 'in_progress',
+    outcome: 'false_alarm',
+    closingNotes: 'Notas ficticias',
+    protocol: null,
+    content: {
+      action: 'resolve',
+      expectedStatus: 'in_progress',
+      outcome: 'false_alarm',
+      closingNotes: 'Notas ficticias',
+      checklist: [],
+    },
     now: new Date(NOW.getTime() + 2000),
   });
   assert.equal(resolve.status, 'resolved');
@@ -506,8 +587,13 @@ test('A3: Atender, Resolver y observar persisten localmente sin outbox en solo l
   assert.equal(resolve.jobId, null);
   const jobs = await pool.query('SELECT id FROM incident_tive_outbox WHERE incident_id = $1', [incidentId]);
   assert.equal(jobs.rowCount, 0);
-  const events = await pool.query('SELECT kind FROM incident_events WHERE incident_id = $1 ORDER BY occurred_at', [incidentId]);
-  assert.deepEqual(events.rows.map((r) => r.kind), ['attended', 'observation_added', 'resolved']);
+  const events = await pool.query('SELECT kind FROM incident_events WHERE incident_id = $1 ORDER BY occurred_at', [
+    incidentId,
+  ]);
+  assert.deepEqual(
+    events.rows.map((r) => r.kind),
+    ['attended', 'observation_added', 'resolved'],
+  );
   const operations = await local.getOperations(incidentId, { before: null, limit: 10 });
   assert.equal(operations?.sync?.reasonCode, 'read_only');
   assert.equal(operations?.sync?.nextAttemptAt, null);

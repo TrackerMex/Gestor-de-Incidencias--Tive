@@ -1,5 +1,10 @@
 import { Hono } from 'hono';
-import { requireAuth, requirePermission, type AuthContext, type RequireAuthDeps } from '@/auth/infrastructure/auth.middleware.ts';
+import {
+  requireAuth,
+  requirePermission,
+  type AuthContext,
+  type RequireAuthDeps,
+} from '@/auth/infrastructure/auth.middleware.ts';
 import { TiveLiveError, type GetTiveLive } from '@/incidents/application/get-tive-live.use-case.ts';
 
 export interface TiveLiveRouteDeps extends RequireAuthDeps {

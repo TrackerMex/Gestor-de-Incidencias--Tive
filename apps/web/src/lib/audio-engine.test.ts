@@ -16,9 +16,10 @@ const manualClock = (): ManualClock => {
     get pending() {
       return waiters.length;
     },
-    sleep: (ms: number) => new Promise<void>((resolve) => {
-      waiters.push({ ms, resolve });
-    }),
+    sleep: (ms: number) =>
+      new Promise<void>((resolve) => {
+        waiters.push({ ms, resolve });
+      }),
     advance: (ms: number) => {
       for (let i = waiters.length - 1; i >= 0; i -= 1) {
         const waiter = waiters[i];
@@ -120,7 +121,9 @@ const fakeSpeech = (): FakeSpeech => {
   return fake;
 };
 
-const engineOf = (mode: 'all' | 'muted' = 'all'): {
+const engineOf = (
+  mode: 'all' | 'muted' = 'all',
+): {
   engine: AudioEngine;
   beep: FakeBeep;
   speech: FakeSpeech;
@@ -211,7 +214,10 @@ describe('R8: la cola reproduce de a un ciclo con fin controlado', () => {
       'ended:b:ended',
     ]);
     assert.equal(beep.plays, 2);
-    assert.deepEqual(speech.spoken.map((s) => s.text), ['va', 'vb']);
+    assert.deepEqual(
+      speech.spoken.map((s) => s.text),
+      ['va', 'vb'],
+    );
   });
 
   test('un ciclo sin fin libera el turno a los 20 s y el tardío no afecta', async () => {

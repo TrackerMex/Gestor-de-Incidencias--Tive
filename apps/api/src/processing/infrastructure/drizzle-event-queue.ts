@@ -57,9 +57,7 @@ export class DrizzleEventQueue implements RawEventQueue {
   }
 
   async markPending(id: number, attempts: number): Promise<void> {
-    await this.db.execute(
-      sql`UPDATE tive_events_raw SET status = 'pending', attempts = ${attempts} WHERE id = ${id}`,
-    );
+    await this.db.execute(sql`UPDATE tive_events_raw SET status = 'pending', attempts = ${attempts} WHERE id = ${id}`);
   }
 
   async markError(id: number, attempts: number, reason: string): Promise<void> {

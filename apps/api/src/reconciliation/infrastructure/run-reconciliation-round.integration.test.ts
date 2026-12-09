@@ -2,12 +2,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import type { TiveApiClient } from '@/tive-api/domain/tive-api-client.ts';
 import type { NormalizedAlert, NormalizedReading } from '@/processing/domain/normalize.ts';
 import { DrizzleReadingStore } from '@/processing/infrastructure/drizzle-reading-store.ts';
@@ -88,9 +83,30 @@ const fakeTive = (): TiveApiClient => {
       ]),
     getShipmentAlerts: () =>
       Promise.resolve([
-        { alertId: 'A1', deviceId: 'D1', shipmentId: 'S1', type: 'TEMP_HIGH', dateTime: '2026-12-07T20:00:00Z', details: [{ reasons: ['Latest'] }] },
-        { alertId: 'A2', deviceId: 'D1', shipmentId: 'S1', type: 'TEMP_HIGH', dateTime: '2026-12-07T22:00:00Z', details: [{ reasons: ['Closed'] }] },
-        { alertId: 'A3', deviceId: 'D1', shipmentId: 'S1', type: 'TEMP_HIGH', dateTime: '2026-12-07T23:00:00Z', details: [{ reasons: ['Created'] }] },
+        {
+          alertId: 'A1',
+          deviceId: 'D1',
+          shipmentId: 'S1',
+          type: 'TEMP_HIGH',
+          dateTime: '2026-12-07T20:00:00Z',
+          details: [{ reasons: ['Latest'] }],
+        },
+        {
+          alertId: 'A2',
+          deviceId: 'D1',
+          shipmentId: 'S1',
+          type: 'TEMP_HIGH',
+          dateTime: '2026-12-07T22:00:00Z',
+          details: [{ reasons: ['Closed'] }],
+        },
+        {
+          alertId: 'A3',
+          deviceId: 'D1',
+          shipmentId: 'S1',
+          type: 'TEMP_HIGH',
+          dateTime: '2026-12-07T23:00:00Z',
+          details: [{ reasons: ['Created'] }],
+        },
         { deviceId: 'D1', dateTime: '2026-12-07T23:00:00Z', details: [{ reasons: ['Created'] }] },
       ]),
     listDevices: () => boom(),
@@ -113,8 +129,20 @@ describe('R4: la reconciliación no duplica lo del webhook y cierra sin tocar st
     assert.equal(await readings.upsert(webhookReading(T1)), 'inserted');
     assert.equal(await alerts.upsert(webhookAlert('A1', false)), 'inserted');
     assert.equal(await alerts.upsert(webhookAlert('A2', false)), 'inserted');
-    await lifecycle.openFromAlert({ alertId: 'A1', deviceId: 'D1', shipmentId: 'S1', occurredAt: T1, source: 'webhook' });
-    await lifecycle.openFromAlert({ alertId: 'A2', deviceId: 'D1', shipmentId: 'S1', occurredAt: T1, source: 'webhook' });
+    await lifecycle.openFromAlert({
+      alertId: 'A1',
+      deviceId: 'D1',
+      shipmentId: 'S1',
+      occurredAt: T1,
+      source: 'webhook',
+    });
+    await lifecycle.openFromAlert({
+      alertId: 'A2',
+      deviceId: 'D1',
+      shipmentId: 'S1',
+      occurredAt: T1,
+      source: 'webhook',
+    });
 
     const statusStore = {
       getLastRun: (): Promise<null> => Promise.resolve(null),
@@ -152,7 +180,10 @@ describe('R4: la reconciliación no duplica lo del webhook y cierra sin tocar st
       `SELECT entry_time, source FROM readings WHERE device_id = 'D1' ORDER BY entry_time`,
     );
     assert.deepEqual(
-      readingRows.rows.map((r) => [(r as Record<string, unknown>)['entry_time'], (r as Record<string, unknown>)['source']]),
+      readingRows.rows.map((r) => [
+        (r as Record<string, unknown>)['entry_time'],
+        (r as Record<string, unknown>)['source'],
+      ]),
       [
         [T1, 'webhook'],
         [T2, 'api'],
@@ -164,7 +195,11 @@ describe('R4: la reconciliación no duplica lo del webhook y cierra sin tocar st
       `SELECT alert_id, is_closed, source FROM alerts WHERE device_id = 'D1' ORDER BY alert_id, is_closed`,
     );
     assert.deepEqual(
-      alertRows.rows.map((r) => [(r as Record<string, unknown>)['alert_id'], (r as Record<string, unknown>)['is_closed'], (r as Record<string, unknown>)['source']]),
+      alertRows.rows.map((r) => [
+        (r as Record<string, unknown>)['alert_id'],
+        (r as Record<string, unknown>)['is_closed'],
+        (r as Record<string, unknown>)['source'],
+      ]),
       [
         ['A1', false, 'webhook'],
         ['A2', false, 'webhook'],
@@ -174,9 +209,7 @@ describe('R4: la reconciliación no duplica lo del webhook y cierra sin tocar st
     );
 
     // Incidencias: sin duplicados, `closed_at` fijado en A2 y `status` intacto.
-    const incidentRows = await pool.query(
-      `SELECT alert_id, status, closed_at FROM incidents ORDER BY alert_id`,
-    );
+    const incidentRows = await pool.query(`SELECT alert_id, status, closed_at FROM incidents ORDER BY alert_id`);
     assert.deepEqual(
       incidentRows.rows.map((r) => (r as Record<string, unknown>)['alert_id']),
       ['A1', 'A2', 'A3'],
@@ -185,11 +218,12 @@ describe('R4: la reconciliación no duplica lo del webhook y cierra sin tocar st
       incidentRows.rows.every((r) => (r as Record<string, unknown>)['status'] === 'open'),
       'la conciliación no toca incidents.status',
     );
-    const a2 = incidentRows.rows.find((r) => (r as Record<string, unknown>)['alert_id'] === 'A2') as Record<string, unknown>;
+    const a2 = incidentRows.rows.find((r) => (r as Record<string, unknown>)['alert_id'] === 'A2') as Record<
+      string,
+      unknown
+    >;
     assert.ok(a2['closed_at'] !== null, 'el cierre del sensor fija closed_at');
-    const openedEvents = await pool.query(
-      `SELECT COUNT(*) AS n FROM incident_events WHERE kind = 'opened'`,
-    );
+    const openedEvents = await pool.query(`SELECT COUNT(*) AS n FROM incident_events WHERE kind = 'opened'`);
     assert.equal((openedEvents.rows[0] as Record<string, unknown>)['n'], '3');
   });
 });

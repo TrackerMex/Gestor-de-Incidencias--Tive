@@ -33,7 +33,11 @@ describe('R5 (#21): reconcileProtocolMarks concilia las marcas por texto y ordin
   test('duplicados: entre textos idénticos cuenta además el orden de aparición', () => {
     const before = ['Revisar', 'Llamar', 'Revisar'];
     // Solo la segunda aparición de «Revisar» estaba marcada.
-    assert.deepEqual(reconcileProtocolMarks(before, [false, false, true], ['Revisar', 'Revisar', 'Llamar']), [false, true, false]);
+    assert.deepEqual(reconcileProtocolMarks(before, [false, false, true], ['Revisar', 'Revisar', 'Llamar']), [
+      false,
+      true,
+      false,
+    ]);
     // Si desaparece una de las dos, la que queda es la primera aparición.
     assert.deepEqual(reconcileProtocolMarks(before, [false, false, true], ['Llamar', 'Revisar']), [false, false]);
     assert.deepEqual(reconcileProtocolMarks(before, [true, false, false], ['Llamar', 'Revisar']), [false, true]);

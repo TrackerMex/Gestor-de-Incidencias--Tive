@@ -1,12 +1,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pool, Client } from 'pg';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const dbUrl = scratchDatabaseUrl('incident-arrivals');
@@ -26,7 +21,9 @@ after(async () => {
 });
 
 const arrivalsOf = async (incidentId: string): Promise<Array<Record<string, unknown>>> => {
-  const { rows } = await pool.query(`SELECT seq, incident_id FROM incident_audio_arrivals WHERE incident_id = $1`, [incidentId]);
+  const { rows } = await pool.query(`SELECT seq, incident_id FROM incident_audio_arrivals WHERE incident_id = $1`, [
+    incidentId,
+  ]);
   return rows as Array<Record<string, unknown>>;
 };
 
@@ -54,7 +51,9 @@ describe('R2: el registro de altas nace con la incidencia y muere con el rollbac
         `INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-rb', now()) RETURNING id`,
       );
       const id = (created.rows[0] as Record<string, unknown>)['id'] as string;
-      const inside = await client.query(`SELECT COUNT(*) AS n FROM incident_audio_arrivals WHERE incident_id = $1`, [id]);
+      const inside = await client.query(`SELECT COUNT(*) AS n FROM incident_audio_arrivals WHERE incident_id = $1`, [
+        id,
+      ]);
       assert.equal((inside.rows[0] as Record<string, unknown>)['n'], '1');
       await client.query('ROLLBACK');
       assert.equal((await arrivalsOf(id)).length, 0);
@@ -72,7 +71,9 @@ describe('R2: el registro de altas nace con la incidencia y muere con el rollbac
       await clientA.query('BEGIN');
       await clientA.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-ca', now())`);
       // B intenta insertar mientras A no confirma: espera por el contador.
-      const insertB = clientB.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-cb', now()) RETURNING id`);
+      const insertB = clientB.query(
+        `INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', 'dev-cb', now()) RETURNING id`,
+      );
       const waited = await Promise.race([
         insertB.then(() => 'committed-early'),
         new Promise((resolve) => setTimeout(() => resolve('waiting'), 300)),
@@ -80,9 +81,11 @@ describe('R2: el registro de altas nace con la incidencia y muere con el rollbac
       assert.equal(waited, 'waiting');
       await clientA.query('COMMIT');
       const createdB = (await insertB).rows[0] as Record<string, unknown>;
-      const seqs = (await pool.query(
-        `SELECT a.seq, i.device_id FROM incident_audio_arrivals a JOIN incidents i ON i.id = a.incident_id ORDER BY a.seq DESC LIMIT 2`,
-      )).rows.map((r) => r as Record<string, unknown>);
+      const seqs = (
+        await pool.query(
+          `SELECT a.seq, i.device_id FROM incident_audio_arrivals a JOIN incidents i ON i.id = a.incident_id ORDER BY a.seq DESC LIMIT 2`,
+        )
+      ).rows.map((r) => r as Record<string, unknown>);
       assert.deepEqual(seqs.map((r) => r['device_id']).sort(), ['dev-ca', 'dev-cb']);
       assert.equal(Number(seqs[0]?.['seq']) - Number(seqs[1]?.['seq']), 1);
       void createdB;
@@ -96,7 +99,9 @@ describe('R2: el registro de altas nace con la incidencia y muere con el rollbac
     const latencies: number[] = [];
     for (let i = 0; i < 30; i += 1) {
       const start = performance.now();
-      await pool.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', $1, now())`, [`dev-burst-${i}`]);
+      await pool.query(`INSERT INTO incidents (status, device_id, opened_at) VALUES ('open', $1, now())`, [
+        `dev-burst-${i}`,
+      ]);
       latencies.push(performance.now() - start);
     }
     const max = Math.max(...latencies);

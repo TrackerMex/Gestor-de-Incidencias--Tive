@@ -1,6 +1,14 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { alerts, auditLog, incidentActionReceipts, incidentEvents, incidentTiveOutbox, incidents, users } from '@/db/schema.ts';
+import {
+  alerts,
+  auditLog,
+  incidentActionReceipts,
+  incidentEvents,
+  incidentTiveOutbox,
+  incidents,
+  users,
+} from '@/db/schema.ts';
 import type { DbClient } from '@/db/client.ts';
 import { findTiveAlertReferences } from './tive-alert-reference.ts';
 import { fingerprintContent } from './content-fingerprint.ts';
@@ -19,7 +27,11 @@ import type {
 } from '@/incidents/domain/operator-action-ports.ts';
 import type { HumanStatus, SyncDisplayState } from '@/incidents/domain/operator-actions.ts';
 import { allowedTransition } from '@/incidents/domain/transition-policy.ts';
-import { OperatorConflictError, OperatorNotFoundError, InvalidOperatorInputError } from '@/incidents/domain/operator-action-errors.ts';
+import {
+  OperatorConflictError,
+  OperatorNotFoundError,
+  InvalidOperatorInputError,
+} from '@/incidents/domain/operator-action-errors.ts';
 import { encodeOperationsCursor } from '@/incidents/application/operations-cursor.ts';
 import type { OperationsReader, OperationsView } from '@/incidents/application/operations-reader.ts';
 
@@ -286,7 +298,14 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
         occurredAt,
       });
       await this.notify(tx);
-      return { receiptId, status: toHumanStatus(incident.status), syncStatus: 'pending', syncReason: null, jobId, reused: false };
+      return {
+        receiptId,
+        status: toHumanStatus(incident.status),
+        syncStatus: 'pending',
+        syncReason: null,
+        jobId,
+        reused: false,
+      };
     });
   }
 
@@ -317,11 +336,16 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
         .where(eq(users.id, attendedRow.actorId))
         .limit(1);
       const actor = actorRows[0];
-      if (actor !== undefined) attendedBy = { id: actor.id, email: actor.email, role: actor.role as 'admin' | 'monitorista' };
+      if (actor !== undefined)
+        attendedBy = { id: actor.id, email: actor.email, role: actor.role as 'admin' | 'monitorista' };
     }
 
     const latestReceipts = await this.db
-      .select({ id: incidentActionReceipts.id, syncStatus: incidentActionReceipts.syncStatus, syncReason: incidentActionReceipts.syncReason })
+      .select({
+        id: incidentActionReceipts.id,
+        syncStatus: incidentActionReceipts.syncStatus,
+        syncReason: incidentActionReceipts.syncReason,
+      })
       .from(incidentActionReceipts)
       .where(
         and(
@@ -335,8 +359,12 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     let sync: OperationsView['sync'] = null;
     if (this.tiveReadOnly) {
       sync = {
-        operationId: latest?.id ?? null, targetStatus: null, state: 'read_only',
-        nextAttemptAt: null, reasonCode: 'read_only', failedJobId: null,
+        operationId: latest?.id ?? null,
+        targetStatus: null,
+        state: 'read_only',
+        nextAttemptAt: null,
+        reasonCode: 'read_only',
+        failedJobId: null,
       };
     } else if (latest !== undefined) {
       const jobRows = await this.db
@@ -394,8 +422,13 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     const actorRows =
       actorIds.length === 0
         ? []
-        : await this.db.select({ id: users.id, email: users.email, role: users.role }).from(users).where(inArray(users.id, actorIds));
-    const actorById = new Map(actorRows.map((a) => [a.id, { id: a.id, email: a.email, role: a.role as 'admin' | 'monitorista' }]));
+        : await this.db
+            .select({ id: users.id, email: users.email, role: users.role })
+            .from(users)
+            .where(inArray(users.id, actorIds));
+    const actorById = new Map(
+      actorRows.map((a) => [a.id, { id: a.id, email: a.email, role: a.role as 'admin' | 'monitorista' }]),
+    );
     const items = page.map((e) => ({
       id: String(e.id),
       kind: e.kind,
@@ -416,7 +449,12 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     };
   }
 
-  async claimNext(now: Date, workerId: string, claimTtlMs: number, maxAttempts: number): Promise<ClaimedOutboxJob | null> {
+  async claimNext(
+    now: Date,
+    workerId: string,
+    claimTtlMs: number,
+    maxAttempts: number,
+  ): Promise<ClaimedOutboxJob | null> {
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .select({
@@ -463,7 +501,13 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
       } else if (outcome.kind === 'retry') {
         await tx
           .update(incidentTiveOutbox)
-          .set({ state: 'retrying', nextAttemptAt: outcome.nextAttemptAt, lastErrorCode: outcome.errorCode, claimedBy: null, claimedAt: null })
+          .set({
+            state: 'retrying',
+            nextAttemptAt: outcome.nextAttemptAt,
+            lastErrorCode: outcome.errorCode,
+            claimedBy: null,
+            claimedAt: null,
+          })
           .where(eq(incidentTiveOutbox.id, jobId));
       } else {
         await tx
@@ -484,7 +528,10 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
 
   async supersedeJob(jobId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
-      await tx.update(incidentTiveOutbox).set({ state: 'superseded', claimedBy: null, claimedAt: null }).where(eq(incidentTiveOutbox.id, jobId));
+      await tx
+        .update(incidentTiveOutbox)
+        .set({ state: 'superseded', claimedBy: null, claimedAt: null })
+        .where(eq(incidentTiveOutbox.id, jobId));
     });
   }
 
@@ -510,10 +557,16 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     });
   }
 
-  async getLatestTransition(incidentId: string): Promise<{ receiptId: string; jobId: string | null } | null> {    const receipts = await this.db
+  async getLatestTransition(incidentId: string): Promise<{ receiptId: string; jobId: string | null } | null> {
+    const receipts = await this.db
       .select({ id: incidentActionReceipts.id })
       .from(incidentActionReceipts)
-      .where(and(eq(incidentActionReceipts.incidentId, incidentId), inArray(incidentActionReceipts.action, ['attend', 'resolve', 'requeue'])))
+      .where(
+        and(
+          eq(incidentActionReceipts.incidentId, incidentId),
+          inArray(incidentActionReceipts.action, ['attend', 'resolve', 'requeue']),
+        ),
+      )
       .orderBy(desc(incidentActionReceipts.occurredAt), desc(incidentActionReceipts.id))
       .limit(1);
     const receipt = receipts[0];
@@ -543,12 +596,7 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     return row;
   }
 
-  private async findReceipt(
-    tx: Tx,
-    incidentId: string,
-    actorId: string,
-    key: string,
-  ): Promise<StoredReceipt | null> {
+  private async findReceipt(tx: Tx, incidentId: string, actorId: string, key: string): Promise<StoredReceipt | null> {
     const rows = await tx
       .select({
         id: incidentActionReceipts.id,
@@ -581,9 +629,11 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     return {
       receiptId: replay.id,
       status: toHumanStatus(currentStatus),
-      syncStatus: this.tiveReadOnly ? 'read_only' : (replay.resultBody['syncStatus'] as TransitionResult['syncStatus']) ?? 'pending',
-      syncReason: this.tiveReadOnly ? 'read_only' : (replay.resultBody['syncReason'] as string | null) ?? null,
-      jobId: this.tiveReadOnly ? null : (replay.resultBody['jobId'] as string | null) ?? null,
+      syncStatus: this.tiveReadOnly
+        ? 'read_only'
+        : ((replay.resultBody['syncStatus'] as TransitionResult['syncStatus']) ?? 'pending'),
+      syncReason: this.tiveReadOnly ? 'read_only' : ((replay.resultBody['syncReason'] as string | null) ?? null),
+      jobId: this.tiveReadOnly ? null : ((replay.resultBody['jobId'] as string | null) ?? null),
       reused: true,
     };
   }
@@ -751,7 +801,15 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
 
   private async insertJob(
     tx: Tx,
-    input: { receiptId: string; incidentId: string; shipmentId: string; alertId: string; target: 1 | 2; requeuedFrom: string | null; now: Date },
+    input: {
+      receiptId: string;
+      incidentId: string;
+      shipmentId: string;
+      alertId: string;
+      target: 1 | 2;
+      requeuedFrom: string | null;
+      now: Date;
+    },
   ): Promise<string> {
     const [row] = await tx
       .insert(incidentTiveOutbox)
@@ -786,7 +844,12 @@ export class DrizzleOperatorStore implements OperatorActionStore, OutboxStore, O
     jobId: string,
   ): Promise<{ id: string; incidentId: string; state: string; targetStatus: 1 | 2 } | null> {
     const rows = await tx
-      .select({ id: incidentTiveOutbox.id, incidentId: incidentTiveOutbox.incidentId, state: incidentTiveOutbox.state, targetStatus: incidentTiveOutbox.targetStatus })
+      .select({
+        id: incidentTiveOutbox.id,
+        incidentId: incidentTiveOutbox.incidentId,
+        state: incidentTiveOutbox.state,
+        targetStatus: incidentTiveOutbox.targetStatus,
+      })
       .from(incidentTiveOutbox)
       .where(eq(incidentTiveOutbox.id, jobId))
       .limit(1);

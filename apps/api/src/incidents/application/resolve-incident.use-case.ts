@@ -25,9 +25,7 @@ const isProtocolShape = (value: unknown): value is ResolveProtocolInput => {
   const steps = (value as { steps?: unknown }).steps;
   return (
     Array.isArray(steps) &&
-    steps.every(
-      (s) => typeof s === 'object' && s !== null && typeof (s as { id?: unknown }).id === 'string',
-    )
+    steps.every((s) => typeof s === 'object' && s !== null && typeof (s as { id?: unknown }).id === 'string')
   );
 };
 

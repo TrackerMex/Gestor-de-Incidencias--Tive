@@ -3,12 +3,7 @@ import assert from 'node:assert/strict';
 import { Hono } from 'hono';
 import { Pool } from 'pg';
 import { createDbClient, type DbClient } from '@/db/client.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from '@/db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from '@/db/test-helpers.ts';
 import { DrizzleOperatorStore } from './drizzle-operator-store.ts';
 import { DrizzleAlertCatalogRepository } from '@/alert-catalog/infrastructure/drizzle-alert-catalog-repository.ts';
 import { RawCustomFieldSeverityReader } from '@/alert-catalog/infrastructure/raw-custom-field-severity-reader.ts';
@@ -56,12 +51,39 @@ const firstId = (rows: unknown): string => {
 
 const seed = async (): Promise<{ adminId: string; monId: string; incidentId: string; cookie: string }> => {
   const hash = await new ScryptPasswordHasher().hash('clave-12345678');
-  const admin = firstId((await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('admin@x.y', $1, 'admin') RETURNING id`, [hash])).rows);
-  const mon = firstId((await pool.query(`INSERT INTO users (email, password_hash, role) VALUES ('mon@x.y', $1, 'monitorista') RETURNING id`, [hash])).rows);
-  const incident = firstId((await pool.query(`INSERT INTO incidents (status, device_id, shipment_id, alert_id, opened_at) VALUES ('open', 'dev-1', 'S1', 'A1', '2026-12-01T12:00:00.000Z') RETURNING id`)).rows);
-  await pool.query(`INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type) VALUES ('A1', false, 'dev-1', '2026-12-01T11:00:00.000Z', 'temperature')`);
+  const admin = firstId(
+    (
+      await pool.query(
+        `INSERT INTO users (email, password_hash, role) VALUES ('admin@x.y', $1, 'admin') RETURNING id`,
+        [hash],
+      )
+    ).rows,
+  );
+  const mon = firstId(
+    (
+      await pool.query(
+        `INSERT INTO users (email, password_hash, role) VALUES ('mon@x.y', $1, 'monitorista') RETURNING id`,
+        [hash],
+      )
+    ).rows,
+  );
+  const incident = firstId(
+    (
+      await pool.query(
+        `INSERT INTO incidents (status, device_id, shipment_id, alert_id, opened_at) VALUES ('open', 'dev-1', 'S1', 'A1', '2026-12-01T12:00:00.000Z') RETURNING id`,
+      )
+    ).rows,
+  );
+  await pool.query(
+    `INSERT INTO alerts (alert_id, is_closed, device_id, occurred_at, alert_type) VALUES ('A1', false, 'dev-1', '2026-12-01T11:00:00.000Z', 'temperature')`,
+  );
   const sessions = new HmacSessionService({ secret: SECRET, ttlSeconds: 3600 });
-  return { adminId: admin, monId: mon, incidentId: incident, cookie: `tive_session=${sessions.issue({ id: mon, role: 'monitorista' }).token}` };
+  return {
+    adminId: admin,
+    monId: mon,
+    incidentId: incident,
+    cookie: `tive_session=${sessions.issue({ id: mon, role: 'monitorista' }).token}`,
+  };
 };
 
 const app = (): Hono => {
@@ -69,7 +91,10 @@ const app = (): Hono => {
     store: new DrizzleOperatorStore(db),
     operations: new DrizzleOperatorStore(db),
     catalog: (alertType, raw) =>
-      new ResolveAlertCatalogEntry(new DrizzleAlertCatalogRepository(db), new RawCustomFieldSeverityReader()).execute({ alertType, raw }),
+      new ResolveAlertCatalogEntry(new DrizzleAlertCatalogRepository(db), new RawCustomFieldSeverityReader()).execute({
+        alertType,
+        raw,
+      }),
     sessions: new HmacSessionService({ secret: SECRET, ttlSeconds: 3600 }),
     users: new DrizzleUserRepository(db),
   });
@@ -77,14 +102,21 @@ const app = (): Hono => {
 };
 
 const act = async (cookie: string, path: string, body: unknown): Promise<Response> =>
-  app().request(path, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(body) });
+  app().request(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie },
+    body: JSON.stringify(body),
+  });
 
 /** R12: operaciones con sesión muestran estado local, sincronización y bitácora. */
 describe('R12: GET /api/incidents/:id/operations integra estado, sync y bitácora', () => {
   test('flujo completo: atender → resolver → observar con sync pendiente y paginación', async () => {
     const { incidentId, cookie } = await seed();
     const server = app();
-    const attend = await act(cookie, `/api/incidents/${incidentId}/attend`, { expectedStatus: 'open', idempotencyKey: '11111111-1111-4111-8111-111111111111' });
+    const attend = await act(cookie, `/api/incidents/${incidentId}/attend`, {
+      expectedStatus: 'open',
+      idempotencyKey: '11111111-1111-4111-8111-111111111111',
+    });
     assert.equal(attend.status, 202);
     const resolve = await act(cookie, `/api/incidents/${incidentId}/resolve`, {
       expectedStatus: 'in_progress',
@@ -102,7 +134,11 @@ describe('R12: GET /api/incidents/:id/operations integra estado, sync y bitácor
     assert.equal(first.status, 200);
     const page1 = (await first.json()) as Record<string, unknown>;
     assert.deepEqual((page1['incident'] as Record<string, unknown>)['status'], 'resolved');
-    assert.deepEqual(page1['attendedBy'], { id: page1['attendedBy'] !== null ? (page1['attendedBy'] as Record<string, unknown>)['id'] : null, email: 'mon@x.y', role: 'monitorista' });
+    assert.deepEqual(page1['attendedBy'], {
+      id: page1['attendedBy'] !== null ? (page1['attendedBy'] as Record<string, unknown>)['id'] : null,
+      email: 'mon@x.y',
+      role: 'monitorista',
+    });
     const sync = page1['sync'] as Record<string, unknown>;
     assert.equal(sync['state'], 'pending');
     assert.equal(sync['targetStatus'], 2);
@@ -111,7 +147,10 @@ describe('R12: GET /api/incidents/:id/operations integra estado, sync y bitácor
     const events1 = page1['events'] as Array<Record<string, unknown>>;
     assert.equal(events1.length, 2);
     assert.ok(typeof page1['nextCursor'] === 'string');
-    const second = await server.request(`/api/incidents/${incidentId}/operations?limit=2&before=${encodeURIComponent(page1['nextCursor'] as string)}`, { headers: { cookie } });
+    const second = await server.request(
+      `/api/incidents/${incidentId}/operations?limit=2&before=${encodeURIComponent(page1['nextCursor'] as string)}`,
+      { headers: { cookie } },
+    );
     assert.equal(second.status, 200);
     const page2 = (await second.json()) as Record<string, unknown>;
     assert.equal((page2['events'] as unknown[]).length, 1);
@@ -121,7 +160,10 @@ describe('R12: GET /api/incidents/:id/operations integra estado, sync y bitácor
     assert.ok(!raw.includes('password_hash'));
     assert.ok(!raw.includes('tive_session'));
     assert.ok(!raw.includes('TIVE_CLIENT_SECRET'));
-    const kinds = [...(events1 as Array<Record<string, unknown>>), ...(page2['events'] as Array<Record<string, unknown>>) ].map((e) => e['kind']);
+    const kinds = [
+      ...(events1 as Array<Record<string, unknown>>),
+      ...(page2['events'] as Array<Record<string, unknown>>),
+    ].map((e) => e['kind']);
     assert.deepEqual(kinds, ['observation_added', 'resolved', 'attended']);
     await clean();
   });

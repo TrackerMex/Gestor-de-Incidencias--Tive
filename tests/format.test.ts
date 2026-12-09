@@ -138,7 +138,10 @@ describe('R12 (#23): pnpm fmt solo procesa el alcance del formateo', () => {
     try {
       const result = spawnSync(oxfmt, ['--list-different'], { cwd: dir, encoding: 'utf8' });
       assert.notEqual(result.status, 0, result.stderr);
-      const listed = result.stdout.trim().split('\n').map((line) => line.trim().split(path.sep).join('/'));
+      const listed = result.stdout
+        .trim()
+        .split('\n')
+        .map((line) => line.trim().split(path.sep).join('/'));
       assert.deepEqual(listed.sort(), [...included].sort());
     } finally {
       rmSync(dir, { recursive: true, force: true });

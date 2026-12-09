@@ -21,10 +21,16 @@ test.describe('R10: actualización y recuperación sin recargar', () => {
     await createScratchDb(dbUrl);
     if (runDbMigrate(dbUrl) !== 0) throw new Error('migración fallida');
     await seedDashboard(dbUrl, {
-      incidents: [{ id: FIRST_ID, status: 'open', deviceId: 'dev-live', openedAt: '2026-12-01T12:00:00.000Z', closedAt: '2026-12-01T13:00:00.000Z' }],
-      readings: [
-        { deviceId: 'dev-live', entryTime: '2026-12-01T12:30:00.000Z', temperatureCelsius: 20 },
+      incidents: [
+        {
+          id: FIRST_ID,
+          status: 'open',
+          deviceId: 'dev-live',
+          openedAt: '2026-12-01T12:00:00.000Z',
+          closedAt: '2026-12-01T13:00:00.000Z',
+        },
       ],
+      readings: [{ deviceId: 'dev-live', entryTime: '2026-12-01T12:30:00.000Z', temperatureCelsius: 20 }],
     });
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));
     ({ stop: stopWeb } = await startWeb(distDir, WEB_PORT, `http://127.0.0.1:${API_PORT}`));
@@ -63,11 +69,17 @@ test.describe('R10: actualización y recuperación sin recargar', () => {
     await page.goto(`http://127.0.0.1:${WEB_PORT}/incidents/${FIRST_ID}`);
     await expect(page.getByText('Última lectura: 20 °C')).toBeVisible();
     const before = navigations;
-    await queryDb(dbUrl, `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-live', '2026-12-01T12:45:00.000Z', 22)`);
+    await queryDb(
+      dbUrl,
+      `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-live', '2026-12-01T12:45:00.000Z', 22)`,
+    );
     await expect(page.getByText('Última lectura: 22 °C')).toBeVisible({ timeout: 15_000 });
     // Desconexión real con un cambio perdido: se para la API y la SPA avisa.
     await stopApi?.();
-    await queryDb(dbUrl, `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-live', '2026-12-01T12:50:00.000Z', 23)`);
+    await queryDb(
+      dbUrl,
+      `INSERT INTO readings (device_id, entry_time, temperature_celsius) VALUES ('dev-live', '2026-12-01T12:50:00.000Z', 23)`,
+    );
     await expect(page.getByText('Reconectando')).toBeVisible({ timeout: 15_000 });
     // Al recuperar, el snapshot trae el cambio perdido sin navegar.
     ({ stop: stopApi } = await startApi(dbUrl, API_PORT));

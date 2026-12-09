@@ -16,7 +16,10 @@ describe('R1: los límites de periodo se calculan en hora de México', () => {
   test('period explícito today/7d/30d y defecto 7d', () => {
     const now = new Date('2026-12-08T12:00:00.000Z');
     assert.deepEqual(
-      [resolveAnalyticsRange({ period: 'today', now }).from.toISOString(), resolveAnalyticsRange({ period: 'today', now }).to.toISOString()],
+      [
+        resolveAnalyticsRange({ period: 'today', now }).from.toISOString(),
+        resolveAnalyticsRange({ period: 'today', now }).to.toISOString(),
+      ],
       ['2026-12-08T06:00:00.000Z', '2026-12-09T06:00:00.000Z'],
     );
     assert.equal(resolveAnalyticsRange({ period: '30d', now }).from.toISOString(), '2026-11-09T06:00:00.000Z');

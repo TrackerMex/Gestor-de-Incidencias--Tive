@@ -157,13 +157,19 @@ export class GapDetector {
       for (const shipment of snapshot.shipments) {
         if (shipment.devicesUnknown) continue;
         for (const device of shipment.devices) {
-          const intervalMs = device.transmissionIntervalMinutes === null ? null : device.transmissionIntervalMinutes * 60_000;
+          const intervalMs =
+            device.transmissionIntervalMinutes === null ? null : device.transmissionIntervalMinutes * 60_000;
           if (intervalMs === null || !(intervalMs > 0)) continue;
           eligibleDevices += 1;
           const activeSinceMs = device.activeSince.getTime();
           let latest: Date | null = null;
           try {
-            latest = await this.readings.getLatestEntryTime(device.deviceId, shipment.shipmentId, device.activeSince, now);
+            latest = await this.readings.getLatestEntryTime(
+              device.deviceId,
+              shipment.shipmentId,
+              device.activeSince,
+              now,
+            );
           } catch {
             causes.push('probe_error');
             this.metrics.cause('probe_error');
@@ -209,10 +215,13 @@ export class GapDetector {
     if (this.startupPending) ranked.push({ scope: { kind: 'full' }, motive: 'startup' });
     if (globalDue) ranked.push({ scope: { kind: 'full' }, motive: 'webhook_silence' });
     const byShipment = new Map<string, DeviceOverdue>();
-    for (const entry of [...overdue].sort((a, b) => b.overdueMs - a.overdueMs || (a.shipmentId < b.shipmentId ? -1 : 1))) {
+    for (const entry of [...overdue].sort(
+      (a, b) => b.overdueMs - a.overdueMs || (a.shipmentId < b.shipmentId ? -1 : 1),
+    )) {
       if (!byShipment.has(entry.shipmentId)) byShipment.set(entry.shipmentId, entry);
     }
-    const overdueByShipment = (shipmentId: string): DeviceOverdue[] => overdue.filter((entry) => entry.shipmentId === shipmentId);
+    const overdueByShipment = (shipmentId: string): DeviceOverdue[] =>
+      overdue.filter((entry) => entry.shipmentId === shipmentId);
     const isCovered = (item: Ranked): boolean => {
       if (item.motive === 'webhook_silence') return this.globalCovered;
       if (item.motive === 'device_gap' && item.scope.kind === 'shipment') {

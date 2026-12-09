@@ -39,7 +39,10 @@ describe('R12: tive-api/ es un módulo sin application/, con domain puro', () =>
   test('domain/ declara el puerto, los tipos y los errores', () => {
     const files = domainFiles();
     for (const name of ['tive-api-client.ts', 'tive-types.ts', 'tive-errors.ts']) {
-      assert.ok(files.some((f) => f.endsWith(`/${name}`) || f === name), files.join(', '));
+      assert.ok(
+        files.some((f) => f.endsWith(`/${name}`) || f === name),
+        files.join(', '),
+      );
     }
   });
 
@@ -56,7 +59,8 @@ describe('R12: tive-api/ es un módulo sin application/, con domain puro', () =>
 
 describe('R10 (#23): el detector de tive-api/ trata @/ como una ruta interna de la app', () => {
   test('@/tive-api/domain/… no es una dependencia externa, igual que ./…', () => {
-    const sample = "import type { A } from './tive-types.ts';\nimport type { B } from '@/tive-api/domain/tive-types.ts';";
+    const sample =
+      "import type { A } from './tive-types.ts';\nimport type { B } from '@/tive-api/domain/tive-types.ts';";
     assert.deepEqual(importSpecifiers(sample).map(isForbidden), [false, false]);
   });
 

@@ -7,8 +7,7 @@ import type {
 import type { ActiveShipmentSnapshot } from '@/reconciliation/domain/reconciliation-types.ts';
 import type { ActiveShipmentEntry } from '@/reconciliation/domain/reconciliation-types.ts';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const dateOrNull = (value: unknown): Date | null => {
   if (typeof value !== 'string') return null;
@@ -16,8 +15,7 @@ const dateOrNull = (value: unknown): Date | null => {
   return Number.isNaN(time) ? null : new Date(time);
 };
 
-const nonEmptyString = (value: unknown): string | null =>
-  typeof value === 'string' && value !== '' ? value : null;
+const nonEmptyString = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 
 const parseSnapshot = (accountId: string, observedAt: Date, value: unknown): ActiveShipmentSnapshot | null => {
   if (!isRecord(value)) return null;
@@ -30,7 +28,8 @@ const parseSnapshot = (accountId: string, observedAt: Date, value: unknown): Act
     if (shipmentId === null) return null;
     const devices = item['devices'];
     if (!Array.isArray(devices)) return null;
-    const parsedDevices: Array<{ deviceId: string; activeSince: Date; transmissionIntervalMinutes: number | null }> = [];
+    const parsedDevices: Array<{ deviceId: string; activeSince: Date; transmissionIntervalMinutes: number | null }> =
+      [];
     for (const device of devices) {
       if (!isRecord(device)) return null;
       const deviceId = nonEmptyString(device['deviceId']);

@@ -69,11 +69,14 @@ describe('R3: normaliza lecturas con mapeo, fallbacks e id de dispositivo', () =
 
   test('sin DeviceId lanza error permanente de validación', () => {
     for (const payload of [{ EntryTimeEpoch: 1 }, { DeviceId: '' }, { DeviceId: 7 }]) {
-      assert.throws(() => normalizeReading(rawEvent(payload)), (error: unknown) => {
-        assert.ok(error instanceof WorkerError);
-        assert.equal(error.reason, 'missing-device-id');
-        return true;
-      });
+      assert.throws(
+        () => normalizeReading(rawEvent(payload)),
+        (error: unknown) => {
+          assert.ok(error instanceof WorkerError);
+          assert.equal(error.reason, 'missing-device-id');
+          return true;
+        },
+      );
     }
   });
 });
@@ -123,26 +126,35 @@ describe('R4: normaliza alertas con identidad (alert_id, is_closed)', () => {
     const alert = normalizeAlert(rawEvent({ ...top, DeviceId: 'D-top' }));
     assert.equal(alert.deviceId, 'D-top');
     delete (top as Record<string, unknown>)['DeviceId'];
-    assert.throws(() => normalizeAlert(rawEvent(top)), (error: unknown) => {
-      assert.ok(error instanceof WorkerError);
-      assert.equal(error.reason, 'missing-device-id');
-      return true;
-    });
+    assert.throws(
+      () => normalizeAlert(rawEvent(top)),
+      (error: unknown) => {
+        assert.ok(error instanceof WorkerError);
+        assert.equal(error.reason, 'missing-device-id');
+        return true;
+      },
+    );
   });
 
   test('AlertId ausente o IsClosed no booleano son errores permanentes', () => {
     const noId = alertPayload();
     delete (noId.Alert as Record<string, unknown>)['AlertId'];
-    assert.throws(() => normalizeAlert(rawEvent(noId)), (error: unknown) => {
-      assert.ok(error instanceof WorkerError && error.reason === 'missing-alert-id');
-      return true;
-    });
+    assert.throws(
+      () => normalizeAlert(rawEvent(noId)),
+      (error: unknown) => {
+        assert.ok(error instanceof WorkerError && error.reason === 'missing-alert-id');
+        return true;
+      },
+    );
     for (const isClosed of [undefined, 'no', 1, null]) {
       const bad = alertPayload({ IsClosed: isClosed });
-      assert.throws(() => normalizeAlert(rawEvent(bad)), (error: unknown) => {
-        assert.ok(error instanceof WorkerError && error.reason === 'invalid-is-closed');
-        return true;
-      });
+      assert.throws(
+        () => normalizeAlert(rawEvent(bad)),
+        (error: unknown) => {
+          assert.ok(error instanceof WorkerError && error.reason === 'invalid-is-closed');
+          return true;
+        },
+      );
     }
   });
 });

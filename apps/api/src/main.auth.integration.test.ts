@@ -4,12 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { Pool } from 'pg';
 import { fileURLToPath } from 'node:url';
 import { aliasHookArgs } from './test-support/alias-hook-args.ts';
-import {
-  createScratchDb,
-  dropScratchDb,
-  runDbMigrate,
-  scratchDatabaseUrl,
-} from './db/test-helpers.ts';
+import { createScratchDb, dropScratchDb, runDbMigrate, scratchDatabaseUrl } from './db/test-helpers.ts';
 import { ScryptPasswordHasher } from './auth/infrastructure/scrypt-password-hasher.ts';
 
 const mainPath = fileURLToPath(new URL('./main.ts', import.meta.url));
@@ -91,7 +86,9 @@ describe('R2: la API arranca con secreto y el login funciona de extremo a extrem
       const hash = await new ScryptPasswordHasher().hash('boot-secreta-123456');
       const setup = new Pool({ connectionString: dbUrl });
       try {
-        await setup.query(`INSERT INTO users (email, password_hash, role) VALUES ('boot@example.com', $1, 'admin')`, [hash]);
+        await setup.query(`INSERT INTO users (email, password_hash, role) VALUES ('boot@example.com', $1, 'admin')`, [
+          hash,
+        ]);
       } finally {
         await setup.end();
       }

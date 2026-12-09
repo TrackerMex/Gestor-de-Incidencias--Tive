@@ -41,7 +41,10 @@
   // El botón vive en la cabecera del detalle; el padre lo dispara con el token.
   $effect(() => {
     const token = consultToken;
-    if (token > 0) untrack(() => { void consult(); });
+    if (token > 0)
+      untrack(() => {
+        void consult();
+      });
   });
 
   $effect(() => {
@@ -51,7 +54,9 @@
   function wait(seconds: number): void {
     clearTimeout(timer);
     cooldown = true;
-    timer = setTimeout(() => { cooldown = false; }, seconds * 1000);
+    timer = setTimeout(() => {
+      cooldown = false;
+    }, seconds * 1000);
   }
 
   async function consult(): Promise<void> {
@@ -90,27 +95,48 @@
       <p class="live-hint">Pulsa «Consultar en Tive» para ver el estado en vivo.</p>
     {/if}
     {#if response !== null}
-      <p class="live-stamp">Consulta en vivo · <time datetime={response.checkedAt}>{formatMxDateTime(response.checkedAt)}</time> · Hora de México</p>
+      <p class="live-stamp"
+        >Consulta en vivo · <time datetime={response.checkedAt}>{formatMxDateTime(response.checkedAt)}</time> · Hora de México</p
+      >
       <dl class="live-dl">
         {#if response.alert !== null}
-          <div><dt>Condición</dt><dd>{conditionLabel[response.alert.condition]}{#if response.alert.observedAt !== null}
-            · <time datetime={response.alert.observedAt}>{formatMxDateTime(response.alert.observedAt)}</time>{/if}</dd></div>
+          <div
+            ><dt>Condición</dt><dd
+              >{conditionLabel[response.alert.condition]}{#if response.alert.observedAt !== null}
+                · <time datetime={response.alert.observedAt}>{formatMxDateTime(response.alert.observedAt)}</time
+                >{/if}</dd
+            ></div
+          >
           <div><dt>Resolución</dt><dd>Resolución en Tive no disponible</dd></div>
         {/if}
         {#if response.shipment !== null}
           {#if response.shipment.lastUpdatedAt !== null}
-            <div><dt>Última medición del envío</dt><dd><time datetime={response.shipment.lastUpdatedAt}>{formatMxDateTime(response.shipment.lastUpdatedAt)}</time></dd></div>
+            <div
+              ><dt>Última medición del envío</dt><dd
+                ><time datetime={response.shipment.lastUpdatedAt}
+                  >{formatMxDateTime(response.shipment.lastUpdatedAt)}</time
+                ></dd
+              ></div
+            >
           {/if}
-          {#if response.shipment.temperatureCelsius !== null}<div><dt>Temperatura</dt><dd>{response.shipment.temperatureCelsius} °C</dd></div>{/if}
-          {#if response.shipment.humidityPercent !== null}<div><dt>Humedad</dt><dd>{response.shipment.humidityPercent} %</dd></div>{/if}
-          {#if response.shipment.pressurePsi !== null}<div><dt>Presión</dt><dd>{response.shipment.pressurePsi} psi</dd></div>{/if}
+          {#if response.shipment.temperatureCelsius !== null}<div
+              ><dt>Temperatura</dt><dd>{response.shipment.temperatureCelsius} °C</dd></div
+            >{/if}
+          {#if response.shipment.humidityPercent !== null}<div
+              ><dt>Humedad</dt><dd>{response.shipment.humidityPercent} %</dd></div
+            >{/if}
+          {#if response.shipment.pressurePsi !== null}<div
+              ><dt>Presión</dt><dd>{response.shipment.pressurePsi} psi</dd></div
+            >{/if}
           {#if response.shipment.lightLux !== null}<div><dt>Luz</dt><dd>{response.shipment.lightLux} lx</dd></div>{/if}
         {/if}
       </dl>
       {#if response.issues.length > 0}
         <ul aria-label="Avisos de la consulta">
           {#each response.issues as issue}
-            <li>{issue.part === 'shipment' ? 'Envío' : 'Alerta'} · {liveMessage(issue.code, issue.retryAfterSeconds)}</li>
+            <li
+              >{issue.part === 'shipment' ? 'Envío' : 'Alerta'} · {liveMessage(issue.code, issue.retryAfterSeconds)}</li
+            >
           {/each}
         </ul>
       {/if}
