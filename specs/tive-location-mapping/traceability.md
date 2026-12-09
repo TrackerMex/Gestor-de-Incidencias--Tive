@@ -14,7 +14,7 @@ tags: [harness, spec]
 | R4 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R4 (#24): lastLocation del dispositivo y estado del dispositivo con la forma real` | `ccb639d` feat(tive-location-mapping): device lastLocation and device status battery fallback (R4) |
 | R5 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R5 (#24): estado del envío con la forma real` | `964028d` fix(tive-location-mapping): read shipment status measures and location from the real shape (R5) |
 | R6 | `apps/api/src/tive-api/infrastructure/http-tive-api-client.test.ts::R6 (#24): publicShipmentId en las alertas REST` | `72547d8` feat(tive-location-mapping): expose publicShipmentId on REST alerts (R6) |
-| R7 | pendiente | pendiente |
+| R7 | `apps/api/src/reconciliation/domain/reconciliation-rest-mapper.test.ts::R7 (#24): la lectura api copia la ubicación del punto y guarda el JSON original`; `apps/api/src/reconciliation/infrastructure/tracker-reading-location.test.ts::R7 (#24): de la muestra real de trackerData a la lectura normalizada`; `apps/api/src/reconciliation/infrastructure/run-reconciliation-round.integration.test.ts::R7 (#24): la ronda guarda la ubicación de las lecturas api` | `6d8c476` feat(tive-location-mapping): api readings copy location and keep the original Tive point (R7) |
 | R8 | pendiente | pendiente |
 | R9 | pendiente | pendiente |
 | R10 | pendiente | pendiente |
