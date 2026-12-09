@@ -57,10 +57,16 @@ interface Coordinates {
   readonly longitude?: number;
 }
 
-/** Coordenadas de un registro de Tive (#24): `coordinates.latitude` y `coordinates.longitude`. */
+/**
+ * Coordenadas de un registro de Tive (#24, R2): `coordinates.latitude` y `coordinates.longitude` y, si
+ * no hay `coordinates`, `latitude` y `longitude` del propio registro. Regla del par: las dos son
+ * números (o strings numéricos) o ninguna se expone. El cero es un dato.
+ */
 const coordinatesOf = (record: JsonRecord): Coordinates => {
-  const nested = recordOf(record['coordinates']) ?? {};
-  return { latitude: asNumber(nested['latitude']), longitude: asNumber(nested['longitude']) };
+  const source = recordOf(record['coordinates']) ?? record;
+  const latitude = asNumber(source['latitude']);
+  const longitude = asNumber(source['longitude']);
+  return latitude === undefined || longitude === undefined ? {} : { latitude, longitude };
 };
 
 /** `YYYY-MM-DDTHH:mm:ssZ` sin milisegundos (`docs/tive/api.md` § Fechas de la API). */
@@ -72,10 +78,11 @@ export const encodeTiveId = (id: string): string => encodeURIComponent(id);
 const mapLocation = (value: unknown): DeviceLocation | undefined => {
   const record = recordOf(value);
   if (record === undefined) return undefined;
+  const { latitude, longitude } = coordinatesOf(record);
   return {
     name: asString(record['name']),
-    latitude: asNumber(record['latitude']),
-    longitude: asNumber(record['longitude']),
+    latitude,
+    longitude,
     address: asString(record['address'] ?? record['formattedAddress']),
     method: asString(record['method'] ?? record['locationMethod']),
   };
@@ -161,6 +168,13 @@ const mapShipmentStatus = (value: unknown): ShipmentStatus => {
 
 const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
   const record = recordOf(value) ?? {};
+  // La ubicación va en la raíz del punto; `location` como objeto (E3) completa lo que falte.
+  const own = coordinatesOf(record);
+  const nested = mapLocation(record['location']);
+  const coordinates =
+    own.latitude !== undefined || nested?.latitude === undefined || nested.longitude === undefined
+      ? own
+      : { latitude: nested.latitude, longitude: nested.longitude };
   return {
     deviceId: asString(record['deviceId']),
     entryTime: asString(record['entryTime'] ?? record['measurementTime'] ?? record['dateTime']),
@@ -169,9 +183,10 @@ const mapTrackerPoint = (value: unknown): TrackerDataPoint => {
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
     lightLux: asNumber(record['lightLux'] ?? record['light']),
     batteryPercent: asNumber(record['batteryPercent'] ?? record['battery']),
-    ...coordinatesOf(record),
-    locationAddress: asText(record['location']),
-    locationMethod: asText(record['locationMethod']),
+    latitude: coordinates.latitude,
+    longitude: coordinates.longitude,
+    locationAddress: asText(record['location']) ?? nested?.address,
+    locationMethod: asText(record['locationMethod']) ?? nested?.method,
   };
 };
 

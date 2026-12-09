@@ -357,3 +357,77 @@ describe('R1 (#24): trackerData con la forma real (coordinates, location string,
     assert.equal(first.batteryPercent, 20010);
   });
 });
+
+describe('R2 (#24): reglas tolerantes de la ubicación de un punto de trackerData', () => {
+  const cases: ReadonlyArray<{
+    readonly rule: string;
+    readonly point: Record<string, unknown>;
+    readonly expected: {
+      latitude?: number;
+      longitude?: number;
+      locationAddress?: string;
+      locationMethod?: string;
+    };
+  }> = [
+    { rule: 'par incompleto', point: { coordinates: { latitude: 1 } }, expected: {} },
+    { rule: 'par con un valor no numérico', point: { coordinates: { latitude: 'x', longitude: 2 } }, expected: {} },
+    {
+      rule: 'coordenadas como string numérico',
+      point: { coordinates: { latitude: '10.5', longitude: '-20.5' } },
+      expected: { latitude: 10.5, longitude: -20.5 },
+    },
+    {
+      rule: 'respaldo: latitude y longitude en la raíz sin coordinates',
+      point: { latitude: 3, longitude: 4 },
+      expected: { latitude: 3, longitude: 4 },
+    },
+    {
+      rule: 'location como objeto (E3)',
+      point: {
+        location: { coordinates: { latitude: 5, longitude: 6 }, formattedAddress: 'Calle 5', locationMethod: 'gps' },
+      },
+      expected: { latitude: 5, longitude: 6, locationAddress: 'Calle 5', locationMethod: 'gps' },
+    },
+    {
+      rule: 'location objeto solo aporta lo que falta en la raíz',
+      point: {
+        coordinates: { latitude: 7, longitude: 8 },
+        locationMethod: 'wifi',
+        location: { coordinates: { latitude: 9, longitude: 10 }, formattedAddress: 'Calle 9', locationMethod: 'cel' },
+      },
+      expected: { latitude: 7, longitude: 8, locationAddress: 'Calle 9', locationMethod: 'wifi' },
+    },
+    { rule: 'textos vacíos o con solo espacios', point: { location: '   ', locationMethod: '' }, expected: {} },
+    { rule: 'textos que no son string', point: { location: 42, locationMethod: true }, expected: {} },
+    {
+      rule: 'el cero es un dato (E6)',
+      point: { coordinates: { latitude: 0, longitude: 0 } },
+      expected: { latitude: 0, longitude: 0 },
+    },
+  ];
+
+  for (const { rule, point, expected } of cases) {
+    test(rule, async () => {
+      const api = makeApi(() =>
+        jsonRes(200, { data: [{ deviceId: 'D1', measurementTime: '2026-01-02T03:00:00Z', light: 5, ...point }] }),
+      );
+      const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+      const [mapped] = await client.getShipmentTrackerData('S1');
+      assert.equal(mapped?.lightLux, 5);
+      assert.deepEqual(
+        {
+          latitude: mapped.latitude,
+          longitude: mapped.longitude,
+          locationAddress: mapped.locationAddress,
+          locationMethod: mapped.locationMethod,
+        },
+        {
+          latitude: expected.latitude,
+          longitude: expected.longitude,
+          locationAddress: expected.locationAddress,
+          locationMethod: expected.locationMethod,
+        },
+      );
+    });
+  }
+});
