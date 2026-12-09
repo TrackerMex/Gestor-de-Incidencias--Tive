@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-09
 **Features completadas**: 20/23 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#23 `alias-and-format`: spec aprobada el 2026-12-09, implementación en curso; #21 `console-triage-fixes` cerrada y fusionada en `main`, capturas de R11 pendientes de revisión humana) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; se implementa después de #23 · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Pendientes**: 0 · **in_progress**: 1 (#23 `alias-and-format`: spec aprobada el 2026-12-09, implementación en curso; #21 `console-triage-fixes` cerrada y fusionada en `main`, capturas de R11 aprobadas por el humano) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; se implementa después de #23 · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---

@@ -207,4 +207,4 @@ _El historial comenzará aquí cuando se complete la primera sesión._
 
 - R1–R3 KPI «Más antigua sin atender» (open más antigua, con su meta), R4–R8 refresco del detalle sin «Cargando…» ni pérdida de marcas, R9–R10 marca de la fila seleccionada.
 - Implementación: Claude implementer (993ed2f, fc7af8b, e4b73ed, capturas 75b163f). Revisión: Claude reviewer → progress/review_console-triage-fixes.md, aprobada a la primera. Rama TIV-21-console-triage-fixes, sin merge ni push.
-- 8 capturas de R11 pendientes de aprobación humana. Nota no normativa añadida en specs/dashboard-filters/requirements.md (#14 R2).
+- 8 capturas de R11 (commit `75b163f`) aprobadas por el humano el 2026-12-09. Nota no normativa añadida en specs/dashboard-filters/requirements.md (#14 R2). Merge local 9b2ad7b, sin push.

@@ -18,8 +18,8 @@ plan:
 estado: in_progress
 bloqueos: —
 spec_author: done (spec aprobada por humano el 2026-12-09, cinco recomendaciones aceptadas)
-implementer: pendiente
-reviewer: pendiente
+implementer: done → progress/impl_alias-and-format.md (commits d4bc293, a720b80, edd91b7, 1a3f03f, 187b5f3, b743a2d)
+reviewer: en curso
 ```
 
 ---
@@ -94,7 +94,7 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 
 ### Nota del leader (2026-12-09): cierre de #21 y pendientes
 
-- #21 aprobada por el reviewer (`progress/review_console-triage-fixes.md`) y marcada `done` (96f378e). Queda la aprobación humana de las 8 capturas de R11 (commit `75b163f`); si el humano rechaza alguna, #21 se reabre.
+- #21 aprobada por el reviewer (`progress/review_console-triage-fixes.md`) y marcada `done` (96f378e). El humano aprobó las 8 capturas de R11 (commit `75b163f`) el 2026-12-09. Fusionada en `main` (9b2ad7b).
 - Para #22, fase 0: las capturas de `apps/web/tests/screenshots/ui-redesign/` de #20 parte B (`monitoreo-detalle-*`, `guardia-*`, `historico-*`, `cierre-guiado-{390,768,1440}-*`, `detalle-sin-ubicacion-*`) no las escribe ningún spec y son anteriores a #21: las referencias de la fase 0 se generan de nuevo con sus tests, nunca se dan por buenas esas PNG.
 - Observaciones no bloqueantes del reviewer para un lote futuro: región viva de R7 montada con su contenido, `untrack` en el efecto de carga de `Detail.svelte` y foco con `{#each}` sin clave si el catálogo reordena pasos.
 - Intermitencia conocida: puertos fijos de los e2e (47xxx/57xxx) dentro del rango efímero (`EADDRINUSE`).
