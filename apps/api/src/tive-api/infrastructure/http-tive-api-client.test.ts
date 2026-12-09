@@ -487,3 +487,64 @@ describe('R3 (#24): objeto de ubicación compartido y dirección compuesta', () 
     assert.equal(mapLocation('no es objeto'), undefined);
   });
 });
+
+describe('R4 (#24): lastLocation del dispositivo y estado del dispositivo con la forma real', () => {
+  test('getDevice con device-last-location.json expone lastLocation sin cambiar el resto', async () => {
+    const api = makeApi(() => sampleRes('device-last-location.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const device = await client.getDevice('muestra-201');
+    assert.equal(device.deviceId, 'muestra-201');
+    assert.equal(device.transmissionIntervalMinutes, 20107);
+    assert.equal(device.lastLocation?.latitude, 10.027);
+    assert.equal(device.lastLocation.longitude, -20.019);
+    assert.equal(device.lastLocation.address, 'muestra-210, muestra-211, muestra-212, muestra-213');
+    assert.equal(device.lastLocation.method, 'gps');
+  });
+
+  test('listDevices con devices.json: sin lastLocation es undefined y el cero es un dato', async () => {
+    const api = makeApi(() => sampleRes('devices.json'));
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const [bare, , located] = await client.listDevices();
+    assert.equal(bare?.deviceId, 'muestra-4');
+    assert.equal(bare.lastLocation, undefined);
+    assert.equal(bare.transmissionIntervalMinutes, 10009);
+    assert.equal(located?.lastLocation?.latitude, 0);
+    assert.equal(located.lastLocation.longitude, 0);
+    assert.equal(
+      located.lastLocation.address,
+      'muestra-21, muestra-22, muestra-23, muestra-24, muestra-26, muestra-25',
+    );
+  });
+
+  test('getDeviceStatus con la forma descrita en la exploración (sintética, no versionada)', async () => {
+    const api = makeApi(() =>
+      jsonRes(200, {
+        currentLocation: {
+          coordinates: { latitude: 10.5, longitude: -20.5 },
+          address: { street: 'Calle 1', sublocality: '', locality: 'Ciudad', state: 'Estado', country: 'MX' },
+          locationMethod: 'gps',
+        },
+        isAttachedToShipment: true,
+        shipmentId: 'S1',
+        lastUpdatedAt: '2026-01-02T03:04:05',
+        temperature: 5.5,
+        humidity: 40,
+        light: 2,
+        motion: 0,
+        acceleration: 1,
+        batteryPowerPercent: 77,
+        estimatedBatteryLifeMinutes: 100,
+      }),
+    );
+    const client = new HttpTiveApiClient({ config: CONFIG, fetchFn: api.fetchFn, clock: api.clock });
+    const status = await client.getDeviceStatus('D1');
+    assert.equal(status.deviceId, undefined);
+    assert.equal(status.batteryPercent, 77);
+    assert.equal(status.shipmentId, 'S1');
+    assert.equal(status.temperatureCelsius, 5.5);
+    assert.equal(status.currentLocation?.latitude, 10.5);
+    assert.equal(status.currentLocation.longitude, -20.5);
+    assert.equal(status.currentLocation.address, 'Calle 1, Ciudad, Estado, MX');
+    assert.equal(status.currentLocation.method, 'gps');
+  });
+});

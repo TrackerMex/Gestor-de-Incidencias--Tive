@@ -218,6 +218,7 @@ const mapDevice = (value: unknown): Device => {
     batteryPercent: asNumber(record['batteryPercent']),
     description: asString(record['description']),
     transmissionIntervalMinutes: asNumber(record['transmissionInterval']),
+    lastLocation: mapLocation(record['lastLocation']),
   };
 };
 
@@ -233,7 +234,7 @@ const mapDeviceStatus = (value: unknown): DeviceStatus => {
     humidityPercent: asNumber(record['humidityPercent'] ?? record['humidity']),
     pressurePsi: asNumber(record['pressurePsi'] ?? record['pressure']),
     lightLux: asNumber(record['lightLux'] ?? record['light']),
-    batteryPercent: asNumber(record['batteryPercent']),
+    batteryPercent: asNumber(record['batteryPercent'] ?? record['batteryPowerPercent']),
   };
 };
 
