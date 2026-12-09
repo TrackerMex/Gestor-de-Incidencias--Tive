@@ -61,45 +61,61 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     overflow: hidden;
+    min-width: 0;
+  }
+  section[aria-label='Resumen del turno'] > p {
+    margin: 0;
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--muted);
   }
   .kpi-grid {
     display: flex;
     flex-wrap: wrap;
     gap: 0;
     background: var(--panel);
+    margin: 0;
+    min-width: 0;
   }
   .kpi-grid .kpi-card {
     flex: 1 1 160px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    padding: 14px 20px;
-    font-size: 12px;
+    padding: 12px 20px 14px;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--muted);
     background: transparent;
     border: 0;
     border-right: 1px solid var(--line);
     border-radius: 0;
+    overflow-wrap: anywhere;
   }
   .kpi-grid .kpi-card:last-child {
     border-right: 0;
   }
-  /* Etiqueta arriba (12 px) y valor grande debajo (maqueta). El texto
+  /* Etiqueta arriba (13 px) y valor grande debajo. El texto
      accesible sigue siendo «Abiertas: 3» en un solo nodo. */
   .kpi-card > span:first-child {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
   }
   .kpi-top {
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--muted);
   }
   .kpi-oldest {
     display: flex;
     align-items: baseline;
     gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
   }
   .kpi-oldest .kpi-valor {
     white-space: nowrap;

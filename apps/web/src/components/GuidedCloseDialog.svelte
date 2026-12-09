@@ -239,28 +239,38 @@
 {/if}
 
 <style>
-  dialog { margin: auto; box-sizing: border-box; inline-size: min(48rem, calc(100% - 1rem)); max-block-size: calc(100dvh - 1rem); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: .7rem; padding: 0; }
+  dialog { margin: auto; box-sizing: border-box; inline-size: min(48rem, calc(100% - 1rem)); max-block-size: calc(100dvh - 1rem); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 0; }
   dialog::backdrop { background: rgb(0 0 0 / .58); }
-  form { display: grid; gap: 1rem; padding: clamp(.9rem, 3vw, 1.5rem); }
-  h2 { font-size: 1.45rem; font-weight: 600; margin: 0 0 .35rem; }
+  form { display: grid; gap: 1rem; padding: clamp(.9rem, 3vw, 1.5rem); min-width: 0; }
+  h2 { font-size: 18px; font-weight: 600; line-height: 24px; margin: 0 0 .35rem; overflow-wrap: anywhere; }
   p, legend { margin: 0; }
   header p, small, .notes p, footer p { color: var(--muted); }
-  header p { overflow-wrap: anywhere; }
+  header p { overflow-wrap: anywhere; font-size: 13px; }
   fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
-  legend, .notes label { font-size: 1.05rem; font-weight: 600; margin-block-end: .4rem; }
-  .step { display: flex; gap: .55rem; align-items: center; padding: .5rem; border-bottom: 1px solid var(--line); }
+  legend, .notes label { font-size: 15px; font-weight: 600; line-height: 24px; margin-block-end: .4rem; }
+  .step { display: flex; gap: .55rem; align-items: center; padding: .5rem; border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
   .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-  .options label { display: flex; align-items: flex-start; gap: .45rem; padding: .65rem; border: 1px solid var(--line2); background: var(--panel2); border-radius: .4rem; }
+  .options label { display: flex; align-items: flex-start; gap: .45rem; padding: .65rem; border: 1px solid var(--line2); background: var(--panel2); border-radius: 6px; min-height: 44px; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+  .options label:hover { background: var(--hover); }
   .options label.selected { border-color: var(--accent); }
   small { display: block; margin-block-start: .15rem; }
-  input { accent-color: var(--accent); flex: none; }
+  input { accent-color: var(--accent); flex: none; width: 20px; height: 20px; }
+  input[type='checkbox'], input[type='radio'] { min-width: 20px; min-height: 20px; }
   .notes { display: grid; gap: .35rem; }
-  textarea { box-sizing: border-box; width: 100%; padding: .65rem; border-radius: .4rem; background: var(--panel2); border: 1px solid var(--line2); }
-  .note, .failure { padding: .5rem; background: var(--panel2); border-inline-start: .2rem solid var(--accent); }
+  textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: .65rem; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font: inherit; transition: border-color 140ms ease-out, background-color 140ms ease-out; }
+  textarea:hover { border-color: var(--line2); background: var(--hover); }
+  .note, .failure { padding: .5rem; background: var(--panel2); border-inline-start: .25rem solid var(--accent); overflow-wrap: anywhere; }
   footer { display: flex; justify-content: space-between; gap: .6rem; align-items: center; flex-wrap: wrap; }
   .controls { display: flex; gap: .5rem; flex-wrap: wrap; margin-inline-start: auto; }
-  button { border: 1px solid var(--line2); padding: .45rem .7rem; min-block-size: 2.75rem; border-radius: .4rem; }
-  button.primary { background: var(--accent); color: white; }
+  button { border: 1px solid var(--line2); padding: .45rem .7rem; min-block-size: 44px; min-inline-size: 44px; border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+  button:hover { background: var(--hover); }
+  button:active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
+  button.primary { background: var(--accent); color: var(--on-accent, white); border-color: transparent; }
+  button.primary:hover { filter: brightness(1.08); }
   button:disabled { opacity: .65; }
   @media (max-width: 480px) { .options { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) {
+    .options label, textarea, button { transition: none; }
+    button:active { transform: none; }
+  }
 </style>

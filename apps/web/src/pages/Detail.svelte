@@ -667,32 +667,48 @@ import { onMount } from 'svelte';
   .det-id {
     color: var(--muted);
     font-size: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .det-event {
     margin: 0;
     font-size: 22px;
+    line-height: 28px;
     font-weight: 600;
     letter-spacing: -0.01em;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .det-sub {
     font-size: 13px;
     color: var(--muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .det-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
   }
   .resolve-btn {
-    height: 38px;
+    min-height: 44px;
     padding: 0 14px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-weight: 500;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+  .resolve-btn:hover {
+    background: var(--hover);
+  }
+  .resolve-btn:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
   }
   .attend-btn {
-    height: 38px;
+    min-height: 44px;
     padding: 0 16px;
     display: inline-flex;
     align-items: center;
@@ -701,25 +717,43 @@ import { onMount } from 'svelte';
     border: 0;
     border-radius: 6px;
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent, #ffffff);
     font: inherit;
     cursor: pointer;
+    transition: filter 120ms ease-out;
+  }
+  .attend-btn:hover {
+    filter: brightness(1.08);
+  }
+  .attend-btn:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
   }
   .attend-btn:disabled {
     opacity: 0.6;
     cursor: default;
   }
   .attend-btn kbd {
-    border-color: rgba(255, 255, 255, 0.5);
-    color: #ffffff;
+    border-color: currentColor;
+    color: var(--on-accent, #ffffff);
+    opacity: 0.9;
   }
   .det-notice {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
     max-width: 260px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .back-btn {
     align-self: flex-start;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    transition: background-color 120ms ease-out;
+  }
+  .back-btn:hover {
+    background: var(--hover);
   }
   .cards {
     display: flex;
@@ -732,7 +766,7 @@ import { onMount } from 'svelte';
     }
   }
   .card {
-    flex: 1 1 0;
+    flex: 1 1 220px;
     min-width: 0;
     padding: 12px 14px;
     border-radius: 6px;
@@ -741,8 +775,10 @@ import { onMount } from 'svelte';
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--muted);
+    overflow-wrap: anywhere;
   }
   .ubic-card {
     display: flex;
@@ -832,16 +868,20 @@ import { onMount } from 'svelte';
   }
   .duo-card form button[type='submit'] {
     align-self: flex-start;
-    height: 36px;
+    min-height: 44px;
     padding: 0 14px;
     border: 0;
     border-radius: 6px;
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent, #ffffff);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    transition: filter 120ms ease-out;
+  }
+  .duo-card form button[type='submit']:hover {
+    filter: brightness(1.08);
   }
   .duo-card form button[type='submit']:disabled {
     opacity: 0.6;
@@ -874,6 +914,28 @@ import { onMount } from 'svelte';
   }
   .ops-card p {
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .ops-card button {
+    min-height: 44px;
+    min-width: 44px;
+    transition: background-color 120ms ease-out;
+  }
+  .ops-card button:hover {
+    background: var(--hover);
+  }
+  .lect-card button {
+    min-height: 44px;
+    min-width: 44px;
+    transition: background-color 120ms ease-out;
+  }
+  .lect-card button:hover {
+    background: var(--hover);
+  }
+  .lect-card button[aria-pressed='true'] {
+    background: var(--selected, var(--hover));
+    border-color: var(--line2);
+    font-weight: 600;
   }
   .sync-readonly {
     color: var(--muted);
@@ -948,5 +1010,19 @@ import { onMount } from 'svelte';
   }
   .ev-dot-muted {
     background: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .resolve-btn,
+    .attend-btn,
+    .duo-card form button[type='submit'],
+    .ops-card button,
+    .lect-card button,
+    .back-btn {
+      transition: none;
+    }
+    .resolve-btn:active,
+    .attend-btn:active {
+      transform: none;
+    }
   }
 </style>

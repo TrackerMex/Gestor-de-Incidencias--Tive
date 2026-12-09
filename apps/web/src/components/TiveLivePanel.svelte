@@ -149,19 +149,24 @@
     display: grid;
     gap: 6px;
     margin: 0;
+    min-width: 0;
   }
   .live-dl > div {
     display: flex;
     gap: 8px;
     font-size: 13px;
+    line-height: 20px;
+    min-width: 0;
   }
   .live-dl dt {
     flex: 0 0 130px;
+    min-width: 0;
     color: var(--muted);
   }
   .live-dl dd {
     margin: 0;
     min-width: 0;
+    flex: 1 1 auto;
     overflow-wrap: anywhere;
   }
   .live-card ul[aria-label='Avisos de la consulta'] {
@@ -173,5 +178,17 @@
     gap: 4px;
     font-size: 13px;
     color: var(--muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* En formato angosto cada dato apila su etiqueta para no recortar. */
+  @media (max-width: 479.98px) {
+    .live-dl > div {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .live-dl dt {
+      flex: none;
+    }
   }
 </style>

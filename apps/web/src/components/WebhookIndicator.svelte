@@ -36,15 +36,19 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px;
+    padding: 6px 10px;
     border: 1px solid var(--line);
     border-radius: 6px;
     font-size: 12px;
+    line-height: 18px;
     margin: 0;
     white-space: nowrap;
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 32px;
+    box-sizing: border-box;
     overflow: hidden;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
   }
   .wh-pill span:not(.wh-dot):not(.wh-time) {
     flex: 1 1 auto;
@@ -64,5 +68,10 @@
   }
   .wh-time {
     color: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wh-pill {
+      transition: none;
+    }
   }
 </style>

@@ -22,11 +22,21 @@
   let leaflet = $state.raw<typeof Leaflet>();
   let tileError = $state(false);
   let mapError = $state(false);
-  const pin = {
-    critica: { color: '#d83242', radius: 10 },
-    relevante: { color: '#c27809', radius: 8 },
-    ordinaria: { color: '#657c9a', radius: 6 },
-    unknown: { color: '#65717d', radius: 5 },
+  /** Colores de severidad desde los tokens vigentes (`app.css` de Codex),
+      con repliegue a los valores actuales si aún no existen. */
+  const cssPin = (name: string, fallback: string): string => {
+    try {
+      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return value === '' ? fallback : value;
+    } catch {
+      return fallback;
+    }
+  };
+  const pinFor = (sev: string | null): { color: string; radius: number } => {
+    if (sev === 'critica') return { color: cssPin('--crit', '#d83242'), radius: 10 };
+    if (sev === 'relevante') return { color: cssPin('--rel', '#c27809'), radius: 8 };
+    if (sev === 'ordinaria') return { color: cssPin('--ord', '#657c9a'), radius: 6 };
+    return { color: cssPin('--muted', '#65717d'), radius: 5 };
   };
 
   onMount(() => {
@@ -88,7 +98,7 @@
     group.clearLayers();
     for (const { incident, location } of visible) {
       if (location === null) continue;
-      const { color, radius } = pin[incident.severity ?? 'unknown'];
+      const { color, radius } = pinFor(incident.severity);
       const marker = L.circleMarker([location.latitude, location.longitude], {
         radius, color, fillColor: color, fillOpacity: 0.8, weight: 2, interactive: !room,
       }).addTo(group);
@@ -153,18 +163,22 @@
 </div>
 
 <style>
-  .open-map { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(200px, 1fr) auto; gap: .55rem; }
-  .map-frame { position: relative; min-height: 0; background: var(--panel2); }
-  .map-host { height: 100%; min-height: 14rem; isolation: isolate; z-index: 0; border-radius: .4rem; }
-  .map-frame p { position: absolute; top: .5rem; left: .5rem; right: .5rem; z-index: 1; padding: .4rem; background: var(--panel); }
+  .open-map { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(200px, 1fr) auto; gap: .55rem; min-width: 0; }
+  .map-frame { position: relative; min-height: 0; min-width: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .map-host { height: 100%; min-height: 14rem; isolation: isolate; z-index: 0; border-radius: 6px; min-width: 0; }
+  .map-frame p { position: absolute; top: .5rem; left: .5rem; right: .5rem; z-index: 1; padding: .4rem .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
   ul { padding: 0; margin: 0; list-style: none; }
-  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
-  .legend li { display: flex; align-items: center; gap: .35rem; }
-  i { display: inline-block; border-radius: 50%; width: .65rem; height: .65rem; }
-  i[data-severity="critica"] { background: #d83242; width: .9rem; height: .9rem; }
-  i[data-severity="relevante"] { background: #c27809; width: .75rem; height: .75rem; }
-  i[data-severity="ordinaria"] { background: #657c9a; }
-  .locations { overflow-wrap: anywhere; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: 13px; color: var(--muted); min-width: 0; }
+  .legend li { display: flex; align-items: center; gap: .35rem; min-height: 24px; }
+  i { display: inline-block; border-radius: 50%; width: .65rem; height: .65rem; flex: none; }
+  i[data-severity="critica"] { background: var(--crit, #d83242); width: .9rem; height: .9rem; }
+  i[data-severity="relevante"] { background: var(--rel, #c27809); width: .75rem; height: .75rem; }
+  i[data-severity="ordinaria"] { background: var(--ord, #657c9a); }
+  .locations { overflow-wrap: anywhere; min-width: 0; font-size: 13px; }
   .room .locations { max-block-size: 5.5rem; overflow: auto; }
-  .locations li { padding: .2rem 0; }
+  .locations li { padding: .2rem 0; min-width: 0; overflow-wrap: anywhere; }
+  .locations a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; margin: -4px 0; min-width: 0; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) {
+    .map-host { scroll-behavior: auto; }
+  }
 </style>

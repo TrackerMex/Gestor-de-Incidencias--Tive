@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack, type Snippet } from 'svelte';
   import OpenAlertsMap from '../components/OpenAlertsMap.svelte';
-  import { ApiError, getIncidents, getKpis, postAttend, type DashboardKpis, type SessionUser } from '../lib/api.ts';
+  import { ApiError, getCatalog, getIncidents, getKpis, postAttend, type DashboardKpis, type SessionUser } from '../lib/api.ts';
   import { extensionPanel } from '../lib/extension-panel.svelte.ts';
   import { formatMxDateTime } from '../lib/format-mx.ts';
   import { canAttend, guardTab, guardTabs, guardHref, guardHistoryChange, guardHistorySearch, guardPublicFilters } from '../lib/mobile-guard.ts';
@@ -27,6 +27,20 @@
   let lastQuery: string | null = null;
   let pending = $state<Record<string, string>>({});
   let notice = $state<{ key: string; message: string } | null>(null);
+  // Etiquetas legibles del catálogo (#12): la tarjeta muestra el nombre
+  // operativo y conserva el código de Tive en el enlace de detalle.
+  let catalogLabels: Record<string, string> = $state({});
+  $effect(() => {
+    void getCatalog()
+      .then((entries) => {
+        catalogLabels = Object.fromEntries(entries.map((e) => [e.alertType, e.label]));
+      })
+      .catch(() => {});
+  });
+  function typeLabel(alertType: string | null): string | null {
+    if (alertType === null) return null;
+    return catalogLabels[alertType] ?? alertType;
+  }
   const priority = (item: IncidentSummary): number =>
     item.severity === 'critica' ? Number(item.status !== 'open') : 2;
   const incidentOrder = $derived([...(items.state.value ?? [])].sort((a, b) =>
@@ -149,8 +163,11 @@
                 {duration(item.openedAt, Date.now())}
               </time>
             </div>
-            <h3>{item.alertType ?? 'Tipo de alerta no disponible'}</h3>
-            <p class="mono">{item.deviceId}{#if item.shipmentId} · {item.shipmentId}{/if}</p>
+            <h3>{typeLabel(item.alertType) ?? 'Tipo de alerta no disponible'}</h3>
+            <p class="mono card-ids">
+              <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span>{#if item.shipmentId}
+                <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+            </p>
             <p class="card-state">{attentionLabel(item)}</p>
             <div class="actions">
               {#if actor !== null && canAttend(actor.role, item.status)}
@@ -208,35 +225,47 @@
 {/if}
 
 <style>
-  .guard { min-inline-size: 0; padding: .75rem .7rem calc(4rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
-  h1, h2, h3, p { margin: 0; }
-  h1 { font-size: .85rem; font-weight: 500; color: var(--muted); }
-  h2 { font-size: 1.375rem; font-weight: 600; margin-block: .25rem .65rem; }
-  .warning, .card, .shift { border: 1px solid var(--line2); border-radius: .5rem; background: var(--panel); padding: .7rem; }
-  .warning, .unattended { border-inline-start: .25rem solid var(--crit, #d83242); }
-  .warning strong { font-size: 1.65rem; }
-  .shift-age, .card-state { color: var(--muted); font-size: .8125rem; }
-  .card-top { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
-  .card-top time { color: var(--muted); }
-  .cards { list-style: none; padding: 0; margin: .65rem 0 0; display: grid; gap: .6rem; }
-  .card { display: grid; gap: .4rem; }
-  .card h3 { font-weight: 600; }
-  .severity { justify-self: start; border: 1px solid var(--line2); padding-inline: .3rem; border-radius: .25rem; }
+  .guard { min-inline-size: 0; padding: .75rem .7rem calc(4rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; min-width: 0; }
+  h1, h2, h3, p { margin: 0; min-width: 0; }
+  h1 { font-size: 13px; font-weight: 500; line-height: 18px; color: var(--muted); }
+  h2 { font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -0.01em; margin-block: .25rem .65rem; overflow-wrap: anywhere; }
+  .warning, .card, .shift { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px; }
+  .warning, .unattended { border-inline-start: 4px solid var(--crit, #d83242); }
+  .warning strong { font-size: 28px; line-height: 32px; font-weight: 600; }
+  .warning p { overflow-wrap: anywhere; }
+  .shift-age, .card-state { color: var(--muted); font-size: 13px; }
+  .card-top { display: flex; justify-content: space-between; gap: .5rem; align-items: center; min-width: 0; }
+  .card-top time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .cards { list-style: none; padding: 0; margin: .65rem 0 0; display: grid; gap: .6rem; min-width: 0; }
+  .card { display: grid; gap: .4rem; min-width: 0; }
+  .card h3 { font-weight: 600; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+  .card-ids { display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
+  .card-ids .field { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+  .field-label { color: var(--muted); font-size: 12px; }
+  .severity { justify-self: start; border: 1px solid var(--line2); border-radius: 4px; padding: 3px 8px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
   .severity[data-severity="critica"] { color: var(--crit, #ff7d7d); }
   .severity[data-severity="relevante"] { color: var(--rel, #f2b648); }
   :global([data-theme="light"]) .severity[data-severity="critica"] { color: var(--crit, #b42318); }
   :global([data-theme="light"]) .severity[data-severity="relevante"] { color: var(--rel, #8a4b00); }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .actions > *, nav a, button { box-sizing: border-box; min-inline-size: 44px; min-block-size: 44px; display: inline-grid; place-items: center; padding: .45rem .65rem; border-radius: .4rem; }
+  .actions > *, nav a, button { box-sizing: border-box; min-inline-size: 44px; min-block-size: 44px; display: inline-grid; place-items: center; padding: .45rem .65rem; border-radius: 6px; }
   .actions > * { flex: 1 1 0; }
-  .actions > *, button { border: 1px solid var(--line2); color: var(--text); }
-  button.attend { background: var(--accent); color: white; }
+  .actions > *, button { border: 1px solid var(--line2); color: var(--text); background: transparent; font: inherit; font-size: 14px; cursor: pointer; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+  .actions > *:hover, button:hover { background: var(--hover); }
+  .actions > *:active, button:active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
+  button.attend { background: var(--accent); color: var(--on-accent, white); border-color: transparent; font-weight: 600; }
+  button.attend:hover { filter: brightness(1.08); background: var(--accent); }
   button:disabled { opacity: .65; }
   nav { position: fixed; z-index: 2; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-  nav a { color: var(--text); font-size: .75rem; gap: .15rem; }
+  nav a { color: var(--text); font-size: .75rem; gap: .15rem; text-decoration: none; transition: background-color 120ms ease-out; }
+  nav a:hover { background: var(--hover); }
   nav a[aria-current="page"] { background: var(--panel2); box-shadow: inset 0 2px var(--accent); font-weight: 600; }
   .shift { display: grid; grid-template-columns: 1fr auto; gap: .35rem; }
   .shift dd { margin: 0; font-weight: 600; }
-  .guard-map { min-block-size: 18rem; }
+  .guard-map { min-block-size: 18rem; min-width: 0; }
   @media (min-width: 481px) { .guard { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .actions > *, button, nav a { transition: none; }
+    .actions > *:active, button:active { transform: none; }
+  }
 </style>
