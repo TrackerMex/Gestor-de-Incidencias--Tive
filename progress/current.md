@@ -95,3 +95,10 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 - #23 aprobada por el reviewer (`progress/review_alias-and-format.md`, 0ce26b9). Su `./init.sh` dio exit 1 por `EADDRINUSE` en dos `beforeAll` (puertos fijos); repitió esos specs (12/12 y 16/16) y el resto de la cadena en verde. El leader ejecutó después `./init.sh` completo sobre 0ce26b9: exit 0 a la primera (API 429 + 181, web 94 + 156 e2e, raíz 50 + 4, lint y typecheck).
 - La rama `TIV-23-alias-and-format` se fusiona en `main` solo con commit de merge (sin squash ni rebase): `.git-blame-ignore-revs` referencia a720b80 y 1a3f03f.
 - El `EADDRINUSE` apareció en todas las ejecuciones completas del día: conviene una feature que saque los puertos de los e2e del rango efímero (32768–60999) o use puertos asignados por el sistema.
+
+### Nota del leader (2026-12-09): #24 tive-location-mapping
+
+- El humano notó que la ubicación no carga. Diagnóstico del leader: las 2775 lecturas de la conciliación REST tienen coordenadas y dirección en null porque `mapTrackerPoint` lee `latitude`/`longitude` en la raíz y Tive las anida (`lastLocation.coordinates` en `docs/payloads/rest/devices.json`); el mapper REST descarta dirección y método; `mapDevice` lee `currentLocation`. En local no llegan webhooks (`tive_events_raw` = 0).
+- Decisión del humano: #24 (P1) antes de #22, con una lectura de solo GET de un envío de Omnisource para guardar un ejemplo anonimizado de `trackerData`.
+- explorer lanzado para capturar los ejemplos y documentar la forma real (`progress/explore_tive-location-mapping.md`); después, spec_author.
+- Se cambió en el `.env` local `INGESTION_SPOOL_DIR` a `data/spool` del repo (la ruta anterior era de otra máquina) para levantar la API.
