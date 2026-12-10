@@ -1085,6 +1085,34 @@ test('R17 (#25): seis tarjetas de KPI con su contexto y filas sin huérfanas a 3
   }
 });
 
+/** Variación respecto de un periodo anterior, como «+12.5%» o «-20 %» (R18). */
+const TREND = /[+−-]\s?\d+([.,]\d+)?\s?%/;
+
+test('R18 (#25): sin tendencias en las tarjetas de KPI de Monitoreo, Histórico, Analítica y Modo muro', async ({
+  page,
+}) => {
+  await open(page, '/');
+  for (const [route, selector] of [
+    ['/', '.kpi-card'],
+    ['/history', '.kpi-card'],
+    ['/analytics', '.an-kpi'],
+    ['/muro', '.wall .kpi'],
+  ] as const) {
+    await page.goto(`${root}${route}`);
+    const cards = page.locator(selector);
+    await expect(cards.first(), route).toBeVisible();
+    const texts = await cards.allTextContents();
+    expect(texts.length, route).toBeGreaterThanOrEqual(5);
+    expect(
+      texts.filter((text) => TREND.test(text)),
+      route,
+    ).toEqual([]);
+    // Ni insignia ni icono de tendencia: las tarjetas no llevan iconos.
+    expect(await cards.locator('svg, [data-trend]').count(), route).toBe(0);
+    await expect(page.locator('[data-trend]'), route).toHaveCount(0);
+  }
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {
