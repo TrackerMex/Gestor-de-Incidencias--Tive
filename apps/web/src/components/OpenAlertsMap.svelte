@@ -203,7 +203,7 @@
     min-width: 0;
     background: var(--panel2);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     overflow: hidden;
   }
   .map-host {
@@ -211,7 +211,7 @@
     min-height: 14rem;
     isolation: isolate;
     z-index: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     min-width: 0;
   }
   .map-frame p {
@@ -223,7 +223,7 @@
     padding: 0.4rem 0.6rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }

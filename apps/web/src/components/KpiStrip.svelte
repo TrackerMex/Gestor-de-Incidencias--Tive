@@ -66,7 +66,7 @@
   section[aria-label='Resumen del turno'] {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     overflow: hidden;
     min-width: 0;
   }

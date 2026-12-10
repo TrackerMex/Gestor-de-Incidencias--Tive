@@ -76,16 +76,22 @@
 }
 
 :root {
+  --space-0-5: 0.125rem;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
-  --radius-control: 6px;
-  --radius-panel: 8px;
-  --radius-label: 4px;
+  /* Geometría de #25 (R6). */
+  --radius-shell: 14px;
+  --radius-panel: 12px;
+  --radius-control: 10px;
+  --radius-field: 8px;
+  --radius-label: 7px;
+  --radius-pill: 999px;
   /* Tipografía de #25 (R5): Inter para la interfaz y Plex Mono para datos; tamaños en rem. */
   --font-ui: 'Inter', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -173,12 +179,12 @@ td {
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
 }
 
 .chip {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-label);
   padding: 0.25rem 0.75rem;
   background: var(--panel2);
   color: var(--text);
@@ -200,7 +206,7 @@ td {
 .brand-mark {
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-field);
   background: var(--accent);
   color: var(--on-accent);
   display: flex;
@@ -250,7 +256,7 @@ header nav[aria-label='Vistas'] button {
   background: transparent;
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 /* Etiqueta de severidad (#25 R4): punto y nombre, la misma en todas las vistas. */
@@ -293,6 +299,24 @@ header nav[aria-label='Vistas'] button {
 .sev[data-severity='ordinaria'] {
   color: var(--ord);
   background: var(--ord-bg);
+}
+
+/* Contador (#25 R6): cifra sobre --count-bg con radio de píldora. */
+.count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--count-bg);
+  color: var(--text);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Píldora de estado y de condición (#25 R4): borde decorativo, texto con nombre. */
@@ -400,7 +424,7 @@ kbd {
   font-size: 0.75rem;
   padding: 1px 6px;
   border: 1px solid var(--line2);
-  border-radius: 4px;
+  border-radius: var(--radius-label);
   color: var(--text);
 }
 
@@ -840,10 +864,9 @@ main {
   background: var(--accent);
 }
 
-@media (max-width: 767.98px) {
-  :is(.an-controls, .admin-main) :is(button, input, select) {
-    min-height: var(--touch-target);
-  }
+/* Objetivos de 44 px en todos los anchos (#25 R6). */
+:is(.an-controls, .admin-main, .admin-header) :is(button, input, select) {
+  min-height: var(--touch-target);
 }
 
 :is(.an-controls, .admin-main, .login-page, .session-dialog) :is(input, select, textarea) {

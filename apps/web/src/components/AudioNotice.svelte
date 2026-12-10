@@ -45,7 +45,7 @@
     padding: 10px 12px;
     border: 1px solid var(--line2);
     border-left: 4px solid var(--accent);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
@@ -88,7 +88,7 @@
     justify-content: center;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     border: 1px solid var(--line2);
     background: transparent;
     color: var(--text);
@@ -96,22 +96,15 @@
     font-size: 0.8125rem;
     cursor: pointer;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .notice-close:hover {
     background: var(--hover);
   }
-  .notice-close:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
   @media (prefers-reduced-motion: reduce) {
     .notice-close {
       transition: none;
-    }
-    .notice-close:active {
-      transform: none;
     }
   }
 </style>

@@ -64,7 +64,7 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
     assertLoaded(loaded);
   });
 
-  test('tokens: base 14px, radios 6/8/4 y KPI de 28 px en Inter con estilos computados', async ({ page }) => {
+  test('tokens: base 14px, radios 7/12/7 y KPI de 28 px en Inter con estilos computados', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     await expect(page.getByRole('link', { name: '11111111-1111-4111-8111-111111111111' })).toBeVisible();
@@ -91,9 +91,9 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
       };
     });
     expect(tokens.base).toBe('14px');
-    expect(tokens.chipRadius).toBe('6px');
-    expect(tokens.panelRadius).toBe('8px');
-    expect(tokens.sevRadius).toBe('4px');
+    expect(tokens.chipRadius).toBe('7px');
+    expect(tokens.panelRadius).toBe('12px');
+    expect(tokens.sevRadius).toBe('7px');
     expect(tokens.kpiSize).toBe('28px');
     expect(tokens.kpiFamily).toMatch(/^Inter\b/);
   });

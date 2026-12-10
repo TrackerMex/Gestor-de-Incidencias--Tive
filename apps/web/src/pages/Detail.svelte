@@ -826,15 +826,11 @@
     gap: 6px;
     font-weight: 500;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .resolve-btn:hover {
     background: var(--hover);
-  }
-  .resolve-btn:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
   }
   .attend-btn {
     min-height: 44px;
@@ -844,19 +840,15 @@
     gap: 6px;
     font-weight: 600;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent, #ffffff);
     font: inherit;
     cursor: pointer;
-    transition: filter 120ms ease-out;
+    transition: opacity var(--motion-hover) ease-out;
   }
   .attend-btn:hover {
-    filter: brightness(1.08);
-  }
-  .attend-btn:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
+    opacity: 0.9;
   }
   .attend-btn:disabled {
     opacity: 0.6;
@@ -879,7 +871,7 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .back-btn:hover {
     background: var(--hover);
@@ -892,7 +884,7 @@
     gap: 8px 12px;
     padding: 8px 12px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
     font-size: 0.8125rem;
     line-height: 1.125rem;
@@ -920,7 +912,7 @@
     flex: 1 1 220px;
     min-width: 0;
     padding: 12px 14px;
-    border-radius: 6px;
+    border-radius: var(--radius-panel);
     background: var(--panel2);
     border: 1px solid var(--line);
     display: flex;
@@ -936,7 +928,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px 16px;
-    border-radius: 6px;
+    border-radius: var(--radius-panel);
     border: 1px solid var(--line);
   }
   .ubic-label {
@@ -1010,7 +1002,7 @@
     box-sizing: border-box;
     min-height: 112px;
     padding: 10px 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     border: 1px solid var(--line2);
     background: var(--panel2);
     color: var(--text);
@@ -1022,17 +1014,17 @@
     min-height: 44px;
     padding: 0 14px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent, #ffffff);
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
-    transition: filter 120ms ease-out;
+    transition: opacity var(--motion-hover) ease-out;
   }
   .duo-card form button[type='submit']:hover {
-    filter: brightness(1.08);
+    opacity: 0.9;
   }
   .duo-card form button[type='submit']:disabled {
     opacity: 0.6;
@@ -1070,7 +1062,7 @@
   .ops-card button {
     min-height: 44px;
     min-width: 44px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .ops-card button:hover {
     background: var(--hover);
@@ -1078,7 +1070,7 @@
   .lect-card button {
     min-height: 44px;
     min-width: 44px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .lect-card button:hover {
     background: var(--hover);
@@ -1108,7 +1100,7 @@
   }
   .proto-bar {
     height: 4px;
-    border-radius: 2px;
+    border-radius: var(--radius-pill);
     background: var(--line);
     overflow: hidden;
   }
@@ -1170,10 +1162,6 @@
     .lect-card button,
     .back-btn {
       transition: none;
-    }
-    .resolve-btn:active,
-    .attend-btn:active {
-      transform: none;
     }
   }
 </style>

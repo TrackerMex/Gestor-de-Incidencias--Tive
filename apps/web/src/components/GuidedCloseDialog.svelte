@@ -280,7 +280,7 @@
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--line2);
-    border-radius: 8px;
+    border-radius: var(--radius-shell);
     padding: 0;
   }
   dialog::backdrop {
@@ -347,11 +347,11 @@
     padding: 0.65rem;
     border: 1px solid var(--line2);
     background: var(--panel2);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     min-height: 44px;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .options label:hover {
     background: var(--hover);
@@ -383,14 +383,14 @@
     width: 100%;
     min-width: 0;
     padding: 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
     border: 1px solid var(--line2);
     color: var(--text);
     font: inherit;
     transition:
-      border-color 140ms ease-out,
-      background-color 140ms ease-out;
+      border-color var(--motion-hover) ease-out,
+      background-color var(--motion-hover) ease-out;
   }
   textarea:hover {
     border-color: var(--line2);
@@ -421,21 +421,17 @@
     padding: 0.45rem 0.7rem;
     min-block-size: 44px;
     min-inline-size: 44px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--text);
     font: inherit;
     cursor: pointer;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   button:hover {
     background: var(--hover);
-  }
-  button:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
   }
   button.primary {
     background: var(--accent);
@@ -443,7 +439,7 @@
     border-color: transparent;
   }
   button.primary:hover {
-    filter: brightness(1.08);
+    opacity: 0.9;
   }
   button:disabled {
     opacity: 0.65;
@@ -458,9 +454,6 @@
     textarea,
     button {
       transition: none;
-    }
-    button:active {
-      transform: none;
     }
   }
 </style>

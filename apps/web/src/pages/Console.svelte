@@ -559,7 +559,7 @@
               {#each VIEWS as [value, label]}
                 {@const count = viewCounts[value] ?? null}
                 <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
-                  <span>{label}</span>{#if count !== null}<span class="mono chip-count">{count}</span>{/if}
+                  <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
                 </button>
               {/each}
             </div>
@@ -816,7 +816,7 @@
     gap: 0;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     overflow: hidden;
   }
   .col-queue > section {
@@ -868,14 +868,14 @@
     min-height: 44px;
     padding: 0 10px;
     border: 1px solid var(--line2);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
     color: var(--muted);
     margin-top: 10px;
     min-width: 0;
     transition:
-      border-color 140ms ease-out,
-      background-color 140ms ease-out;
+      border-color var(--motion-hover) ease-out,
+      background-color var(--motion-hover) ease-out;
   }
   .queue-search:hover {
     background: var(--hover);
@@ -902,18 +902,14 @@
     padding: 6px 12px;
     font-size: 0.8125rem;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .chip:hover {
     background: var(--hover);
   }
-  .chip:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
   .views-pills .pill {
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     padding: 6px 12px;
     font-size: 0.8125rem;
     display: inline-flex;
@@ -944,14 +940,10 @@
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .export-btn:hover {
     background: var(--hover);
-  }
-  .chip-count {
-    font-size: 0.75rem;
-    color: var(--muted);
   }
   .q-row.new-arrival {
     box-shadow: inset 0 0 0 2px var(--accent);
@@ -967,9 +959,6 @@
     .new-arrival-pill button,
     .col-queue button {
       transition: none;
-    }
-    .chip:active {
-      transform: none;
     }
   }
   .sel-strip {
@@ -994,7 +983,7 @@
     padding: 8px 0 0;
   }
   .new-arrival-pill button {
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .new-arrival-pill button:hover {
     background: var(--hover);
@@ -1104,7 +1093,7 @@
     font-size: 0.75rem;
   }
   .q-row {
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .q-row:hover {
     background: var(--hover);
@@ -1121,9 +1110,6 @@
     box-shadow:
       inset 4px 0 0 var(--accent),
       inset 0 0 0 2px var(--accent);
-  }
-  .q-row:active {
-    transform: none;
   }
   .col-detail button,
   .col-queue button {

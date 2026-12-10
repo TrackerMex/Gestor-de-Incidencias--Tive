@@ -338,7 +338,7 @@
   .card,
   .shift {
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     background: var(--panel);
     padding: 12px;
   }
@@ -427,7 +427,7 @@
     display: inline-grid;
     place-items: center;
     padding: 0.45rem 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
   }
   .actions > * {
     flex: 1 1 0;
@@ -441,17 +441,12 @@
     font-size: 0.875rem;
     cursor: pointer;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .actions > *:hover,
   button:hover {
     background: var(--hover);
-  }
-  .actions > *:active,
-  button:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
   }
   button.attend {
     background: var(--accent);
@@ -460,7 +455,7 @@
     font-weight: 600;
   }
   button.attend:hover {
-    filter: brightness(1.08);
+    opacity: 0.9;
     background: var(--accent);
   }
   button:disabled {
@@ -481,7 +476,7 @@
     font-size: 0.75rem;
     gap: 0.15rem;
     text-decoration: none;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   nav a:hover {
     background: var(--hover);
@@ -514,10 +509,6 @@
     button,
     nav a {
       transition: none;
-    }
-    .actions > *:active,
-    button:active {
-      transform: none;
     }
   }
 </style>

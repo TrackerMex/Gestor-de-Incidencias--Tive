@@ -47,7 +47,7 @@
     gap: 6px;
     padding: 6px 10px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     font-size: 0.75rem;
     line-height: 1.125rem;
     margin: 0;
@@ -58,8 +58,8 @@
     box-sizing: border-box;
     overflow: hidden;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .wh-pill span:not(.wh-dot):not(.wh-time) {
     flex: 1 1 auto;

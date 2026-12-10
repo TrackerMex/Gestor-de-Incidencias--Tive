@@ -402,3 +402,92 @@ test('R5 (#25): familias locales, escala tipográfica y tamaño de letra del usu
   }
   expect(foreign).toEqual([]);
 });
+
+/** Radios admitidos por R6, en el formato de `getComputedStyle`. */
+const RADII = ['0px', '7px', '8px', '10px', '12px', '14px', '999px', '50%'];
+
+/** Esquinas con un radio fuera de la geometría de R6, salvo el interior de Leaflet y uPlot. */
+async function offRadius(page: Page) {
+  return page.evaluate((radii) => {
+    const found = new Set<string>();
+    for (const element of document.querySelectorAll('body *')) {
+      if (element.closest('.leaflet-container, .uplot') !== null || element.getClientRects().length === 0) continue;
+      const style = getComputedStyle(element);
+      for (const corner of [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ]) {
+        if (corner.split(' ').every((value) => radii.includes(value))) continue;
+        const name = `${element.tagName.toLowerCase()}${[...element.classList].map((c) => `.${c}`).join('')}`;
+        found.add(`${name}: ${corner}`);
+      }
+    }
+    return [...found];
+  }, RADII);
+}
+
+/** Controles del catálogo de R16 visibles por debajo de 44 px (alto, y ancho en los de icono). */
+async function smallControls(page: Page) {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const selector = [
+      'button',
+      'select',
+      'textarea',
+      'input:not([type="checkbox"], [type="radio"], [type="hidden"])',
+      'nav a',
+    ].join(', ');
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+      if (element.closest('.leaflet-container, .uplot') !== null) continue;
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (box.width === 0 || style.visibility === 'hidden') continue;
+      const name = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30) ?? '';
+      if (box.height < 43.5) found.push(`${element.tagName.toLowerCase()} «${name}» alto ${box.height.toFixed(1)}`);
+      const iconOnly = element.tagName === 'BUTTON' && (element.textContent?.trim() ?? '') === '';
+      if (iconOnly && box.width < 43.5) found.push(`button «${name}» ancho ${box.width.toFixed(1)}`);
+    }
+    return found;
+  });
+}
+
+test('R6 (#25): radios por tipo, radios admitidos, movimiento reducido y objetivos de 44 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  await settled(page, '/');
+  const radius = (locator: ReturnType<Page['locator']>) => locator.evaluate((el) => getComputedStyle(el).borderRadius);
+  expect(await radius(page.locator('.panel').first()), 'tarjeta').toBe('12px');
+  expect(await radius(page.getByRole('button', { name: 'Actualizar ahora' })), 'botón').toBe('10px');
+  expect(await radius(page.locator('.queue-search')), 'campo').toBe('8px');
+  expect(await radius(page.locator('.sev').first()), 'etiqueta').toBe('7px');
+  expect(await radius(page.locator('.count').first()), 'contador').toBe('999px');
+  const durations = [
+    page.getByRole('navigation', { name: 'Vistas' }).first().getByRole('link').first(),
+    page.getByRole('button', { name: 'Actualizar ahora' }),
+    page.locator('.q-row').first(),
+  ];
+  for (const locator of durations) {
+    expect(await locator.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s(, 0s)*$/);
+  }
+
+  const corners: string[] = [];
+  const small: string[] = [];
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['/', `/incidents/${id}`, '/history', '/analytics', '/admin', '/login', '/muro']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      if (route === '/login') await expect(page.getByRole('form', { name: 'Iniciar sesión' })).toBeVisible();
+      else if (route === '/muro') await expect(page.locator('.wall .kpi')).toHaveCount(5);
+      else if (route === '/history') await expect(page.getByRole('link', { name: id })).toBeVisible();
+      else await settled(page, route);
+      corners.push(...(await offRadius(page)).map((entry) => `${width} ${route}: ${entry}`));
+      if (['/', `/incidents/${id}`, '/analytics', '/admin'].includes(route))
+        small.push(...(await smallControls(page)).map((entry) => `${width} ${route}: ${entry}`));
+    }
+  }
+  expect(corners).toEqual([]);
+  expect(small).toEqual([]);
+});
