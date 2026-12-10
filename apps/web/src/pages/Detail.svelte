@@ -454,9 +454,12 @@
         },
       },
     });
+    // Ancho de la tarjeta, sin mínimo: a 320 px la tarjeta mide menos de 280 y un mínimo recortaría las
+    // lecturas más recientes (R33). 280 solo mientras la tarjeta aún no tiene ancho.
+    const fitWidth = () => (el.clientWidth > 0 ? el.clientWidth : 280);
     chart = new uPlot(
       {
-        width: Math.max(el.clientWidth, 280),
+        width: fitWidth(),
         height: 220,
         series: [
           {},
@@ -489,7 +492,7 @@
     const stopTheme = onThemeChange(() => chart?.redraw());
     // La columna del detalle cambia de ancho con el layout y con el tamaño de letra: la gráfica la sigue.
     const resize = new ResizeObserver(() => {
-      const width = Math.max(el.clientWidth, 280);
+      const width = fitWidth();
       if (chart !== null && chart.width !== width) chart.setSize({ width, height: 220 });
     });
     resize.observe(el);

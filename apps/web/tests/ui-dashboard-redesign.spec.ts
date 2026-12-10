@@ -1909,6 +1909,27 @@ async function brokenTexts(page: Page, selector: string): Promise<string[]> {
   );
 }
 
+test('R33 (#25): la gráfica de lecturas del detalle cabe en su tarjeta a 320 px y no recorta las lecturas más recientes', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 320, height: 640 });
+  const chart = page.getByRole('img', { name: 'Gráfica de temperatura' });
+  await expect(chart.locator('canvas')).toBeVisible();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const fit = await chart.evaluate((box) => {
+    const plot = box.querySelector('.uplot');
+    const canvas = box.querySelector('canvas');
+    const edge = box.getBoundingClientRect().right;
+    return {
+      box: box.clientWidth,
+      plot: plot?.getBoundingClientRect().width ?? -1,
+      canvasRight: Math.round((canvas?.getBoundingClientRect().right ?? Infinity) - edge),
+    };
+  });
+  expect(fit.plot, `gráfica ${fit.plot} px en una tarjeta de ${fit.box} px`).toBeLessThanOrEqual(fit.box + 0.5);
+  expect(fit.canvasRight).toBeLessThanOrEqual(0);
+});
+
 test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px, va en la escala y mide 56 px a 1920', async ({
   page,
 }) => {
