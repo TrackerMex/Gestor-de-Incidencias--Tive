@@ -19,6 +19,7 @@
   import TiveLivePanel from '@/components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
   import { reconcileProtocolMarks } from '@/lib/protocol-marks.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
   import {
     severityLabel,
     statusLabel,
@@ -413,15 +414,6 @@
     return 'ev-dot-muted';
   };
 
-  // Los ejes del canvas no resuelven var(--*): se leen una vez del documento.
-  const cssVar = (name: string, fallback: string): string => {
-    try {
-      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      return value === '' ? fallback : value;
-    } catch {
-      return fallback;
-    }
-  };
   $effect(() => {
     const points = telemetry()?.points ?? [];
     const el = chartEl;
@@ -445,8 +437,10 @@
             (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number,
           );
     const tooltip = tooltipEl;
-    const muted = cssVar('--muted', '#9aa4b2');
-    const hairline = cssVar('--line', '#252c36');
+    // El canvas no resuelve var(--*): los colores se leen de los tokens en cada dibujo y se
+    // vuelven a pintar al cambiar el tema, como en Analítica (#25 R1, R3).
+    const muted = () => themeColor('--muted');
+    const hairline = () => themeColor('--line');
     const tooltipPlugin = (): uPlot.Plugin => ({
       hooks: {
         setCursor: (u) => {
@@ -468,7 +462,7 @@
           {},
           {
             label: `${current.label} (${current.unit})`,
-            stroke: '#2563eb',
+            stroke: () => themeColor('--chart-line'),
             spanGaps: false,
             points: { show: false },
           },
@@ -492,7 +486,9 @@
       [xs, ys],
       el,
     );
+    const stopTheme = onThemeChange(() => chart?.redraw());
     return () => {
+      stopTheme();
       chart?.destroy();
       chart = null;
     };
@@ -500,7 +496,7 @@
 </script>
 
 <section aria-label="Detalle de la incidencia" bind:this={detailFocus} tabindex="-1">
-  <button class="ghost back-btn" onclick={onBack}>Volver al listado</button>
+  <button class="btn back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -517,21 +513,21 @@
       {#if refreshFailed}
         <div class="refresh-failed" role="status">
           <span>No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.</span>
-          <button type="button" class="ghost" onclick={retry}>Reintentar</button>
+          <button type="button" class="btn" onclick={retry}>Reintentar</button>
         </div>
       {/if}
       <div class="det-head">
         <div class="det-title">
           <span class="det-top">
             {#if d.severity !== null}
-              <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
+              <span class="sev" data-severity={d.severity}>{severityLabel(d.severity)}</span>
             {/if}
             <span class="mono det-id">ID {d.id}</span>
             <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}
               >· {ops !== null ? opsStatusLabel() : statusLabel(d)}</span
             >
           </span>
-          <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
+          <h2 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h2>
           <span class="det-sub"
             >{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span
           >
@@ -545,7 +541,7 @@
           {#if session.user !== null}
             <button
               type="button"
-              class="ghost resolve-btn"
+              class="btn resolve-btn"
               title="Consulta en vivo a la API de Tive"
               disabled={liveBusy}
               onclick={() => {
@@ -554,7 +550,7 @@
             >
           {/if}
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-            <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
+            <button type="button" class="btn resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
               >Resolver incidencia <kbd aria-hidden="true">C</kbd></button
             >
           {:else if session.user === null}
@@ -565,7 +561,7 @@
       <h2 class="mono sr">{d.id}</h2>
       {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
       <div class="cards">
-        <div class="panel card">
+        <div class="card">
           <span>Lectura de la alerta</span>
           <strong class="mono card-valor"
             >{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong
@@ -574,14 +570,14 @@
               >{formatMxDateTime(lastCard.entryTime)}</span
             >{/if}
         </div>
-        <div class="panel card">
+        <div class="card">
           <span>Tiempo sin cerrar</span>
           <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}
             >{ageInfo.value}</strong
           >
           <span class="card-note">{ageInfo.note}</span>
         </div>
-        <div class="panel card">
+        <div class="card">
           <span>Estado en Tive</span>
           {#if ops?.sync?.state === 'read_only'}
             <span class="card-note">Solo lectura: no se envía a Tive</span>
@@ -722,7 +718,7 @@
           {#if t.points.length === 0}
             <p>Sin datos para este sensor</p>
           {:else}
-            <div role="group" aria-label="Elegir sensor">
+            <div role="group" aria-label="Elegir sensor" class="segmented">
               {#each availableSensors() as option}
                 <button
                   aria-pressed={sensor === option.key}
@@ -796,25 +792,25 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .det-id {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .det-event {
     margin: 0;
-    font-size: 22px;
-    line-height: 28px;
+    font-size: 1.5rem;
+    line-height: 1.75rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .det-sub {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -833,15 +829,11 @@
     gap: 6px;
     font-weight: 500;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .resolve-btn:hover {
     background: var(--hover);
-  }
-  .resolve-btn:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
   }
   .attend-btn {
     min-height: 44px;
@@ -851,19 +843,15 @@
     gap: 6px;
     font-weight: 600;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent, #ffffff);
     font: inherit;
     cursor: pointer;
-    transition: filter 120ms ease-out;
+    transition: opacity var(--motion-hover) ease-out;
   }
   .attend-btn:hover {
-    filter: brightness(1.08);
-  }
-  .attend-btn:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
+    opacity: 0.9;
   }
   .attend-btn:disabled {
     opacity: 0.6;
@@ -875,7 +863,7 @@
     opacity: 0.9;
   }
   .det-notice {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     max-width: 260px;
     min-width: 0;
@@ -886,7 +874,7 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .back-btn:hover {
     background: var(--hover);
@@ -899,10 +887,10 @@
     gap: 8px 12px;
     padding: 8px 12px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     overflow-wrap: anywhere;
   }
   .refresh-failed button {
@@ -927,14 +915,14 @@
     flex: 1 1 220px;
     min-width: 0;
     padding: 12px 14px;
-    border-radius: 6px;
+    border-radius: var(--radius-panel);
     background: var(--panel2);
     border: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     overflow-wrap: anywhere;
   }
@@ -943,11 +931,11 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px 16px;
-    border-radius: 6px;
+    border-radius: var(--radius-panel);
     border: 1px solid var(--line);
   }
   .ubic-label {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .ubic-value {
@@ -973,7 +961,7 @@
   }
   .duo-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .duo-head {
@@ -984,16 +972,16 @@
   }
   .duo-head h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .duo-count {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .duo-meta {
     margin: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .duo-card form {
@@ -1003,13 +991,13 @@
   }
   .duo-card form h4 {
     margin: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .duo-card form label {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .duo-card textarea {
     resize: vertical;
@@ -1017,29 +1005,29 @@
     box-sizing: border-box;
     min-height: 112px;
     padding: 10px 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     border: 1px solid var(--line2);
     background: var(--panel2);
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .duo-card form button[type='submit'] {
     align-self: flex-start;
     min-height: 44px;
     padding: 0 14px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent, #ffffff);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
-    transition: filter 120ms ease-out;
+    transition: opacity var(--motion-hover) ease-out;
   }
   .duo-card form button[type='submit']:hover {
-    filter: brightness(1.08);
+    opacity: 0.9;
   }
   .duo-card form button[type='submit']:disabled {
     opacity: 0.6;
@@ -1054,7 +1042,7 @@
   }
   .lect-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .ops-card {
@@ -1067,7 +1055,7 @@
   .ops-card h3,
   .ops-card h4 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .ops-card p {
@@ -1077,36 +1065,23 @@
   .ops-card button {
     min-height: 44px;
     min-width: 44px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .ops-card button:hover {
     background: var(--hover);
-  }
-  .lect-card button {
-    min-height: 44px;
-    min-width: 44px;
-    transition: background-color 120ms ease-out;
-  }
-  .lect-card button:hover {
-    background: var(--hover);
-  }
-  .lect-card button[aria-pressed='true'] {
-    background: var(--selected, var(--hover));
-    border-color: var(--line2);
-    font-weight: 600;
   }
   .sync-readonly {
     color: var(--muted);
   }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
   .card-valor {
-    font-size: 32px;
+    font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.2;
     color: var(--text);
   }
   .card-note {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   /* Punto I: el valor nunca se parte en dos líneas. */
@@ -1115,7 +1090,7 @@
   }
   .proto-bar {
     height: 4px;
-    border-radius: 2px;
+    border-radius: var(--radius-pill);
     background: var(--line);
     overflow: hidden;
   }
@@ -1177,10 +1152,6 @@
     .lect-card button,
     .back-btn {
       transition: none;
-    }
-    .resolve-btn:active,
-    .attend-btn:active {
-      transform: none;
     }
   }
 </style>

@@ -6,6 +6,7 @@
   import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
   import { attentionLabel, loadLocations, type AlertLocation } from '@/lib/room-data.ts';
   import { SEVERITY_LABELS, severityLabel, type IncidentSummary } from '@/lib/types.ts';
+  import { themeColor } from '@/lib/theme-colors.ts';
 
   let {
     incidents,
@@ -26,21 +27,12 @@
   let leaflet = $state.raw<typeof Leaflet>();
   let tileError = $state(false);
   let mapError = $state(false);
-  /** Colores de severidad desde los tokens vigentes (`app.css` de Codex),
-      con repliegue a los valores actuales si aún no existen. */
-  const cssPin = (name: string, fallback: string): string => {
-    try {
-      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      return value === '' ? fallback : value;
-    } catch {
-      return fallback;
-    }
-  };
+  /** Colores de severidad desde los tokens vigentes de `app.css`, leídos al pintar (#25 R1). */
   const pinFor = (sev: string | null): { color: string; radius: number } => {
-    if (sev === 'critica') return { color: cssPin('--crit', '#d83242'), radius: 10 };
-    if (sev === 'relevante') return { color: cssPin('--rel', '#c27809'), radius: 8 };
-    if (sev === 'ordinaria') return { color: cssPin('--ord', '#657c9a'), radius: 6 };
-    return { color: cssPin('--muted', '#65717d'), radius: 5 };
+    if (sev === 'critica') return { color: themeColor('--crit'), radius: 10 };
+    if (sev === 'relevante') return { color: themeColor('--rel'), radius: 8 };
+    if (sev === 'ordinaria') return { color: themeColor('--ord'), radius: 6 };
+    return { color: themeColor('--muted'), radius: 5 };
   };
 
   onMount(() => {
@@ -155,7 +147,7 @@
 <div class="open-map" class:room>
   <ul class="legend" aria-label="Leyenda de severidad">
     {#each Object.entries(SEVERITY_LABELS) as [key, label]}
-      <li><i data-severity={key} aria-hidden="true"></i>{label}</li>
+      <li><span class="sev" data-severity={key}>{label}</span></li>
     {/each}
   </ul>
   <div class="map-frame">
@@ -211,7 +203,7 @@
     min-width: 0;
     background: var(--panel2);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     overflow: hidden;
   }
   .map-host {
@@ -219,7 +211,7 @@
     min-height: 14rem;
     isolation: isolate;
     z-index: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     min-width: 0;
   }
   .map-frame p {
@@ -231,8 +223,8 @@
     padding: 0.4rem 0.6rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 13px;
+    border-radius: var(--radius-field);
+    font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
   ul {
@@ -244,7 +236,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
   }
@@ -254,30 +246,10 @@
     gap: 0.35rem;
     min-height: 24px;
   }
-  i {
-    display: inline-block;
-    border-radius: 50%;
-    width: 0.65rem;
-    height: 0.65rem;
-    flex: none;
-  }
-  i[data-severity='critica'] {
-    background: var(--crit, #d83242);
-    width: 0.9rem;
-    height: 0.9rem;
-  }
-  i[data-severity='relevante'] {
-    background: var(--rel, #c27809);
-    width: 0.75rem;
-    height: 0.75rem;
-  }
-  i[data-severity='ordinaria'] {
-    background: var(--ord, #657c9a);
-  }
   .locations {
     overflow-wrap: anywhere;
     min-width: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .room .locations {
     max-block-size: 5.5rem;

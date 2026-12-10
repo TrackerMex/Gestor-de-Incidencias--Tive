@@ -193,8 +193,7 @@
 
 <section aria-label="Administración" class="admin-page">
   <header class="admin-header">
-    <h1>Administración</h1>
-    <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
+    <button class="btn back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
   </header>
 
   {#if view.kind === 'loading'}
@@ -293,8 +292,7 @@
                       >
                       <td role="cell"
                         ><span class="cell-label" aria-hidden="true">Severidad</span><div class="cell-value"
-                          ><span class={`sev sev-${entry.severity.toUpperCase()}`}
-                            >{SEVERITY_LABELS[entry.severity]}</span
+                          ><span class="sev" data-severity={entry.severity}>{SEVERITY_LABELS[entry.severity]}</span
                           ></div
                         ></td
                       >
@@ -421,28 +419,19 @@
 
 <style>
   .admin-page {
-    width: var(--shell-width);
-    margin: var(--space-4) auto var(--space-8);
+    min-width: 0;
   }
   .admin-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-bottom: var(--space-4);
   }
-  h1 {
-    margin: 0;
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
-  }
   h2 {
     margin: 0 0 var(--space-3);
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   .admin-cols {
     display: grid;
@@ -511,6 +500,14 @@
     padding: var(--space-3);
     border-radius: var(--radius-control);
   }
+  /* En modo tabla, el tipo de Tive y «Editar» no se parten a mitad de palabra (R33). */
+  @container (width > 37rem) {
+    .catalog-table .admin-code,
+    .catalog-table td button {
+      overflow-wrap: normal;
+      white-space: nowrap;
+    }
+  }
   .catalog-table label {
     display: grid;
     gap: var(--space-1);
@@ -563,13 +560,6 @@
       grid-template-columns: 1fr;
       position: sticky;
       top: var(--space-3);
-    }
-  }
-  @media (min-width: 1024px) {
-    h1 {
-      font:
-        600 var(--type-title-wide) 'IBM Plex Sans',
-        sans-serif;
     }
   }
 </style>

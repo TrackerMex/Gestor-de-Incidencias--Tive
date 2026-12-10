@@ -82,7 +82,9 @@
         {#each kpis as kpi (kpi.label)}
           <div class="kpi" data-tone={kpi.tone}>
             <dt>{kpi.label}</dt>
-            <dd class="mono">{kpi.value}</dd>
+            <dd class="mono" data-length={kpi.value.length <= 3 ? 'short' : kpi.value.length <= 5 ? 'mid' : 'long'}
+              >{kpi.value}</dd
+            >
             {#if kpi.hint}<dd class="hint">{kpi.hint}</dd>{/if}
           </div>
         {/each}
@@ -103,9 +105,9 @@
         {#each critical as item (item.id)}
           <li class:unattended={item.status === 'open'}>
             <div
-              ><strong>Crítica</strong><span class="mono">{item.alertId ?? item.id}</span><span class="mono"
-                >{duration(item.openedAt, now)}</span
-              ></div
+              ><span class="sev" data-severity="critica">Crítica</span><span class="mono"
+                >{item.alertId ?? item.id}</span
+              ><span class="mono">{duration(item.openedAt, now)}</span></div
             >
             <h3>{item.alertType ?? 'Tipo de alerta no disponible'}</h3>
             <p>{item.deviceId} · {attentionLabel(item)}</p>
@@ -170,14 +172,10 @@
     list-style: none;
   }
   h1 {
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-title) var(--font-ui);
   }
   h2 {
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   h3 {
     font-size: 1rem;
@@ -213,7 +211,8 @@
     line-height: 1.15;
   }
   .clock time {
-    font-size: 2rem;
+    font-size: 3rem;
+    line-height: 1;
     font-weight: 600;
   }
   .clock span,
@@ -241,15 +240,44 @@
   .kpi {
     padding: var(--space-3);
     min-width: 0;
+    container-type: inline-size;
   }
   .kpi dt {
     color: var(--muted);
   }
+  /*
+   * La cifra no se parte nunca (R33): 56 px (R28) donde cabe en su tarjeta y, donde no, el siguiente tamaño
+   * de la escala de R5 que la deja entera. Plex Mono avanza 0,6 em por carácter; los umbrales son ese ancho
+   * para la longitud mayor de cada grupo (3, 5 y 7 caracteres) más 4 px.
+   */
   .kpi dd.mono {
-    font:
-      600 var(--type-wall-kpi) 'IBM Plex Mono',
-      monospace;
-    overflow-wrap: anywhere;
+    font: 600 var(--type-wall-kpi) var(--font-mono);
+    white-space: nowrap;
+  }
+  @container (width < 6.75rem) {
+    .kpi dd.mono[data-length='short'] {
+      font-size: 3rem;
+    }
+  }
+  @container (width < 10.75rem) {
+    .kpi dd.mono[data-length='mid'] {
+      font-size: 3rem;
+    }
+  }
+  @container (width < 9.25rem) {
+    .kpi dd.mono[data-length='mid'] {
+      font-size: 1.75rem;
+    }
+  }
+  @container (width < 15rem) {
+    .kpi dd.mono[data-length='long'] {
+      font-size: 3rem;
+    }
+  }
+  @container (width < 13rem) {
+    .kpi dd.mono[data-length='long'] {
+      font-size: 1.75rem;
+    }
   }
   .kpi[data-tone='critica'] dd.mono {
     color: var(--crit);
@@ -295,9 +323,6 @@
     border-top: 1px solid var(--line);
     padding: var(--space-2);
     overflow-wrap: anywhere;
-  }
-  .critical-list li strong {
-    color: var(--crit);
   }
   .critical-list li.unattended {
     border-inline-start: 3px solid var(--crit);

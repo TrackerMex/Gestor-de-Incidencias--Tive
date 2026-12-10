@@ -187,7 +187,7 @@
   .context > p {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     padding: 16px 18px;
     margin: 0;
   }
@@ -207,19 +207,19 @@
     left: 10px;
     bottom: 10px;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-label);
     background: var(--panel);
     border: 1px solid var(--line);
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .map-osm {
     position: absolute;
     right: 6px;
     bottom: 6px;
     padding: 1px 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-label);
     background: var(--panel);
-    font-size: 10px;
+    font-size: 0.75rem;
     color: var(--muted);
     text-decoration: none;
   }
@@ -232,7 +232,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     margin: 0;
     flex-wrap: wrap;
   }
@@ -250,7 +250,7 @@
   }
   .bitacora h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .bitacora ol {
@@ -264,13 +264,13 @@
     display: flex;
     gap: 12px;
     padding-bottom: 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .bitacora li:last-child {
     padding-bottom: 0;
   }
   .bitacora .mono {
-    font-size: 11px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .context button {
@@ -280,14 +280,14 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     border: 1px solid var(--line2);
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     cursor: pointer;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .context button:hover {
     background: var(--hover);
@@ -301,29 +301,23 @@
     background: var(--line2);
   }
   .context button {
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .context button:hover {
     background: var(--hover);
   }
   /* Leaflet crea el pin en tiempo de ejecución: selectores globales. */
+  /* Solo opacidad: la geometría no se anima (#25 R34). */
   :global(.pin-pulse) {
     animation: pin-pulse 2s ease-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
   }
   @keyframes pin-pulse {
     0% {
-      transform: scale(1);
       opacity: 1;
     }
-    70% {
-      transform: scale(2.2);
-      opacity: 0;
-    }
+    70%,
     100% {
-      transform: scale(2.2);
-      opacity: 0;
+      opacity: 0.25;
     }
   }
   @media (prefers-reduced-motion: reduce) {

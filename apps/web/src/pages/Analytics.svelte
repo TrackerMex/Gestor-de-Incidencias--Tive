@@ -3,6 +3,7 @@
   import 'uplot/dist/uPlot.min.css';
   import { getAnalytics, type AnalyticsSummary } from '@/lib/api.ts';
   import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
 
   type View = { kind: 'loading' } | { kind: 'ready'; summary: AnalyticsSummary } | { kind: 'error' };
 
@@ -86,7 +87,6 @@
     const hourly = view.summary.hourly;
     const timestamps = hourly.map((bucket) => Date.parse(bucket.hour) / 1000);
     const axisTime = (timestamps.at(-1) ?? 0) - (timestamps[0] ?? 0) < 86400 ? chartTime : chartDate;
-    const palette = () => getComputedStyle(el);
     const chart = new uPlot(
       {
         width: Math.max(el.clientWidth, 1),
@@ -97,15 +97,15 @@
             label: 'Hora (MX)',
             value: (_plot, value) => (value == null ? '—' : formatMxDateTime(new Date(value * 1000).toISOString())),
           },
-          { label: 'Incidencias', stroke: () => palette().getPropertyValue('--accent'), points: { show: false } },
+          { label: 'Incidencias', stroke: () => themeColor('--chart-line', el), points: { show: false } },
         ],
         axes: [
           {
-            stroke: () => palette().getPropertyValue('--muted'),
+            stroke: () => themeColor('--muted', el),
             values: (_plot, ticks) => ticks.map((tick) => axisTime.format(tick * 1000)),
             space: 84,
           },
-          { label: 'Incidencias', stroke: () => palette().getPropertyValue('--muted') },
+          { label: 'Incidencias', stroke: () => themeColor('--muted', el) },
         ],
       },
       [timestamps, hourly.map((bucket) => bucket.count)],
@@ -116,12 +116,11 @@
         chart.setSize({ width: el.clientWidth, height: 216 });
       }
     });
-    const theme = new MutationObserver(() => chart.redraw());
+    const stopTheme = onThemeChange(() => chart.redraw());
     resize.observe(el);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => {
       resize.disconnect();
-      theme.disconnect();
+      stopTheme();
       chart.destroy();
     };
   });
@@ -131,16 +130,15 @@
 
 <section aria-label="Analítica">
   <div class="an-head">
-    <h1>Analítica de incidencias</h1>
     <span class="mono an-range" data-testid="rango"
       >{#if view.kind === 'ready'}{formatMxDate(view.summary.from)} – {formatMxDate(view.summary.to)} · hora de México{/if}</span
     >
   </div>
 
   <div class="an-controls">
-    <div role="group" aria-label="Periodo" class="periodo">
+    <div role="group" aria-label="Periodo" class="segmented">
       {#each PERIODS as [value, label]}
-        <button class="chip pill" aria-pressed={period === value} onclick={() => choose(value)}>
+        <button aria-pressed={period === value} onclick={() => choose(value)}>
           {label}
         </button>
       {/each}
@@ -267,7 +265,7 @@
         {/if}
         <ul class="an-sev">
           <li
-            ><span class="sev sev-CRITICA" aria-hidden="true">Crítica</span>
+            ><span class="sev" data-severity="critica" aria-hidden="true">Crítica</span>
             <span>Crítica: {view.summary.bySeverity.critica}</span
             >{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span
                 class="mono"
@@ -280,7 +278,7 @@
               >{/if}</li
           >
           <li
-            ><span class="sev sev-RELEVANTE" aria-hidden="true">Relevante</span>
+            ><span class="sev" data-severity="relevante" aria-hidden="true">Relevante</span>
             <span>Relevante: {view.summary.bySeverity.relevante}</span
             >{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span
                 class="mono"
@@ -293,7 +291,7 @@
               >{/if}</li
           >
           <li
-            ><span class="sev sev-ORDINARIA" aria-hidden="true">Ordinaria</span>
+            ><span class="sev" data-severity="ordinaria" aria-hidden="true">Ordinaria</span>
             <span>Ordinaria: {view.summary.bySeverity.ordinaria}</span
             >{#if view.summary.bySeverity.critica + view.summary.bySeverity.relevante + view.summary.bySeverity.ordinaria > 0}<span
                 class="mono"
@@ -426,22 +424,15 @@
 
 <style>
   section[aria-label='Analítica'] {
-    width: var(--shell-width);
-    margin: var(--space-4) auto var(--space-8);
     display: grid;
     gap: var(--space-4);
   }
   .an-head {
+    min-height: 1.25rem;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-2) var(--space-4);
-  }
-  h1 {
-    margin: 0;
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
   }
   .an-range,
   .an-sub,
@@ -459,7 +450,6 @@
     border-bottom: 1px solid var(--line);
     padding-bottom: var(--space-4);
   }
-  .periodo,
   form {
     display: flex;
     flex-wrap: wrap;
@@ -474,11 +464,6 @@
   form input {
     min-width: 0;
     max-width: 100%;
-  }
-  .periodo button[aria-pressed='true'] {
-    background: var(--selected);
-    color: var(--text);
-    border-color: var(--accent);
   }
   .an-kpis {
     display: grid;
@@ -526,9 +511,7 @@
   }
   .an-card > h2 {
     margin: 0 0 var(--space-1);
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
+    font: 600 var(--type-section) var(--font-ui);
   }
   .chart {
     width: 100%;
@@ -611,13 +594,6 @@
     }
     .an-kpi:nth-child(n) {
       grid-column: auto;
-    }
-  }
-  @media (min-width: 1024px) {
-    h1 {
-      font:
-        600 var(--type-title-wide) 'IBM Plex Sans',
-        sans-serif;
     }
   }
 </style>

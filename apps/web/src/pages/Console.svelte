@@ -542,11 +542,10 @@
           </label>
           <div class="chip-row">
             {#if history}
-              <div role="group" aria-label="Filtrar por estado">
+              <div role="group" aria-label="Filtrar por estado" class="segmented">
                 {#each FILTERS as [value, label]}
                   <button
                     type="button"
-                    class="chip"
                     aria-current={statusFromUrl === value ? 'true' : 'false'}
                     onclick={() => setFilter(value)}
                   >
@@ -555,11 +554,11 @@
                 {/each}
               </div>
             {/if}
-            <div role="group" aria-label="Vistas guardadas" class="views-pills">
+            <div role="group" aria-label="Vistas guardadas" class="segmented">
               {#each VIEWS as [value, label]}
                 {@const count = viewCounts[value] ?? null}
-                <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
-                  <span>{label}</span>{#if count !== null}<span class="mono chip-count">{count}</span>{/if}
+                <button aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                  <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
                 </button>
               {/each}
             </div>
@@ -601,7 +600,7 @@
 
           {#if session.user !== null}
             <div class="export-row">
-              <button type="button" class="ghost export-btn" onclick={() => void exportExcel()} disabled={exporting}
+              <button type="button" class="btn export-btn" onclick={() => void exportExcel()} disabled={exporting}
                 >Exportar Excel</button
               >
             </div>
@@ -613,7 +612,7 @@
         <section aria-label="Lista de incidencias">
           {#if pillId !== null}
             <div class="new-arrival-pill">
-              <button type="button" class="chip" onclick={() => goPill()}>Nueva incidencia</button>
+              <button type="button" class="btn" onclick={() => goPill()}>Nueva incidencia</button>
             </div>
           {/if}
           {#if view.kind === 'loading' && view.items.length === 0}
@@ -646,7 +645,7 @@
                     >
                       <span class="row-top">
                         {#if item.severity !== null}
-                          <span class={`sev sev-${item.severity.toUpperCase()}`}>{severityLabel(item.severity)}</span>
+                          <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
                         {/if}
                         <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
                         <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
@@ -665,20 +664,21 @@
                       </span>
                       <span class="row-title">{typeLabel(item.alertType)}</span>
                       <span class="row-meta mono">
-                        <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span
+                        <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
                         >{#if item.shipmentId !== null}
-                          <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
-                        <span class="field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span>
+                          <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                        <span class="meta-field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span
+                        >
                       </span>
                       <span class="row-meta">
                         {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
                           <span>{statusLabel(item)}</span>
                         {/if}
-                        <span class={owner.taken ? 'own-taken' : 'own-free'}>{owner.text}</span>
-                        {#if item.simulation}<span class="tag-sim">Simulación</span>{/if}
+                        <span class="tag tag-status" data-attention={item.status}>{owner.text}</span>
+                        {#if item.simulation}<span class="tag">Simulación</span>{/if}
                         {#if item.status === 'open' && item.closedAt !== null}
                           <span
-                            class="tag-cond"
+                            class="tag"
                             title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
                             >Condición cerrada</span
                           >
@@ -711,14 +711,12 @@
               {@const selOwner = ownerOf(sel)}
               <section aria-label="Incidencia seleccionada" class="sel-strip panel">
                 {#if sel.severity !== null}
-                  <span class={`sev sev-${sel.severity.toUpperCase()}`}
-                    >{severityLabel(sel.severity) ?? sel.severity}</span
-                  >
+                  <span class="sev" data-severity={sel.severity}>{severityLabel(sel.severity) ?? sel.severity}</span>
                 {/if}
                 <span class="mono sel-device">{sel.deviceId}</span>
                 <span class="sel-event">{typeLabel(sel.alertType)}</span>
                 <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
-                {#if sel.simulation}<span class="tag-sim">Simulación</span>{/if}
+                {#if sel.simulation}<span class="tag">Simulación</span>{/if}
               </section>
             {/if}
             <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
@@ -739,10 +737,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 1840px;
     width: 100%;
-    margin: 0 auto;
-    padding: 16px 16px;
     box-sizing: border-box;
     min-width: 0;
   }
@@ -756,9 +751,6 @@
   }
   /* 1024: cola fija de 300 px, detalle fluido y contexto debajo. */
   @media (min-width: 1024px) and (max-width: 1439.98px) {
-    .console {
-      padding-inline: 24px;
-    }
     .console-cols {
       grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
       grid-template-areas: 'cola detalle' 'cola contexto';
@@ -766,24 +758,13 @@
   }
   /* 768: cola y detalle en dos regiones cuando hay ancho para operar. */
   @media (min-width: 768px) and (max-width: 1023.98px) {
-    .console {
-      padding-inline: 24px;
-    }
     .console-cols {
       grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
       grid-template-areas: 'cola detalle' 'contexto contexto';
     }
   }
-  @media (max-width: 767.98px) {
-    .console {
-      padding: 12px;
-    }
-  }
   /* 1440: tres columnas para cola, detalle y contexto. */
   @media (min-width: 1440px) {
-    .console {
-      padding-inline: 32px;
-    }
     .console-cols {
       grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) minmax(300px, 320px);
       grid-template-areas: 'cola detalle contexto';
@@ -791,9 +772,6 @@
   }
   /* 1920: cola y contexto hasta 380 px; el resto para telemetría y mapa. */
   @media (min-width: 1920px) {
-    .console {
-      padding-inline: 40px;
-    }
     .console-cols {
       grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
     }
@@ -818,7 +796,7 @@
     gap: 0;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     overflow: hidden;
   }
   .col-queue > section {
@@ -831,9 +809,9 @@
   }
   .queue-panel h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
   }
   .queue-head {
     display: flex;
@@ -853,12 +831,12 @@
     min-width: 0;
   }
   .queue-sub {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .active-criterion {
     margin: 8px 0 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -870,14 +848,14 @@
     min-height: 44px;
     padding: 0 10px;
     border: 1px solid var(--line2);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
     color: var(--muted);
     margin-top: 10px;
     min-width: 0;
     transition:
-      border-color 140ms ease-out,
-      background-color 140ms ease-out;
+      border-color var(--motion-hover) ease-out,
+      background-color var(--motion-hover) ease-out;
   }
   .queue-search:hover {
     background: var(--hover);
@@ -889,49 +867,10 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     outline-offset: 4px;
     min-height: 44px;
-  }
-  .chip {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 6px 12px;
-    font-size: 13px;
-    transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
-  }
-  .chip:hover {
-    background: var(--hover);
-  }
-  .chip:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
-  .views-pills .pill {
-    border-radius: 999px;
-    padding: 6px 12px;
-    font-size: 13px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-  }
-  .views-pills .pill[aria-pressed='true'] {
-    background: var(--selected, var(--hover));
-    border-color: var(--line2);
-    color: var(--text);
-    font-weight: 600;
-  }
-  .views-pills .pill[aria-pressed='false'] {
-    background: transparent;
-    color: var(--muted);
   }
   .export-row {
     display: flex;
@@ -942,18 +881,14 @@
     min-height: 44px;
     padding: 0 14px;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .export-btn:hover {
     background: var(--hover);
-  }
-  .chip-count {
-    font-size: 12px;
-    color: var(--muted);
   }
   .q-row.new-arrival {
     box-shadow: inset 0 0 0 2px var(--accent);
@@ -962,16 +897,12 @@
     .sel-strip {
       animation: none;
     }
-    .chip,
     .queue-search,
     .export-btn,
     .q-row,
     .new-arrival-pill button,
     .col-queue button {
       transition: none;
-    }
-    .chip:active {
-      transform: none;
     }
   }
   .sel-strip {
@@ -980,8 +911,8 @@
     flex-wrap: wrap;
     gap: 4px 8px;
     padding: 10px 12px;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -996,7 +927,7 @@
     padding: 8px 0 0;
   }
   .new-arrival-pill button {
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .new-arrival-pill button:hover {
     background: var(--hover);
@@ -1064,20 +995,20 @@
     width: 100%;
   }
   .row-top .row-id {
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .row-top .row-age {
     margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
   .row-title {
     font-weight: 600;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -1086,15 +1017,15 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 4px 8px;
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     min-width: 0;
   }
   .row-meta.mono {
     color: var(--muted);
   }
-  .row-meta .field {
+  .row-meta .meta-field {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -1103,10 +1034,10 @@
   }
   .field-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .q-row {
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .q-row:hover {
     background: var(--hover);
@@ -1124,27 +1055,10 @@
       inset 4px 0 0 var(--accent),
       inset 0 0 0 2px var(--accent);
   }
-  .q-row:active {
-    transform: none;
-  }
   .col-detail button,
   .col-queue button {
     min-height: 44px;
     min-width: 44px;
-  }
-  .tag-sim {
-    font-size: 11px;
-    padding: 1px 6px;
-    border: 1px dashed var(--line2);
-    border-radius: 4px;
-    color: var(--muted);
-  }
-  .tag-cond {
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: var(--ok);
-    background: var(--ok-bg);
   }
   @media (max-width: 1279.98px) {
     .console.has-selection .col-queue {

@@ -171,11 +171,8 @@
 </script>
 
 {#if mobile}
-  <section class="guard" aria-labelledby="guard-title">
-    <header>
-      <h1 id="guard-title">Guardia</h1>
-      {#if streamStatus === 'reconectando'}<p role="status">Reconectando · Datos posiblemente desactualizados</p>{/if}
-    </header>
+  <section class="guard" aria-label="Guardia">
+    {#if streamStatus === 'reconectando'}<p role="status">Reconectando · Datos posiblemente desactualizados</p>{/if}
     {#if tab === 'alertas'}
       <h2>Alertas</h2>
       {#if kpis.state.value !== null && kpis.state.value.criticalUnattendedCount > 0}
@@ -206,20 +203,24 @@
           {@const detailHref = `/incidents/${encodeURIComponent(item.id)}`}
           <li class="card" class:unattended={item.severity === 'critica' && item.status === 'open'}>
             <div class="card-top">
-              <p class="severity" data-severity={item.severity ?? undefined}
-                >{severityLabel(item.severity) ?? 'Severidad no disponible'}</p
-              >
+              {#if item.severity !== null}
+                <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
+              {:else}
+                <p class="no-severity">Severidad no disponible</p>
+              {/if}
               <time class="mono" datetime={item.openedAt} title={formatMxDateTime(item.openedAt) + ' · Hora de México'}>
                 {duration(item.openedAt, Date.now())}
               </time>
             </div>
             <h3>{typeLabel(item.alertType) ?? 'Tipo de alerta no disponible'}</h3>
             <p class="mono card-ids">
-              <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span
+              <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
               >{#if item.shipmentId}
-                <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
             </p>
-            <p class="card-state">{attentionLabel(item)}</p>
+            <p class="card-state"
+              ><span class="tag tag-status" data-attention={item.status}>{attentionLabel(item)}</span></p
+            >
             <div class="actions">
               {#if actor !== null && canAttend(actor.role, item.status)}
                 <button
@@ -305,27 +306,20 @@
 <style>
   .guard {
     min-inline-size: 0;
-    padding: 0.75rem 0.7rem calc(4rem + env(safe-area-inset-bottom));
+    padding: 0 0 calc(4rem + env(safe-area-inset-bottom));
     overflow-wrap: anywhere;
     min-width: 0;
   }
-  h1,
   h2,
   h3,
   p {
     margin: 0;
     min-width: 0;
   }
-  h1 {
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 18px;
-    color: var(--muted);
-  }
   h2 {
-    font-size: 22px;
+    font-size: 1.5rem;
     font-weight: 600;
-    line-height: 28px;
+    line-height: 1.75rem;
     letter-spacing: -0.01em;
     margin-block: 0.25rem 0.65rem;
     overflow-wrap: anywhere;
@@ -334,7 +328,7 @@
   .card,
   .shift {
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     background: var(--panel);
     padding: 12px;
   }
@@ -343,8 +337,8 @@
     border-inline-start: 4px solid var(--crit, #d83242);
   }
   .warning strong {
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 1.75rem;
+    line-height: 2rem;
     font-weight: 600;
   }
   .warning p {
@@ -353,7 +347,7 @@
   .shift-age,
   .card-state {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .card-top {
     display: flex;
@@ -364,7 +358,7 @@
   }
   .card-top time {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
   .cards {
@@ -382,8 +376,8 @@
   }
   .card h3 {
     font-weight: 600;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
   }
   .card-ids {
@@ -393,7 +387,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .card-ids .field {
+  .card-ids .meta-field {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -402,28 +396,12 @@
   }
   .field-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
-  .severity {
-    justify-self: start;
-    border: 1px solid var(--line2);
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .severity[data-severity='critica'] {
-    color: var(--crit, #ff7d7d);
-  }
-  .severity[data-severity='relevante'] {
-    color: var(--rel, #f2b648);
-  }
-  :global([data-theme='light']) .severity[data-severity='critica'] {
-    color: var(--crit, #b42318);
-  }
-  :global([data-theme='light']) .severity[data-severity='relevante'] {
-    color: var(--rel, #8a4b00);
+  .no-severity {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
   }
   .actions {
     display: flex;
@@ -439,7 +417,7 @@
     display: inline-grid;
     place-items: center;
     padding: 0.45rem 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
   }
   .actions > * {
     flex: 1 1 0;
@@ -450,20 +428,15 @@
     color: var(--text);
     background: transparent;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     cursor: pointer;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .actions > *:hover,
   button:hover {
     background: var(--hover);
-  }
-  .actions > *:active,
-  button:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
   }
   button.attend {
     background: var(--accent);
@@ -472,7 +445,7 @@
     font-weight: 600;
   }
   button.attend:hover {
-    filter: brightness(1.08);
+    opacity: 0.9;
     background: var(--accent);
   }
   button:disabled {
@@ -493,13 +466,13 @@
     font-size: 0.75rem;
     gap: 0.15rem;
     text-decoration: none;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   nav a:hover {
     background: var(--hover);
   }
   nav a[aria-current='page'] {
-    background: var(--panel2);
+    background: var(--selected);
     box-shadow: inset 0 2px var(--accent);
     font-weight: 600;
   }
@@ -526,10 +499,6 @@
     button,
     nav a {
       transition: none;
-    }
-    .actions > *:active,
-    button:active {
-      transform: none;
     }
   }
 </style>

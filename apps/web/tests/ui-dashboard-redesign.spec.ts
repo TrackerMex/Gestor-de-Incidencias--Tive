@@ -1,0 +1,1265 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { channels, contrastRatio } from './helpers/contrast.ts';
+import { startWeb } from './helpers/servers.ts';
+import { fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
+
+/**
+ * #25 `ui-dashboard-redesign` (TIV-25). Requisitos de la fase 1 (R1–R16) y las partes de
+ * R32–R36 que tocan a esta fase. Todas las rutas `/api/**` se simulan con la fixture visual común.
+ */
+const firstPort = 57308;
+let root: string;
+let stop: () => Promise<void>;
+
+test.beforeAll(async ({}, worker) => {
+  const port = firstPort + worker.parallelIndex;
+  root = `http://127.0.0.1:${port}`;
+  ({ stop } = await startWeb(path.join(import.meta.dirname, '..', 'dist'), port, 'http://127.0.0.1:1'));
+});
+test.afterAll(async () => {
+  await stop?.();
+});
+
+/** Abre una ruta con la fixture, el ancho, el tema y el rol pedidos. */
+async function open(
+  page: Page,
+  route: string,
+  { width = 1440, height = 900, theme = 'dark', role = null }: Partial<Viewport> = {},
+  setup?: (page: Page) => Promise<void>,
+) {
+  await page.setViewportSize({ width, height });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+  const data = await fixture(page, theme);
+  data.identify(role);
+  await setup?.(page);
+  await page.goto(`${root}${route}`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  return data;
+}
+type Viewport = { width: number; height: number; theme: 'dark' | 'light'; role: Role };
+
+test('R36 (#25): ningún test lee el CSSOM', () => {
+  const tests = import.meta.dirname;
+  const self = path.basename(import.meta.filename);
+  const offenders: string[] = [];
+  for (const file of readdirSync(tests, { recursive: true, encoding: 'utf8' })) {
+    if (!file.endsWith('.ts') || file === self) continue;
+    const text = readFileSync(path.join(tests, file), 'utf8');
+    for (const api of ['styleSheets', 'cssRules', 'cssText']) if (text.includes(api)) offenders.push(`${file}: ${api}`);
+  }
+  expect(offenders).toEqual([]);
+});
+
+/** Tokens de color de design.md, «Tokens de color». `--road` y `--road2` conservan los valores de #20. */
+const DARK: Record<string, string> = {
+  '--bg': '#0a0a0a',
+  '--content': '#0c0c0e',
+  '--panel': '#111113',
+  '--panel2': '#18181b',
+  '--hover': '#1c1c1f',
+  '--selected': '#27272a',
+  '--line': '#232327',
+  '--outline': '#2e2e33',
+  '--line2': '#71717a',
+  '--text': '#fafafa',
+  '--muted': '#a1a1aa',
+  '--subtle': '#8f8f98',
+  '--accent': '#e4e4e7',
+  '--on-accent': '#0a0a0a',
+  '--focus': '#a1a1aa',
+  '--count-bg': '#3f3f46',
+  '--chart-line': '#e4e4e7',
+  '--chart-fill': 'rgb(228 228 231 / 35%)',
+  '--pin-halo': '#0a0a0a',
+  '--backdrop': 'rgb(0 0 0 / 60%)',
+  '--map': '#111113',
+  '--crit': '#ffb4b4',
+  '--crit-bg': '#431d24',
+  '--rel': '#f8d685',
+  '--rel-bg': '#392d16',
+  '--ord': '#a5e8d5',
+  '--ord-bg': '#16382f',
+  '--ok': '#c3eea6',
+  '--ok-bg': '#294025',
+  '--invalid-border': '#ff7d7d',
+  '--road': '#38484b',
+  '--road2': '#586d70',
+};
+const LIGHT: Record<string, string> = {
+  '--bg': '#f1f1f3',
+  '--content': '#fafafa',
+  '--panel': '#ffffff',
+  '--panel2': '#f4f4f5',
+  '--hover': '#ececef',
+  '--selected': '#e4e4e7',
+  '--line': '#e4e4e7',
+  '--outline': '#d4d4d8',
+  '--line2': '#71717a',
+  '--text': '#09090b',
+  '--muted': '#52525b',
+  '--subtle': '#63636b',
+  '--accent': '#18181b',
+  '--on-accent': '#fafafa',
+  '--focus': '#52525b',
+  '--count-bg': '#d4d4d8',
+  '--chart-line': '#3f3f46',
+  '--chart-fill': 'rgb(63 63 70 / 22%)',
+  '--pin-halo': '#ffffff',
+  '--backdrop': 'rgb(9 9 11 / 40%)',
+  '--map': '#f4f4f5',
+  '--crit': '#831d27',
+  '--crit-bg': '#fce8e6',
+  '--rel': '#6a4600',
+  '--rel-bg': '#fff0ce',
+  '--ord': '#145c49',
+  '--ord-bg': '#e2f3ee',
+  '--ok': '#315a12',
+  '--ok-bg': '#edf7df',
+  '--invalid-border': '#831d27',
+  '--road': '#ffffff',
+  '--road2': '#cfdad7',
+};
+
+/** Resuelve cada token del documento y cada valor esperado al mismo formato `rgb()` con una sonda. */
+async function resolveTokens(page: Page, expected: Record<string, string>) {
+  return page.evaluate((table) => {
+    const probe = document.createElement('i');
+    document.body.append(probe);
+    const resolve = (value: string): string => {
+      probe.style.color = '';
+      probe.style.color = value;
+      return value === '' ? '' : getComputedStyle(probe).color;
+    };
+    const root = getComputedStyle(document.documentElement);
+    const actual: Record<string, string> = {};
+    const wanted: Record<string, string> = {};
+    for (const [name, value] of Object.entries(table)) {
+      actual[name] = resolve(root.getPropertyValue(name).trim());
+      wanted[name] = resolve(value);
+    }
+    probe.remove();
+    return { actual, wanted };
+  }, expected);
+}
+
+/** Colores literales de los `.svelte` y `.ts` de `apps/web/src` (sin tests) fuera del repliegue de un `var()`. */
+function literalColors(): string[] {
+  const src = path.join(import.meta.dirname, '..', 'src');
+  const found: string[] = [];
+  for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+    if (!/\.(svelte|ts)$/.test(file) || file.endsWith('.test.ts')) continue;
+    const lines = readFileSync(path.join(src, file), 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      const code = line.replace(/var\(--[\w-]+\s*,[^)\n]*\)/g, 'var()');
+      for (const match of code.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g)) {
+        found.push(`${file}:${index + 1}: ${match[0]}`);
+      }
+    });
+  }
+  return found;
+}
+
+async function toggleTheme(page: Page, to: 'light' | 'dark') {
+  await page.getByRole('button', { name: to === 'light' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', to);
+}
+
+test('R1 (#25): tokens del tema oscuro y sin colores literales', async ({ page }) => {
+  await open(page, '/');
+  const { actual, wanted } = await resolveTokens(page, DARK);
+  expect(actual).toEqual(wanted);
+  expect(literalColors()).toEqual([]);
+});
+
+test('R2 (#25): tokens del tema claro y respuesta al puntero', async ({ page }) => {
+  await open(page, '/');
+  const pointer = async () => {
+    const { actual } = await resolveTokens(page, { '--panel': '', '--panel2': '', '--hover': '', '--selected': '' });
+    expect(actual['--hover']).not.toBe(actual['--panel']);
+    expect(actual['--hover']).not.toBe(actual['--panel2']);
+    expect(actual['--selected']).not.toBe(actual['--hover']);
+  };
+  await pointer();
+  await toggleTheme(page, 'light');
+  const { actual, wanted } = await resolveTokens(page, LIGHT);
+  expect(actual).toEqual(wanted);
+  await pointer();
+});
+
+test('R3 (#25): contraste de los pares de token en ambos temas', async ({ page }) => {
+  await open(page, '/');
+  for (const theme of ['dark', 'light'] as const) {
+    if (theme === 'light') await toggleTheme(page, 'light');
+    const { actual: t } = await resolveTokens(page, DARK);
+    const color = (name: string) => t[name] as string;
+    const surfaces = ['--bg', '--content', '--panel', '--panel2', '--hover', '--selected'];
+    const failures: string[] = [];
+    const check = (fg: string, bg: string, min: number, a = color(fg), b = color(bg)) => {
+      const ratio = contrastRatio(a, b);
+      if (ratio < min) failures.push(`${theme} ${fg} / ${bg}: ${ratio.toFixed(2)} < ${min}`);
+    };
+    for (const fg of ['--text', '--muted', '--subtle', '--accent', '--crit', '--rel', '--ord', '--ok'])
+      for (const bg of surfaces) check(fg, bg, 4.5);
+    for (const sev of ['--crit', '--rel', '--ord', '--ok']) check(sev, `${sev}-bg`, 4.5);
+    check('--on-accent', '--accent', 4.5);
+    check('--text', '--count-bg', 4.5);
+    for (const fg of ['--line2', '--invalid-border', '--focus']) for (const bg of surfaces) check(fg, bg, 3);
+    check('--accent', '--selected', 3);
+    check('--accent', '--panel', 3);
+    check('--chart-line', '--panel', 3);
+    const tile = 'rgb(220, 229, 216)';
+    for (const sev of ['--crit', '--rel', '--ord']) {
+      const outer = Math.max(contrastRatio(color(sev), tile), contrastRatio(color('--pin-halo'), tile));
+      if (outer < 3) failures.push(`${theme} pin ${sev} frente a la tesela: ${outer.toFixed(2)}`);
+      check(sev, '--pin-halo', 3);
+    }
+    expect(failures).toEqual([]);
+  }
+});
+
+/** Añade una incidencia resuelta a la cola para ver los tres estados de atención. */
+async function withResolved(page: Page) {
+  const resolved = {
+    ...rows[2],
+    id: '44445555-4444-4444-8444-444455556666',
+    status: 'resolved',
+    closedAt: now,
+    simulation: false,
+    deviceId: 'GPS-DE-PRUEBA-04',
+  };
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) => route.fulfill({ json: { items: [rows[0], rows[1], resolved], nextCursor: null } }),
+  );
+}
+
+const SEVERITY_TEXT: Record<string, string> = { critica: 'Crítica', relevante: 'Relevante', ordinaria: 'Ordinaria' };
+
+/** Píxeles opacos del canvas cuyo color está a ±8 por canal del color `rgb()` dado. */
+async function canvasPixels(page: Page, selector: string, color: string): Promise<number> {
+  return page.locator(selector).evaluate((canvas, target) => {
+    const [r, g, b] = target;
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    if (context === null) return 0;
+    const { data } = context.getImageData(
+      0,
+      0,
+      (canvas as HTMLCanvasElement).width,
+      (canvas as HTMLCanvasElement).height,
+    );
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4)
+      if (
+        (data[i + 3] ?? 0) > 200 &&
+        Math.abs((data[i] ?? 0) - r) <= 8 &&
+        Math.abs((data[i + 1] ?? 0) - g) <= 8 &&
+        Math.abs((data[i + 2] ?? 0) - b) <= 8
+      )
+        count += 1;
+    return count;
+  }, channels(color));
+}
+
+test('R3 (#25): la gráfica de lecturas sigue al tema con contraste de 3:1 frente a la tarjeta', async ({ page }) => {
+  await open(page, `/incidents/${id}`);
+  const canvas = '.lect-card .uplot canvas';
+  await expect(page.locator(canvas)).toBeVisible();
+  for (const theme of ['light', 'dark', 'light'] as const) {
+    await toggleTheme(page, theme);
+    const { actual: t } = await resolveTokens(page, { '--chart-line': '', '--line': '', '--muted': '', '--panel': '' });
+    const line = t['--chart-line'] as string;
+    expect(contrastRatio(line, t['--panel'] as string), `${theme} --chart-line / --panel`).toBeGreaterThanOrEqual(3);
+    // La serie, la rejilla y los ejes se vuelven a pintar con los tokens del tema activo.
+    await expect.poll(() => canvasPixels(page, canvas, line), `${theme} serie en --chart-line`).toBeGreaterThan(40);
+    await expect
+      .poll(() => canvasPixels(page, canvas, t['--line'] as string), `${theme} rejilla en --line`)
+      .toBeGreaterThan(200);
+    await expect
+      .poll(() => canvasPixels(page, canvas, t['--muted'] as string), `${theme} ejes en --muted`)
+      .toBeGreaterThan(20);
+  }
+});
+
+test('R4 (#25): severidad y atención con nombre visible y aspecto único', async ({ page }) => {
+  test.setTimeout(90_000);
+  type Tag = { view: string; text: string; sev: string | null; look: string };
+  const tags: Tag[] = [];
+  const collect = async (view: string) => {
+    await expect(page.locator('.sev').first()).toBeVisible();
+    const found = await page.locator('.sev').evaluateAll(
+      (elements, name) =>
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          return {
+            view: name,
+            text: element.textContent?.trim() ?? '',
+            sev: element.getAttribute('data-severity'),
+            look: [style.borderRadius, style.fontSize, style.fontWeight, style.backgroundColor, style.color].join(' '),
+          };
+        }),
+      view,
+    );
+    tags.push(...found);
+  };
+
+  const data = await open(page, '/', {}, withResolved);
+  await expect(page.getByRole('link', { name: id })).toBeVisible();
+  await collect('Monitoreo');
+  const pills = await page.locator('.q-row .tag-status').evaluateAll((elements) =>
+    elements.map((element) => {
+      const style = getComputedStyle(element);
+      const icon = getComputedStyle(element, '::before');
+      return {
+        text: element.textContent?.trim() ?? '',
+        look: [style.fontSize, style.fontWeight, element.getBoundingClientRect().height].join(' '),
+        icon: icon.content !== 'none' && parseFloat(icon.width) >= 10,
+      };
+    }),
+  );
+  expect(new Set(pills.map(({ text }) => text))).toEqual(new Set(['Sin atender', 'En progreso', 'Resuelta']));
+  expect(pills.every(({ icon }) => icon)).toBe(true);
+  expect(new Set(pills.map(({ look }) => look)).size).toBe(1);
+
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.locator('#detTitle')).toBeVisible();
+  await collect('Detalle');
+  await page.goto(`${root}/analytics`);
+  await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+  await collect('Analítica');
+  await page.goto(`${root}/muro`);
+  await expect(page.locator('.wall .kpi')).toHaveCount(5);
+  await collect('Modo muro');
+  data.identify('admin');
+  await page.goto(`${root}/admin`);
+  await page
+    .getByRole('navigation', { name: 'Secciones de administración' })
+    .getByRole('link', { name: /Catálogo de severidad/ })
+    .click();
+  await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+  await collect('Catálogo');
+  data.identify(null);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/`);
+  await expect(page.getByRole('heading', { name: 'Alertas' })).toBeVisible();
+  await collect('Guardia');
+
+  for (const view of ['Monitoreo', 'Detalle', 'Analítica', 'Modo muro', 'Catálogo', 'Guardia'])
+    expect(
+      tags.some((tag) => tag.view === view),
+      view,
+    ).toBe(true);
+  expect(tags.filter(({ sev, text }) => sev === null || SEVERITY_TEXT[sev] !== text)).toEqual([]);
+  for (const sev of Object.keys(SEVERITY_TEXT)) {
+    const looks = new Set(tags.filter((tag) => tag.sev === sev).map(({ look }) => look));
+    expect([...looks], sev).toHaveLength(1);
+  }
+});
+
+/** Escala tipográfica de design.md, «Tipografía», en px. */
+const TYPE_SCALE = [12, 13, 14, 16, 17, 18, 20, 24, 28, 48, 56];
+
+/** Elementos con texto propio, fuera de Leaflet, cuyo tamaño de letra computado no está en la escala. */
+async function offScale(page: Page) {
+  return page.evaluate((scale) => {
+    const found = new Set<string>();
+    for (const element of document.body.querySelectorAll('*')) {
+      if (element.closest('.leaflet-container') !== null || element.getClientRects().length === 0) continue;
+      const text = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim();
+      if (text === '') continue;
+      const size = parseFloat(getComputedStyle(element).fontSize);
+      if (!scale.includes(Math.round(size * 100) / 100)) {
+        const name = `${element.tagName.toLowerCase()}${[...element.classList].map((c) => `.${c}`).join('')}`;
+        found.add(`${name} ${size}px «${text.slice(0, 24)}»`);
+      }
+    }
+    return [...found];
+  }, TYPE_SCALE);
+}
+
+/** Espera la carga de la vista de cada ruta usada en R5. */
+async function settled(page: Page, route: string) {
+  if (route === '/analytics') await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+  else if (route === '/admin')
+    await expect(page.getByRole('navigation', { name: 'Secciones de administración' })).toBeVisible();
+  else if (route.startsWith('/incidents/')) await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+  else await expect(page.locator('.sev').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+test('R5 (#25): familias locales, escala tipográfica y tamaño de letra del usuario', async ({ page }) => {
+  test.setTimeout(120_000);
+  const foreign: string[] = [];
+  page.on('request', (request) => {
+    if (!['font', 'stylesheet'].includes(request.resourceType())) return;
+    if (new URL(request.url()).origin !== root) foreign.push(request.url());
+  });
+  const data = await open(page, '/');
+  await settled(page, '/');
+  const faces = await page.evaluate(async () => {
+    for (const weight of ['400', '500', '600']) await document.fonts.load(`${weight} 1em Inter`);
+    for (const weight of ['400', '600']) await document.fonts.load(`${weight} 1em "IBM Plex Mono"`);
+    return [...document.fonts].map((face) => ({
+      family: face.family.replaceAll('"', ''),
+      weight: face.weight,
+      status: face.status,
+    }));
+  });
+  const loaded = (family: string, weight: string) =>
+    faces.some((face) => face.family === family && face.weight === weight && face.status === 'loaded');
+  for (const weight of ['400', '500', '600']) expect(loaded('Inter', weight), `Inter ${weight}`).toBe(true);
+  for (const weight of ['400', '600']) expect(loaded('IBM Plex Mono', weight), `Plex Mono ${weight}`).toBe(true);
+  expect(faces.filter((face) => face.family === 'IBM Plex Sans')).toEqual([]);
+  expect(faces.filter((face) => face.family === 'IBM Plex Mono' && face.weight === '500')).toEqual([]);
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^Inter\b/);
+
+  const outside: string[] = [];
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['/', `/incidents/${id}`, '/analytics', '/admin']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      await settled(page, route);
+      outside.push(...(await offScale(page)).map((entry) => `${width} ${route}: ${entry}`));
+    }
+  }
+  expect(outside).toEqual([]);
+
+  data.identify(null);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/incidents/${id}`);
+    await settled(page, `/incidents/${id}`);
+    const scaled = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '20px';
+      return {
+        body: getComputedStyle(document.body).fontSize,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(scaled.body, `${width}`).toBe('17.5px');
+    expect(scaled.overflow, `${width}`).toBeLessThanOrEqual(1);
+  }
+  expect(foreign).toEqual([]);
+});
+
+/** Radios admitidos por R6, en el formato de `getComputedStyle`. */
+const RADII = ['0px', '7px', '8px', '10px', '12px', '14px', '999px', '50%'];
+
+/** Esquinas con un radio fuera de la geometría de R6, salvo el interior de Leaflet y uPlot. */
+async function offRadius(page: Page) {
+  return page.evaluate((radii) => {
+    const found = new Set<string>();
+    for (const element of document.querySelectorAll('body *')) {
+      if (element.closest('.leaflet-container, .uplot') !== null || element.getClientRects().length === 0) continue;
+      const style = getComputedStyle(element);
+      for (const corner of [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ]) {
+        if (corner.split(' ').every((value) => radii.includes(value))) continue;
+        const name = `${element.tagName.toLowerCase()}${[...element.classList].map((c) => `.${c}`).join('')}`;
+        found.add(`${name}: ${corner}`);
+      }
+    }
+    return [...found];
+  }, RADII);
+}
+
+/** Controles del catálogo de R16 visibles por debajo de 44 px (alto, y ancho en los de icono). */
+async function smallControls(page: Page) {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const selector = [
+      'button',
+      'select',
+      'textarea',
+      'input:not([type="checkbox"], [type="radio"], [type="hidden"])',
+      'nav a',
+    ].join(', ');
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+      if (element.closest('.leaflet-container, .uplot') !== null) continue;
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (box.width === 0 || style.visibility === 'hidden') continue;
+      const name = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30) ?? '';
+      if (box.height < 43.5) found.push(`${element.tagName.toLowerCase()} «${name}» alto ${box.height.toFixed(1)}`);
+      const iconOnly = element.tagName === 'BUTTON' && (element.textContent?.trim() ?? '') === '';
+      if (iconOnly && box.width < 43.5) found.push(`button «${name}» ancho ${box.width.toFixed(1)}`);
+    }
+    return found;
+  });
+}
+
+test('R6 (#25): radios por tipo, radios admitidos, movimiento reducido y objetivos de 44 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  await settled(page, '/');
+  const radius = (locator: ReturnType<Page['locator']>) => locator.evaluate((el) => getComputedStyle(el).borderRadius);
+  expect(await radius(page.locator('.panel').first()), 'tarjeta').toBe('12px');
+  expect(await radius(page.getByRole('button', { name: 'Actualizar ahora' })), 'botón').toBe('10px');
+  expect(await radius(page.locator('.queue-search')), 'campo').toBe('8px');
+  expect(await radius(page.locator('.sev').first()), 'etiqueta').toBe('7px');
+  expect(await radius(page.locator('.count').first()), 'contador').toBe('999px');
+  const durations = [
+    page.getByRole('navigation', { name: 'Vistas' }).first().getByRole('link').first(),
+    page.getByRole('button', { name: 'Actualizar ahora' }),
+    page.locator('.q-row').first(),
+  ];
+  for (const locator of durations) {
+    expect(await locator.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s(, 0s)*$/);
+  }
+
+  const corners: string[] = [];
+  const small: string[] = [];
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['/', `/incidents/${id}`, '/history', '/analytics', '/admin', '/login', '/muro']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      if (route === '/login') await expect(page.getByRole('form', { name: 'Iniciar sesión' })).toBeVisible();
+      else if (route === '/muro') await expect(page.locator('.wall .kpi')).toHaveCount(5);
+      else if (route === '/history') await expect(page.getByRole('link', { name: id })).toBeVisible();
+      else await settled(page, route);
+      corners.push(...(await offRadius(page)).map((entry) => `${width} ${route}: ${entry}`));
+      if (['/', `/incidents/${id}`, '/analytics', '/admin'].includes(route))
+        small.push(...(await smallControls(page)).map((entry) => `${width} ${route}: ${entry}`));
+    }
+  }
+  expect(corners).toEqual([]);
+  expect(small).toEqual([]);
+});
+
+/** Nombres de la navegación «Vistas» por rol, en orden (R8). */
+const VIEW_NAMES = ['Monitoreo', 'Histórico', 'Analítica', 'Modo muro'];
+
+/** Abre el panel «Vistas» si el ancho no muestra la barra lateral. */
+async function openViews(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Vistas' });
+  if ((page.viewportSize()?.width ?? 0) < 1280 && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+  return page.getByRole('navigation', { name: 'Vistas' });
+}
+
+test('R7 (#25): barra lateral a 1280, 1440 y 1920 px', async ({ page }) => {
+  await open(page, '/history');
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/history`);
+    await expect(page.getByRole('link', { name: id })).toBeVisible();
+    const banner = page.getByRole('banner');
+    await expect(banner).toHaveCount(1);
+    const box = (await banner.boundingBox())!;
+    expect(Math.abs(box.width - 232), `${width}`).toBeLessThanOrEqual(1);
+    await expect(banner.getByText('Gestor de Incidencias')).toBeVisible();
+    await expect(banner.getByText('TRACKER MÉXICO GPS')).toBeVisible();
+    await expect(banner.getByRole('navigation', { name: 'Vistas' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Vistas' })).toBeHidden();
+    const main = (await page.locator('main').boundingBox())!;
+    expect(main.x, `${width}`).toBeGreaterThanOrEqual(box.x + box.width);
+    await page.evaluate(() => {
+      const spacer = document.createElement('div');
+      spacer.style.height = '3000px';
+      document.querySelector('main')?.append(spacer);
+      window.scrollTo(0, 1000);
+    });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(1000);
+    const after = (await banner.boundingBox())!;
+    expect(after.y, `${width}`).toBeGreaterThanOrEqual(0);
+    expect(after.y + after.height, `${width}`).toBeLessThanOrEqual(901);
+  }
+});
+
+test('R7 (#25): la marca cabe en la barra lateral sin tocar su borde', async ({ page }) => {
+  for (const width of [1280, 1440, 1920]) {
+    await open(page, '/', { width, height: 900 });
+    const fit = await page.evaluate(() => {
+      const sidebar = document.querySelector('.app-sidebar')!.getBoundingClientRect();
+      const title = document.querySelector('.app-sidebar .brand-text strong') as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      return {
+        sidebar: Math.round(sidebar.width),
+        overflow: Math.round((text.right - title.getBoundingClientRect().right) * 10) / 10,
+        gap: Math.round(sidebar.right - text.right),
+      };
+    });
+    test.info().annotations.push({ type: 'marca', description: `${width}: ${JSON.stringify(fit)}` });
+    expect(fit.sidebar, `${width}`).toBe(232);
+    expect(fit.overflow, `${width} el texto sale de su caja`).toBeLessThanOrEqual(0);
+    expect(fit.gap, `${width} distancia al borde de la barra`).toBeGreaterThanOrEqual(12);
+  }
+});
+
+test('R8 (#25): una sola navegación «Vistas» por rol, con iconos, vista activa y destinos', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  for (const role of [null, 'monitorista', 'admin'] as const) {
+    data.identify(role);
+    const names = role === 'admin' ? [...VIEW_NAMES, 'Administración'] : VIEW_NAMES;
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${root}/history`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      if (role !== null) await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible();
+      const nav = await openViews(page);
+      await expect(page.getByRole('navigation', { name: 'Vistas' }), `${role} ${width}`).toHaveCount(1);
+      const items = nav.locator('a, button');
+      await expect(items).toHaveText(names);
+      for (const item of await items.all()) await expect(item.locator('svg')).toHaveCount(1);
+      await expect(nav.getByRole('link', { name: 'Histórico' })).toHaveAttribute('aria-current', 'page');
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const nav = page.getByRole('navigation', { name: 'Vistas' });
+    const current = async (route: string, name: string) => {
+      await page.goto(`${root}${route}`);
+      await expect(nav.locator('[aria-current="page"]')).toHaveText([name]);
+    };
+    await current('/', 'Monitoreo');
+    await current(`/incidents/${id}`, 'Monitoreo');
+    await current('/history', 'Histórico');
+    await current('/analytics', 'Analítica');
+    if (role === 'admin') await current('/admin', 'Administración');
+    await page.goto(`${root}/`);
+    for (const [name, path] of [
+      ['Histórico', '/history'],
+      ['Analítica', '/analytics'],
+      ['Monitoreo', '/'],
+      ['Modo muro', '/muro'],
+    ]) {
+      if (path === '/muro') {
+        await nav.getByRole('link', { name }).click();
+        await expect(page).toHaveURL(`${root}${path}`);
+        await page.goBack();
+        continue;
+      }
+      await nav.getByRole(name === 'Administración' ? 'button' : 'link', { name }).click();
+      await expect(page).toHaveURL(`${root}${path}`);
+    }
+    if (role === 'admin') {
+      await nav.getByRole('button', { name: 'Administración' }).click();
+      await expect(page).toHaveURL(`${root}/admin`);
+    }
+  }
+});
+
+test('R9 (#25): bloque de sesión según el ancho y el estado', async ({ page }) => {
+  test.setTimeout(90_000);
+  const data = await open(page, '/history');
+  const banner = page.getByRole('banner');
+  // 1440: al pie de la barra lateral.
+  await expect(page.getByRole('link', { name: id })).toBeVisible();
+  const notice = page.getByText('Vista pública · solo lectura');
+  await expect(notice).toBeVisible();
+  const navBox = (await banner.getByRole('navigation', { name: 'Vistas' }).boundingBox())!;
+  const loginBox = (await banner.getByRole('button', { name: 'Iniciar sesión' }).boundingBox())!;
+  expect(loginBox.y).toBeGreaterThan(navBox.y + navBox.height);
+  expect((await notice.boundingBox())!.y).toBeGreaterThan(navBox.y + navBox.height);
+  await banner.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page).toHaveURL(`${root}/login?next=%2Fhistory`);
+
+  data.identify('monitorista');
+  await page.goto(`${root}/history`);
+  await expect(banner.getByText('guardia-admin@example.test · monitorista')).toBeVisible();
+  await expect(banner.locator('.avatar')).toHaveText('G');
+  await expect(banner.getByRole('button', { name: 'Salir' })).toBeVisible();
+  // «Permisos insuficientes» (un 403 de la API) al principio del área principal.
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/kpis',
+    (route) => route.fulfill({ status: 403, json: { error: 'forbidden' } }),
+  );
+  await page.goto(`${root}/history`);
+  const forbidden = page.locator('main').getByRole('alert').filter({ hasText: 'Permisos insuficientes' });
+  await expect(forbidden.getByRole('button', { name: 'Cerrar' })).toBeVisible();
+  const order = await page.evaluate(() =>
+    ['.section-header', '[role="alert"]', '.page'].map(
+      (selector) => document.querySelector(`main ${selector}`)?.getBoundingClientRect().top ?? null,
+    ),
+  );
+  expect(order[0]! < order[1]! && order[1]! < order[2]!, `${order}`).toBe(true);
+  await forbidden.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(forbidden).toHaveCount(0);
+  await page.unroute((url) => url.pathname === '/api/dashboard/kpis');
+
+  // 1024: en la barra superior, sin abrir el panel.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const role of [null, 'monitorista'] as const) {
+    data.identify(role);
+    await page.goto(`${root}/history`);
+    await expect(page.getByRole('button', { name: 'Vistas' })).toHaveAttribute('aria-expanded', 'false');
+    const text = role === null ? 'Vista pública · solo lectura' : 'guardia-admin@example.test · monitorista';
+    await expect(banner.getByText(text)).toBeVisible();
+    await expect(banner.getByRole('button', { name: role === null ? 'Iniciar sesión' : 'Salir' })).toBeVisible();
+  }
+
+  // 390: el botón en la barra y el aviso dentro del panel.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const role of [null, 'monitorista'] as const) {
+    data.identify(role);
+    await page.goto(`${root}/`);
+    const text = role === null ? 'Vista pública · solo lectura' : 'guardia-admin@example.test · monitorista';
+    await expect(banner.getByRole('button', { name: role === null ? 'Iniciar sesión' : 'Salir' })).toBeVisible();
+    await expect(page.getByText(text)).toBeHidden();
+    await page.getByRole('button', { name: 'Vistas' }).click();
+    await expect(page.locator('#vistas-panel').getByText(text)).toBeVisible();
+  }
+});
+
+test('R10 (#25): cabecera de sección con un solo h1 y las herramientas en orden', async ({ page }) => {
+  test.setTimeout(90_000);
+  const data = await open(page, '/');
+  const cases: Array<[number, string, string, Role]> = [
+    [1440, '/', 'Monitoreo', null],
+    [1440, `/incidents/${id}`, 'Monitoreo', null],
+    [1440, '/history', 'Histórico', null],
+    [1440, '/analytics', 'Analítica de incidencias', null],
+    [1440, '/admin', 'Administración', 'admin'],
+    [390, '/', 'Guardia', null],
+    [390, '/history', 'Guardia', null],
+    [390, `/incidents/${id}`, 'Monitoreo', null],
+  ];
+  for (const [width, route, title, role] of cases) {
+    data.identify(role);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}${route}`);
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1, `${width} ${route}`).toHaveText([title]);
+    const header = page.locator('.section-header');
+    expect((await header.boundingBox())!.height).toBeGreaterThanOrEqual(60);
+    const tools = await header.evaluate((element) =>
+      [...element.querySelectorAll('[aria-label]')]
+        .filter((tool) => tool.getClientRects().length > 0 && tool.tagName !== 'SECTION')
+        .map((tool) => tool.getAttribute('aria-label')),
+    );
+    const theme = 'Cambiar a tema claro';
+    expect(tools, `${width} ${route}`).toEqual(
+      width >= 1280
+        ? ['Estado del webhook', 'Voz', 'Actualizar ahora', 'Avisos', theme]
+        : ['Estado del webhook', 'Actualizar ahora', 'Avisos', theme],
+    );
+  }
+  data.identify(null);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${root}/`);
+  await page.getByRole('button', { name: 'Avisos' }).click();
+  const panel = page.locator('.audio-panel');
+  await expect(panel.getByRole('group', { name: 'Modalidad de avisos' }).getByRole('button')).toHaveCount(4);
+  await expect(panel.getByRole('combobox', { name: 'Voz del navegador' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Probar voz' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Activar audio' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Bitácora de avisos/ })).toBeVisible();
+});
+
+/** Elementos fijos y visibles pegados al borde inferior de la ventana. */
+async function fixedAtBottom(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((element) => getComputedStyle(element).position === 'fixed' && element.getClientRects().length > 0)
+      .filter((element) => element.getBoundingClientRect().bottom >= window.innerHeight - 1)
+      .map((element) => element.getAttribute('aria-label') ?? element.className),
+  );
+}
+
+test('R11 (#25): panel «Vistas» por debajo de 1280 px', async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, '/analytics');
+  for (const [width, height] of [
+    [390, 844],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/analytics`);
+    await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+    const toggle = page.getByRole('button', { name: 'Vistas' });
+    await expect(toggle).toHaveAttribute('aria-controls', 'vistas-panel');
+    // Solo con teclado.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('link', { name: 'Modo muro' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('link', { name: 'Modo muro' })).toBeHidden();
+    await expect(toggle).toBeFocused();
+    // Elegir una vista navega y cierra.
+    await toggle.click();
+    await page.getByRole('navigation', { name: 'Vistas' }).getByRole('link', { name: 'Histórico' }).click();
+    await expect(page).toHaveURL(`${root}/history`);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('navigation', { name: 'Vistas' })).toHaveCount(0);
+    // Un clic fuera cierra.
+    await toggle.click();
+    await expect(page.getByRole('navigation', { name: 'Vistas' })).toBeVisible();
+    await page.mouse.click(width / 2, height - 40);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // Sin barra inferior del shell.
+    for (const route of ['/', `/incidents/${id}`, '/analytics']) {
+      await page.goto(`${root}${route}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const allowed = width <= 480 && route === '/' ? ['Guardia móvil'] : [];
+      expect(await fixedAtBottom(page), `${width} ${route}`).toEqual(allowed);
+    }
+  }
+});
+
+test('R12 (#25): barra superior y cabecera de sección en 168 px como mucho', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  const heights: string[] = [];
+  const measured: string[] = [];
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const role of [null, 'monitorista'] as const) {
+      for (const route of ['/', `/incidents/${id}`, '/analytics', '/admin']) {
+        data.identify(route === '/admin' ? 'admin' : role);
+        await page.goto(`${root}${route}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.getByRole('status', { name: 'Estado del webhook' })).toBeVisible();
+        const bottom = await page.locator('.section-header').evaluate((el) => el.getBoundingClientRect().bottom);
+        measured.push(`${width} ${role ?? 'sin sesión'} ${route.replace(id, ':id')}: ${bottom}`);
+        if (bottom > 168) heights.push(`${width} ${role} ${route}: ${bottom}`);
+      }
+    }
+  }
+  test.info().annotations.push({ type: 'alturas', description: measured.join('; ') });
+  expect(heights).toEqual([]);
+});
+
+test('R13 (#25): panel principal y márgenes iguales del contenido', async ({ page }) => {
+  test.setTimeout(150_000);
+  const data = await open(page, '/');
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [768, 1024],
+    [1024, 768],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const route of [`/incidents/${id}`, '/history', '/analytics', '/admin']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      if (route === '/history' && width > 480) await expect(page.getByRole('link', { name: id })).toBeVisible();
+      const geometry = await page.evaluate(() => {
+        const panel = document.querySelector('.app-panel') as HTMLElement;
+        const content = document.querySelector('.page > *') as HTMLElement;
+        const style = getComputedStyle(panel);
+        const p = panel.getBoundingClientRect();
+        const c = content.getBoundingClientRect();
+        return {
+          left: p.left,
+          right: window.innerWidth - p.right,
+          radius: style.borderTopLeftRadius,
+          border: style.borderTopWidth,
+          contentLeft: c.left - p.left,
+          contentRight: p.right - c.right,
+        };
+      });
+      const where = `${width} ${route}`;
+      if (width >= 768) {
+        expect(geometry.left, where).toBe(width >= 1280 ? 248 : 8);
+        expect(geometry.right, where).toBe(8);
+        expect(geometry.radius, where).toBe('14px');
+        expect(geometry.border, where).toBe('1px');
+      } else {
+        expect([geometry.left, geometry.right, geometry.radius, geometry.border], where).toEqual([0, 0, '0px', '0px']);
+      }
+      expect(Math.abs(geometry.contentLeft - geometry.contentRight), where).toBeLessThanOrEqual(1);
+      const gutter = width >= 768 ? 25 : width >= 390 ? 16 : 12;
+      expect(Math.round(geometry.contentLeft), where).toBe(gutter);
+    }
+  }
+  data.identify(null);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.locator('#detTitle')).toBeVisible();
+  const starts = await page.evaluate(() =>
+    ['.det-head', '.card'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().left ?? null),
+  );
+  expect(starts).toEqual([16, 16]);
+});
+
+test('R14 (#25): pie sin navegación, con el estado y los atajos', async ({ page }) => {
+  await open(page, '/');
+  for (const route of ['/', `/incidents/${id}`, '/history', '/analytics']) {
+    await page.goto(`${root}${route}`);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toHaveCount(1);
+    await expect(footer.getByRole('link')).toHaveCount(0);
+    await expect(footer.getByRole('navigation')).toHaveCount(0);
+    await expect(footer).toContainText(/En vivo \(SSE\)|Reconectando/);
+    await expect(footer).toContainText('J/K');
+  }
+});
+
+test('R15 (#25): Login sin barra lateral ni cabecera de sección', async ({ page }) => {
+  await open(page, '/login');
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/login?next=%2Fhistory`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(['Iniciar sesión']);
+    await expect(page.getByRole('banner')).toHaveCount(0);
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Vistas' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Actualizar ahora' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Vistas' })).toHaveCount(0);
+    await expect(page.getByText('Gestor de Incidencias', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Vista pública · solo lectura')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Cambiar a tema/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Volver al tablero público →' })).toBeVisible();
+    const card = (await page.getByRole('form', { name: 'Iniciar sesión' }).boundingBox())!;
+    expect(card.width, `${width}`).toBeLessThanOrEqual(440);
+    expect(Math.abs(card.x - (width - card.x - card.width)), `${width}`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('R16 (#25): seleccionado común, foco visible, grupos separados y webhook sin caja', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  for (const theme of ['dark', 'light'] as const) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // La fixture fija el tema en cada carga: tras navegar se vuelve a elegir el del recorrido.
+    const go = async (route: string) => {
+      await page.goto(`${root}${route}`);
+      if ((await page.locator('html').getAttribute('data-theme')) !== theme) await toggleTheme(page, theme);
+    };
+    data.identify(null);
+    await go('/');
+    await settled(page, '/');
+    const background = (locator: ReturnType<Page['locator']>) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const check = async (name: string, locator: ReturnType<Page['locator']>) => {
+      await expect(locator, name).toBeVisible();
+      const selected = (await resolveTokens(page, { '--selected': '' })).actual['--selected'];
+      expect(await background(locator), `${theme} ${name}`).toBe(selected);
+      const box = (await locator.boundingBox())!;
+      expect(box.height, `${theme} ${name}`).toBeGreaterThanOrEqual(43.5);
+    };
+    const views = page.getByRole('navigation', { name: 'Vistas' });
+    await check('navegación', views.locator('[aria-current="page"]'));
+    await check(
+      'vistas guardadas',
+      page.getByRole('group', { name: 'Vistas guardadas' }).locator('[aria-pressed="true"]'),
+    );
+    await page.getByRole('button', { name: 'Avisos', exact: true }).click();
+    await check('modalidad', page.getByRole('group', { name: 'Modalidad de avisos' }).locator('[aria-pressed="true"]'));
+    await page.getByRole('button', { name: 'Avisos', exact: true }).click();
+    // Webhook: texto con punto, sin caja.
+    const webhook = page.getByRole('status', { name: 'Estado del webhook' });
+    expect(await webhook.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px');
+
+    await go('/history');
+    await expect(page.getByRole('link', { name: id })).toBeVisible();
+    await check('estado', page.getByRole('group', { name: 'Filtrar por estado' }).locator('[aria-current="true"]'));
+
+    await go('/analytics');
+    await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+    await check('periodo', page.getByRole('group', { name: 'Periodo' }).locator('[aria-pressed="true"]'));
+
+    await go(`/incidents/${id}`);
+    await expect(page.locator('.uplot canvas')).toBeVisible();
+    const sensors = page.getByRole('group', { name: 'Elegir sensor' }).getByRole('button');
+    await check('sensor', page.getByRole('group', { name: 'Elegir sensor' }).locator('[aria-pressed="true"]'));
+    const boxes = await sensors.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()));
+    for (let i = 1; i < boxes.length; i += 1) {
+      const [a, b] = [boxes[i - 1], boxes[i]];
+      const apart = b.left >= a.right + 2 || b.top >= a.bottom + 2;
+      expect(apart, `${theme} sensores ${i}`).toBe(true);
+    }
+
+    data.identify('admin');
+    await go('/admin');
+    await check(
+      'sección de administración',
+      page.getByRole('navigation', { name: 'Secciones de administración' }).locator('[aria-current="page"]'),
+    );
+
+    data.identify(null);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go('/');
+    await check(
+      'pestaña de Guardia',
+      page.getByRole('navigation', { name: 'Guardia móvil' }).locator('[aria-current="page"]'),
+    );
+  }
+
+  // Foco visible: 2 px sólido en --focus, separado 2 px, en un enlace y en un botón.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${root}/`);
+  await settled(page, '/');
+  const focus = (await resolveTokens(page, { '--focus': '' })).actual['--focus'];
+  const seen = new Set<string>();
+  for (let i = 0; i < 12 && seen.size < 2; i += 1) {
+    await page.keyboard.press('Tab');
+    const ring = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement;
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName,
+        outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`,
+      };
+    });
+    if (ring.tag !== 'A' && ring.tag !== 'BUTTON') continue;
+    expect(ring.outline, ring.tag).toBe(`solid 2px ${focus} 2px`);
+    seen.add(ring.tag);
+  }
+  expect([...seen].sort()).toEqual(['A', 'BUTTON']);
+});
+
+/** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
+async function focusZone(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const element = document.activeElement;
+    if (element === null || element === document.body) return 'body';
+    if (element.matches('.skip-content')) return 'salto';
+    if (element.closest('.session-block') !== null) return 'sesión';
+    if (element.closest('.vistas-toggle, #vistas-panel') !== null) return 'vistas';
+    if (element.closest('.section-header') !== null) return 'herramientas';
+    if (element.closest('.page') !== null) return 'contenido';
+    return element.tagName;
+  });
+}
+
+test('R32 (#25): landmarks únicos y orden de tabulación igual al visual a 1440 y 390 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const route of ['/', `/incidents/${id}`, '/history', '/analytics', '/admin', '/login', '/muro']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const where = `${width} ${route}`;
+      expect(await page.getByRole('banner').count(), where).toBeLessThanOrEqual(1);
+      await expect(page.getByRole('main'), where).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 }), where).toHaveCount(1);
+    }
+
+    // Orden: salto al contenido, «Vistas», sesión, herramientas de la cabecera y contenido.
+    data.identify(null);
+    await page.goto(`${root}/history`);
+    await expect(page.getByRole('link', { name: id }).first()).toBeAttached();
+    const zones: string[] = [];
+    for (let i = 0; i < 40 && zones.at(-1) !== 'contenido'; i += 1) {
+      await page.keyboard.press('Tab');
+      const zone = await focusZone(page);
+      if (zones.at(-1) !== zone) zones.push(zone);
+    }
+    expect(zones, `${width}`).toEqual(['salto', 'vistas', 'sesión', 'herramientas', 'contenido']);
+  }
+});
+
+/** Elementos que obligan a desplazar en horizontal: el documento, cajas con barra propia o que salen de la ventana. */
+async function horizontalOverflow(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth - root.clientWidth > 1) found.push(`documento ${root.scrollWidth}`);
+    for (const element of document.querySelectorAll<HTMLElement>('main *')) {
+      if (element.closest('.leaflet-container, .uplot, .sr, [aria-hidden="true"]') !== null) continue;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      const name = `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`;
+      if (['auto', 'scroll'].includes(style.overflowX) && element.scrollWidth - element.clientWidth > 1)
+        found.push(`${name} desplaza ${element.scrollWidth - element.clientWidth}`);
+      if (box.right > window.innerWidth + 1 || box.left < -1) found.push(`${name} fuera ${box.left}–${box.right}`);
+    }
+    return found;
+  });
+}
+
+test('R33 (#25): sin desplazamiento horizontal a 320 px en Monitoreo e Histórico', async ({ page }) => {
+  const data = await open(page, '/', { width: 320, height: 640 });
+  for (const role of [null, 'monitorista'] as const) {
+    data.identify(role);
+    for (const route of ['/', `/incidents/${id}`, '/history']) {
+      await page.goto(`${root}${route}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      if (route.startsWith('/incidents/')) await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+      else await expect(page.locator('.sev').first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      expect(await horizontalOverflow(page), `${role} ${route}`).toEqual([]);
+    }
+  }
+});
+
+/** Textos que ocupan más de una línea o no caben en su caja (`scrollWidth` mayor que el ancho visible). */
+async function brokenTexts(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      const html = element as HTMLElement;
+      const clipped = html.scrollWidth - html.clientWidth > 1;
+      return lines > 1 || clipped
+        ? [`«${element.textContent?.trim()}» ${lines} líneas${clipped ? ', recortado' : ''}`]
+        : [];
+    }),
+  );
+}
+
+test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px, va en la escala y mide 56 px a 1920', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [768, 1024],
+    [1920, 1080],
+  ] as const) {
+    await open(page, '/muro', { width, height });
+    const figures = page.locator('.kpi dd.mono');
+    await expect(figures).toHaveCount(5);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await brokenTexts(page, '.kpi dd.mono'), `${width}`).toEqual([]);
+    const sizes = await figures.evaluateAll((all) =>
+      all.map((element) => parseFloat(getComputedStyle(element).fontSize)),
+    );
+    expect(
+      sizes.filter((size) => !TYPE_SCALE.includes(size)),
+      `${width}: tamaños fuera de la escala de R5`,
+    ).toEqual([]);
+    if (width === 1920)
+      expect(await figures.evaluateAll((all) => all.map((element) => getComputedStyle(element).fontSize))).toEqual(
+        Array(5).fill('56px'),
+      );
+  }
+});
+
+test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipos de alerta a 1440 y 1024 px', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    await open(page, '/admin', { width, height, role: 'admin' });
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: /Catálogo de severidad/ })
+      .click();
+    await expect(page.getByRole('button', { name: 'Editar' }).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await brokenTexts(page, '.catalog-table .admin-code, .catalog-table td button'), `${width}`).toEqual([]);
+  }
+});
+
+/**
+ * Pantallas que pueden superar 0,10 al cargar, por su contenido y no por el shell:
+ * - Monitoreo, Histórico y el detalle: la región «Resumen del turno» llega después y baja las columnas (R17)
+ *   y la cola crece con sus conteos y herramientas (R21);
+ * - Analítica: a 390 px el pie se recoloca y a 1440 px, en 5 de 60 cargas, una etiqueta cambia de línea
+ *   al llegar Inter (R26).
+ * La fase que las rehace borra su entrada.
+ * Cota = peor CLS medido en la fase 1 (build final, 60 cargas por pantalla en tres tandas de 20) más CLS_NOISE.
+ * El peor valor de cada tanda coincide con el de las otras con una diferencia de 0,004 como mucho;
+ * el margen de 0,03 cubre además algún orden de llegada de las respuestas que no haya salido en el muestreo.
+ * #20 (build de 65e4a2b con esta fixture, mayor de 3 cargas): 0,428, 0,879, 0,563, 0,339, 0,563 y 0,118
+ * (0,136 en 12 cargas).
+ */
+const CLS_NOISE = 0.03;
+const CLS_PENDING: Record<string, number> = {
+  '390 /history': 0.26 + CLS_NOISE,
+  '390 /analytics': 0.142 + CLS_NOISE,
+  '1440 /': 0.168 + CLS_NOISE,
+  '1440 /incidents/:id': 0.141 + CLS_NOISE,
+  '1440 /history': 0.169 + CLS_NOISE,
+  '1440 /analytics': 0.147 + CLS_NOISE,
+};
+
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas acotadas hasta R17, R21 y R26', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const state = window as unknown as { __cls: number };
+    state.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>)
+        if (!entry.hadRecentInput) state.__cls += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await open(page, '/');
+  const measured: string[] = [];
+  const over: string[] = [];
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const route of ['/', `/incidents/${id}`, '/history', '/analytics']) {
+      let max = 0;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await page.goto(`${root}${route}`);
+        await settled(page, route);
+        await page.waitForLoadState('networkidle');
+        const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+        max = Math.max(max, cls);
+      }
+      const key = `${width} ${route.replace(id, ':id')}`;
+      measured.push(`${key}: ${max.toFixed(4)}`);
+      if (max > (CLS_PENDING[key] ?? 0.1)) over.push(`${key}: ${max.toFixed(4)}`);
+    }
+  }
+  test.info().annotations.push({ type: 'CLS', description: measured.join('; ') });
+  expect(over, measured.join(' | ')).toEqual([]);
+});
+
+/**
+ * Rutas `/api/**` que pide Monitoreo en #20, medidas con esta fixture sobre el build de 65e4a2b:
+ * la lista sola y, al abrir una incidencia, su detalle y su telemetría; con admin, también sus operaciones.
+ */
+const API_LIST = [
+  '/api/alert-catalog',
+  '/api/auth/me',
+  '/api/dashboard/incident-arrivals',
+  '/api/dashboard/incidents',
+  '/api/dashboard/kpis',
+  '/api/dashboard/webhook-status',
+];
+const API_DETAIL = [...API_LIST, '/api/dashboard/incidents/:id', '/api/dashboard/incidents/:id/telemetry'].sort();
+
+test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics', async ({ page }) => {
+  const paths = new Set<string>();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/'))
+      paths.add(url.pathname.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, ':id'));
+  });
+  const seen = () => [...paths].filter((name) => name !== '/api/analytics').sort();
+  for (const role of [null, 'admin'] as const) {
+    paths.clear();
+    await open(page, '/', { role });
+    await settled(page, '/');
+    await page.waitForLoadState('networkidle');
+    expect(seen(), `${role} /`).toEqual(API_LIST);
+    paths.clear();
+    await page.goto(`${root}/incidents/${id}`);
+    await settled(page, `/incidents/${id}`);
+    await page.waitForLoadState('networkidle');
+    const detail = role === 'admin' ? [...API_DETAIL, '/api/incidents/:id/operations'].sort() : API_DETAIL;
+    expect(seen(), `${role} detalle`).toEqual(detail);
+  }
+});

@@ -156,12 +156,12 @@
   }
   .live-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .live-stamp {
     margin: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .live-card p[role='status'],
@@ -170,7 +170,7 @@
   }
   .live-hint {
     margin: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .live-dl {
@@ -182,8 +182,8 @@
   .live-dl > div {
     display: flex;
     gap: 8px;
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
     min-width: 0;
   }
   .live-dl dt {
@@ -204,7 +204,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;

@@ -45,21 +45,19 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 12px;
-    line-height: 18px;
+    padding: 0;
+    border: 0;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
     margin: 0;
     white-space: nowrap;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
-    min-height: 32px;
     box-sizing: border-box;
     overflow: hidden;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .wh-pill span:not(.wh-dot):not(.wh-time) {
     flex: 1 1 auto;
