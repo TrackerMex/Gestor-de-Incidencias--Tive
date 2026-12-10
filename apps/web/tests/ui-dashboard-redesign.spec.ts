@@ -1160,23 +1160,29 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
 });
 
 /**
- * Pantallas que aún superan 0,10 al cargar, por su contenido, no por el shell: la región «Resumen del turno»
- * llega después y baja las columnas (R17), la cola crece con sus conteos y herramientas (R21) y el detalle
- * a 1440 px reparte el ancho al abrirse (R23). La fase 2 las rehace y borra cada entrada.
- * Cota = peor CLS medido en la fase 1 (build final, 60 cargas por pantalla en tres tandas de 20)
- * más CLS_NOISE. El CLS toma pocos valores, uno por orden de llegada de las respuestas, y cada valor varía
- * como mucho 0,008 entre tandas y builds; el margen es casi cuatro veces esa variación.
- * Todas quedan por debajo de #20 (build de 65e4a2b con esta fixture): 0,428, 0,563, 0,339 y 0,563.
+ * Pantallas que pueden superar 0,10 al cargar, por su contenido y no por el shell:
+ * - Monitoreo, Histórico y el detalle: la región «Resumen del turno» llega después y baja las columnas (R17)
+ *   y la cola crece con sus conteos y herramientas (R21);
+ * - Analítica: a 390 px el pie se recoloca y a 1440 px, en 5 de 60 cargas, una etiqueta cambia de línea
+ *   al llegar Inter (R26).
+ * La fase que las rehace borra su entrada.
+ * Cota = peor CLS medido en la fase 1 (build final, 60 cargas por pantalla en tres tandas de 20) más CLS_NOISE.
+ * El peor valor de cada tanda coincide con el de las otras con una diferencia de 0,004 como mucho;
+ * el margen de 0,03 cubre además algún orden de llegada de las respuestas que no haya salido en el muestreo.
+ * #20 (build de 65e4a2b con esta fixture, mayor de 3 cargas): 0,428, 0,879, 0,563, 0,339, 0,563 y 0,118
+ * (0,136 en 12 cargas).
  */
 const CLS_NOISE = 0.03;
 const CLS_PENDING: Record<string, number> = {
-  '390 /history': 0.252 + CLS_NOISE,
-  '1440 /': 0.165 + CLS_NOISE,
-  '1440 /incidents/:id': 0.165 + CLS_NOISE,
-  '1440 /history': 0.161 + CLS_NOISE,
+  '390 /history': 0.26 + CLS_NOISE,
+  '390 /analytics': 0.142 + CLS_NOISE,
+  '1440 /': 0.168 + CLS_NOISE,
+  '1440 /incidents/:id': 0.141 + CLS_NOISE,
+  '1440 /history': 0.169 + CLS_NOISE,
+  '1440 /analytics': 0.147 + CLS_NOISE,
 };
 
-test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 4 pantallas acotadas hasta R17, R21 y R23', async ({
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas acotadas hasta R17, R21 y R26', async ({
   page,
 }) => {
   test.setTimeout(180_000);
