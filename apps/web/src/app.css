@@ -672,9 +672,11 @@ input::placeholder {
   background: var(--crit-bg);
   color: var(--crit);
 }
+/* El contenido ocupa al menos la ventana: el pie empieza fuera de ella y no salta al llegar los datos (R34). */
 .page {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 100dvh;
   padding: var(--space-6);
 }
 .app-footer {
@@ -709,6 +711,8 @@ input::placeholder {
   .section-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    /* La segunda fila (webhook) se reserva antes de que llegue su estado (R34). */
+    grid-template-rows: auto minmax(1.125rem, auto);
     gap: var(--space-1);
     padding-inline: var(--shell-gutter);
   }

@@ -428,6 +428,7 @@
     gap: var(--space-4);
   }
   .an-head {
+    min-height: 1.25rem;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;

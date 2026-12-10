@@ -750,6 +750,7 @@ test('R12 (#25): barra superior y cabecera de sección en 168 px como mucho', as
   test.setTimeout(120_000);
   const data = await open(page, '/');
   const heights: string[] = [];
+  const measured: string[] = [];
   for (const [width, height] of [
     [360, 800],
     [390, 844],
@@ -762,10 +763,12 @@ test('R12 (#25): barra superior y cabecera de sección en 168 px como mucho', as
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.getByRole('status', { name: 'Estado del webhook' })).toBeVisible();
         const bottom = await page.locator('.section-header').evaluate((el) => el.getBoundingClientRect().bottom);
+        measured.push(`${width} ${role ?? 'sin sesión'} ${route.replace(id, ':id')}: ${bottom}`);
         if (bottom > 168) heights.push(`${width} ${role} ${route}: ${bottom}`);
       }
     }
   }
+  test.info().annotations.push({ type: 'alturas', description: measured.join('; ') });
   expect(heights).toEqual([]);
 });
 
@@ -950,4 +953,174 @@ test('R16 (#25): seleccionado común, foco visible, grupos separados y webhook s
     seen.add(ring.tag);
   }
   expect([...seen].sort()).toEqual(['A', 'BUTTON']);
+});
+
+/** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
+async function focusZone(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const element = document.activeElement;
+    if (element === null || element === document.body) return 'body';
+    if (element.matches('.skip-content')) return 'salto';
+    if (element.closest('.session-block') !== null) return 'sesión';
+    if (element.closest('.vistas-toggle, #vistas-panel') !== null) return 'vistas';
+    if (element.closest('.section-header') !== null) return 'herramientas';
+    if (element.closest('.page') !== null) return 'contenido';
+    return element.tagName;
+  });
+}
+
+test('R32 (#25): landmarks únicos y orden de tabulación igual al visual a 1440 y 390 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const route of ['/', `/incidents/${id}`, '/history', '/analytics', '/admin', '/login', '/muro']) {
+      data.identify(route === '/admin' ? 'admin' : null);
+      await page.goto(`${root}${route}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const where = `${width} ${route}`;
+      expect(await page.getByRole('banner').count(), where).toBeLessThanOrEqual(1);
+      await expect(page.getByRole('main'), where).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 }), where).toHaveCount(1);
+    }
+
+    // Orden: salto al contenido, «Vistas», sesión, herramientas de la cabecera y contenido.
+    data.identify(null);
+    await page.goto(`${root}/history`);
+    await expect(page.getByRole('link', { name: id }).first()).toBeAttached();
+    const zones: string[] = [];
+    for (let i = 0; i < 40 && zones.at(-1) !== 'contenido'; i += 1) {
+      await page.keyboard.press('Tab');
+      const zone = await focusZone(page);
+      if (zones.at(-1) !== zone) zones.push(zone);
+    }
+    expect(zones, `${width}`).toEqual(['salto', 'vistas', 'sesión', 'herramientas', 'contenido']);
+  }
+});
+
+/** Elementos que obligan a desplazar en horizontal: el documento, cajas con barra propia o que salen de la ventana. */
+async function horizontalOverflow(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth - root.clientWidth > 1) found.push(`documento ${root.scrollWidth}`);
+    for (const element of document.querySelectorAll<HTMLElement>('main *')) {
+      if (element.closest('.leaflet-container, .uplot, .sr, [aria-hidden="true"]') !== null) continue;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      const name = `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`;
+      if (['auto', 'scroll'].includes(style.overflowX) && element.scrollWidth - element.clientWidth > 1)
+        found.push(`${name} desplaza ${element.scrollWidth - element.clientWidth}`);
+      if (box.right > window.innerWidth + 1 || box.left < -1) found.push(`${name} fuera ${box.left}–${box.right}`);
+    }
+    return found;
+  });
+}
+
+test('R33 (#25): sin desplazamiento horizontal a 320 px en Monitoreo e Histórico', async ({ page }) => {
+  const data = await open(page, '/', { width: 320, height: 640 });
+  for (const role of [null, 'monitorista'] as const) {
+    data.identify(role);
+    for (const route of ['/', `/incidents/${id}`, '/history']) {
+      await page.goto(`${root}${route}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      if (route.startsWith('/incidents/')) await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+      else await expect(page.locator('.sev').first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      expect(await horizontalOverflow(page), `${role} ${route}`).toEqual([]);
+    }
+  }
+});
+
+/**
+ * CLS de #20 (build de 65e4a2b con esta fixture; el mayor de 3 cargas, y de 12 en Histórico a 390 y el detalle
+ * a 1440, donde varía) en las pantallas que aún superan 0,10 tras la fase 1.
+ * Sus saltos vienen del contenido (los KPI y los conteos de la cola llegan después, y el pie de Analítica baja):
+ * Monitoreo, Histórico y el detalle se rehacen en la fase 2 (R17, R20, R21) y Analítica en la fase 3 (R26).
+ * Hasta entonces la fase 1 no puede empeorarlas; la fase que las rehace borra su entrada.
+ */
+const CLS_PENDING: Record<string, number> = {
+  '390 /history': 0.428,
+  '390 /analytics': 0.8785,
+  '1440 /': 0.5628,
+  '1440 /incidents/:id': 0.339,
+  '1440 /history': 0.5628,
+};
+
+test('R34 (#25): CLS de 0,10 como máximo en la carga, a 390 y 1440 px', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const state = window as unknown as { __cls: number };
+    state.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>)
+        if (!entry.hadRecentInput) state.__cls += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await open(page, '/');
+  const measured: string[] = [];
+  const over: string[] = [];
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const route of ['/', `/incidents/${id}`, '/history', '/analytics']) {
+      let max = 0;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await page.goto(`${root}${route}`);
+        await settled(page, route);
+        await page.waitForLoadState('networkidle');
+        const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+        max = Math.max(max, cls);
+      }
+      const key = `${width} ${route.replace(id, ':id')}`;
+      measured.push(`${key}: ${max.toFixed(4)}`);
+      if (max > (CLS_PENDING[key] ?? 0.1)) over.push(`${key}: ${max.toFixed(4)}`);
+    }
+  }
+  test.info().annotations.push({ type: 'CLS', description: measured.join('; ') });
+  expect(over, measured.join(' | ')).toEqual([]);
+});
+
+/**
+ * Rutas `/api/**` que pide Monitoreo en #20, medidas con esta fixture sobre el build de 65e4a2b:
+ * la lista sola y, al abrir una incidencia, su detalle y su telemetría; con admin, también sus operaciones.
+ */
+const API_LIST = [
+  '/api/alert-catalog',
+  '/api/auth/me',
+  '/api/dashboard/incident-arrivals',
+  '/api/dashboard/incidents',
+  '/api/dashboard/kpis',
+  '/api/dashboard/webhook-status',
+];
+const API_DETAIL = [...API_LIST, '/api/dashboard/incidents/:id', '/api/dashboard/incidents/:id/telemetry'].sort();
+
+test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics', async ({ page }) => {
+  const paths = new Set<string>();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/'))
+      paths.add(url.pathname.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, ':id'));
+  });
+  const seen = () => [...paths].filter((name) => name !== '/api/analytics').sort();
+  for (const role of [null, 'admin'] as const) {
+    paths.clear();
+    await open(page, '/', { role });
+    await settled(page, '/');
+    await page.waitForLoadState('networkidle');
+    expect(seen(), `${role} /`).toEqual(API_LIST);
+    paths.clear();
+    await page.goto(`${root}/incidents/${id}`);
+    await settled(page, `/incidents/${id}`);
+    await page.waitForLoadState('networkidle');
+    const detail = role === 'admin' ? [...API_DETAIL, '/api/incidents/:id/operations'].sort() : API_DETAIL;
+    expect(seen(), `${role} detalle`).toEqual(detail);
+  }
 });
