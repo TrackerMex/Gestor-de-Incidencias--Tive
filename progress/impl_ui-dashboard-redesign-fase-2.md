@@ -331,4 +331,156 @@ Otras comprobaciones:
 - **Sin cambios en la API ni en la lógica.** Están vacíos:
   - `git diff --stat 923785e..HEAD -- apps/api packages apps/web/src/lib`;
   - `git diff --name-only 923785e..HEAD -- feature_list.json STATUS.md progress/current.md`.
-- **R25.** Ningún archivo de «Tests que siguen igual» tiene diff en la rama. Sus suites pasan dentro del e2e completo de `./init.sh`.
+- **R25.** Ningún archivo de «Tests que siguen igual» tiene diff en la rama. Sus suites pasan dentro del e2e completo de `./init.sh`. *(Tras la revisión, `audit-tive-live.spec.ts` sí cambia: ver H13 en «Correcciones tras la revisión».)*
+
+## Correcciones tras la revisión
+
+Revisión: `progress/review_ui-dashboard-redesign-fase-2.md` (`b59dde3`, `changes_requested`). Todo se corrige en la fase 2,
+en la misma rama. Cada commit lleva su fila de `traceability.md` al día.
+
+| H | Commit | Test |
+|---|---|---|
+| H1 | `39c3988` fix(ui-dashboard-redesign): queue table keeps age and severity whole from 46rem at 16 and 20 px (R20) | `R20 (#25): la antigüedad y los demás datos de la tabla se leen enteros desde 46rem, con letra de 16 y de 20 px y edades de horas` |
+| H2 (y H11) | `9b590c5` fix(ui-dashboard-redesign): KPI placeholders mirror the loaded cards and the badge position no longer depends on the font (R17,R34) | `R34 (#25): la reserva de los KPI mide lo mismo que los KPI cargados de 390 a 1920 px, con letra de 16 y de 20 px` |
+| H3 | `0563b1d` fix(ui-dashboard-redesign): J/K scroll the open queue row into view beside the detail (R23) | `R23 (#25): J y K mantienen a la vista la fila abierta de la cola junto al detalle, a 1280 × 720 px` |
+| H4 | `61132b4` fix(ui-dashboard-redesign): readings chart takes the card width at 320 px, without a 280 px minimum (R33) | `R33 (#25): la gráfica de lecturas del detalle cabe en su tarjeta a 320 px y no recorta las lecturas más recientes` |
+| H5, H8 y H14 | `aeee9ab` fix(ui-dashboard-redesign): hourly chart titles its y axis and ticks whole hours, without the unused hour formatter (R19) | `R19 (#25): el eje y se titula «Incidencias» y el eje x marca horas enteras, en Monitoreo y en Analítica de 1024 a 1920 px` |
+| H6 | Sin commit: documentado abajo | — |
+| H7 | `fb4e3fd` style(ui-dashboard-redesign): drop the orphaned .resolve-btn selector from the reduced-motion block (R24) | — (selector sin marcado) |
+| H9 | Este reporte (RD5 del reviewer, abajo) | — |
+| H10 | Nada que hacer: ya estaba declarado | — |
+| H11 | `9b590c5` (fila R34 de `traceability.md`) | — |
+| H12 | `f7fd8a9` fix(ui-dashboard-redesign): queue card clips with a 4 px margin so the row focus ring shows whole (R32); `b0f58cd` test(ui-dashboard-redesign): focus ring clip check type-checks under tsc (R32) | `R32 (#25): el contorno de foco de las filas de la cola se ve entero, sin recortes de la tarjeta, a 390, 1280 y 1440 px` |
+| H13 | `d617a37` test(ui-dashboard-redesign): detalle-tive-live waits for the local map tiles before its capture (R37) | `audit-tive-live.spec.ts::R13: axe en auditoría y detalle, capturas admin-auditoria y detalle-tive-live` (esperas nuevas, mismas expectativas) |
+| Capturas | `33c774a` test(web): capturas de la fase 2 corregidas (#25, TIV-25) | — |
+
+Todos los tests nuevos se vieron en rojo antes del arreglo:
+- **H1:** a 820 px con 16 px, «hace 32 h 18 m» perdía 45 px y «Relevante», 8 px.
+- **H2:** reserva → cargado, en px:
+  - 16 px: 390 364 → 366; 768, 1024 y 1280 288 → 316; 1920 136 → 164;
+  - 20 px: 390 451 → 427; 768 451 → 402; 1024, 1280 y 1440 356 → 358; 1920 170 → 212,5.
+- **H3:** tras J, la fila marcada quedaba fuera de la ventana. Con `scrollIntoView` anulado, ocupa de y 793 a 913 en una ventana de 720 px. Con el arreglo, la página baja 193 px y la fila queda en 600–720.
+- **H4:** «gráfica 280 px en una tarjeta de 246 px».
+- **H5 y H14:** en Monitoreo a 1920 px, marcas 04:30…11:30; sin título del eje y en Monitoreo y Analítica a 1024, 1440 y 1920 px.
+- **H12:** `.col-queue (hidden)` recortaba los lados izquierdo y derecho del contorno, a 1440, 390 y 1280 px.
+
+### H1 — Tabla de la cola
+R20 fija «46rem» como umbral normativo, así que no lo subí: reequilibré las columnas.
+- Los mínimos de design.md suman 58rem.
+- Severidad y Antigüedad toman el ancho de su contenido (`max-content`), y Estado el de su píldora más ancha (`minmax(min-content, 1.5fr)`).
+- Incidencia, Rastreador y Envío reparten el resto 2:1:1 (`minmax(0, fr)`).
+- Los identificadores largos se ajustan en varias líneas, como permite R33 («TIVE-PRUEBA-OMNISOURCE-0142» ocupa 2 o 3 líneas). No hay desplazamiento horizontal.
+
+El test recorre de 820 a 1440 px con 16 px y de 1024 a 1920 px con 20 px. Usa edades de 32 h 18 m y 47 h 59 m: el texto más largo posible es «hace 47 h 59 m».
+
+**Para el leader:** design.md:237 dice que entre 768 y 1023 px «el contenedor mide < 46rem». Sin barra lateral, el contenedor llega a 46rem hacia los 805 px, y desde ahí sale la tabla, como manda R20. No toqué design.md.
+
+### H2 — Reserva de los KPI
+Mientras cargan, la tira pinta las mismas seis tarjetas que al cargar:
+- la cifra es «…» en `--muted`, sin `data-testid="kpi-valor"`, para que los tests sigan esperando a los datos reales;
+- las líneas de contexto («N sin atender», «Fuera de meta», «meta [X min]») ocupan su sitio con `visibility: hidden`;
+- «Cargando KPIs…» sigue visible en la primera tarjeta y en un texto solo para lectores de pantalla, y la rejilla de espera va con `aria-hidden`.
+
+Así la reserva mide lo mismo que la carga en cualquier ancho y tamaño de letra. La tarjeta «Más antigua sin atender» también reserva la insignia y la meta cuando no aplican (sin meta, `null` o `overTarget` falso). El alto de la tira ya no depende de los datos: tampoco se mueve la cola cuando una señal SSE cambia la más antigua. El coste es un hueco de una línea (26 px) en esa tarjeta cuando la API no da meta: `main-sesion-*` y `detalle-tive-live` crecen 26 px.
+
+Con la reserva ya copiada, el CLS mostró una segunda causa. A 1280 px, «Fuera de meta» iba junto a la cifra o debajo según el `flex-wrap`, y eso cambiaba cuando Inter sustituía a la fuente de reserva. La tira pasaba de 288 a 316 px y la cola bajaba 28 px: CLS de 0,106 a 0,107 en 9 de 10 cargas de `/history`. El reviewer había medido 0,103 en 1 de 10 con el código anterior a H2. Ahora la insignia va arriba a la derecha solo si la tarjeta mide 18rem o más: es una consulta de contenedor en rem, que no depende de las métricas de la fuente. Los contenedores tienen nombre (`kpis`, `kpi-card`) para que la tarjeta no responda a las consultas de la tira.
+
+CLS con mi sonda (fixture, tema oscuro, movimiento reducido; peor carga). La primera columna es la reserva copiada con la insignia aún en `flex-wrap`, con 10 cargas; la segunda, el commit `9b590c5`, con 8:
+
+| Pantalla | Reserva copiada, insignia con `flex-wrap` | `9b590c5` |
+|---|---|---|
+| 1280 `/history` | 0,107 | 0,038 |
+| 1280 `/` | 0,125 | 0,015 |
+| 1920 `/history` | 0,020 | 0,020 |
+| 1440 `/history` | — | 0,033 |
+| 1024 `/history` | — | 0,053 |
+| 768 `/history` | — | 0,060 |
+| 390 `/history` | — | 0,032 |
+
+A 768 y 1024 px lo que queda es el pie de la cola (`.q-foot`) al llegar las filas y la barra de herramientas de la cabecera, no los KPI.
+
+### H3 — J/K con la cola junto al detalle
+El mensaje de `0563b1d` dice que la fila «terminaba» en y = 793: en realidad ese es su borde superior (ver la medición de arriba). `onKeydown` anota la fila que abre J o K. Cuando el detalle la marca (`aria-current="page"`), un `$effect` llama a `scrollIntoView({ block: 'nearest', inline: 'nearest' })`, con `behavior: 'instant'` si hay movimiento reducido y `'smooth'` si no. La lógica de los atajos no cambia.
+
+### H4 — Gráfica de lecturas a 320 px
+La gráfica toma el ancho de su tarjeta. Solo usa 280 px mientras la tarjeta aún no tiene ancho (`clientWidth` 0). El `ResizeObserver` la sigue ajustando.
+
+### H5, H8 y H14 — `HourlyChart`
+- El eje y lleva el título «Incidencias», con la fuente de 12 px de los ejes (`labelSize: 20`), en Analítica y en Monitoreo. La leyenda sigue fuera, como dice design.md.
+- El eje x solo usa pasos de horas enteras y días: 1, 2, 3, 4, 6 y 12 h, y 1, 2, 3, 7 y 14 d. Con 30 días sigue habiendo marcas a cualquier ancho.
+- La gráfica deja en `data-x-ticks` las etiquetas que dibujó, como ya dejaba `data-drawn-theme`, para que el test las lea.
+- Se quitó el formateador `value` de la serie de horas y su import de `formatMxDateTime`.
+
+### H6 — Franja de la incidencia fuera de la cola (documentado, sin cambio)
+La franja «Incidencia seleccionada» es la de #19 R3 (`prototype-extras-console.spec.ts`). Se construye con la fila de la cola (`selectedItem()`). Mientras la cola carga no se sabe si la incidencia abierta estará en ella, y el hueco de 2.625rem apuesta a que sí, que es el caso normal. Si no está (simulación con otra vista, cerrada o enlace directo), el hueco se retira y el detalle sube 58 px.
+
+Las dos salidas no son baratas:
+- **Mantener el hueco siempre que no haya franja:** deja una banda vacía permanente sobre el detalle.
+- **Alimentar la franja con los datos del detalle:** es un flujo nuevo de Detail a Console y cambia el comportamiento de #19 R3 para incidencias fuera de la cola.
+
+El reviewer midió CLS 0,059 a 1440 px: por debajo de 0,10, y no es una de las pantallas que mide R34. Lo dejo como está.
+
+### H9 — RD5, medición del reviewer
+Copiada de `progress/review_ui-dashboard-redesign-fase-2.md` (§ R35, «RD5, medición del reviewer»). No hice peticiones a la API del humano. El reviewer hizo 5 `GET` de cada periodo a la API local (puerto 3000, público, sin sesión, solo lectura):
+- `period=30d`: de 8,2 a 10,0 ms y 56 KB;
+- `period=7d`: de 6,3 a 14,5 ms y 16 KB.
+
+### H12 — Contorno de foco de la fila
+`.col-queue` pasa de `overflow: hidden` a `overflow: clip` con `overflow-clip-margin: 4px`: 2 px de separación más 2 px de contorno. Sigue recortando su contenido, y el contorno se ve entero aunque sobresalga 3 px del borde de la tarjeta. Las filas van a sangre, así que un contorno interior habría cambiado el `outline-offset: 2px` que comprueba `console-triage-fixes.spec.ts` (R16). El pie cierra siempre la tarjeta, así que ninguna fila llega a sus esquinas redondeadas. `clip` no crea contenedor de desplazamiento, y en `Console.svelte` no hay `position: sticky` que dependa de él.
+
+### H13 — `detalle-tive-live.png`
+`audit-tive-live.spec.ts` está en «Tests que siguen igual». El cambio:
+- vuelve a instalar las teselas locales tras `unrouteAll`, que también quitaba las de `stable()`; sin ellas los mapas pedían `tile.openstreetmap.org`, una petición externa;
+- antes de la captura, espera a que desaparezca «Cargando mapa…», a una tesela cargada con opacidad 1 en cada mapa y a que no quede ninguna cargando.
+
+Ninguna expectativa cambia. En dos ejecuciones seguidas, las capturas solo difieren en 69 píxeles: las horas de reloj real de la incidencia que siembra la base de prueba.
+
+### Capturas
+`33c774a` cambia 35 PNG. El mensaje del commit dice 34 por error: Analítica son 14, no 12.
+- **Analítica (12 de la matriz y los 2 sueltos) y Monitoreo resumen (10):** título del eje y y marcas de horas enteras.
+- **Monitoreo resumen, Histórico a 1024, 1440 y 1920 px (6) y «Vistas» abierto a 1024 px (2):** tabla reequilibrada. Los identificadores largos se ajustan en 2 o 3 líneas, y la tabla crece de 8 a 19 px.
+- **`main-sesion-*` (2) y `detalle-tive-live`:** la línea de meta reservada (+26 px). `detalle-tive-live` también sale con el mapa pintado.
+
+Restauré con `git checkout --` el ruido de mapa y de reloj, sin relación con el código:
+- `muro-*` y `guardia-mapa-*`;
+- `main-claro`, `main-oscuro` y `main-franja-oscuro`;
+- `admin-auditoria-oscuro`.
+
+Solo los di por ruido después de ver dónde estaban sus píxeles: pulso del pin, teselas y segundos del reloj.
+
+### `./init.sh`
+**Ejecución 1 (tras `33c774a`, exit 1).**
+- Tests: api 479, web unitarios 95, Playwright 229 pasaron (7,6 min), tooling 54, integración api 204, integración tooling 4. Todos en 511 s.
+- Lint: sin errores.
+- Typecheck: falló `tsc --noEmit -p .` en `apps/web/tests/ui-dashboard-redesign.spec.ts:1941`, el test de H12. Un `concat` entre dos tuplas `as const` de literales distintos daba «No overload matches this call». Mi `svelte-check` no cubre `tests/`, por eso no lo vi antes.
+- Sin `EADDRINUSE` ni fallos de `postgres-reconciliation-lock`.
+
+Lo corregí en `b0f58cd` y comprobé `tsc --noEmit -p .` (exit 0) y el test (1/1).
+
+**Ejecución 2 (tras `b0f58cd`, exit 0):**
+
+```
+apps/api test: ℹ tests 479 · fail 0
+apps/web test: ℹ tests 95 · fail 0
+apps/web test:   229 passed (7.7m)
+tooling: ℹ tests 54 · fail 0
+apps/api test:integration: ℹ tests 204 · fail 0
+tooling integración: ℹ tests 4 · fail 0
+✅ Tests pasados (521 s)
+✅ Lint sin errores · ✅ Typecheck sin errores
+✅ Todo verde. Listo para trabajar.  Features: 22/25 completadas | 0 pendientes
+```
+
+No hubo intermitencias en ninguna de las dos ejecuciones. Playwright pasa de 223 a 229 tests: son los 6 tests nuevos de esta corrección (R20, R34, R23, R33, R19 y R32).
+
+Las dos ejecuciones reescribieron capturas. Las comparé con `compare -metric AE` contra `HEAD` y vi dónde estaban sus píxeles antes de restaurarlas:
+- **Reloj real:** `analitica-*`, `main-claro`, `main-franja-oscuro`, `detalle-tive-live` (93 y 244 px, solo dígitos de hora) y `admin-auditoria-oscuro`.
+- **Mapa:** `muro-*`, `guardia-mapa-*` y `main-oscuro`. En la ejecución 2, también `main-sesion-oscuro`: 46 548 px en el bloque del mapa, el mismo caso grande que `main-sesion-claro` en la fase 2.
+
+Tras restaurarlas, el árbol de capturas es el de `33c774a`.
+
+Otras comprobaciones:
+- `svelte-check`: 402 archivos, 0 errores y 0 avisos.
+- La rama sigue sin cambios en `apps/api`, `packages/` y `apps/web/src/lib`, ni en `feature_list.json`, `STATUS.md` o `progress/current.md`.
+- No hice peticiones a Tive, a la API del humano ni a servicios externos. Mis sondas usan el `dist` y la fixture en el puerto 57399.
+- `graphify update .` lo lanza el hook de cada commit.
