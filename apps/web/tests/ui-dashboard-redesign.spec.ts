@@ -1588,6 +1588,12 @@ test('R23 (#25): con una incidencia abierta, detalle a todo el ancho por debajo 
     if (found === null) throw new Error(name);
     return found;
   };
+  // A 390 px (Guardia) el detalle va solo, sin cola ni franja: nada por encima de «Volver al listado».
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.getByRole('heading', { name: 'Envío detenido', level: 2 })).toBeVisible();
+  const back = await page.getByRole('button', { name: 'Volver al listado' }).boundingBox();
+  expect(Math.abs((back?.y ?? 0) - ((await region('Detalle').boundingBox())?.y ?? -100)), '390').toBeLessThanOrEqual(1);
   for (const width of [768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${root}/incidents/${id}`);

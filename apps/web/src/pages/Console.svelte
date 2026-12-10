@@ -825,8 +825,9 @@
               <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
               {#if sel.simulation}<span class="tag">Simulación</span>{/if}
             </section>
-          {:else if view.kind === 'loading' && view.items.length === 0}
-            <!-- Hueco de una línea de la franja mientras llega la cola, para no bajar el detalle (R34). -->
+          {:else if presentation === 'full' && view.kind === 'loading' && view.items.length === 0}
+            <!-- Hueco de una línea de la franja mientras llega la cola, para no bajar el detalle (R34). Con el
+                 detalle solo (Guardia) la cola no se carga y no hay franja que esperar. -->
             <div class="sel-strip-slot" aria-hidden="true"></div>
           {/if}
           <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
