@@ -1022,6 +1022,69 @@ test('R16 (#25): seleccionado común, foco visible, grupos separados y webhook s
   expect([...seen].sort()).toEqual(['A', 'BUTTON']);
 });
 
+/** Tarjetas de KPI por fila, de arriba abajo, según su coordenada vertical. */
+async function kpiRows(page: Page): Promise<number[]> {
+  return page
+    .getByRole('region', { name: 'Resumen del turno' })
+    .locator('.kpi-card')
+    .evaluateAll((cards) => {
+      const rows = new Map<number, number>();
+      for (const card of cards) {
+        const top = Math.round(card.getBoundingClientRect().top);
+        rows.set(top, (rows.get(top) ?? 0) + 1);
+      }
+      return [...rows].sort(([a], [b]) => a - b).map(([, count]) => count);
+    });
+}
+
+/** Texto accesible de cada tarjeta con los KPIs de la fixture, en el orden de R17. */
+const KPI_TEXTS = [
+  'Abiertas: 2',
+  'Críticas: 1',
+  'Relevantes: 1',
+  'Ordinarias: 0',
+  'Más antigua sin atender: 18:00',
+  'Cerradas en el turno: 2',
+];
+
+test('R17 (#25): seis tarjetas de KPI con su contexto y filas sin huérfanas a 390, 1024, 1440 y 1920 px', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, '/');
+  const crit = (await resolveTokens(page, { '--crit': '' })).actual['--crit'];
+  for (const [width, height, layout] of [
+    [390, 844, [2, 2, 2]],
+    [1024, 768, [3, 3]],
+    [1440, 900, [3, 3]],
+    [1920, 1080, [6]],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/`);
+    // A 390 px, la pestaña Histórico de Guardia.
+    if (width <= 480)
+      await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Histórico' }).click();
+    const strip = page.getByRole('region', { name: 'Resumen del turno' });
+    const cards = strip.locator('.kpi-card');
+    await expect(cards).toHaveCount(6);
+    for (const [index, text] of KPI_TEXTS.entries())
+      await expect(cards.nth(index).getByText(text, { exact: true }), `${width} ${text}`).toBeVisible();
+    const figures = strip.getByTestId('kpi-valor');
+    await expect(figures).toHaveCount(6);
+    expect(await figures.evaluateAll((all) => all.map((el) => getComputedStyle(el).fontSize))).toEqual(
+      Array(6).fill('28px'),
+    );
+    await expect(cards.nth(1).getByText('1 sin atender', { exact: true })).toBeVisible();
+    const oldest = cards.nth(4);
+    await expect(oldest.locator('.kpi-meta')).toHaveText('meta [5 min]');
+    // «Fuera de meta» va fuera de la cifra, que conserva su texto exacto (console-triage-fixes R3).
+    await expect(oldest.getByText('Fuera de meta', { exact: true })).toBeVisible();
+    await expect(oldest.getByTestId('kpi-valor')).toHaveText('18:00');
+    expect(await oldest.getByTestId('kpi-valor').evaluate((el) => getComputedStyle(el).color)).toBe(crit);
+    expect(await kpiRows(page), `${width}`).toEqual(layout);
+  }
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {

@@ -24,7 +24,7 @@ tags: [harness, spec]
 | R14 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R14 (#25): pie sin navegación, con el estado y los atajos`; `ui-paginas.spec.ts` (enlace en el `banner`, pie sin enlaces) | `276a7a8` feat(ui-dashboard-redesign): sidebar shell, one Vistas nav, section header and login without shell (R7,…,R15) |
 | R15 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R15 (#25): Login sin barra lateral ni cabecera de sección` | `276a7a8` feat(ui-dashboard-redesign): sidebar shell, one Vistas nav, section header and login without shell (R7,…,R15) |
 | R16 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R16 (#25): seleccionado común, foco visible, grupos separados y webhook sin caja` | `49c1667` feat(ui-dashboard-redesign): shared control catalog with one selected state (R16) |
-| R17 | pendiente (fase 2) | pendiente (fase 2) |
+| R17 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R17 (#25): seis tarjetas de KPI con su contexto y filas sin huérfanas a 390, 1024, 1440 y 1920 px`; `ui-console.spec.ts` (R1, 28 px); `console-triage-fixes.spec.ts` (R3, `.kpi-valor` y `.kpi-meta`) | feat(ui-dashboard-redesign): KPI cards on a 2/3/6 container grid with the Fuera de meta badge (R17) |
 | R18 | pendiente (fase 2) | pendiente (fase 2) |
 | R19 | pendiente (fase 2) | pendiente (fase 2) |
 | R20 | pendiente (fase 2) | pendiente (fase 2) |
