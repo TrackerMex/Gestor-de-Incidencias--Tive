@@ -2006,6 +2006,44 @@ const API_LIST = [
 ];
 const API_DETAIL = [...API_LIST, '/api/dashboard/incidents/:id', '/api/dashboard/incidents/:id/telemetry'].sort();
 
+test('R34 (#25): la reserva de los KPI mide lo mismo que los KPI cargados de 390 a 1920 px, con letra de 16 y de 20 px', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  let release = () => {};
+  let held = Promise.resolve();
+  await open(page, '/history', {}, async (setup) => {
+    await setup.route(
+      (url) => url.pathname === '/api/dashboard/kpis',
+      async (route) => {
+        await held;
+        await route.fallback();
+      },
+    );
+  });
+  const strip = page.getByRole('region', { name: 'Resumen del turno' });
+  const height = async () => (await strip.boundingBox())?.height ?? 0;
+  const mismatches: string[] = [];
+  for (const font of ['16px', '20px']) {
+    for (const width of [390, 768, 1024, 1280, 1440, 1920]) {
+      held = new Promise<void>((done) => (release = done));
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${root}/history`);
+      await expect(page.locator('a.q-row').first()).toBeVisible();
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), font);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await expect(strip.getByTestId('kpi-valor')).toHaveCount(0);
+      const waiting = await height();
+      release();
+      await expect(strip.getByTestId('kpi-valor')).toHaveCount(6);
+      await expect(strip.getByText('Fuera de meta', { exact: true })).toBeVisible();
+      const loaded = await height();
+      if (Math.abs(loaded - waiting) > 1) mismatches.push(`${font} ${width}: ${waiting} → ${loaded}`);
+    }
+  }
+  expect(mismatches).toEqual([]);
+});
+
 test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics', async ({ page }) => {
   const paths = new Set<string>();
   page.on('request', (request) => {
