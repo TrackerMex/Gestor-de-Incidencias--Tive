@@ -1,19 +1,23 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import {
+    getAnalytics,
     getCatalog,
     getIncidents,
     getKpis,
     downloadExport,
+    type AnalyticsSummary,
     type DashboardKpis,
     type IncidentPage,
   } from '@/lib/api.ts';
+  import { LatestRequest } from '@/lib/latest-request.ts';
   import { isEditableTarget, resolveShortcut } from '@/lib/shortcuts.ts';
   import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '@/lib/types.ts';
   import { session } from '@/lib/auth.svelte.ts';
   import { onVisualArrival } from '@/lib/audio-board.svelte.ts';
   import { decideVisualSelect, isNewerSeq, type VisualArrival } from '@/lib/arrival-select.ts';
+  import HourlyChart from '@/components/HourlyChart.svelte';
   import KpiStrip from '@/components/KpiStrip.svelte';
   import ContextPanel from '@/components/ContextPanel.svelte';
   import Detail from './Detail.svelte';
@@ -490,6 +494,65 @@
     }
   });
 
+  // «Incidencias por hora» (R19): solo en Monitoreo, sin incidencia abierta y a más de 480 px (a ese
+  // ancho Monitoreo es Guardia y el detalle va solo). Pide la serie de todas las incidencias, sin los
+  // filtros de la cola; una petición en vuelo y, si llegan señales SSE durante ella, una más al terminar.
+  type ChartPeriod = 'today' | '7d' | '30d';
+  type ChartView = { kind: 'loading' } | { kind: 'ready'; summary: AnalyticsSummary } | { kind: 'error' };
+  const CHART_PERIODS: Array<[ChartPeriod, string, string]> = [
+    ['today', 'Hoy', 'Hoy'],
+    ['7d', '7 días', 'Últimos 7 días'],
+    ['30d', '30 días', 'Últimos 30 días'],
+  ];
+  const showChart = $derived(!history && presentation === 'full' && selectedId === null);
+  let chartPeriod: ChartPeriod = $state('7d');
+  let chart: ChartView = $state.raw({ kind: 'loading' });
+  const chartRequest = new LatestRequest();
+  /** Petición de la serie en curso; `null` si no hay ninguna. */
+  let chartActive: AbortSignal | null = null;
+  let chartQueued = false;
+
+  async function fetchChart(): Promise<void> {
+    const signal = chartRequest.begin();
+    chartActive = signal;
+    chartQueued = false;
+    const period = chartPeriod;
+    try {
+      const summary = await getAnalytics(new URLSearchParams({ period }));
+      if (chartRequest.current(signal)) chart = { kind: 'ready', summary };
+    } catch {
+      if (chartRequest.current(signal)) chart = { kind: 'error' };
+    } finally {
+      if (chartActive === signal) {
+        chartActive = null;
+        if (chartQueued) void fetchChart();
+      }
+    }
+  }
+
+  /** Señal SSE o primera carga: se pide ya o, si hay una petición en vuelo, una sola vez al terminar. */
+  function refreshChart(): void {
+    if (chartActive !== null) chartQueued = true;
+    else void fetchChart();
+  }
+
+  /** Periodo nuevo o «Volver a cargar la gráfica»: sustituye a la petición en vuelo, cuya respuesta se descarta. */
+  function reloadChart(): void {
+    chart = { kind: 'loading' };
+    void fetchChart();
+  }
+
+  function chooseChartPeriod(next: ChartPeriod): void {
+    chartPeriod = next;
+    reloadChart();
+  }
+
+  $effect(() => {
+    if (!showChart) return;
+    void reloadToken;
+    untrack(refreshChart);
+  });
+
   function goPill(): void {
     const id = pillId;
     pillId = null;
@@ -504,6 +567,41 @@
   class:single-pane={presentation !== 'full'}
 >
   {#if presentation !== 'detail-only'}<KpiStrip {kpis} error={kpisError} />{/if}
+  {#if showChart}
+    {@const range = CHART_PERIODS.find(([value]) => value === chartPeriod)?.[2] ?? ''}
+    <section aria-label="Incidencias por hora" class="card chart-card">
+      <div class="chart-head">
+        <div class="chart-titles">
+          <h2>Incidencias por hora</h2>
+          <p class="chart-sub">
+            {range} · hora de México · todas las incidencias; no aplica los filtros de la cola
+          </p>
+        </div>
+        <div role="group" aria-label="Periodo de la gráfica" class="segmented">
+          {#each CHART_PERIODS as [value, label] (value)}
+            <button type="button" aria-pressed={chartPeriod === value} onclick={() => chooseChartPeriod(value)}
+              >{label}</button
+            >
+          {/each}
+        </div>
+      </div>
+      <!-- Alto reservado desde el primer render, con datos o sin ellos (R34). -->
+      <div class="chart-body">
+        {#if chart.kind === 'loading'}
+          <p class="chart-state">Cargando gráfica…</p>
+        {:else if chart.kind === 'error'}
+          <div class="chart-state">
+            <p>Gráfica no disponible</p>
+            <button type="button" class="btn" onclick={reloadChart}>Volver a cargar la gráfica</button>
+          </div>
+        {:else if chart.summary.hourly.every((bucket) => bucket.count === 0)}
+          <p class="chart-state">Ninguna incidencia en el periodo</p>
+        {:else}
+          <HourlyChart hourly={chart.summary.hourly} height={260} />
+        {/if}
+      </div>
+    </section>
+  {/if}
 
   <div class="console-cols">
     {#if presentation !== 'detail-only'}
@@ -774,6 +872,63 @@
   @media (min-width: 1920px) {
     .console-cols {
       grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
+    }
+  }
+  .chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 20px 24px;
+  }
+  .chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 16px;
+    min-width: 0;
+  }
+  .chart-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .chart-titles h2 {
+    margin: 0;
+    font: 600 var(--type-section) var(--font-ui);
+  }
+  .chart-sub {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .chart-body {
+    min-height: 260px;
+    min-width: 0;
+    display: grid;
+  }
+  .chart-state {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .chart-state p {
+    margin: 0;
+  }
+  @media (max-width: 767.98px) {
+    .chart-card {
+      padding: 16px;
     }
   }
   .single-pane {

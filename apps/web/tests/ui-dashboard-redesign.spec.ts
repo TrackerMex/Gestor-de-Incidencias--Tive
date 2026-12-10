@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { channels, contrastRatio } from './helpers/contrast.ts';
 import { startWeb } from './helpers/servers.ts';
-import { fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
+import { analytics, fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
 
 /**
  * #25 `ui-dashboard-redesign` (TIV-25). Requisitos de la fase 1 (R1–R16) y las partes de
@@ -1113,6 +1113,197 @@ test('R18 (#25): sin tendencias en las tarjetas de KPI de Monitoreo, Histórico,
   }
 });
 
+const CHART = 'Incidencias por hora';
+
+/** Envía una señal SSE `invalidate` por el `EventSource` simulado de la fixture. */
+async function signal(page: Page) {
+  await page.evaluate(() =>
+    (window as unknown as { redesignEvent: (kind: string) => void }).redesignEvent('invalidate'),
+  );
+}
+
+/** Indica si el elemento queda dentro de una caja recortada de 1 px como mucho (texto solo para lectores). */
+async function visuallyHidden(locator: ReturnType<Page['locator']>): Promise<boolean> {
+  return locator.evaluate((element) => {
+    for (let node = element.parentElement; node !== null; node = node.parentElement) {
+      const box = node.getBoundingClientRect();
+      if (box.width <= 1 && box.height <= 1 && getComputedStyle(node).overflow === 'hidden') return true;
+    }
+    return false;
+  });
+}
+
+test('R19 (#25): «Incidencias por hora» entre los KPIs y la cola, con periodo, tabla, tema y ancho', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  await open(page, '/', {}, async (setup) => {
+    await setup.route('**/api/analytics**', async (route) => {
+      queries.push(new URL(route.request().url()).search);
+      await route.fallback();
+    });
+  });
+  const chart = page.getByRole('region', { name: CHART });
+  await expect(chart.getByRole('heading', { name: CHART, level: 2 })).toBeVisible();
+  await expect(chart.locator('canvas')).toBeVisible();
+  // Solo `period`: sin los filtros de la cola ni otros parámetros.
+  expect(queries[0]).toBe('?period=7d');
+  const box = async (name: string) => (await page.getByRole('region', { name }).boundingBox())!;
+  const [kpis, region, queue] = [await box('Resumen del turno'), await box(CHART), await box('Cola de incidencias')];
+  expect(kpis.y + kpis.height).toBeLessThanOrEqual(region.y);
+  expect(region.y + region.height).toBeLessThanOrEqual(queue.y);
+
+  const group = chart.getByRole('group', { name: 'Periodo de la gráfica' });
+  await expect(group.getByRole('button')).toHaveText(['Hoy', '7 días', '30 días']);
+  await expect(group.getByRole('button', { name: '7 días' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button', { name: 'Hoy' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    chart.getByText('Últimos 7 días · hora de México · todas las incidencias; no aplica los filtros de la cola'),
+  ).toBeVisible();
+
+  // Alternativa textual: tabla oculta a la vista con la hora y las incidencias de cada hora con datos.
+  const table = chart.getByRole('table');
+  expect(await visuallyHidden(table)).toBe(true);
+  await expect(table.getByRole('columnheader')).toHaveText([/^Hora/, 'Incidencias']);
+  const withData = analytics.hourly.filter((bucket) => bucket.count > 0);
+  await expect(table.getByRole('row')).toHaveCount(1 + withData.length);
+  await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+    withData[0]!.label,
+    String(withData[0]!.count),
+  ]);
+
+  // El tema y el ancho del contenedor redibujan la gráfica sin pedir la serie otra vez.
+  const drawn = chart.locator('[data-drawn-theme]');
+  await expect(drawn).toHaveAttribute('data-drawn-theme', 'dark');
+  const asked = queries.length;
+  await toggleTheme(page, 'light');
+  await expect(drawn).toHaveAttribute('data-drawn-theme', 'light');
+  const line = (await resolveTokens(page, { '--chart-line': '' })).actual['--chart-line'] as string;
+  const canvas = `section[aria-label="${CHART}"] canvas`;
+  await expect.poll(() => canvasPixels(page, canvas, line), 'serie en --chart-line del tema claro').toBeGreaterThan(40);
+  const narrow = (await chart.locator('canvas').boundingBox())!.width;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(async () => (await chart.locator('canvas').boundingBox())!.width).toBeGreaterThan(narrow + 100);
+  expect(queries.length).toBe(asked);
+
+  // Cambiar de periodo vuelve a pedir la serie.
+  await group.getByRole('button', { name: 'Hoy' }).click();
+  await expect.poll(() => queries.at(-1)).toBe('?period=today');
+  await expect(group.getByRole('button', { name: 'Hoy' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart.getByText(/^Hoy · hora de México · todas las incidencias/)).toBeVisible();
+  await group.getByRole('button', { name: '30 días' }).click();
+  await expect.poll(() => queries.at(-1)).toBe('?period=30d');
+
+  // Sin la gráfica con una incidencia abierta y en Guardia (≤ 480 px).
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+  await expect(chart).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/`);
+  await expect(page.getByRole('heading', { name: 'Alertas' })).toBeVisible();
+  await expect(chart).toHaveCount(0);
+});
+
+test('R19 (#25): estados de la gráfica en el mismo alto, con «Volver a cargar la gráfica»', async ({ page }) => {
+  let reply: 'hold' | 'ok' | 'empty' | 'error' = 'hold';
+  let release = () => {};
+  await open(page, '/', {}, async (setup) => {
+    await setup.route('**/api/analytics**', async (route) => {
+      if (reply === 'error') return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+      if (reply === 'empty')
+        return route.fulfill({
+          json: { ...analytics, totalIncidents: 0, hourly: analytics.hourly.map((b) => ({ ...b, count: 0 })) },
+        });
+      if (reply === 'hold') await new Promise<void>((resolve) => (release = resolve));
+      return route.fallback();
+    });
+  });
+  const chart = page.getByRole('region', { name: CHART });
+  const height = async () => (await chart.boundingBox())!.height;
+  const states: Record<string, number> = {};
+  await expect(chart.getByText('Cargando gráfica…', { exact: true })).toBeVisible();
+  states['cargando'] = await height();
+  reply = 'ok';
+  release();
+  await expect(chart.locator('canvas')).toBeVisible();
+  states['con datos'] = await height();
+
+  reply = 'error';
+  await chart.getByRole('button', { name: '30 días' }).click();
+  await expect(chart.getByText('Gráfica no disponible', { exact: true })).toBeVisible();
+  const again = chart.getByRole('button', { name: 'Volver a cargar la gráfica' });
+  await expect(again).toBeVisible();
+  states['error'] = await height();
+  // Ningún texto de la gráfica choca con los de la cola en modo estricto (RD3).
+  await expect(chart.getByText(/Cargando…|Sin incidencias|No se pudo cargar|Reintentar/)).toHaveCount(0);
+  reply = 'ok';
+  await again.click();
+  await expect(chart.locator('canvas')).toBeVisible();
+
+  reply = 'empty';
+  await chart.getByRole('button', { name: 'Hoy' }).click();
+  await expect(chart.getByText('Ninguna incidencia en el periodo', { exact: true })).toBeVisible();
+  states['vacío'] = await height();
+  // El alto se reserva antes de los datos y no cambia con el estado (R34).
+  expect(new Set(Object.values(states)).size, JSON.stringify(states)).toBe(1);
+});
+
+test('R19 (#25): la gráfica descarta respuestas obsoletas y vuelve a pedir la serie con cada señal SSE', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  const delays: Record<string, number> = {};
+  await open(page, '/', {}, async (setup) => {
+    await setup.route('**/api/analytics**', async (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period') ?? '';
+      queries.push(period);
+      const wait = delays[period] ?? 0;
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (period === '30d')
+        return route.fulfill({
+          json: {
+            ...analytics,
+            period,
+            hourly: [{ hour: '2026-11-10T06:00:00Z', label: '2026-11-10 00:00', count: 9 }],
+          },
+        });
+      return route.fallback();
+    });
+  });
+  const chart = page.getByRole('region', { name: CHART });
+  const rowsOf = chart.getByRole('table').getByRole('row');
+  const withData = analytics.hourly.filter((bucket) => bucket.count > 0).length;
+  await expect(rowsOf).toHaveCount(1 + withData);
+  await page.waitForLoadState('networkidle');
+
+  // «30 días» responde tarde; «7 días», pedido después, llega antes y la respuesta lenta no lo sustituye.
+  delays['30d'] = 1500;
+  await chart.getByRole('button', { name: '30 días' }).click();
+  await chart.getByRole('button', { name: '7 días' }).click();
+  await expect(rowsOf).toHaveCount(1 + withData);
+  await page.waitForTimeout(2000);
+  await expect(chart.getByRole('button', { name: '7 días' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(rowsOf).toHaveCount(1 + withData);
+  await expect(chart.getByRole('table')).not.toContainText('2026-11-10 00:00');
+
+  // Una señal SSE vuelve a pedir la serie del periodo elegido.
+  const before = queries.length;
+  await signal(page);
+  await expect.poll(() => queries.length).toBe(before + 1);
+  expect(queries.at(-1)).toBe('7d');
+  await page.waitForLoadState('networkidle');
+
+  // Tres señales con la petición en vuelo: una en vuelo y una pendiente, dos peticiones en total.
+  delays['7d'] = 800;
+  const start = queries.length;
+  for (let i = 0; i < 3; i += 1) {
+    await signal(page);
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(2500);
+  expect(queries.length - start).toBe(2);
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {
@@ -1321,6 +1512,7 @@ test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas aco
 /**
  * Rutas `/api/**` que pide Monitoreo en #20, medidas con esta fixture sobre el build de 65e4a2b:
  * la lista sola y, al abrir una incidencia, su detalle y su telemetría; con admin, también sus operaciones.
+ * #25 solo añade `/api/analytics` en Monitoreo sin incidencia abierta, para la gráfica (R19).
  */
 const API_LIST = [
   '/api/alert-catalog',
@@ -1339,13 +1531,13 @@ test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api
     if (url.pathname.startsWith('/api/'))
       paths.add(url.pathname.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, ':id'));
   });
-  const seen = () => [...paths].filter((name) => name !== '/api/analytics').sort();
+  const seen = () => [...paths].sort();
   for (const role of [null, 'admin'] as const) {
     paths.clear();
     await open(page, '/', { role });
     await settled(page, '/');
     await page.waitForLoadState('networkidle');
-    expect(seen(), `${role} /`).toEqual(API_LIST);
+    expect(seen(), `${role} /`).toEqual([...API_LIST, '/api/analytics'].sort());
     paths.clear();
     await page.goto(`${root}/incidents/${id}`);
     await settled(page, `/incidents/${id}`);
