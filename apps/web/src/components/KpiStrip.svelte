@@ -129,9 +129,9 @@
     line-height: 1.125rem;
     color: var(--muted);
   }
-  /* Huecos de carga con el alto de una tarjeta con línea de contexto (130 px): la cola no se desplaza (R34). */
+  /* Huecos de carga con el alto medido de una tarjeta con línea de contexto (136 px): la cola no se desplaza (R34). */
   .kpi-wait {
-    min-height: 8.125rem;
+    min-height: 8.5rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
     color: var(--muted);

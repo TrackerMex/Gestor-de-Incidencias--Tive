@@ -1577,6 +1577,58 @@ test('R22 (#25): la fila abierta se marca en filas etiquetadas y en la tabla sin
   expect((await rowLook(queueRows.first())).shadow).toBe(`${bar}, ${ring}`);
 });
 
+test('R23 (#25): con una incidencia abierta, detalle a todo el ancho por debajo de 1280 px, cola a su izquierda desde 1280 y tres columnas a 1920', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 768 });
+  const region = (name: string) => page.getByRole('region', { name, exact: true });
+  const box = async (name: string) => {
+    await expect(region(name)).toBeVisible();
+    const found = await region(name).boundingBox();
+    if (found === null) throw new Error(name);
+    return found;
+  };
+  for (const width of [768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/incidents/${id}`);
+    await expect(page.getByRole('heading', { name: 'Envío detenido', level: 2 })).toBeVisible();
+    await expect(region('Incidencias por hora'), `${width}`).toHaveCount(0);
+    const content = await box('Resumen del turno');
+    const detail = await box('Detalle');
+    const context = await box('Contexto');
+    if (width < 1280) {
+      // La cola se oculta y el detalle ocupa el ancho del contenido, sin columna vacía; el contexto, debajo.
+      await expect(region('Cola de incidencias'), `${width}`).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Volver al listado' }), `${width}`).toBeVisible();
+      expect(Math.abs(detail.x - content.x), `${width} borde`).toBeLessThanOrEqual(1);
+      expect(Math.abs(detail.width - content.width), `${width} ancho`).toBeLessThanOrEqual(1);
+      expect(context.y, `${width} contexto`).toBeGreaterThanOrEqual(detail.y + detail.height);
+      continue;
+    }
+    const queue = await box('Cola de incidencias');
+    expect(queue.width, `${width} cola`).toBeGreaterThanOrEqual(319);
+    expect(queue.width, `${width} cola`).toBeLessThanOrEqual(381);
+    expect(Math.abs(queue.x - content.x), `${width} cola`).toBeLessThanOrEqual(1);
+    expect(queue.x + queue.width, `${width} cola`).toBeLessThanOrEqual(detail.x);
+    if (width < 1920) {
+      // El contexto, bajo el detalle y en su misma columna.
+      expect(context.y, `${width} contexto`).toBeGreaterThanOrEqual(detail.y + detail.height);
+      expect(Math.abs(context.x - detail.x), `${width} contexto`).toBeLessThanOrEqual(1);
+      expect(Math.abs(detail.x + detail.width - (content.x + content.width)), `${width} detalle`).toBeLessThanOrEqual(
+        1,
+      );
+    } else {
+      // Tres columnas: cola, detalle y contexto de 320 a 380 px, alineados arriba.
+      expect(detail.x + detail.width, `${width} tres columnas`).toBeLessThanOrEqual(context.x);
+      expect(context.width, `${width} contexto`).toBeGreaterThanOrEqual(319);
+      expect(context.width, `${width} contexto`).toBeLessThanOrEqual(381);
+      expect(Math.abs(context.x + context.width - (content.x + content.width)), `${width}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(context.y - detail.y), `${width}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(queue.y - detail.y), `${width}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {

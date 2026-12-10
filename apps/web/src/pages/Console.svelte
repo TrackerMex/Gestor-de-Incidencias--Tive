@@ -825,6 +825,9 @@
               <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
               {#if sel.simulation}<span class="tag">Simulación</span>{/if}
             </section>
+          {:else if view.kind === 'loading' && view.items.length === 0}
+            <!-- Hueco de una línea de la franja mientras llega la cola, para no bajar el detalle (R34). -->
+            <div class="sel-strip-slot" aria-hidden="true"></div>
           {/if}
           <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
         {/key}
@@ -860,31 +863,30 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'cola';
   }
-  /* 1024: cola fija de 300 px, detalle fluido y contexto debajo. */
-  @media (min-width: 1024px) and (max-width: 1439.98px) {
-    .console-cols {
-      grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
+  /* R23, por debajo de 1280 con una incidencia abierta: la cola se oculta y el detalle ocupa el ancho del
+     contenido, sin columna vacía; el contexto va debajo. */
+  @media (max-width: 1279.98px) {
+    .console.has-selection .console-cols {
+      grid-template-areas: 'detalle' 'contexto';
+    }
+    .console.has-selection .col-queue {
+      display: none;
+    }
+  }
+  /* Desde 1280: cola compacta de 320 a 380 px a la izquierda, y el contexto bajo el detalle. */
+  @media (min-width: 1280px) {
+    .console.has-selection .console-cols {
+      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
       grid-template-areas: 'cola detalle' 'cola contexto';
     }
   }
-  /* 768: cola y detalle en dos regiones cuando hay ancho para operar. */
-  @media (min-width: 768px) and (max-width: 1023.98px) {
-    .console-cols {
-      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
-      grid-template-areas: 'cola detalle' 'contexto contexto';
-    }
-  }
-  /* 1440: tres columnas para cola, detalle y contexto. */
-  @media (min-width: 1440px) {
-    .console-cols {
-      grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) minmax(300px, 320px);
-      grid-template-areas: 'cola detalle contexto';
-    }
-  }
-  /* 1920: cola y contexto hasta 380 px; el resto para telemetría y mapa. */
+  /* Desde 1920: tres columnas, con el contexto de 320 a 380 px. */
   @media (min-width: 1920px) {
-    .console-cols {
+    .console.has-selection .console-cols {
       grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
+      grid-template-rows: auto;
+      grid-template-areas: 'cola detalle contexto';
     }
   }
   .chart-card {
@@ -1112,6 +1114,9 @@
     line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+  .sel-strip-slot {
+    min-height: 2.625rem;
   }
   .sel-strip .sel-device,
   .sel-strip .sel-event {
@@ -1344,10 +1349,5 @@
   .col-queue button {
     min-height: 44px;
     min-width: 44px;
-  }
-  @media (max-width: 1279.98px) {
-    .console.has-selection .col-queue {
-      display: none;
-    }
   }
 </style>

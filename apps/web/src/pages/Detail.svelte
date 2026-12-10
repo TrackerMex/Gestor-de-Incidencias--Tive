@@ -487,7 +487,14 @@
       el,
     );
     const stopTheme = onThemeChange(() => chart?.redraw());
+    // La columna del detalle cambia de ancho con el layout y con el tamaño de letra: la gráfica la sigue.
+    const resize = new ResizeObserver(() => {
+      const width = Math.max(el.clientWidth, 280);
+      if (chart !== null && chart.width !== width) chart.setSize({ width, height: 220 });
+    });
+    resize.observe(el);
     return () => {
+      resize.disconnect();
       stopTheme();
       chart?.destroy();
       chart = null;
@@ -499,7 +506,8 @@
   <button class="btn back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
-    <p>Cargando…</p>
+    <!-- Reserva el alto de la pantalla mientras carga, para que lo que va debajo no salte al llegar (R34). -->
+    <p class="det-loading">Cargando…</p>
   {:else if view.kind === 'notfound'}
     <p>Incidencia no encontrada</p>
   {:else if view.kind === 'error' && detail() === null}
@@ -734,7 +742,7 @@
             {:else}
               <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
             {/if}
-            <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
+            <div bind:this={chartEl} class="lect-chart" role="img" aria-label="Gráfica de temperatura"></div>
             <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
           {/if}
         {/if}
@@ -1153,5 +1161,14 @@
     .back-btn {
       transition: none;
     }
+  }
+  .det-loading {
+    min-height: 100dvh;
+    margin: 0;
+  }
+  /* El lienzo se recorta a su columna hasta que el ResizeObserver lo ajusta: nunca desborda la página. */
+  .lect-chart {
+    min-width: 0;
+    overflow: hidden;
   }
 </style>
