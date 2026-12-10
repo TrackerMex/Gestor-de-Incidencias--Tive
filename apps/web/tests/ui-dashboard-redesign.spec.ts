@@ -1936,9 +1936,10 @@ test('R32 (#25): el contorno de foco de las filas de la cola se ve entero, sin r
             top: rect.top + parseFloat(css.borderTopWidth) - margin,
             bottom: rect.bottom - parseFloat(css.borderBottomWidth) + margin,
           };
-          const lost = (['left', 'top'] as const)
-            .filter((side) => ring[side] < clip[side] - 0.5)
-            .concat((['right', 'bottom'] as const).filter((side) => ring[side] > clip[side] + 0.5));
+          const lost: string[] = [
+            ...(['left', 'top'] as const).filter((side) => ring[side] < clip[side] - 0.5),
+            ...(['right', 'bottom'] as const).filter((side) => ring[side] > clip[side] + 0.5),
+          ];
           if (lost.length > 0)
             clipped.push(`${el.className.split(' ')[0]} (${css.overflowX}) recorta ${lost.join(', ')}`);
         }
