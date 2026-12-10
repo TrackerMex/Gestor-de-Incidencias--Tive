@@ -19,7 +19,7 @@
   import TiveLivePanel from '@/components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
   import { reconcileProtocolMarks } from '@/lib/protocol-marks.ts';
-  import { themeColor } from '@/lib/theme-colors.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
   import {
     severityLabel,
     statusLabel,
@@ -437,9 +437,10 @@
             (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number,
           );
     const tooltip = tooltipEl;
-    // El canvas no resuelve var(--*): los colores se leen de los tokens al dibujar (#25 R1).
-    const muted = themeColor('--muted');
-    const hairline = themeColor('--line');
+    // El canvas no resuelve var(--*): los colores se leen de los tokens en cada dibujo y se
+    // vuelven a pintar al cambiar el tema, como en Analítica (#25 R1, R3).
+    const muted = () => themeColor('--muted');
+    const hairline = () => themeColor('--line');
     const tooltipPlugin = (): uPlot.Plugin => ({
       hooks: {
         setCursor: (u) => {
@@ -461,7 +462,7 @@
           {},
           {
             label: `${current.label} (${current.unit})`,
-            stroke: themeColor('--chart-line'),
+            stroke: () => themeColor('--chart-line'),
             spanGaps: false,
             points: { show: false },
           },
@@ -485,7 +486,9 @@
       [xs, ys],
       el,
     );
+    const stopTheme = onThemeChange(() => chart?.redraw());
     return () => {
+      stopTheme();
       chart?.destroy();
       chart = null;
     };

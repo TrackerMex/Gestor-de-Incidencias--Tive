@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { contrastRatio } from './helpers/contrast.ts';
+import { channels, contrastRatio } from './helpers/contrast.ts';
 import { startWeb } from './helpers/servers.ts';
 import { fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
 
@@ -236,6 +236,51 @@ async function withResolved(page: Page) {
 }
 
 const SEVERITY_TEXT: Record<string, string> = { critica: 'Crítica', relevante: 'Relevante', ordinaria: 'Ordinaria' };
+
+/** Píxeles opacos del canvas cuyo color está a ±8 por canal del color `rgb()` dado. */
+async function canvasPixels(page: Page, selector: string, color: string): Promise<number> {
+  return page.locator(selector).evaluate((canvas, target) => {
+    const [r, g, b] = target;
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    if (context === null) return 0;
+    const { data } = context.getImageData(
+      0,
+      0,
+      (canvas as HTMLCanvasElement).width,
+      (canvas as HTMLCanvasElement).height,
+    );
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4)
+      if (
+        (data[i + 3] ?? 0) > 200 &&
+        Math.abs((data[i] ?? 0) - r) <= 8 &&
+        Math.abs((data[i + 1] ?? 0) - g) <= 8 &&
+        Math.abs((data[i + 2] ?? 0) - b) <= 8
+      )
+        count += 1;
+    return count;
+  }, channels(color));
+}
+
+test('R3 (#25): la gráfica de lecturas sigue al tema con contraste de 3:1 frente a la tarjeta', async ({ page }) => {
+  await open(page, `/incidents/${id}`);
+  const canvas = '.lect-card .uplot canvas';
+  await expect(page.locator(canvas)).toBeVisible();
+  for (const theme of ['light', 'dark', 'light'] as const) {
+    await toggleTheme(page, theme);
+    const { actual: t } = await resolveTokens(page, { '--chart-line': '', '--line': '', '--muted': '', '--panel': '' });
+    const line = t['--chart-line'] as string;
+    expect(contrastRatio(line, t['--panel'] as string), `${theme} --chart-line / --panel`).toBeGreaterThanOrEqual(3);
+    // La serie, la rejilla y los ejes se vuelven a pintar con los tokens del tema activo.
+    await expect.poll(() => canvasPixels(page, canvas, line), `${theme} serie en --chart-line`).toBeGreaterThan(40);
+    await expect
+      .poll(() => canvasPixels(page, canvas, t['--line'] as string), `${theme} rejilla en --line`)
+      .toBeGreaterThan(200);
+    await expect
+      .poll(() => canvasPixels(page, canvas, t['--muted'] as string), `${theme} ejes en --muted`)
+      .toBeGreaterThan(20);
+  }
+});
 
 test('R4 (#25): severidad y atención con nombre visible y aspecto único', async ({ page }) => {
   test.setTimeout(90_000);
