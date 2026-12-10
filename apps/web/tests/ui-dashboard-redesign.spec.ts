@@ -1120,7 +1120,7 @@ async function brokenTexts(page: Page, selector: string): Promise<string[]> {
   );
 }
 
-test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px y mide 56 px a 1920', async ({
+test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px, va en la escala y mide 56 px a 1920', async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -1134,6 +1134,13 @@ test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px
     await expect(figures).toHaveCount(5);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await brokenTexts(page, '.kpi dd.mono'), `${width}`).toEqual([]);
+    const sizes = await figures.evaluateAll((all) =>
+      all.map((element) => parseFloat(getComputedStyle(element).fontSize)),
+    );
+    expect(
+      sizes.filter((size) => !TYPE_SCALE.includes(size)),
+      `${width}: tamaños fuera de la escala de R5`,
+    ).toEqual([]);
     if (width === 1920)
       expect(await figures.evaluateAll((all) => all.map((element) => getComputedStyle(element).fontSize))).toEqual(
         Array(5).fill('56px'),

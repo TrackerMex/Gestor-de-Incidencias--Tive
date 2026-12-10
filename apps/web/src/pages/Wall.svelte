@@ -82,7 +82,9 @@
         {#each kpis as kpi (kpi.label)}
           <div class="kpi" data-tone={kpi.tone}>
             <dt>{kpi.label}</dt>
-            <dd class="mono" style:--chars={kpi.value.length}>{kpi.value}</dd>
+            <dd class="mono" data-length={kpi.value.length <= 3 ? 'short' : kpi.value.length <= 5 ? 'mid' : 'long'}
+              >{kpi.value}</dd
+            >
             {#if kpi.hint}<dd class="hint">{kpi.hint}</dd>{/if}
           </div>
         {/each}
@@ -244,13 +246,38 @@
     color: var(--muted);
   }
   /*
-   * La cifra no se parte nunca: 56 px (R28) donde cabe en su tarjeta y, donde no, el tamaño que la deja
-   * entera en una línea (R33). Plex Mono avanza 0,6 em por carácter; --chars es la longitud del valor.
+   * La cifra no se parte nunca (R33): 56 px (R28) donde cabe en su tarjeta y, donde no, el siguiente tamaño
+   * de la escala de R5 que la deja entera. Plex Mono avanza 0,6 em por carácter; los umbrales son ese ancho
+   * para la longitud mayor de cada grupo (3, 5 y 7 caracteres) más 4 px.
    */
   .kpi dd.mono {
     font: 600 var(--type-wall-kpi) var(--font-mono);
-    font-size: min(3.5rem, 100cqi / (var(--chars, 5) * 0.62));
     white-space: nowrap;
+  }
+  @container (width < 6.75rem) {
+    .kpi dd.mono[data-length='short'] {
+      font-size: 3rem;
+    }
+  }
+  @container (width < 10.75rem) {
+    .kpi dd.mono[data-length='mid'] {
+      font-size: 3rem;
+    }
+  }
+  @container (width < 9.25rem) {
+    .kpi dd.mono[data-length='mid'] {
+      font-size: 1.75rem;
+    }
+  }
+  @container (width < 15rem) {
+    .kpi dd.mono[data-length='long'] {
+      font-size: 3rem;
+    }
+  }
+  @container (width < 13rem) {
+    .kpi dd.mono[data-length='long'] {
+      font-size: 1.75rem;
+    }
   }
   .kpi[data-tone='critica'] dd.mono {
     color: var(--crit);
