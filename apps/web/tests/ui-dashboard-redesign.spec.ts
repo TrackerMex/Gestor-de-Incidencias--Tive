@@ -578,6 +578,28 @@ test('R7 (#25): barra lateral a 1280, 1440 y 1920 px', async ({ page }) => {
   }
 });
 
+test('R7 (#25): la marca cabe en la barra lateral sin tocar su borde', async ({ page }) => {
+  for (const width of [1280, 1440, 1920]) {
+    await open(page, '/', { width, height: 900 });
+    const fit = await page.evaluate(() => {
+      const sidebar = document.querySelector('.app-sidebar')!.getBoundingClientRect();
+      const title = document.querySelector('.app-sidebar .brand-text strong') as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      return {
+        sidebar: Math.round(sidebar.width),
+        overflow: Math.round((text.right - title.getBoundingClientRect().right) * 10) / 10,
+        gap: Math.round(sidebar.right - text.right),
+      };
+    });
+    test.info().annotations.push({ type: 'marca', description: `${width}: ${JSON.stringify(fit)}` });
+    expect(fit.sidebar, `${width}`).toBe(232);
+    expect(fit.overflow, `${width} el texto sale de su caja`).toBeLessThanOrEqual(0);
+    expect(fit.gap, `${width} distancia al borde de la barra`).toBeGreaterThanOrEqual(12);
+  }
+});
+
 test('R8 (#25): una sola navegación «Vistas» por rol, con iconos, vista activa y destinos', async ({ page }) => {
   test.setTimeout(120_000);
   const data = await open(page, '/');

@@ -780,8 +780,13 @@ input::placeholder {
     gap: var(--space-4);
     padding: var(--space-2);
   }
+  /* «Gestor de Incidencias» cabe entero en los 232 px, separado del borde (revisión H10). */
   .app-sidebar .brand {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-1);
+  }
+  .app-sidebar .brand-text strong {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
   }
   .vistas-toggle,
   .vistas-backdrop {
