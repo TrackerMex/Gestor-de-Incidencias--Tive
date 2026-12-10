@@ -1082,6 +1082,43 @@ test('R33 (#25): sin desplazamiento horizontal a 320 px en Monitoreo e Históric
   }
 });
 
+/** Textos que ocupan más de una línea o no caben en su caja (`scrollWidth` mayor que el ancho visible). */
+async function brokenTexts(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      const html = element as HTMLElement;
+      const clipped = html.scrollWidth - html.clientWidth > 1;
+      return lines > 1 || clipped
+        ? [`«${element.textContent?.trim()}» ${lines} líneas${clipped ? ', recortado' : ''}`]
+        : [];
+    }),
+  );
+}
+
+test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px y mide 56 px a 1920', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [768, 1024],
+    [1920, 1080],
+  ] as const) {
+    await open(page, '/muro', { width, height });
+    const figures = page.locator('.kpi dd.mono');
+    await expect(figures).toHaveCount(5);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await brokenTexts(page, '.kpi dd.mono'), `${width}`).toEqual([]);
+    if (width === 1920)
+      expect(await figures.evaluateAll((all) => all.map((element) => getComputedStyle(element).fontSize))).toEqual(
+        Array(5).fill('56px'),
+      );
+  }
+});
+
 /**
  * CLS de #20 (build de 65e4a2b con esta fixture; el mayor de 3 cargas, y de 12 en Histórico a 390 y el detalle
  * a 1440, donde varía) en las pantallas que aún superan 0,10 tras la fase 1.

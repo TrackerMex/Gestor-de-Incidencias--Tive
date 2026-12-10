@@ -82,7 +82,7 @@
         {#each kpis as kpi (kpi.label)}
           <div class="kpi" data-tone={kpi.tone}>
             <dt>{kpi.label}</dt>
-            <dd class="mono">{kpi.value}</dd>
+            <dd class="mono" style:--chars={kpi.value.length}>{kpi.value}</dd>
             {#if kpi.hint}<dd class="hint">{kpi.hint}</dd>{/if}
           </div>
         {/each}
@@ -238,13 +238,19 @@
   .kpi {
     padding: var(--space-3);
     min-width: 0;
+    container-type: inline-size;
   }
   .kpi dt {
     color: var(--muted);
   }
+  /*
+   * La cifra no se parte nunca: 56 px (R28) donde cabe en su tarjeta y, donde no, el tamaño que la deja
+   * entera en una línea (R33). Plex Mono avanza 0,6 em por carácter; --chars es la longitud del valor.
+   */
   .kpi dd.mono {
     font: 600 var(--type-wall-kpi) var(--font-mono);
-    overflow-wrap: anywhere;
+    font-size: min(3.5rem, 100cqi / (var(--chars, 5) * 0.62));
+    white-space: nowrap;
   }
   .kpi[data-tone='critica'] dd.mono {
     color: var(--crit);
