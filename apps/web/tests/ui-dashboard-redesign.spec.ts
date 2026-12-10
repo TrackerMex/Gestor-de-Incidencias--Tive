@@ -1400,6 +1400,81 @@ test('R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia
   }
 });
 
+/** Cola con edades de horas: «hace 32 h 18 m» y la más larga que da la consola, «hace 47 h 59 m» (R20, R33). */
+async function queueWithHourAges(page: Page) {
+  const ago = (minutes: number) => new Date(Date.parse(now) - minutes * 60_000).toISOString();
+  const ages = [32 * 60 + 18, 47 * 60 + 59];
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) =>
+      route.fulfill({
+        json: {
+          items: rows
+            .filter((row) => !row.simulation)
+            .map((row, index) => ({ ...row, openedAt: ago(ages[index] ?? 0) })),
+          nextCursor: null,
+        },
+      }),
+  );
+}
+
+/** Textos de la cola que salen de la caja de contenido de su celda, o de la lista que los recorta. */
+async function clippedQueueTexts(page: Page): Promise<string[]> {
+  return page.getByRole('region', { name: 'Lista de incidencias' }).evaluate((list) => {
+    const found: string[] = [];
+    const edge = list.getBoundingClientRect();
+    for (const cell of list.querySelectorAll<HTMLElement>('a.q-row > :not(.sr)')) {
+      const style = getComputedStyle(cell);
+      const box = cell.getBoundingClientRect();
+      const left = box.left + parseFloat(style.paddingLeft) - 0.5;
+      const right = box.right - parseFloat(style.paddingRight) + 0.5;
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent?.trim() ?? '';
+        if (text === '' || node.parentElement?.closest('.sr, [hidden]') != null) continue;
+        if (node.parentElement !== null && getComputedStyle(node.parentElement).display === 'none') continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (rect.width === 0) continue;
+        if (rect.left < left || rect.right > right || rect.right > edge.right + 0.5)
+          found.push(`«${text}» ${Math.round(rect.right - Math.min(right, edge.right))} px`);
+      }
+    }
+    return found;
+  });
+}
+
+test('R20 (#25): la antigüedad y los demás datos de la tabla se leen enteros desde 46rem, con letra de 16 y de 20 px y edades de horas', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, '/', { width: 900, height: 900 }, queueWithHourAges);
+  const list = page.getByRole('region', { name: 'Lista de incidencias' });
+  for (const route of ['/', '/history']) {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto(`${root}${route}`);
+    await expect(list.getByText('hace 47 h 59 m', { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const [font, widths] of [
+      ['16px', [820, 860, 900, 940, 980, 1024, 1280, 1440]],
+      ['20px', [1024, 1100, 1180, 1280, 1366, 1440, 1920]],
+    ] as const) {
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), font);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // El umbral de la pregunta 8 (a): a 900 px con 16 px y a 1024 px con 20 px, la cola ya es tabla.
+        if ((font === '16px' && width === 900) || (font === '20px' && width === 1024))
+          await expect(list.locator('.q-head'), `${route} ${font} ${width}`).toBeVisible();
+        expect(await clippedQueueTexts(page), `${route} ${font} ${width}`).toEqual([]);
+        expect(await horizontalOverflow(page), `${route} ${font} ${width}`).toEqual([]);
+      }
+    }
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  }
+});
+
 /** Alta que llega fuera de la lista, para que Monitoreo muestre la píldora «Nueva incidencia» (R21). */
 async function arrivalOutsideQueue(page: Page) {
   await page.route(

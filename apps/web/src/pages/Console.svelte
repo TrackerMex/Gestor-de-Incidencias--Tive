@@ -1273,14 +1273,16 @@
     overflow-wrap: anywhere;
   }
   /* Tabla desde 46rem (pregunta 12): encabezados, `ul`, `li` y `a.q-row` comparten las columnas con
-     subgrid. Las columnas del diseño suman 58rem; cada mínimo se limita a su parte proporcional del
-     ancho para que entre 46 y 58rem no haya desplazamiento horizontal. */
+     subgrid. Las columnas mínimas del diseño suman 58rem y no caben entre 46 y 58rem. Para que ningún dato
+     se recorte (R33) sin desplazamiento horizontal (pregunta 8 a), Severidad y Antigüedad, que no se
+     parten, miden su contenido, y Estado su píldora más ancha. Incidencia, Rastreador y Envío se reparten
+     el resto en la proporción del diseño (2:1:1) y parten sus identificadores en varias líneas. */
   @container (min-width: 46rem) {
     .q-table {
       display: grid;
       grid-template-columns:
-        minmax(min(7rem, 12%), auto) minmax(min(14rem, 24%), 2fr) minmax(min(9rem, 15.5%), 1fr)
-        minmax(min(9rem, 15.5%), 1fr) minmax(min(12rem, 20.5%), 1.5fr) minmax(min(7rem, 12%), auto);
+        max-content minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(min-content, 1.5fr)
+        max-content;
     }
     .q-head,
     .q-rows,
