@@ -1852,8 +1852,6 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
 
 /**
  * Pantallas que pueden superar 0,10 al cargar, por su contenido y no por el shell:
- * - Monitoreo, Histórico y el detalle: la región «Resumen del turno» llega después y baja las columnas (R17)
- *   y la cola crece con sus conteos y herramientas (R21);
  * - Analítica: a 390 px el pie se recoloca y a 1440 px, en 5 de 60 cargas, una etiqueta cambia de línea
  *   al llegar Inter (R26).
  * La fase que las rehace borra su entrada.
@@ -1862,18 +1860,19 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
  * el margen de 0,03 cubre además algún orden de llegada de las respuestas que no haya salido en el muestreo.
  * #20 (build de 65e4a2b con esta fixture, mayor de 3 cargas): 0,428, 0,879, 0,563, 0,339, 0,563 y 0,118
  * (0,136 en 12 cargas).
+ * Fase 2: Monitoreo, Histórico y el detalle ya no tienen cota propia (≤ 0,10). Los KPIs reservan el alto
+ * medido de una tarjeta, la gráfica reserva 260 px, el detalle reserva el alto de la pantalla mientras carga
+ * y la franja de la incidencia seleccionada, una línea mientras llega la cola. Peor valor en 60 cargas por
+ * pantalla (build de la fase 2): 390 `/` 0,056; 390 detalle 0,001; 390 `/history` 0,033; 1440 `/` 0,013;
+ * 1440 detalle 0,016; 1440 `/history` 0,034.
  */
 const CLS_NOISE = 0.03;
 const CLS_PENDING: Record<string, number> = {
-  '390 /history': 0.26 + CLS_NOISE,
   '390 /analytics': 0.142 + CLS_NOISE,
-  '1440 /': 0.168 + CLS_NOISE,
-  '1440 /incidents/:id': 0.141 + CLS_NOISE,
-  '1440 /history': 0.169 + CLS_NOISE,
   '1440 /analytics': 0.147 + CLS_NOISE,
 };
 
-test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas acotadas hasta R17, R21 y R26', async ({
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 2 pantallas de Analítica acotadas hasta R26', async ({
   page,
 }) => {
   test.setTimeout(180_000);
