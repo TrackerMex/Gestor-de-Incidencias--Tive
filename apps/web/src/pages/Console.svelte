@@ -611,34 +611,53 @@
             <h2>Cola de atención</h2>
             <span class="queue-sub">Severidad · antigüedad</span>
           </div>
-          <label class="queue-search">
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
-            >
-            <span class="sr">Buscar incidencias</span>
-            <input
-              type="search"
-              name="q"
-              id="cola-buscar"
-              bind:value={q}
-              placeholder="Rastreador, envío, ID o ubicación"
-              onkeydown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  syncUrl();
-                }
-              }}
-            />
-          </label>
-          <div class="chip-row">
+          <!-- R21: primera fila, vistas guardadas y exportación; segunda, búsqueda, filtros de Histórico y
+               píldora de altas. El orden del DOM es el visual, y con él el de tabulación. -->
+          <div class="q-tools">
+            <div role="group" aria-label="Vistas guardadas" class="segmented">
+              {#each VIEWS as [value, label]}
+                {@const count = viewCounts[value] ?? null}
+                <button aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                  <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
+                </button>
+              {/each}
+            </div>
+            {#if session.user !== null}
+              <button type="button" class="btn export-btn" onclick={() => void exportExcel()} disabled={exporting}
+                >Exportar Excel</button
+              >
+            {/if}
+          </div>
+          {#if exportNotice !== null}<p role="status" class="q-notice">{exportNotice}</p>{/if}
+          {#if exportError !== null}<p role="alert" class="q-notice">{exportError}</p>{/if}
+          <div class="q-tools">
+            <label class="queue-search">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
+              >
+              <span class="sr">Buscar incidencias</span>
+              <input
+                type="search"
+                name="q"
+                id="cola-buscar"
+                bind:value={q}
+                placeholder="Rastreador, envío, ID o ubicación"
+                onkeydown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    syncUrl();
+                  }
+                }}
+              />
+            </label>
             {#if history}
               <div role="group" aria-label="Filtrar por estado" class="segmented">
                 {#each FILTERS as [value, label]}
@@ -651,70 +670,38 @@
                   </button>
                 {/each}
               </div>
+              <form aria-label="Filtros combinables" class="q-advanced" onsubmit={applyFilters}>
+                <details>
+                  <summary>Filtros avanzados</summary>
+                  <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label
+                  >
+                  <label
+                    >Severidad
+                    <select name="severity" bind:value={severity}>
+                      <option value="">Todas</option>
+                      <option value="critica">Crítica</option>
+                      <option value="relevante">Relevante</option>
+                      <option value="ordinaria">Ordinaria</option>
+                    </select>
+                  </label>
+                  <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
+                  <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
+                  <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
+                  <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
+                  <button type="submit">Aplicar filtros</button>
+                  <button type="button" onclick={clearFilters}>Limpiar</button>
+                </details>
+              </form>
             {/if}
-            <div role="group" aria-label="Vistas guardadas" class="segmented">
-              {#each VIEWS as [value, label]}
-                {@const count = viewCounts[value] ?? null}
-                <button aria-pressed={viewChip === value} onclick={() => setView(value)}>
-                  <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
-                </button>
-              {/each}
-            </div>
+            {#if pillId !== null}
+              <button type="button" class="btn new-arrival-pill" onclick={() => goPill()}>Nueva incidencia</button>
+            {/if}
           </div>
-          <p class="active-criterion" role="status">
-            {#if view.kind === 'ready'}
-              {items.length} en lista{#if viewChip !== 'all'}
-                · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''}
-                · con búsqueda{/if}{#if statusFromUrl !== ''}
-                · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
-            {:else}
-              Criterio aplicado a la cola
-            {/if}
-          </p>
-
-          {#if history}
-            <form aria-label="Filtros combinables" onsubmit={applyFilters}>
-              <details>
-                <summary>Filtros avanzados</summary>
-                <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
-                <label
-                  >Severidad
-                  <select name="severity" bind:value={severity}>
-                    <option value="">Todas</option>
-                    <option value="critica">Crítica</option>
-                    <option value="relevante">Relevante</option>
-                    <option value="ordinaria">Ordinaria</option>
-                  </select>
-                </label>
-                <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
-                <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
-                <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
-                <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
-                <button type="submit">Aplicar filtros</button>
-                <button type="button" onclick={clearFilters}>Limpiar</button>
-              </details>
-            </form>
-          {/if}
-
-          {#if session.user !== null}
-            <div class="export-row">
-              <button type="button" class="btn export-btn" onclick={() => void exportExcel()} disabled={exporting}
-                >Exportar Excel</button
-              >
-            </div>
-          {/if}
-          {#if exportNotice !== null}<p role="status">{exportNotice}</p>{/if}
-          {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
         </section>
 
         <!-- R20: tabla cuando el contenedor mide 46rem o más; filas etiquetadas por debajo. Cada fila sigue
              siendo el enlace `a.q-row` (nombre accesible = UUID); la fila de encabezados es solo visual. -->
         <section aria-label="Lista de incidencias" class="queue-list">
-          {#if pillId !== null}
-            <div class="new-arrival-pill">
-              <button type="button" class="btn" onclick={() => goPill()}>Nueva incidencia</button>
-            </div>
-          {/if}
           {#if view.kind === 'loading' && view.items.length === 0}
             <p>Cargando…</p>
           {:else if view.kind === 'error' && view.items.length === 0}
@@ -726,7 +713,7 @@
               <button onclick={retry}>Reintentar</button>
             {/if}
             {#if items.length === 0}
-              <p>Sin incidencias</p>
+              <p class="q-empty">Sin incidencias</p>
             {:else}
               <div class="q-table">
                 <div class="q-head" aria-hidden="true">
@@ -802,11 +789,23 @@
                   {/each}
                 </ul>
               </div>
-              {#if view.kind === 'ready' && view.page.nextCursor !== null}
-                <button onclick={more}>Siguiente</button>
-              {/if}
             {/if}
           {/if}
+          <div class="q-foot">
+            <p class="active-criterion" role="status">
+              {#if view.kind === 'ready'}
+                {items.length} en lista{#if viewChip !== 'all'}
+                  · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''}
+                  · con búsqueda{/if}{#if statusFromUrl !== ''}
+                  · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
+              {:else}
+                Criterio aplicado a la cola
+              {/if}
+            </p>
+            {#if items.length > 0 && view.kind === 'ready' && view.page.nextCursor !== null}
+              <button type="button" class="btn" onclick={more}>Siguiente</button>
+            {/if}
+          </div>
         </section>
       </section>
     {/if}
@@ -990,27 +989,62 @@
     flex-wrap: wrap;
     min-width: 0;
   }
-  /* Punto C: los dos grupos de chips fluyen en una sola fila. */
-  .chip-row {
+  /* R21: dos filas de herramientas que se pliegan cuando no caben. */
+  .q-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
     align-items: center;
-    margin-top: 10px;
+    gap: 8px 12px;
+    margin-top: 12px;
     min-width: 0;
+  }
+  .q-tools .export-btn {
+    margin-left: auto;
+  }
+  .q-notice {
+    margin: 8px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+  /* «Filtros avanzados» abierto ocupa su propia línea. */
+  .q-advanced:has(details[open]) {
+    flex-basis: 100%;
   }
   .queue-sub {
     font-size: 0.8125rem;
     color: var(--muted);
   }
+  .q-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
   .active-criterion {
-    margin: 8px 0 0;
+    margin: 0;
     font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .q-foot .btn {
+    margin-left: auto;
+  }
+  /* Vacío en un recuadro de borde discontinuo (C-25). */
+  .q-empty {
+    padding: 24px 16px;
+    border: 1px dashed var(--line2);
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    text-align: center;
+  }
   .queue-search {
+    flex: 1 1 16rem;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1020,7 +1054,6 @@
     border-radius: var(--radius-field);
     background: var(--panel2);
     color: var(--muted);
-    margin-top: 10px;
     min-width: 0;
     transition:
       border-color var(--motion-hover) ease-out,
@@ -1040,11 +1073,6 @@
     line-height: 1.25rem;
     outline-offset: 4px;
     min-height: 44px;
-  }
-  .export-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 10px;
   }
   .export-btn {
     min-height: 44px;
@@ -1069,7 +1097,7 @@
     .queue-search,
     .export-btn,
     .q-row,
-    .new-arrival-pill button,
+    .new-arrival-pill,
     .col-queue button {
       transition: none;
     }
@@ -1091,14 +1119,9 @@
     overflow-wrap: anywhere;
   }
   .new-arrival-pill {
-    display: flex;
-    justify-content: flex-end;
-    padding: 8px 0 0;
-  }
-  .new-arrival-pill button {
     transition: background-color var(--motion-hover) ease-out;
   }
-  .new-arrival-pill button:hover {
+  .new-arrival-pill:hover {
     background: var(--hover);
   }
   .col-detail {

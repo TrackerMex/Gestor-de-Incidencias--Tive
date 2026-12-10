@@ -1400,6 +1400,121 @@ test('R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia
   }
 });
 
+/** Alta que llega fuera de la lista, para que Monitoreo muestre la píldora «Nueva incidencia» (R21). */
+async function arrivalOutsideQueue(page: Page) {
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incident-arrivals',
+    (route) => {
+      const after = new URL(route.request().url()).searchParams.get('after');
+      const items =
+        after === null
+          ? []
+          : [
+              {
+                seq: '1',
+                incidentId: '33334444-3333-4333-8333-333344445555',
+                deviceId: 'GPS-DE-PRUEBA-03',
+                alertType: 'ShipmentStopped',
+                alertTypeLabel: 'Envío detenido',
+                severity: 'critica',
+                simulation: false,
+                origin: 'webhook',
+              },
+            ];
+      return route.fulfill({ json: { items, nextCursor: after === null ? '0' : '1', hasMore: false } });
+    },
+  );
+}
+
+/** Lista de la fixture con una página siguiente, para mostrar «Siguiente» (R21). */
+async function queueWithNextPage(page: Page) {
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) => route.fulfill({ json: { items: rows.filter((row) => !row.simulation), nextCursor: 'pagina-2' } }),
+  );
+}
+
+test('R21 (#25): herramientas de la cola en la tarjeta, en orden, con la línea de criterio y «Siguiente» bajo las filas', async ({
+  page,
+}) => {
+  const box = async (locator: ReturnType<Page['locator']>) => {
+    await expect(locator).toBeVisible();
+    const found = await locator.boundingBox();
+    if (found === null) throw new Error('sin caja');
+    return found;
+  };
+  const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+  const queue = page.getByRole('region', { name: 'Cola de incidencias' });
+  const list = queue.getByRole('region', { name: 'Lista de incidencias' });
+
+  // Monitoreo: la píldora de altas solo existe aquí (#19 R5).
+  await open(page, '/', { role: 'monitorista' }, async (p) => {
+    await arrivalOutsideQueue(p);
+    await queueWithNextPage(p);
+  });
+  await expect(list.locator('a.q-row')).toHaveCount(2);
+  await signal(page);
+  const pill = queue.getByRole('button', { name: 'Nueva incidencia' });
+  await expect(pill).toBeVisible({ timeout: 6000 });
+  const card = await box(queue);
+  const title = await box(queue.getByRole('heading', { name: 'Cola de atención', level: 2 }));
+  const views = await box(queue.getByRole('group', { name: 'Vistas guardadas' }));
+  const exportButton = await box(queue.getByRole('button', { name: 'Exportar Excel' }));
+  const search = await box(queue.locator('#cola-buscar'));
+  const pillBox = await box(pill);
+  const firstRow = await box(list.locator('a.q-row').first());
+  const lastRow = await box(list.locator('a.q-row').last());
+  const criterion = await box(list.getByRole('status'));
+  const next = await box(list.getByRole('button', { name: 'Siguiente' }));
+  // Primera fila: «Vistas guardadas» y, a la derecha, «Exportar Excel».
+  expect(title.y + title.height).toBeLessThanOrEqual(views.y);
+  expect(Math.abs(middle(views) - middle(exportButton))).toBeLessThanOrEqual(4);
+  expect(exportButton.x).toBeGreaterThan(views.x + views.width);
+  expect(card.x + card.width - (exportButton.x + exportButton.width)).toBeLessThanOrEqual(32);
+  // Segunda fila: la búsqueda y, tras ella, la píldora.
+  expect(search.y).toBeGreaterThanOrEqual(views.y + views.height);
+  expect(Math.abs(middle(pillBox) - middle(search))).toBeLessThanOrEqual(6);
+  expect(pillBox.x).toBeGreaterThan(search.x + search.width);
+  // Las filas, después; bajo ellas, la línea de criterio a la izquierda y «Siguiente» a la derecha.
+  expect(firstRow.y).toBeGreaterThanOrEqual(search.y + search.height);
+  expect(criterion.y).toBeGreaterThanOrEqual(lastRow.y + lastRow.height);
+  await expect(list.getByRole('status')).toHaveText('2 en lista');
+  expect(Math.abs(middle(criterion) - middle(next))).toBeLessThanOrEqual(12);
+  expect(next.x).toBeGreaterThan(criterion.x + criterion.width);
+  expect(card.x + card.width - (next.x + next.width)).toBeLessThanOrEqual(32);
+
+  // Histórico: «Filtrar por estado» y «Filtros avanzados» siguen a la búsqueda en la segunda fila.
+  await page.goto(`${root}/history`);
+  await expect(list.locator('a.q-row')).toHaveCount(2);
+  const views2 = await box(queue.getByRole('group', { name: 'Vistas guardadas' }));
+  const search2 = await box(queue.locator('#cola-buscar'));
+  const status = await box(queue.getByRole('group', { name: 'Filtrar por estado' }));
+  const advanced = await box(queue.getByText('Filtros avanzados', { exact: true }));
+  expect(search2.y).toBeGreaterThanOrEqual(views2.y + views2.height);
+  for (const item of [status, advanced]) expect(Math.abs(middle(item) - middle(search2))).toBeLessThanOrEqual(6);
+  expect(status.x).toBeGreaterThan(search2.x + search2.width);
+  expect(advanced.x).toBeGreaterThan(status.x + status.width);
+  expect((await box(list.locator('a.q-row').first())).y).toBeGreaterThanOrEqual(search2.y + search2.height);
+});
+
+test('R21 (#25): «Sin incidencias» en un recuadro de borde discontinuo', async ({ page }) => {
+  await open(page, '/', {}, async (p) => {
+    await p.route(
+      (url) => url.pathname === '/api/dashboard/incidents',
+      (route) => route.fulfill({ json: { items: [], nextCursor: null } }),
+    );
+  });
+  const empty = page
+    .getByRole('region', { name: 'Lista de incidencias' })
+    .getByText('Sin incidencias', { exact: true });
+  await expect(empty).toBeVisible();
+  const style = await empty.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.borderTopStyle, css.borderBottomStyle, css.borderLeftStyle, css.borderRightStyle, css.borderRadius];
+  });
+  expect(style).toEqual(['dashed', 'dashed', 'dashed', 'dashed', '10px']);
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {
