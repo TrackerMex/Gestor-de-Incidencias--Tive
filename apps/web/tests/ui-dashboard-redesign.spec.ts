@@ -1894,6 +1894,63 @@ test('R32 (#25): landmarks únicos y orden de tabulación igual al visual a 1440
   }
 });
 
+test('R32 (#25): el contorno de foco de las filas de la cola se ve entero, sin recortes de la tarjeta, a 390, 1280 y 1440 px', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const problems: string[] = [];
+  for (const [width, route] of [
+    [1440, '/'],
+    [390, '/history'],
+    [1280, `/incidents/${id}`],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}${route}`);
+    const rows = page.getByRole('region', { name: 'Lista de incidencias' }).locator('a.q-row');
+    await expect(rows.first()).toBeVisible();
+    for (const index of [0, 1]) {
+      // Foco de teclado: la modalidad que pinta :focus-visible.
+      await page.keyboard.press('Shift');
+      await rows.nth(index).focus();
+      const cut = await rows.nth(index).evaluate((row) => {
+        const style = getComputedStyle(row);
+        const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        const box = row.getBoundingClientRect();
+        const ring = {
+          left: box.left - reach,
+          right: box.right + reach,
+          top: box.top - reach,
+          bottom: box.bottom + reach,
+        };
+        const clipped: string[] = [];
+        for (let el = row.parentElement; el !== null && el !== document.body; el = el.parentElement) {
+          const css = getComputedStyle(el);
+          if (css.overflowX === 'visible' && css.overflowY === 'visible') continue;
+          const rect = el.getBoundingClientRect();
+          // Caja de relleno del ancestro, más overflow-clip-margin cuando recorta con `clip`.
+          const margin =
+            css.overflowX === 'clip' && css.overflowY === 'clip' ? parseFloat(css.overflowClipMargin) || 0 : 0;
+          const clip = {
+            left: rect.left + parseFloat(css.borderLeftWidth) - margin,
+            right: rect.right - parseFloat(css.borderRightWidth) + margin,
+            top: rect.top + parseFloat(css.borderTopWidth) - margin,
+            bottom: rect.bottom - parseFloat(css.borderBottomWidth) + margin,
+          };
+          const lost = (['left', 'top'] as const)
+            .filter((side) => ring[side] < clip[side] - 0.5)
+            .concat((['right', 'bottom'] as const).filter((side) => ring[side] > clip[side] + 0.5));
+          if (lost.length > 0)
+            clipped.push(`${el.className.split(' ')[0]} (${css.overflowX}) recorta ${lost.join(', ')}`);
+        }
+        return { outline: style.outlineStyle, clipped };
+      });
+      if (cut.outline === 'none') problems.push(`${width} fila ${index}: sin contorno de foco`);
+      for (const clip of cut.clipped) problems.push(`${width} fila ${index}: ${clip}`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
 /** Elementos que obligan a desplazar en horizontal: el documento, cajas con barra propia o que salen de la ventana. */
 async function horizontalOverflow(page: Page): Promise<string[]> {
   return page.evaluate(() => {

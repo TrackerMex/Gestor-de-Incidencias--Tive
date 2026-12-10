@@ -988,7 +988,11 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-    overflow: hidden;
+    /* Recorta a la tarjeta, salvo los 4 px del contorno de foco de las filas a sangre (2 px separado 2 px,
+       R16): con `hidden` se perdían sus lados (R32). El pie cierra la tarjeta: ninguna fila llega a sus
+       esquinas redondeadas. */
+    overflow: clip;
+    overflow-clip-margin: 4px;
   }
   .col-queue > section {
     padding: 14px 14px 12px;
