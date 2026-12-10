@@ -136,9 +136,9 @@
   </div>
 
   <div class="an-controls">
-    <div role="group" aria-label="Periodo" class="periodo">
+    <div role="group" aria-label="Periodo" class="segmented">
       {#each PERIODS as [value, label]}
-        <button class="chip pill" aria-pressed={period === value} onclick={() => choose(value)}>
+        <button aria-pressed={period === value} onclick={() => choose(value)}>
           {label}
         </button>
       {/each}
@@ -449,7 +449,6 @@
     border-bottom: 1px solid var(--line);
     padding-bottom: var(--space-4);
   }
-  .periodo,
   form {
     display: flex;
     flex-wrap: wrap;
@@ -464,11 +463,6 @@
   form input {
     min-width: 0;
     max-width: 100%;
-  }
-  .periodo button[aria-pressed='true'] {
-    background: var(--selected);
-    color: var(--text);
-    border-color: var(--accent);
   }
   .an-kpis {
     display: grid;

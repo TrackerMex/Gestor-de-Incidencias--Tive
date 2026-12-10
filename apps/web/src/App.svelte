@@ -333,7 +333,7 @@
         >Vistas</button
       >
       <div id="vistas-panel" class="vistas-panel" class:open={vistasOpen}>
-        <nav aria-label="Vistas">
+        <nav aria-label="Vistas" class="vistas-nav">
           <a
             href="/"
             class="nav-item"
@@ -435,7 +435,7 @@
           {:else}
             <button type="submit">Entrar</button>
           {/if}
-          <button type="button" class="ghost" onclick={() => cancelSessionDialog()}>Cancelar</button>
+          <button type="button" class="btn" onclick={() => cancelSessionDialog()}>Cancelar</button>
         </form>
       </dialog>
     {/if}
@@ -521,7 +521,7 @@
                 <div class="audio-panel">
                   <div role="group" aria-label="Modalidad de avisos" class="segmented">
                     {#each AUDIO_MODES as [value, label]}
-                      <button class="chip" aria-pressed={audioUi.mode === value} onclick={() => setAudioMode(value)}>
+                      <button aria-pressed={audioUi.mode === value} onclick={() => setAudioMode(value)}>
                         {label}
                       </button>
                     {/each}

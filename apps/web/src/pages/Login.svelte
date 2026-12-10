@@ -96,7 +96,7 @@
       {#if session.submitting}
         <button type="button" disabled>Verificando…</button>
       {:else}
-        <button type="submit">Entrar</button>
+        <button type="submit" class="btn btn-primary">Entrar</button>
       {/if}
       <span>¿Olvidaste tu contraseña? Pídele a un admin que la restablezca.</span>
     </form>
@@ -165,12 +165,6 @@
     min-width: 0;
     min-height: var(--touch-target);
     font-size: 1rem;
-  }
-  form button {
-    min-height: var(--touch-target);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
   }
   form button:disabled {
     cursor: wait;

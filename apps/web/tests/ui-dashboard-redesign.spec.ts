@@ -858,3 +858,96 @@ test('R15 (#25): Login sin barra lateral ni cabecera de sección', async ({ page
     expect(Math.abs(card.x - (width - card.x - card.width)), `${width}`).toBeLessThanOrEqual(1);
   }
 });
+
+test('R16 (#25): seleccionado común, foco visible, grupos separados y webhook sin caja', async ({ page }) => {
+  test.setTimeout(120_000);
+  const data = await open(page, '/');
+  for (const theme of ['dark', 'light'] as const) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // La fixture fija el tema en cada carga: tras navegar se vuelve a elegir el del recorrido.
+    const go = async (route: string) => {
+      await page.goto(`${root}${route}`);
+      if ((await page.locator('html').getAttribute('data-theme')) !== theme) await toggleTheme(page, theme);
+    };
+    data.identify(null);
+    await go('/');
+    await settled(page, '/');
+    const background = (locator: ReturnType<Page['locator']>) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const check = async (name: string, locator: ReturnType<Page['locator']>) => {
+      await expect(locator, name).toBeVisible();
+      const selected = (await resolveTokens(page, { '--selected': '' })).actual['--selected'];
+      expect(await background(locator), `${theme} ${name}`).toBe(selected);
+      const box = (await locator.boundingBox())!;
+      expect(box.height, `${theme} ${name}`).toBeGreaterThanOrEqual(43.5);
+    };
+    const views = page.getByRole('navigation', { name: 'Vistas' });
+    await check('navegación', views.locator('[aria-current="page"]'));
+    await check(
+      'vistas guardadas',
+      page.getByRole('group', { name: 'Vistas guardadas' }).locator('[aria-pressed="true"]'),
+    );
+    await page.getByRole('button', { name: 'Avisos', exact: true }).click();
+    await check('modalidad', page.getByRole('group', { name: 'Modalidad de avisos' }).locator('[aria-pressed="true"]'));
+    await page.getByRole('button', { name: 'Avisos', exact: true }).click();
+    // Webhook: texto con punto, sin caja.
+    const webhook = page.getByRole('status', { name: 'Estado del webhook' });
+    expect(await webhook.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px');
+
+    await go('/history');
+    await expect(page.getByRole('link', { name: id })).toBeVisible();
+    await check('estado', page.getByRole('group', { name: 'Filtrar por estado' }).locator('[aria-current="true"]'));
+
+    await go('/analytics');
+    await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+    await check('periodo', page.getByRole('group', { name: 'Periodo' }).locator('[aria-pressed="true"]'));
+
+    await go(`/incidents/${id}`);
+    await expect(page.locator('.uplot canvas')).toBeVisible();
+    const sensors = page.getByRole('group', { name: 'Elegir sensor' }).getByRole('button');
+    await check('sensor', page.getByRole('group', { name: 'Elegir sensor' }).locator('[aria-pressed="true"]'));
+    const boxes = await sensors.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()));
+    for (let i = 1; i < boxes.length; i += 1) {
+      const [a, b] = [boxes[i - 1], boxes[i]];
+      const apart = b.left >= a.right + 2 || b.top >= a.bottom + 2;
+      expect(apart, `${theme} sensores ${i}`).toBe(true);
+    }
+
+    data.identify('admin');
+    await go('/admin');
+    await check(
+      'sección de administración',
+      page.getByRole('navigation', { name: 'Secciones de administración' }).locator('[aria-current="page"]'),
+    );
+
+    data.identify(null);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go('/');
+    await check(
+      'pestaña de Guardia',
+      page.getByRole('navigation', { name: 'Guardia móvil' }).locator('[aria-current="page"]'),
+    );
+  }
+
+  // Foco visible: 2 px sólido en --focus, separado 2 px, en un enlace y en un botón.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${root}/`);
+  await settled(page, '/');
+  const focus = (await resolveTokens(page, { '--focus': '' })).actual['--focus'];
+  const seen = new Set<string>();
+  for (let i = 0; i < 12 && seen.size < 2; i += 1) {
+    await page.keyboard.press('Tab');
+    const ring = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement;
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName,
+        outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`,
+      };
+    });
+    if (ring.tag !== 'A' && ring.tag !== 'BUTTON') continue;
+    expect(ring.outline, ring.tag).toBe(`solid 2px ${focus} 2px`);
+    seen.add(ring.tag);
+  }
+  expect([...seen].sort()).toEqual(['A', 'BUTTON']);
+});

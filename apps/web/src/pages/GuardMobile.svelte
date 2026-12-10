@@ -472,7 +472,7 @@
     background: var(--hover);
   }
   nav a[aria-current='page'] {
-    background: var(--panel2);
+    background: var(--selected);
     box-shadow: inset 0 2px var(--accent);
     font-weight: 600;
   }

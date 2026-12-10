@@ -90,7 +90,7 @@
         maxlength="160"
         placeholder="Usuario, acción o incidencia"
       />
-      <button type="submit" class="ghost audit-search-btn">Buscar</button>
+      <button type="submit" class="btn audit-search-btn">Buscar</button>
     </form>
     {#if loading}
       <p role="status">Cargando auditoría…</p>

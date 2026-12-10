@@ -542,11 +542,10 @@
           </label>
           <div class="chip-row">
             {#if history}
-              <div role="group" aria-label="Filtrar por estado">
+              <div role="group" aria-label="Filtrar por estado" class="segmented">
                 {#each FILTERS as [value, label]}
                   <button
                     type="button"
-                    class="chip"
                     aria-current={statusFromUrl === value ? 'true' : 'false'}
                     onclick={() => setFilter(value)}
                   >
@@ -555,10 +554,10 @@
                 {/each}
               </div>
             {/if}
-            <div role="group" aria-label="Vistas guardadas" class="views-pills">
+            <div role="group" aria-label="Vistas guardadas" class="segmented">
               {#each VIEWS as [value, label]}
                 {@const count = viewCounts[value] ?? null}
-                <button class="chip pill" aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                <button aria-pressed={viewChip === value} onclick={() => setView(value)}>
                   <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
                 </button>
               {/each}
@@ -601,7 +600,7 @@
 
           {#if session.user !== null}
             <div class="export-row">
-              <button type="button" class="ghost export-btn" onclick={() => void exportExcel()} disabled={exporting}
+              <button type="button" class="btn export-btn" onclick={() => void exportExcel()} disabled={exporting}
                 >Exportar Excel</button
               >
             </div>
@@ -613,7 +612,7 @@
         <section aria-label="Lista de incidencias">
           {#if pillId !== null}
             <div class="new-arrival-pill">
-              <button type="button" class="chip" onclick={() => goPill()}>Nueva incidencia</button>
+              <button type="button" class="btn" onclick={() => goPill()}>Nueva incidencia</button>
             </div>
           {/if}
           {#if view.kind === 'loading' && view.items.length === 0}
@@ -875,41 +874,6 @@
     outline-offset: 4px;
     min-height: 44px;
   }
-  .chip {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 6px 12px;
-    font-size: 0.8125rem;
-    transition:
-      background-color var(--motion-hover) ease-out,
-      border-color var(--motion-hover) ease-out;
-  }
-  .chip:hover {
-    background: var(--hover);
-  }
-  .views-pills .pill {
-    border-radius: var(--radius-pill);
-    padding: 6px 12px;
-    font-size: 0.8125rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-  }
-  .views-pills .pill[aria-pressed='true'] {
-    background: var(--selected, var(--hover));
-    border-color: var(--line2);
-    color: var(--text);
-    font-weight: 600;
-  }
-  .views-pills .pill[aria-pressed='false'] {
-    background: transparent;
-    color: var(--muted);
-  }
   .export-row {
     display: flex;
     justify-content: flex-end;
@@ -935,7 +899,6 @@
     .sel-strip {
       animation: none;
     }
-    .chip,
     .queue-search,
     .export-btn,
     .q-row,

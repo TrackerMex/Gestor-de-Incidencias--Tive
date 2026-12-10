@@ -493,7 +493,7 @@
 </script>
 
 <section aria-label="Detalle de la incidencia" bind:this={detailFocus} tabindex="-1">
-  <button class="ghost back-btn" onclick={onBack}>Volver al listado</button>
+  <button class="btn back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
     <p>Cargando…</p>
@@ -510,7 +510,7 @@
       {#if refreshFailed}
         <div class="refresh-failed" role="status">
           <span>No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.</span>
-          <button type="button" class="ghost" onclick={retry}>Reintentar</button>
+          <button type="button" class="btn" onclick={retry}>Reintentar</button>
         </div>
       {/if}
       <div class="det-head">
@@ -538,7 +538,7 @@
           {#if session.user !== null}
             <button
               type="button"
-              class="ghost resolve-btn"
+              class="btn resolve-btn"
               title="Consulta en vivo a la API de Tive"
               disabled={liveBusy}
               onclick={() => {
@@ -547,7 +547,7 @@
             >
           {/if}
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-            <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
+            <button type="button" class="btn resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
               >Resolver incidencia <kbd aria-hidden="true">C</kbd></button
             >
           {:else if session.user === null}
@@ -558,7 +558,7 @@
       <h2 class="mono sr">{d.id}</h2>
       {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
       <div class="cards">
-        <div class="panel card">
+        <div class="card">
           <span>Lectura de la alerta</span>
           <strong class="mono card-valor"
             >{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong
@@ -567,14 +567,14 @@
               >{formatMxDateTime(lastCard.entryTime)}</span
             >{/if}
         </div>
-        <div class="panel card">
+        <div class="card">
           <span>Tiempo sin cerrar</span>
           <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}
             >{ageInfo.value}</strong
           >
           <span class="card-note">{ageInfo.note}</span>
         </div>
-        <div class="panel card">
+        <div class="card">
           <span>Estado en Tive</span>
           {#if ops?.sync?.state === 'read_only'}
             <span class="card-note">Solo lectura: no se envía a Tive</span>
@@ -715,7 +715,7 @@
           {#if t.points.length === 0}
             <p>Sin datos para este sensor</p>
           {:else}
-            <div role="group" aria-label="Elegir sensor">
+            <div role="group" aria-label="Elegir sensor" class="segmented">
               {#each availableSensors() as option}
                 <button
                   aria-pressed={sensor === option.key}
@@ -1066,19 +1066,6 @@
   }
   .ops-card button:hover {
     background: var(--hover);
-  }
-  .lect-card button {
-    min-height: 44px;
-    min-width: 44px;
-    transition: background-color var(--motion-hover) ease-out;
-  }
-  .lect-card button:hover {
-    background: var(--hover);
-  }
-  .lect-card button[aria-pressed='true'] {
-    background: var(--selected, var(--hover));
-    border-color: var(--line2);
-    font-weight: 600;
   }
   .sync-readonly {
     color: var(--muted);

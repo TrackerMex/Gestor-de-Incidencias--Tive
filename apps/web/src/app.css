@@ -182,18 +182,6 @@ td {
   border-radius: var(--radius-panel);
 }
 
-.chip {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-label);
-  padding: 0.25rem 0.75rem;
-  background: var(--panel2);
-  color: var(--text);
-}
-
-.chip[aria-current='true'] {
-  border-color: var(--accent);
-}
-
 .sr {
   position: absolute;
   width: 1px;
@@ -240,8 +228,7 @@ td {
 }
 
 /* Controles comunes de #25 (R16): un tratamiento por tipo de control. */
-.btn,
-.ghost {
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -260,8 +247,7 @@ td {
     border-color var(--motion-hover) ease-out,
     opacity var(--motion-hover) ease-out;
 }
-.btn:hover,
-.ghost:hover {
+.btn:hover {
   background: var(--hover);
 }
 .btn-primary,
@@ -273,7 +259,7 @@ td {
 .btn-primary:hover {
   opacity: 0.9;
 }
-:is(.btn, .ghost, .btn-icon):is(:disabled, [aria-disabled='true']) {
+:is(.btn, .btn-icon):is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -463,11 +449,6 @@ td {
   background: var(--hover);
 }
 
-.nav-btn:hover,
-.ghost:hover {
-  background: var(--hover);
-}
-
 .chk:hover {
   background: var(--hover);
 }
@@ -571,7 +552,7 @@ input::placeholder {
   z-index: 20;
   background: var(--backdrop);
 }
-nav[aria-label='Vistas'] {
+.vistas-nav {
   display: grid;
   gap: var(--space-0-5);
 }
@@ -1001,7 +982,7 @@ main {
 :is(.login-page, .session-dialog) input[aria-invalid='true'] {
   border-color: var(--invalid-border, var(--crit));
 }
-:is(.an-controls, .admin-main, .login-page, .session-dialog) button {
+:is(.an-controls, .admin-main, .login-page, .session-dialog) button:where(:not(.btn, .btn-icon, .segmented > *)) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line2);
   border-radius: var(--radius-control);
@@ -1015,6 +996,47 @@ main {
   border-color: var(--accent);
   color: var(--on-accent);
 }
+/* Grupo segmentado y tarjeta (R16), tras las reglas de formulario para que el catálogo mande. */
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--panel2);
+}
+.segmented > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-label);
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--type-ui) var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-hover) ease-out,
+    color var(--motion-hover) ease-out;
+}
+.segmented > :is(button, a):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.segmented > :is(button, a):is([aria-pressed='true'], [aria-current='true'], [aria-current='page']) {
+  background: var(--selected);
+  color: var(--text);
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
 @media (max-width: 767.98px) {
   :is(.section-header, .wall-status) .wh-pill {
     flex-wrap: wrap;

@@ -193,7 +193,7 @@
 
 <section aria-label="Administración" class="admin-page">
   <header class="admin-header">
-    <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
+    <button class="btn back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
   </header>
 
   {#if view.kind === 'loading'}
