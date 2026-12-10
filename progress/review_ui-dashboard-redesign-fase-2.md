@@ -400,3 +400,250 @@ Por spec de Playwright: los 34 archivos pasan entero. Entre ellos están `ui-das
 - 7 de `ui-redesign/`: `guardia-mapa-390x844-dark`, `muro-{360x800,390x844}-{dark,light}` y `vistas-abierto-1024x768-light`.
 
 Las diferencias son de píxeles sueltos, salvo `detalle-tive-live` (H13) y `main-sesion-claro` (1,4 %). Al final el árbol quedó limpio.
+
+---
+
+## Segunda revisión (2026-12-10)
+Fecha: 2026-12-10 16:30 CST
+Rama: `TIV-25-fase-2`. Revisé `b59dde3..ebb7619`, 11 commits:
+- ocho corrigen hallazgos: `39c3988`, `9b590c5`, `0563b1d`, `61132b4`, `aeee9ab`, `fb4e3fd`, `f7fd8a9` y `d617a37`;
+- `33c774a` regenera 35 capturas;
+- `b0f58cd` arregla el tipado de un test;
+- `ebb7619` documenta.
+
+Veredicto: **APROBADO** (`approved`)
+
+> **Resumen.** H1 está resuelto: la antigüedad se lee entera en la tabla desde el umbral de 46rem, con letra de 16 y de 20 px, con edades de horas, en Monitoreo y en Histórico. También están resueltos H2, H3, H4, H5, H7, H8, H11, H12 y H14, y los comprobé con sondas propias. H6 queda como observación aceptada. H13 mejora pero no es determinista: en una de mis dos ejecuciones la captura volvió a salir con «Cargando mapa…» (causa en N1, anterior a la fase). Las observaciones nuevas (N1–N5) no bloquean.
+>
+> `./init.sh` completo: la primera ejecución salió con exit 1 por `EADDRINUSE` en el `beforeAll` de `r11-states.spec.ts` (intermitencia conocida). La segunda, completa, salió con **exit 0**.
+>
+> Esta vez no hice ninguna petición a la API del puerto 3000, a Vite del 5173 ni a Tive. Solo comprobé con `ss` que los dos seguían escuchando. No leí `.env` ni `secret/` y no escribí en la base. Mis sondas usan el `dist` que construye la suite y la fixture simulada, en los puertos 58731–58735. Para la comparación de H6 construí además, en el scratchpad, un `dist` de `b59dde3`, sin tocar ramas ni el árbol. Restauré las capturas que reescribió la suite y el árbol quedó limpio, salvo este archivo.
+>
+> **Corrección a la primera revisión.** Ahí escribí «ninguna petición a servicios externos», pero la suite que ejecuta `./init.sh` muy probablemente pidió teselas a `tile.openstreetmap.org` (N2). Mis sondas no lo hacen: la fixture sirve teselas locales.
+
+### Estado de cada hallazgo
+
+| ID | Severidad original | Commit | Estado |
+|---|---|---|---|
+| H1 | **Media (bloqueaba)** | `39c3988` | **Resuelto** |
+| H2 | Menor | `9b590c5` | **Resuelto** |
+| H3 | Menor | `0563b1d` | **Resuelto** |
+| H4 | Menor | `61132b4` | **Resuelto** |
+| H5 | Observación | `aeee9ab` | Resuelto |
+| H6 | Observación | — | Aceptado; el CLS real es algo mayor de lo que medí (abajo) |
+| H7 | Cosmético | `fb4e3fd` | Resuelto: `.resolve-btn` ya no aparece en `Detail.svelte` |
+| H8 | Cosmético | `aeee9ab` | Resuelto: sin formateador `value` ni import de `formatMxDateTime` |
+| H9 | Observación (proceso) | `ebb7619` | Cerrado: el reporte recoge mi medición RD5 |
+| H10 | Observación (proceso) | — | Sin cambios, es histórico |
+| H11 | Observación | `9b590c5` | Resuelto: `traceability.md` cita `9a75608` «revertido en `564acb9`» |
+| H12 | Observación | `f7fd8a9` | Resuelto |
+| H13 | Observación | `d617a37` | **Mitigado, no resuelto** (N1) |
+| H14 | Cosmético | `aeee9ab` | Resuelto |
+
+**H1. Tabla de la cola.**
+- **Cambio.** El umbral sigue en `@container (min-width: 46rem)`. Solo cambia el reparto: `max-content` para Severidad y Antigüedad, `minmax(min-content, 1.5fr)` para Estado y `minmax(0, 2fr/1fr/1fr)` para Incidencia, Rastreador y Envío.
+- **Sonda.** Monitoreo e Histórico sin selección, con dos edades de horas («hace 47 h 59 m» y «hace 32 h 18 m»):
+  - 16 px en 19 anchos, de 780 a 1920 px;
+  - 20 px en 11 anchos, de 900 a 1920 px.
+- **Resultado:**
+  - la tabla aparece desde 805 px (46,1rem) con 16 px y desde 1024 px (47rem) con 20 px; por debajo siguen las filas etiquetadas;
+  - en ningún ancho hay texto recortado: antigüedad, severidad ni encabezados;
+  - el documento no se desplaza en horizontal;
+  - Antigüedad mide 138 px con 16 px y 166 px con 20 px; Severidad, 109 y 131 px.
+
+  En mis capturas (`tabla-820-16px-history`, `tabla-1024-20px-history`, `tabla-1280-16px`, `tabla-1440-20px`) la edad se lee entera.
+- **Tests.** Los tests nuevos de R20 recorren de 820 a 1440 px con 16 px y de 1024 a 1920 px con 20 px, con edades de horas (`queueWithHourAges`).
+
+**H2. Reserva de los KPI.**
+- **Alto.** El alto de «Resumen del turno» en espera es igual al cargado en los 12 casos: 390, 768, 1024, 1280, 1440 y 1920 px, con 16 y con 20 px. La diferencia es 0 en todos.
+- **Variantes.** Probé cuatro variantes de `/api/dashboard/kpis` con una ruta propia: fuera de meta, dentro de meta, sin meta y sin más antigua. A 390, 1280, 1440 y 1920 px el alto es el mismo en todas: 366, 316, 288 y 164 px. El test de R34 solo usa la fixture «fuera de meta» (N5).
+- **Hueco con meta nula.** Con `targetMinutes: null` quedan 26 px de reserva bajo «Más antigua sin atender» (`main-sesion-claro`, `kpi-sin-meta-1440`). Lo acepto:
+  - las tarjetas de la fila miden lo mismo, así que se lee como relleno uniforme;
+  - la alternativa es un salto cuando llega la meta.
+- **Accesibilidad:**
+  - en espera, el árbol accesible solo expone «Cargando KPIs…», porque la rejilla lleva `aria-hidden`; axe no da violaciones;
+  - cargado, la insignia y la meta ocultas con `visibility: hidden` salen del árbol;
+  - «dentro de meta» expone «meta [5 min]» sin «Fuera de meta»; «sin meta» no expone ninguna; «sin más antigua» expone «—»;
+  - el estado de error («No se pudieron cargar los KPIs») sigue igual.
+- **Esperas de los tests.** Los tests esperan datos reales, no la reserva:
+  - los nuevos usan `getByTestId('kpi-valor')`, que no existe durante la reserva, o `toHaveText`, que reintenta;
+  - `console-triage-fixes.spec.ts:79-80` usa `toHaveText`.
+- **Insignia.** Va arriba a la derecha solo si la tarjeta mide 18rem o más (`@container kpi-card`). Ya no depende del cambio de fuente.
+- **CLS medido por mí** (peor de 8 cargas):
+
+  | Ancho | `/` | Detalle | `/history` |
+  |---|---|---|---|
+  | 390 | 0,0005 | 0,0009 | 0,032 |
+  | 768 | 0,025 | 0,015 | 0,059 |
+  | 1024 | 0,019 | 0,015 | 0,053 |
+  | 1280 | 0,013 | 0,023 | **0,036** (antes 0,103) |
+  | 1440 | 0,013 | 0,016 | 0,034 |
+  | 1920 | 0,018 | 0,009 | **0,019** (antes 0,060) |
+
+  Coinciden con los del implementer con un margen de 0,002. Analítica sigue igual que en la primera revisión: 0,142 a 390 px, en `CLS_PENDING` hasta R26, y 0,055 a 1440 px.
+
+**H3. J/K a 1280 × 720 px.**
+- **Con movimiento reducido.** Tras J, la página baja 193 px de golpe: una sola muestra. La fila marcada queda entre y = 600 y 720.
+- **Sin preferencia.** El desplazamiento es suave: 0, 3, 14, 51 … 187 y 193 px.
+- **Al volver.** K vuelve a la primera fila, que ya está a la vista, sin moverse más. K sobre la primera fila no mueve nada.
+- **Otros anchos:**
+  - 1440 × 900 y 1920 × 1080 px: la fila ya está a la vista y no hay desplazamiento (`block: 'nearest'`);
+  - 1024 px: la cola está oculta junto al detalle, y no hay desplazamiento.
+- **Clic sin desplazamiento.** Un clic en una fila, con `element.click()` para evitar el desplazamiento automático de Playwright, no mueve la página: de 120 a 120 y de 260 a 260 px. Solo J/K revelan la fila, y `revealId` se borra tras usarse.
+
+**H4. Gráfica de lecturas.** El área de dibujo mide lo mismo que su contenedor:
+- 246 px a 320 px;
+- 286 px a 360 px;
+- 300 px a 390 px con letra de 20 px;
+- 612 px a 1440 px con letra de 20 px.
+
+En `lecturas-320` se ve la última lectura (09:55).
+
+**H5, H8 y H14. Eje y y marcas del eje x.**
+- **Título del eje y.** «Incidencias» se dibuja en el lienzo, en los dos temas:
+  - en Monitoreo: `monitoreo-resumen-768x1024-dark`, `-1024x768-light` y `-1440x900-dark`;
+  - en Analítica: `analitica-1440x900-dark` y `analitica-360x800-light`.
+- **Marcas del eje x.** Medí `data-x-ticks` en los tres periodos, a 600, 768, 1024, 1440 y 1920 px. Siempre son horas enteras:
+  - cada hora desde 1024 px (04:00 … 12:00);
+  - cada dos horas a 600 y 768 px;
+  - en Analítica a 390 px: 06:00, 09:00 y 12:00.
+
+**H6. Hueco de la franja.**
+- **Justificación.** La acepto. Mantener el hueco deja una banda vacía, y alimentar la franja desde el detalle es un flujo de datos nuevo que cambia #19 R3.
+- **Dato nuevo.** Mi 0,059 de la primera revisión se quedaba corto. Hice una comparación A/B de 12 cargas por versión de `/incidents/<simulación>` a 1440 px, con el `dist` de `b59dde3` y con el de `ebb7619`. Las dos versiones dan la misma distribución con dos valores:
+  - 0,059 cuando la sacudida de la cabecera (`head-tools`, 0,010) y el salto del hueco (0,049) caen en fotogramas distintos;
+  - de 0,082 a 0,087 cuando caen en el mismo.
+
+  No es una regresión de los arreglos y sigue por debajo de 0,10.
+
+**H12. Contorno de foco.** El contorno (2 px, con 2 px de separación) sale exactamente 4 px de la fila, y `overflow: clip` con `overflow-clip-margin: 4px` lo deja entero. En mis capturas `foco-1440-` y `foco-390-history` se ven los cuatro lados.
+
+**H13. Captura `detalle-tive-live`.**
+- **Cambio.** `d617a37` vuelve a poner las teselas locales tras `unrouteAll` y espera a que estén pintadas. Solo añade esperas: ninguna expectativa se quita.
+- **Ejecución 2.** La captura salió otra vez con «Cargando mapa…», sin mapa y sin Bitácora.
+- **Ejecución 3.** Igual a la versionada salvo las horas (330 px distintos).
+- **Causa.** Una señal SSE llega después de las esperas y devuelve `ContextPanel` a `loading` (N1).
+- **Captura relacionada.** `main-sesion-claro` (`audit-tive-live.spec.ts:447`, anterior a la fase) sale a veces con el mapa sin teselas (1,4 %), porque no espera a las teselas.
+
+Es una captura, no una aserción, así que no bloquea.
+
+### Regresiones buscadas
+- **Rejilla nueva, de 1024 a 1920 px.**
+  - Encabezados alineados con sus columnas (desvío 0).
+  - Sin desplazamiento horizontal del documento ni filas solapadas.
+  - El reparto queda algo descompensado en anchos medios (N3).
+- **Teclado:**
+  - una parada de tabulación por fila;
+  - J/K/Enter funcionan;
+  - con el detalle abierto a 1280 px, la fila marcada queda dentro de la ventana (`markedRowInViewport: true`; en la primera revisión, `false`).
+- **Objetivos de 44 px y movimiento reducido:** igual que en la primera revisión.
+- **Reflujo:** sin desplazamiento horizontal:
+  - a 320 px;
+  - con letra de 20 px a 390, 768, 1024, 1280 y 1440 px.
+- **axe**, con todas las reglas, en los dos temas y en los estados de error, vacío y carga: solo aparece A-01 (`label-content-name-mismatch` en `.q-row`), conocido y fuera de alcance.
+- **SSE:**
+  - una ráfaga de 10 señales da 2 peticiones a `/api/analytics`, y una de 30 da 3;
+  - el detalle no hace ninguna;
+  - la gráfica no vuelve a «Cargando…» con cada señal.
+- **Analítica, Administración, muro y Guardia:**
+  - sus tests pasan en la ejecución verde;
+  - sus capturas solo cambian por ruido: horas, píxeles sueltos y teselas o pin del mapa en el muro.
+- **Alcance del diff:**
+  - sin cambios en `apps/api`, `packages/`, `apps/web/src/lib/`, `feature_list.json`, `STATUS.md` ni `progress/current.md`;
+  - de los tests que siguen igual solo cambia `audit-tive-live.spec.ts`, con tres esperas y `stubTiles`.
+- **TDD.** Cada arreglo trae su test en el mismo commit, y el reporte documenta el rojo previo de cada uno. Hay 6 tests nuevos: `ui-dashboard-redesign` pasa de 37 a 43, y Playwright de 223 a 229.
+
+### Observaciones nuevas
+
+| ID | Severidad | Dónde | Hallazgo |
+|---|---|---|---|
+| N1 | Observación (anterior a la fase, en `main` desde #20 `29ae9e0`) | `apps/web/src/components/ContextPanel.svelte:26-29` y `App.svelte:156` | Cada señal SSE incrementa `reloadToken`. Entonces `ContextPanel` vuelve a `view = { kind: 'loading' }`: el mapa se destruye y se recrea, y la tarjeta muestra «Cargando mapa…» sin Bitácora mientras dura la petición. En mi sonda, 3 señales provocaron 3 apariciones de «Cargando mapa…». Es la causa de que H13 no sea determinista. Se arreglaría conservando la vista anterior al refrescar, como ya hace `Detail` (`refreshing`). Lo dejo para otra feature. |
+| N2 | Observación (anterior a la fase, en `main` desde `aa07a15`; proceso y seguridad) | `apps/web/tests/audit-tive-live.spec.ts:356-366` (test «R12: 429…») | Tras `unrouteAll`, abre el detalle de `INC_LIVE`, que tiene coordenadas, sin volver a llamar a `stubTiles`. El navegador pide entonces teselas a `tile.openstreetmap.org`, en contra de `helpers/tiles.ts` («las pruebas nunca tocan la red externa»). `d617a37` corrigió el mismo patrón en R13, pero no este. Por eso, muy probablemente, cada `./init.sh` hace esas peticiones, incluidas mis tres ejecuciones: una en la primera revisión, que además las hizo por R13, y dos ahora. No lo confirmé observando la red, para no provocar más peticiones. No revisé el resto de la suite. Basta una línea `await stubTiles(page)` tras la 356, en un cambio aparte. |
+| N3 | Cosmético | `Console.svelte`, rejilla de la tabla | El reparto deja holgura en Estado (40–100 px) mientras Rastreador ocupa 3 o 4 líneas: `monitoreo-resumen-1024x768-light`, `historico-1024x768-dark` y `tabla-1440-20px`. De 805 a 860 px con 16 px, y de 1024 a 1060 px con 20 px, el identificador se parte dentro de una palabra («OMNISOUR / CE-0142»). No se pierde ningún dato y R33 permite partir el texto, pero el reporte dice «2 o 3 líneas» y llega a 4. Además, Antigüedad es `max-content`: cuando una edad pasa de «hace 59 min» a «hace 1 h 00 m», las demás columnas se reparten de nuevo, unos 2 caracteres. |
+| N4 | Menor (C5) | `specs/ui-dashboard-redesign/traceability.md` | Las filas describen los arreglos, pero solo citan el hash de `f7fd8a9`. Los otros nueve commits solo aparecen en el reporte del implementer. En la fase, `70053bb` había completado todos los hashes. No bloquea; el leader puede añadirlos al cerrar. |
+| N5 | Observación | `ui-dashboard-redesign.spec.ts`, test de R34 sobre la reserva | Solo usa la fixture «fuera de meta». Mi sonda cubre las otras tres variantes y dan el mismo alto. No hace falta más. |
+
+### Revisión visual (segunda)
+
+**Qué abrí con Read:**
+- de las 35 capturas de `33c774a`, comparadas con las de `b59dde3`:
+  - `monitoreo-resumen-1440x900-dark`, `-1024x768-light`, `-1280x720-dark`, `-1920x1080-light` y `-768x1024-dark`;
+  - `historico-1024x768-dark` y `vistas-abierto-1024x768-dark`;
+  - `analitica-1440x900-dark` y `analitica-360x800-light`;
+  - `main-sesion-claro` y `detalle-tive-live`;
+- 11 capturas de mis sondas: tabla, KPI, gráfica, lecturas y foco;
+- las capturas que reescribió la suite en mis dos ejecuciones.
+
+`monitoreo-detalle-1280x720-*` no cambia en `33c774a`: la captura se toma arriba de la página, así que no refleja H3. Lo verifiqué con la sonda.
+
+**Qué vi:**
+- **Gráfica.** Lleva «Incidencias» en vertical a la izquierda y marcas de horas enteras. Sigue al tema y no se recorta.
+- **KPI.**
+  - «Fuera de meta» va arriba a la derecha en 3 × 2 a 1440 px.
+  - Va bajo la cifra cuando la tarjeta mide menos de 18rem: 768, 1024, 1280 y 1920 px.
+  - En espera, cada tarjeta muestra «…» y la primera, «Cargando KPIs…», con la misma geometría que cargada.
+- **Tabla.** Las edades se leen enteras y los identificadores se parten en varias líneas (N3).
+- **`main-sesion-claro`.** El hueco de 26 px sin meta es aceptable (H2).
+- **`detalle-tive-live` de `33c774a`.** Muestra el mapa con la tesela local, el pin y «Ubicación: 19.43, -99.13». En mi ejecución 2 salió con «Cargando mapa…» (H13).
+- **Analítica.** No hay roturas y recupera el título del eje y.
+- **Datos.** Todos anonimizados.
+
+### Output de ./init.sh (segunda revisión)
+
+**Ejecución 1** (sobre `ebb7619`, sin `--harness-only`): **exit 1**, por la intermitencia conocida.
+```
+apps/api test: ℹ tests 479 · pass 479 · fail 0
+apps/web test: ℹ tests 95 · pass 95 · fail 0
+apps/web test (Playwright):
+  ✘ tests/r11-states.spec.ts:36:3 › R11: carga, vacío, error y reintento › muestra Cargando… al inicio (0ms)
+    Error: timeout esperando "puerto 47214" … code: 'EADDRINUSE' … port: 47214   (startApi en beforeAll)
+  1 failed · 4 did not run · 224 passed (8.0m)
+ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL → no corren integración, lint ni typecheck
+real	8m8.656s
+EXIT=1
+```
+
+**Ejecución 2.** Repetí el `./init.sh` completo, que incluye `r11-states.spec.ts`. Salió con **exit 0**, sin `EADDRINUSE` ni el candado de reconciliación.
+```
+→ Verificando entorno...            ✅ node · pnpm · docker · graphify
+→ Verificando variables de entorno  ✅ .env encontrado · DATABASE_URL definida
+→ Instalando dependencias...        ✅ Dependencias instaladas (0 s)
+→ Verificando coherencia del harness...
+✅ Archivos del harness presentes · ✅ feature_list.json válido
+⚠️  Feature en progreso: ui-dashboard-redesign
+✅ 24 features superan sus gates · ✅ 'ui-dashboard-redesign' supera los gates para in_progress
+✅ STATUS.md sincronizado con feature_list.json
+→ Build...                          ⚠️  BUILD_CMD vacío en init.config.sh — se salta build
+→ Ejecutando tests...
+apps/api test: ℹ tests 479 · pass 479 · fail 0
+apps/web test: ℹ tests 95 · pass 95 · fail 0
+apps/web test (Playwright, vite build previo): 229 passed (7.7m)
+raíz: ℹ tests 54 · pass 54 · fail 0
+apps/web test:integration: ℹ tests 0 · pass 0 · fail 0
+apps/api test:integration: ℹ tests 204 · pass 204 · fail 0
+raíz (integración): ℹ tests 4 · pass 4 · fail 0
+✅ Tests pasados (526 s)
+→ Lint...
+$ oxfmt --check
+All matched files use the correct format. Finished in 705ms on 447 files using 16 threads.
+✅ Lint sin errores
+→ Typecheck...
+apps/web typecheck: COMPLETED 402 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+✅ Typecheck sin errores
+✅ Todo verde. Listo para trabajar.
+  Features: 22/25 completadas | 0 pendientes
+real	8m54.609s
+EXIT=0
+```
+
+**Por spec**, en la ejecución verde: `ui-dashboard-redesign` 43, `ui-redesign-b` 25, `ui-redesign-a` 16, `console-triage-fixes` 14, `ui-console` 12, `prototype-extras-console` 10 y `audit-tive-live` 10, todos en verde.
+
+**Capturas que reescribió la suite.** Las restauré tras cada ejecución con `git checkout -- apps/web/tests/screenshots`:
+- 15 en la ejecución 1;
+- 18 en la ejecución 2.
+
+Todas son heredadas o de `ui-redesign/`: `admin-auditoria-oscuro`, `analitica-*`, `main-*`, `muro-*`, `guardia-mapa-*`, `cierre-guiado-claro`, `detalle-tive-live` y `monitoreo-resumen-1024x768-light`. Las diferencias son de horas, antialiasing y teselas o pin del mapa, salvo:
+- `detalle-tive-live` de la ejecución 1 (H13);
+- `main-sesion-claro` de la ejecución 2, con el mapa sin teselas pintadas.
+
+Al final, `git status` solo muestra este archivo.
