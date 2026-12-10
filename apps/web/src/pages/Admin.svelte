@@ -500,6 +500,14 @@
     padding: var(--space-3);
     border-radius: var(--radius-control);
   }
+  /* En modo tabla, el tipo de Tive y «Editar» no se parten a mitad de palabra (R33). */
+  @container (width > 37rem) {
+    .catalog-table .admin-code,
+    .catalog-table td button {
+      overflow-wrap: normal;
+      white-space: nowrap;
+    }
+  }
   .catalog-table label {
     display: grid;
     gap: var(--space-1);

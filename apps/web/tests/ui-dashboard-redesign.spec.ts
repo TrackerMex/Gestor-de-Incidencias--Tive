@@ -1119,6 +1119,24 @@ test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px
   }
 });
 
+test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipos de alerta a 1440 y 1024 px', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    await open(page, '/admin', { width, height, role: 'admin' });
+    await page
+      .getByRole('navigation', { name: 'Secciones de administración' })
+      .getByRole('link', { name: /Catálogo de severidad/ })
+      .click();
+    await expect(page.getByRole('button', { name: 'Editar' }).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await brokenTexts(page, '.catalog-table .admin-code, .catalog-table td button'), `${width}`).toEqual([]);
+  }
+});
+
 /**
  * CLS de #20 (build de 65e4a2b con esta fixture; el mayor de 3 cargas, y de 12 en Histórico a 390 y el detalle
  * a 1440, donde varía) en las pantallas que aún superan 0,10 tras la fase 1.
