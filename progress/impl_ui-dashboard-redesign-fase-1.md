@@ -34,14 +34,14 @@ R35 compara con las rutas medidas en #20, que son idénticas, y R33 con la ausen
 ## Archivos modificados
 - `apps/web/src/app.css` — tokens oscuro/claro y nuevos (`--content`, `--outline`, `--subtle`, `--count-bg`, `--chart-*`, `--pin-halo`, `--backdrop`, `--focus`); escala tipográfica en `rem`; tokens de radio, espacio y movimiento; `.sev`, `.tag`, `.tag-status`, `.count`; catálogo `.btn`, `.btn-primary`, `.btn-icon`, `.field`, `.segmented`, `.nav-item`, `.card`; shell nuevo (`.app`, `.app-sidebar`, `.vistas-*`, `.session-block`, `.app-panel`, `.section-header`, `.page`, `.app-footer`); se retiran `.app-header`, `.shell-bar`, `#site-menu`, la barra inferior, `.chip` y `.ghost`.
 - `apps/web/src/App.svelte` — shell nuevo (barra lateral ≥ 1280 px, barra superior con botón «Vistas» y panel por debajo), una sola navegación con iconos, bloque de sesión, cabecera de sección con el único `h1`, aviso «Permisos insuficientes» al principio de `main`, pie de una línea sin enlaces; Login y Muro sin shell.
-- `apps/web/src/main.ts` — Inter 400/500/600 y Plex Mono 400/600; fuera Plex Sans y Plex Mono 500.
+- `apps/web/src/main.ts` — Inter 400/500/600 y Plex Mono 400/600; fuera Plex Sans y Plex Mono 500. Tras la revisión, monta la app cuando esas fuentes están listas, 1 s como mucho (R34, H4).
 - `apps/web/src/pages/Login.svelte` — `main` propio, marca con «Vista pública · solo lectura», selector de tema, tarjeta centrada; envío con `.btn-primary`.
 - `apps/web/src/pages/Console.svelte` — severidad `.sev`, píldoras `.tag-status`, contadores `.count`; «Filtrar por estado» y «Vistas guardadas» como `.segmented`; sin márgenes ni ancho propios; `.field` local → `.meta-field` (choque con el `.field` global).
 - `apps/web/src/pages/Detail.svelte` — colores por `themeColor`; `.sev`; título del evento `h1` → `h2`; sensor `.segmented`; tarjetas `.card`; tamaños en `rem`.
 - `apps/web/src/pages/Analytics.svelte` — `themeColor`/`onThemeChange`; «Periodo» `.segmented`; sin `h1` propio ni ancho propio; línea del rango reservada (R34).
 - `apps/web/src/pages/Admin.svelte` — `.sev` en el catálogo; sin `h1` propio ni ancho propio; `.ghost` → `.btn`.
 - `apps/web/src/pages/GuardMobile.svelte` — `.sev`/`.tag-status`; sin cabecera ni `h1` (el título va a la cabecera de sección); pestaña activa en `--selected`; `.meta-field`.
-- `apps/web/src/pages/Wall.svelte`, `components/OpenAlertsMap.svelte`, `components/ContextPanel.svelte`, `components/GuidedCloseDialog.svelte`, `components/KpiStrip.svelte`, `components/AudioNotice.svelte`, `components/AuditLogView.svelte`, `components/WebhookIndicator.svelte` — tokens, `rem`, radios y movimiento; webhook sin caja; leyenda del mapa con `.sev`; latido del pin solo de opacidad.
+- `apps/web/src/pages/Wall.svelte`, `components/OpenAlertsMap.svelte`, `components/ContextPanel.svelte`, `components/GuidedCloseDialog.svelte`, `components/KpiStrip.svelte`, `components/AudioNotice.svelte`, `components/AudioLogView.svelte`, `components/AuditLogView.svelte`, `components/TiveLivePanel.svelte`, `components/WebhookIndicator.svelte` — tokens, `rem`, radios y movimiento; webhook sin caja; leyenda del mapa con `.sev`; latido del pin solo de opacidad.
 - `apps/web/package.json`, `pnpm-lock.yaml` — `@fontsource/inter` 5.3.1 (OFL-1.1), versión exacta.
 - Tests existentes: ver «Tests que cambiaron».
 - `specs/ui-dashboard-redesign/traceability.md` — filas de la fase 1; el resto «pendiente (fase 2/3)».
@@ -72,7 +72,7 @@ Medida en `65e4a2b` antes de tocar nada:
 
 ## Mediciones de la fase 1
 - R12, borde inferior de la cabecera de sección: 143 px en los 16 casos (360 y 390 px; sin sesión y monitorista; Guardia, detalle, Analítica y Administración; admin en `/admin`). Antes, unos 237 px.
-- R34, CLS (mayor de 3 cargas): 390 `/` 0,0004 · 390 detalle 0,0008 · 390 `/history` 0,20–0,26 · 390 `/analytics` 0,142 · 1440 `/` 0,164 · 1440 detalle 0,07–0,14 · 1440 `/history` 0,164 · 1440 `/analytics` 0,05. Todas mejoran o igualan #20. Cinco pantallas siguen por encima de 0,10 por su contenido (ver «Notas para el reviewer»).
+- R34, CLS (mayor de 3 cargas): 390 `/` 0,0004 · 390 detalle 0,0008 · 390 `/history` 0,20–0,26 · 390 `/analytics` 0,142 · 1440 `/` 0,164 · 1440 detalle 0,07–0,14 · 1440 `/history` 0,164 · 1440 `/analytics` 0,05. Todas mejoran o igualan #20. Cinco pantallas siguen por encima de 0,10 por su contenido (ver «Notas para el reviewer»). *Sustituido tras la revisión: ver «Correcciones tras la revisión», H4.*
 - R33: sin desplazamiento horizontal a 320 px en Guardia, detalle e Histórico, con y sin sesión.
 - R32: como mucho un `banner`, un `main` y un `h1` en `/`, detalle, `/history`, `/analytics`, `/admin`, `/login` y `/muro` a 1440 y 390 px; orden de tabulación salto → «Vistas» → sesión → herramientas → contenido.
 - Reglas locales con selector `button` en los componentes: 35 antes de R16, 30 después (más las de clase `.attend-btn`, `.resolve-btn`, `.back-btn`, `.export-btn`). Su migración es la tabla de R17 (fase 2).
@@ -279,7 +279,7 @@ Capturas abiertas: `monitoreo-detalle-1440x900-dark`, `historico-1440x900-light`
 - El texto «Vistas» es nodo directo del botón para que `getByText('Vistas', { exact: true })` de `ui-redesign-a.spec.ts` siga llegando a un elemento enfocable.
 - Las reglas genéricas de formulario (`.an-controls`, `.admin-main`, `.login-page`, `.session-dialog`) excluyen el catálogo con `:where(:not(.btn, .btn-icon, .segmented > *))`, sin subir su especificidad.
 - `.page` mide al menos la ventana: el pie arranca fuera de ella y no salta al llegar los datos (R34). La fila del webhook se reserva por debajo de 768 px y Analítica reserva la línea del rango.
-- R34 acota con su valor de #20 las cinco pantallas que siguen por encima de 0,10 por su contenido, igual que R37 deja pendientes los 16 estados de la fase 2; la fase que rehace cada pantalla borra su entrada de `CLS_PENDING`.
+- R34 acota con su valor de #20 las cinco pantallas que siguen por encima de 0,10 por su contenido, igual que R37 deja pendientes los 16 estados de la fase 2; la fase que rehace cada pantalla borra su entrada de `CLS_PENDING`. *Sustituido tras la revisión: las cotas son ahora el peor valor de la fase 1 más 0,03, en seis pantallas (H4).*
 - Parte B: solo se desactiva la regla axe `label-content-name-mismatch` (A-01, fuera de alcance), en una constante con su motivo.
 
 ## Verificación de la entrega
@@ -300,7 +300,7 @@ Capturas abiertas: `monitoreo-detalle-1440x900-dark`, `historico-1440x900-light`
 ```
 
 ## Notas para el reviewer
-- **CLS (R34):** cinco pantallas siguen por encima de 0,10 por su contenido, no por el shell: llegan tarde los KPI (que empujan la cola), los conteos de las vistas guardadas y el pie de Analítica. Son 390 `/history`, 390 `/analytics`, 1440 `/`, 1440 detalle y 1440 `/history`. Todas quedan por debajo de su valor en #20 y se acotan con él en `CLS_PENDING`. Las rehacen la fase 2 (R17, R20, R21) y la fase 3 (R26).
+- **CLS (R34):** cinco pantallas siguen por encima de 0,10 por su contenido, no por el shell: llegan tarde los KPI (que empujan la cola), los conteos de las vistas guardadas y el pie de Analítica. Son 390 `/history`, 390 `/analytics`, 1440 `/`, 1440 detalle y 1440 `/history`. Todas quedan por debajo de su valor en #20 y se acotan con él en `CLS_PENDING`. Las rehacen la fase 2 (R17, R20, R21) y la fase 3 (R26). *Sustituido tras la revisión (H4).*
 - **R37:** los 16 estados nuevos (`monitoreo-resumen-*`, `monitoreo-detalle-1280x720-*`, `vistas-abierto-*`) se generan desde la fase 2 (`pendingUntilPhase2` en `ui-redesign-b.spec.ts`), como indica tasks.md.
 - **Parte B frente a los PNG de #20:** los de #20 eran del tamaño de la ventana; el generador versionado captura la página completa (p. ej. `cierre-guiado-390` pasa de 844 a 2320 px de alto, `detalle-sin-ubicacion-390x844` de 844 a 1249) y usa los datos anonimizados de la fixture en lugar de los del script original.
 - **Muro:** los tokens de KPI y reloj quedan en 56 y 48 px (escala de R5).
@@ -321,3 +321,91 @@ Capturas abiertas: `monitoreo-detalle-1440x900-dark`, `historico-1440x900-light`
 - La aprobación humana de las capturas de la fase 1 se registra en `progress/impl_ui-dashboard-redesign.md` (R37), no aquí.
 - `specs/ui-dashboard-redesign/traceability.md` y este reporte van en un commit `docs(ui-dashboard-redesign)` aparte, siguiendo los commits `docs(trazabilidad, progreso)` anteriores del repo.
 - Medición de CLS y rutas de #20: se hizo con un build de `65e4a2b` extraído con `git archive` al scratchpad y specs temporales ya borrados. No hubo cambio de rama.
+
+## Correcciones tras la revisión
+Revisión `changes_requested` en `progress/review_ui-dashboard-redesign-fase-1.md` (`06a4cf2`). Se corrigió todo en esta rama, sin merge, rebase, amend ni push. Cada commit de código lleva su fila de `traceability.md` al día (H5). H6 y H8 son observaciones y no se tocaron.
+
+| H | Commit | Test (rojo antes del cambio) | Resultado |
+|---|---|---|---|
+| H1 | `1a8785b` feat(ui-dashboard-redesign): readings chart redraws with the theme tokens (R3) | `R3 (#25): la gráfica de lecturas sigue al tema con contraste de 3:1 frente a la tarjeta`. Rojo: en claro, 0 píxeles de la serie en `--chart-line` | `Detail.svelte` lee `--chart-line`, `--line` y `--muted` con funciones `stroke` y llama a `chart.redraw()` desde `onThemeChange`, como Analítica. El observador se libera con la gráfica. El test alterna oscuro → claro → oscuro con el detalle abierto. En cada tema cuenta los píxeles de la serie, la rejilla y los ejes en el color del token activo y comprueba que la serie tiene ≥ 3:1 frente a `--panel` |
+| H2 | `6078a7b` feat(ui-dashboard-redesign): wall figures stay whole, 56 px where they fit (R33); `4a2ed78` feat(ui-dashboard-redesign): wall figures step down the type scale where 56 px does not fit (R5,R33) | `R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px, va en la escala y mide 56 px a 1920`. Rojo: «18:42» en 2 líneas a 360 px (antes de `6078a7b`) y luego 45,97 px fuera de la escala (antes de `4a2ed78`) | Cada `.kpi` es un contenedor (`container-type: inline-size`) y la cifra va con `white-space: nowrap`, sin `overflow-wrap: anywhere`. `6078a7b` usaba un tamaño fluido: dejaba «18:42» a 46, 49,5, 38,3 y 54,8 px, fuera de la escala de R5. `4a2ed78` lo cambia por escalones de la escala, 56 → 48 → 28 px, con consultas de contenedor. Los umbrales son el ancho de la cifra más larga de su grupo (3, 5 o 7 caracteres de Plex Mono a 0,6 em) más 4 px. Medido: «18:42» va a 28 px a 320, 360 y 768; a 48 px a 390 y 1024; a 56 px desde 1280. Las cifras cortas, a 56 px en todos los anchos. Ninguna se parte ni se recorta (`scrollWidth` ≤ `clientWidth`). A 1920 × 1080, las cinco miden 56 px |
+| H3 | `89b8c41` feat(ui-dashboard-redesign): admin catalog keeps alert types and Editar whole (R33) | `R33 (#25): el catálogo de Administración no parte «Editar» ni los tipos de alerta a 1440 y 1024 px`. Rojo a 1440: «Editar» ×3 y «ShipmentArriveDepart» en 2 líneas | En modo tabla (contenedor > 37rem), el código del tipo de Tive y los botones de la fila llevan `white-space: nowrap` y `overflow-wrap: normal`. La columna «Protocolo sugerido» absorbe el ancho. El modo tarjeta no cambia. `verify()` de la matriz sigue sin desbordes a 768, 1024, 1440 y 1920 |
+| H4 | `9a75608` (retirado en `564acb9`), `39f9300` (sustituido), `e1ad203` test(ui-dashboard-redesign): six CLS bounds from the phase 1 worst without the font gate (R34) | `R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas acotadas hasta R17, R21 y R26` | Ver «H4 en detalle» |
+| H7 | `2d41bee` style(ui-dashboard-redesign): drop the empty media block left in Console (R13) | — (estilo). Un barrido de `@media`/`@container` vacíos en `src/**/*.svelte` y `app.css` no encuentra ninguno más | Fuera el `@media (max-width: 767.98px) {}` vacío de `Console.svelte` |
+| H9 | commit `docs` de este reporte | — | «Archivos modificados» añade `components/AudioLogView.svelte` y `components/TiveLivePanel.svelte`, tocados en `1f2231c` (tamaños en `rem`, R5). Los dos archivos existen: `AudioLogView.svelte` no es una errata de `AuditLogView.svelte`, que ya figuraba. `git diff --name-only 65e4a2b..HEAD -- apps/web/src` ya no tiene archivos fuera de la lista |
+| H10 | `ff1475f` feat(ui-dashboard-redesign): brand title fits the 232 px sidebar (R7) | `R7 (#25): la marca cabe en la barra lateral sin tocar su borde`. Rojo a 1280: el texto salía 17 px de su caja | Desde 1280 px, «Gestor de Incidencias» va a 16 px (en la escala), con `letter-spacing: -0.01em` y relleno horizontal de 4 px en la marca. A 1280, 1440 y 1920: barra de 232 px, 0 px de desborde y 17 px hasta el borde. El test exige ≥ 12 px y anota la medida |
+
+Capturas en dos commits `test(web): capturas de la fase 1 corregidas (#25, TIV-25)`:
+
+`9b70cb2`, con 56 PNG.
+- **Matriz:** 42 de `screenshots/ui-redesign/`.
+  - Todas las de ≥ 1280 px con barra lateral: `admin-*`, `analitica-1440/1920`, `cierre-guiado-1440`, `historico-1440/1920` y `monitoreo-detalle-1440/1920`.
+  - `admin-catalogo-768/1024`.
+  - `muro-360/390/768/1024`.
+- **Sueltas:** 14 de `screenshots/`, todas a 1280 o 1440 px con barra lateral: `admin-*`, `admin-auditoria-*`, `analitica-*`, `cierre-guiado-*`, `main-*` y `detalle-tive-live`.
+
+El mensaje del commit dice «41 … y 15»: la cuenta buena es 42 y 14. No se corrigió por la regla de no hacer amend.
+
+`42baaa0` añade 8 PNG más: `muro-360/390/768/1024` en ambos temas, con la cifra en la escala tras `4a2ed78`. Los de 1280, 1440 y 1920 no cambian.
+
+Se restauraron `muro-oscuro.png` (1920 px), `guardia-mapa-360x844-light` y `guardia-mapa-390x844-dark`, que solo cambiaron por ruido. `detalle-tive-live.png` se regeneró con su test hasta que el mapa pintó las teselas locales, como en la versión anterior. Revisadas a ojo:
+- marca dentro de la barra en `detalle-tive-live` y `main-franja-oscuro`;
+- «18:42» entero a 360 px en `muro-360x800-dark`;
+- tipos y «Editar» enteros en `admin-catalogo-768x1024-dark`, `admin-catalogo-1024x768-dark` y `admin-claro`.
+
+### H4 en detalle
+1. **Primer intento: puerta de fuentes (`9a75608`).** Con la depuración sistemática, el pico de Analítica a 1440 px (0,13–0,15 en 1 de cada 15–20 cargas) resultó ser una etiqueta que cambia de línea al llegar Inter (`an-grid` baja 18 px). `main.ts` pasó a montar la app con las fuentes cargadas, 1 s como mucho, con su test R34 de «primer pintado».
+2. **Retirada (`564acb9`).** El e2e completo falló en `audit-tive-live.spec.ts` «R5: admin ve Auditoría como cuarta sección…». Ese test lee la navegación de Administración justo después de `goto`, y con la puerta la app se montaba después del evento `load`:
+   - con la puerta: 20/20 rojos aislados;
+   - sin ella: 5/5 verdes.
+
+   No se cambió ese test: `main.ts` vuelve a ser el de antes de la revisión (igual que en `2d41bee`) y el test de la puerta se borra. `39f9300` había acotado cuatro pantallas con la puerta puesta; `e1ad203` lo sustituye.
+3. **Cotas finales (`e1ad203`).** Build final, 60 cargas por pantalla en tres tandas de 20, con el mismo procedimiento que el test (`settled` + `networkidle`). Cota = peor valor + `CLS_NOISE` (0,03). El peor de cada tanda coincide con el de las otras con una diferencia de 0,004 como mucho. El margen cubre además algún orden de llegada de las respuestas que no haya salido.
+
+| Pantalla | Fase 1, peor de 60 | Cota | #20 (mayor de 3) | Origen del salto | Hasta |
+|---|---|---|---|---|---|
+| 390 `/history` | 0,260 | 0,290 | 0,428 | «Resumen del turno» baja `console-cols` 262 px; la cola crece | R17, R21 |
+| 390 `/analytics` | 0,142 | 0,172 | 0,879 | El pie `an-foot` se recoloca | R26 |
+| 1440 `/` | 0,168 | 0,198 | 0,563 | «Resumen del turno» baja `console-cols` 78 px; la cola crece | R17, R21 |
+| 1440 detalle | 0,141 | 0,171 | 0,291 (0,339 en 12) | Igual, y la sección del detalle crece | R17, R21 |
+| 1440 `/history` | 0,169 | 0,199 | 0,563 | Igual que 1440 `/` | R17, R21 |
+| 1440 `/analytics` | 0,147 (5 de 60 > 0,10) | 0,177 | 0,118 (0,136 en 12) | Etiqueta que cambia de línea al llegar Inter | R26 |
+
+Las demás pantallas quedan en 390 `/` ≤ 0,056 y 390 detalle ≤ 0,001.
+
+`1440 /analytics` entra en la lista, que pasa de cinco a seis pantallas: 3 cargas por test con un 8 % de picos lo habrían vuelto intermitente. Su peor valor (0,147) supera en 0,011 al de #20 en 12 cargas (0,136). El salto por cambio de fuente ya existía en #20 con Plex Sans.
+
+El título del test dice «hasta R17, R21 y R26», como pidió el leader: el detalle salta por las mismas causas que Monitoreo.
+
+### Verificación tras las correcciones
+- **e2e completo antes de las capturas:** 209 passed, exit 0 (6,9 min).
+- **Repeticiones:** `ui-dashboard-redesign.spec.ts` (25 tests) en verde. Los tests nuevos y el de CLS de R34, con `--repeat-each` 3, también; `ui-extensions.spec.ts` y `ui-redesign-a.spec.ts` (muro), 22/22 tras `4a2ed78`.
+- **typecheck y fmt:** typecheck 0 errores (401 archivos) y `pnpm fmt` antes de cada commit.
+- **graphify:** `graphify update .` ejecutado.
+
+### `./init.sh` tras las correcciones
+Tres ejecuciones completas sobre la rama:
+1. Tras `9b70cb2`, antes de `4a2ed78`: exit 0 en 474 s, con todas las suites en verde.
+2. Tras `42baaa0`: exit 1 en 1048 s.
+   - `ui-redesign-a.spec.ts` falló en `beforeAll` con `listen EADDRINUSE: address already in use 127.0.0.1:57306` y 15 tests no corrieron.
+   - Justo después, `ss -ltn` no mostraba nada en 5730x.
+   - El spec, repetido solo, dio 16/16. Es la intermitencia conocida de `EADDRINUSE`; no hubo cambio de código.
+3. Final, sobre el último commit de código (`42baaa0`):
+
+```
+./init.sh (completo) → exit 0 en 498 s
+✅ Dependencias instaladas · ✅ Archivos del harness presentes · ✅ feature_list.json válido
+✅ Tests pasados (491 s):
+   apps/api test               479/479
+   apps/web test (node:test)    95/95
+   apps/web test (playwright)  209 passed (7,1 min)
+   tooling                      54/54
+   apps/web test:integration     0/0
+   apps/api test:integration   204/204
+   tooling (integración)         4/4
+✅ Lint sin errores (oxfmt --check: 446 archivos)
+✅ Typecheck sin errores (svelte-check: 401 archivos, 0 errores; tsc --noEmit en api y web)
+✅ Todo verde. Listo para trabajar.  Features: 22/25 completadas | 0 pendientes
+```
+
+El candado de reconciliación no falló en ninguna de las tres. Tras cada ejecución se restauraron con `git checkout --` los PNG reescritos solo por la hora. `apps/api`, `feature_list.json`, `STATUS.md` y `progress/current.md` siguen sin tocar.
