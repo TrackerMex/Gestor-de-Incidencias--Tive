@@ -1515,6 +1515,68 @@ test('R21 (#25): «Sin incidencias» en un recuadro de borde discontinuo', async
   expect(style).toEqual(['dashed', 'dashed', 'dashed', 'dashed', '10px']);
 });
 
+/** Fondo, sombra y relleno izquierdo de una fila, y posición de su primera celda (R22). */
+async function rowLook(row: ReturnType<Page['locator']>) {
+  return row.evaluate((el) => {
+    const css = getComputedStyle(el);
+    const first = el.querySelector('.row-top')?.getBoundingClientRect();
+    return {
+      background: css.backgroundColor,
+      shadow: css.boxShadow,
+      padding: css.paddingLeft,
+      left: first?.left ?? -1,
+    };
+  });
+}
+
+test('R22 (#25): la fila abierta se marca en filas etiquetadas y en la tabla sin desplazar el contenido', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 1280 });
+  const { actual } = await resolveTokens(page, { '--selected': '', '--accent': '', '--hover': '' });
+  const bar = `${actual['--accent']} 4px 0px 0px 0px inset`;
+  const ring = `${actual['--accent']} 0px 0px 0px 2px inset`;
+  const list = page.getByRole('region', { name: 'Lista de incidencias' });
+  const queueRows = list.locator('a.q-row');
+
+  // Filas etiquetadas: la cola junto al detalle a 1280, 1440 y 1920 px.
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/incidents/${id}`);
+    await expect(queueRows.first()).toHaveAttribute('aria-current', 'page');
+    await expect(list.locator('.q-head')).toBeHidden();
+    await page.mouse.move(0, 0);
+    const marked = await rowLook(queueRows.first());
+    const other = await rowLook(queueRows.nth(1));
+    expect(marked.background, `${width}`).toBe(actual['--selected']);
+    expect(marked.shadow, `${width}`).toBe(bar);
+    expect(other.shadow, `${width}`).toBe('none');
+    expect(marked.padding, `${width}`).toBe(other.padding);
+    expect(Math.abs(marked.left - other.left), `${width}`).toBeLessThanOrEqual(0.5);
+    // El puntero da --hover sin barra.
+    await queueRows.nth(1).hover();
+    const hovered = await rowLook(queueRows.nth(1));
+    expect(hovered.background, `${width}`).toBe(actual['--hover']);
+    expect(hovered.shadow, `${width}`).toBe('none');
+  }
+
+  // Tabla: sin incidencia abierta no hay fila marcada (R23), así que se marca la primera a mano
+  // para medir la misma regla en la rejilla, sola y combinada con el anillo de alta.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${root}/`);
+  await expect(list.locator('.q-head')).toBeVisible();
+  await page.mouse.move(0, 0);
+  const before = await rowLook(queueRows.first());
+  await queueRows.first().evaluate((el) => el.setAttribute('aria-current', 'page'));
+  const marked = await rowLook(queueRows.first());
+  expect(marked.background).toBe(actual['--selected']);
+  expect(marked.shadow).toBe(bar);
+  expect(marked.padding).toBe(before.padding);
+  expect(Math.abs(marked.left - before.left)).toBeLessThanOrEqual(0.5);
+  await queueRows.first().evaluate((el) => el.classList.add('new-arrival'));
+  expect((await rowLook(queueRows.first())).shadow).toBe(`${bar}, ${ring}`);
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {
