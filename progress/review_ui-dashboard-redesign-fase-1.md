@@ -314,3 +314,221 @@ EXIT=0
   - el ancho real del texto de la marca (H10): 177 px en una caja de 160 px, con el texto acabando en x = 241 frente al borde de la barra lateral en 240.
 
   Todas terminaron sin error, porque son mediciones y no aserciones.
+
+---
+
+## Segunda revisión (2026-12-10)
+Fecha: 2026-12-10 12:20 CST
+Rama: `TIV-25-fase-1`. Revisé `06a4cf2..d706876`, del commit `1a8785b` (H1) al `d706876` (reporte), sobre `d706876`.
+Veredicto: **APROBADO** (`approved`)
+
+> **Motivo del veredicto.**
+> - H1, H2, H3, H5, H7, H9 y H10 están corregidos, y lo comprobé yo con sondas propias, no solo con los tests del implementer.
+> - H4 es aceptable con la redacción de R34 y no es una regresión (ver la decisión más abajo).
+> - `./init.sh` completo sale en verde a la primera.
+> - Las correcciones no introducen nada que bloquee. Dejo tres hallazgos menores (N1–N3) que no impiden cerrar la fase.
+>
+> Las restricciones son las mismas de la primera revisión:
+> - ninguna petición a Tive ni a servicios externos;
+> - no leí `.env` ni `secret/`;
+> - no toqué la API del 3000, Vite del 5173 ni su base.
+>
+> Mis sondas usan el `dist` construido por `./init.sh` y la fixture simulada. Para comparar con #20 usé un build de `65e4a2b` que está en el scratchpad. Restauré con `git checkout -- apps/web/tests/screenshots` los 15 PNG que reescribió la suite, y el árbol quedó limpio.
+
+### Estado de cada hallazgo
+
+| H | Estado | Comprobación independiente |
+|---|---|---|
+| H1 | **Corregido** | Ver el detalle debajo de la tabla. |
+| H2 | **Corregido** | Ver el detalle debajo de la tabla. |
+| H3 | **Corregido** | Ver el detalle debajo de la tabla. |
+| H4 | **Aceptado** | Ver «Decisión sobre H4». |
+| H5 | **Corregido** | Cada commit de código de `1a8785b` a `4a2ed78` trae su fila de `traceability.md`. Ver N3. |
+| H6 | Observación, sin cambios | Sigue igual y es conocida. No pide nada en esta fase. |
+| H7 | **Corregido** | `2d41bee` quita el bloque. Un barrido de `@media` y `@container` vacíos en todos los `.svelte` y `.css` de `apps/web/src` no encuentra ninguno. |
+| H8 | Observación, sin cambios | No pide nada. |
+| H9 | **Corregido** | El reporte lista `AudioLogView.svelte` y `TiveLivePanel.svelte`. Ningún archivo de `apps/web/src` cambiado desde `65e4a2b` falta en el reporte. |
+| H10 | **Corregido** | Ver el detalle debajo de la tabla. |
+
+**H1. La gráfica de lecturas del detalle sigue al tema.**
+
+`Detail.svelte` ahora usa funciones `stroke`, llama a `onThemeChange(() => chart?.redraw())` y libera el observador al desmontar, igual que Analítica.
+
+Repetí mi sonda en el detalle a 1440 px, alternando el tema tres veces desde cada tema. Medí los píxeles de cada token en el canvas:
+
+| Tema | Serie | Rejilla | Ejes |
+|---|---|---|---|
+| Oscuro | `#e4e4e7`: 142 | `#232327`: 2095 | `#a1a1aa`: 382 |
+| Claro | `#3f3f46`: 143 | `#e4e4e7`: 2095 | `#52525b`: 369 |
+
+Ya no quedan píxeles del tema anterior. Es lo contrario de la primera revisión, donde los conteos no cambiaban al alternar. El test nuevo `R3 (#25): la gráfica de lecturas sigue al tema…` hace la misma comprobación y está en verde.
+
+**H2. Las cifras del muro se ven enteras.**
+
+Con la fixture, «18:42» se queda en una sola línea, no se recorta y no sale de su tarjeta en ningún ancho. Las otras cuatro cifras miden siempre 56 px. No hay desplazamiento horizontal.
+
+| Ancho | Tamaño de «18:42» |
+|---|---|
+| 320 y 360 px | 28 px |
+| 390 px | 48 px |
+| 768 px | 28 px |
+| 1024 px | 48 px |
+| 1280, 1440 y 1920 px | 56 px |
+
+- **Escalones:** son 56, 48 y 28 px, todos de la escala de R5, con 56 px a 1920.
+- **Valores más largos que los de la fixture,** forzando las KPI:
+  - `1234` abiertas y `123:45`;
+  - `1234:56`, de 7 caracteres.
+
+  Ninguno se parte ni se recorta en los 8 anchos (ver N1 para 8 caracteres).
+- **Las consultas de contenedor no cambian el reparto:** la rejilla de la franja usa `minmax(0, 1fr)`, así que `container-type: inline-size` no altera las columnas.
+
+**H3. El catálogo de Administración ya no parte palabras.**
+
+- **Modo tabla, de 768 a 1920 px:** ni «Editar» ni los códigos se parten. La tabla mide lo mismo que su contenedor, sin desbordar (desborde 0), y la página tampoco desborda.
+- **Tipo de alerta inventado de 35 caracteres** (`ShipmentTemperatureExcursionWarning`): tampoco se parte ni desborda de 768 a 1920 px, porque la columna «Protocolo sugerido» absorbe el ancho.
+- **Modo tarjeta, a 360 px:** el código largo pasa a dos líneas sin desbordar. Es el comportamiento de antes.
+- **Modo edición, a 768, 1024, 1280 y 1440 px:** sin desbordes. Los botones «Guardar» y «Cancelar» siguen enteros y miden 44 px de alto.
+
+**H10. La marca cabe en la barra lateral.**
+
+| Ancho | «Gestor de Incidencias» | Final del texto | Borde de la barra |
+|---|---|---|---|
+| 1280, 1440 y 1920 px | 16 px, una línea | x = 223 | 240 |
+| 1024 px (barra superior) | 17 px | — | — |
+
+A 1280 px y más, el texto acaba a 17 px del borde y sin desborde.
+
+### Decisión sobre H4 (`CLS_PENDING` y `1440 /analytics`)
+
+**Es aceptable con la redacción de R34 y no es una regresión.**
+
+- **Las cotas ya no son las de #20.** Cada una es el peor valor de la fase 1 más 0,03.
+  - Las cinco pantallas de antes se aprietan mucho: por ejemplo, `390 /analytics` baja de 0,879 a 0,172 y `1440 /` de 0,563 a 0,198.
+  - El título dice ahora «salvo 6 pantallas acotadas hasta R17, R21 y R26».
+- **`1440 /analytics` es la única cota que afloja:** pasa de 0,10 a 0,177.
+- **Medí las dos versiones con el mismo procedimiento,** 60 cargas de cada build. Cada carga espera a los KPI, `document.fonts.ready` y `networkidle`.
+
+| Pantalla | Fase 1 (`d706876`) | #20 (`65e4a2b`) |
+|---|---|---|
+| 1440 `/analytics` | Máx. 0,056, mediana 0,050, **0 de 60 > 0,10** | Máx. 0,136, mediana 0,118, **59 de 60 > 0,10** |
+| 390 `/analytics` | Máx. 0,142, en 52 de 60 cargas (el pie `an-foot`) | Máx. 0,903, mediana 0,53–0,88, 59 de 60 > 0,10 |
+
+- **El origen en #20** es el pie de la app y `an-foot` saltando en casi todas las cargas. En la fase 1 ese salto desaparece a 1440 px.
+- **El 0,147 del implementer es una cola poco frecuente:** 5 de 60 cargas en su máquina y ninguna en mis 60. La causa es el cambio a Inter, que reubica una etiqueta.
+  - Comparar ese peor valor con el de #20 en 12 cargas (0,136) mezcla muestras de distinto tamaño.
+  - Con el mismo procedimiento, la fase 1 mejora mucho la carga típica y el caso frecuente de #20. No veo regresión.
+- **Conformidad con R34:** R34 es transversal, «se verifica en cada fase y se completa al cerrar», y Analítica se rehace en R26 (fase 3). Por eso es aceptable una cota temporal con su causa y su fecha de caducidad escritas en el test.
+- **Condiciones:**
+  1. R26 debe borrar la entrada `1440 /analytics` y dejar Analítica en ≤ 0,10.
+  2. El leader debe anotar en el registro de aprobaciones que R34 sigue abierto en seis pantallas, para que el humano lo vea al aprobar.
+- **Sugerencia para R26:** quitar el cambio de fuente sin retrasar el montaje. La puerta en `main.ts` rompió `audit-tive-live.spec.ts`. Hay dos opciones:
+  - precargar los `woff2` de Inter con `<link rel="preload" as="font" crossorigin>`;
+  - usar métricas de reserva (`size-adjust`).
+
+### Regresiones buscadas en las correcciones
+
+- **Puerta de fuentes (`9a75608`, retirada en `564acb9`):**
+  - `apps/web/src/main.ts` en `d706876` es idéntico al de `5bc5f8c`;
+  - no queda ningún `document.fonts` en `apps/web/src`;
+  - el test de la puerta se borró en el mismo commit;
+  - `audit-tive-live.spec.ts` no cambia en todo el rango y su «R5: admin ve Auditoría como cuarta sección…» está en verde en mi `./init.sh`.
+
+  Sin restos.
+- **Muro con consultas de contenedor:** no hay cambio de reparto y nada se parte hasta 7 caracteres. Dejo dos hallazgos menores, N1 y N2.
+- **Catálogo con `nowrap`:** solo actúa en modo tabla (contenedor > 37rem). No desborda con un tipo largo ni en edición. El modo tarjeta no cambia.
+- **Tests existentes:** en el rango solo cambia `ui-dashboard-redesign.spec.ts`.
+  - Gana cuatro tests.
+  - Las cinco cotas de CLS se aprietan.
+  - La cota de `1440 /analytics` se afloja: es la de H4, explicada arriba.
+  - No hay `skip`, `only` ni `fixme`.
+- **Fuera de alcance:** `apps/api`, `packages`, `feature_list.json`, `STATUS.md` y `progress/current.md` siguen sin tocar.
+
+### Hallazgos nuevos
+
+| ID | Severidad | Dónde | Hallazgo |
+|---|---|---|---|
+| N1 | Menor (no bloquea) | `apps/web/src/pages/Wall.svelte:85` (`data-length`) y `:248-281` (`white-space: nowrap` y escalones) | Una cifra de 8 caracteres o más se sale de su caja. Detalle debajo de la tabla. |
+| N2 | Observación | `Wall.svelte`, la franja de KPI | A 360 y 768 px, «Más antigua sin atender» (tono crítico) baja a 28 px mientras las otras cuatro cifras siguen en 56. Cumple R5 y R33, pero la cifra más urgente queda como la más pequeña de la fila. Lo dejo para R28 (fase 3, muro), por ejemplo con un tamaño común por fila. |
+| N3 | Menor (proceso) | `specs/ui-dashboard-redesign/traceability.md`, filas R3, R5, R7, R13, R33 y R34 | Detalle debajo de la tabla. |
+
+**N1. Una cifra de 8 caracteres o más se sale de su caja.**
+- **Cuándo pasa.** El grupo `long` está calculado para 7 caracteres. Una duración de 10 000 minutos o más (≈ 6,9 días sin atender, por ejemplo `12345:06`) mide más que su caja:
+  - a 320 px: +2 px fuera de la tarjeta, a 28 px;
+  - a 768 px: +5 px, a 28 px;
+  - a 1280 px: recortada en su caja, a 48 px;
+  - a 1440 px: +14 px sobre la tarjeta vecina, a 56 px.
+- **Origen.** Antes de la corrección, `overflow-wrap: anywhere` la partía en dos líneas. Ahora `nowrap` hace que desborde. Solo ocurre con una incidencia abierta más de una semana. A 1920 px, el tamaño objetivo de R28, sí cabe.
+- **Qué haría falta.** Hay tres opciones:
+  - un cuarto grupo `data-length` para 8 caracteres o más, con un escalón de 28 px o el siguiente de la escala;
+  - dejar que esa cifra pueda partirse como último recurso;
+  - ampliar el test R33 del muro a 1024 px y a un valor de 8 caracteres.
+
+  Puede ir en esta fase si es barato, o en R28.
+
+**N3. Trazabilidad.**
+- Las filas nuevas citan los commits por su asunto, sin hash, porque el hash no existe hasta hacer el commit.
+- La fila R34 cita «CLS bounds from the phase 1 worst plus noise», que es `39f9300`, ya sustituido por `e1ad203`.
+- Conviene completar los hashes al cerrar la fase.
+
+### Revisión visual
+
+Abrí 15 capturas: 13 de `d706876`, que cambiaron en `9b70cb2` o en `42baaa0`, y 2 de la versión anterior (`5bc5f8c`) para comparar. Las comparé con `reference/referencia-humano.png`.
+
+| Captura | Lo que vi |
+|---|---|
+| `muro-360x800-dark` | «18:42» entero a 28 px. Las demás cifras van a 56 px (N2). |
+| `muro-390x844-light`, `muro-390x844-dark` | «18:42» entero a 48 px. Bien. |
+| `muro-768x1024-light` | Cinco columnas y «18:42» entero a 28 px (N2). Antes se partía en «18:» y «42». |
+| `muro-1024x768-dark` | «18:42» a 48 px. Comparé con `5bc5f8c`, donde iba a 56 px. Es el mismo diseño, con el margen de 4 px. La franja gris del mapa ya estaba en `5bc5f8c`. |
+| `admin-catalogo-1440x900-light` | «Editar» ×3 y `ShipmentArriveDepart` enteros. La marca, a 16 px, queda dentro de la barra. |
+| `admin-catalogo-1024x768-dark`, `admin-catalogo-768x1024-light` | Tipos y «Editar» enteros. Sin desbordes. |
+| `monitoreo-detalle-1440x900-dark` | Comparé con `5bc5f8c`: solo cambia la marca, que ahora no toca el borde. El mapa gris del detalle es igual que antes. |
+| `monitoreo-detalle-1440x900-light` | La serie en `#3f3f46` se ve sobre la tarjeta blanca. Sigue «23.4 °C» en dos líneas (R24, fase 2). |
+| `detalle-tive-live` | La marca está dentro de la barra y las teselas locales están pintadas. Los datos son los del test: `ENV-88213`, `admin@example.com`. |
+| `analitica-1920x1080-light` | Bien. Sin cambios salvo la marca. |
+| `admin-claro` | Catálogo sembrado (`TEMP_HIGH`, `battery`… `pressure`) con «Editar» entero. |
+| Captura propia: catálogo en edición a 1024 px | El formulario va en la última columna, estrecha, sin desbordes. Es el diseño de #20 (R27, fase 3). |
+
+Frente a la referencia, el shell y los componentes siguen iguales. La única diferencia visible es la marca, a 16 px desde 1280. Los datos son simulados o de test. No vi datos reales.
+
+### `./init.sh`
+
+Ejecución completa, sin `--harness-only`, sobre `d706876`. Una sola ejecución, **exit 0**:
+- sin `EADDRINUSE`;
+- sin fallos del candado de reconciliación;
+- sin reintentos.
+
+```
+→ Verificando entorno... ✅ node · pnpm · docker · graphify
+→ Variables de entorno... ✅ .env encontrado · ✅ DATABASE_URL definida
+→ Dependencias... ✅ instaladas
+→ Harness... ✅ archivos presentes · ✅ feature_list.json válido · ⚠️ Feature en progreso: ui-dashboard-redesign
+✅ Tests pasados (478 s):
+   apps/api test                 ℹ tests 479 · pass 479 · fail 0
+   apps/web test (node:test)     ℹ tests 95  · pass 95  · fail 0
+   apps/web test (playwright)    209 passed (6.9m)
+   tooling                       ℹ tests 54  · pass 54  · fail 0
+   apps/web test:integration     ℹ tests 0   · pass 0   · fail 0
+   apps/api test:integration     ℹ tests 204 · pass 204 · fail 0
+   tooling (integración)         ℹ tests 4   · pass 4   · fail 0
+✅ Lint sin errores (oxfmt --check: «All matched files use the correct format»)
+✅ Typecheck sin errores (svelte-check: 401 FILES 0 ERRORS 0 WARNINGS; tsc --noEmit en api y web)
+✅ Todo verde. Listo para trabajar.   Features: 22/25 completadas | 0 pendientes
+EXIT=0
+```
+
+- **Tests nuevos en verde:** los 25 de `ui-dashboard-redesign.spec.ts`, incluidos `R3 … sigue al tema`, `R7 … la marca cabe`, los dos `R33` (muro y catálogo) y `R34 … salvo 6 pantallas`.
+- **Capturas.** La suite reescribió 15 PNG:
+  - 3 de la matriz: `guardia-mapa-390x844-dark`, `muro-1024x768-dark` y `muro-390x844-light`;
+  - 12 sueltos: `admin-auditoria-oscuro`, `analitica-*` ×2, `cierre-guiado-oscuro`, `detalle-tive-live`, `main-*` ×5 y `muro-*` ×2.
+
+  Los restauré con `git checkout -- apps/web/tests/screenshots`, y el árbol quedó limpio.
+- **Sondas propias.** Las ejecuté desde el scratchpad, después de `./init.sh`, sobre el mismo `dist` y sin archivos en el repositorio:
+  - la gráfica al alternar el tema;
+  - las cifras del muro en 8 anchos y con 4 juegos de valores;
+  - el catálogo en tabla, en tarjeta y en edición, con un tipo largo;
+  - la marca;
+  - el CLS de `/analytics` con 60 cargas por build, en la fase 1 y en #20.
+
+  Son mediciones, no aserciones, y todas terminaron sin error.
