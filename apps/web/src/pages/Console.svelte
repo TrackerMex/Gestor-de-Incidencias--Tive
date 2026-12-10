@@ -763,8 +763,6 @@
       grid-template-areas: 'cola detalle' 'contexto contexto';
     }
   }
-  @media (max-width: 767.98px) {
-  }
   /* 1440: tres columnas para cola, detalle y contexto. */
   @media (min-width: 1440px) {
     .console-cols {
