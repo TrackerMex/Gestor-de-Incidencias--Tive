@@ -12,15 +12,16 @@ feature: ui-dashboard-redesign
 id: 25 (TIV-25)
 inicio: 2026-12-09
 plan:
-  - fase 1 (tokens y estructura): implementer en la sub-rama TIV-25-fase-1, reviewer, capturas aprobadas por el humano, merge en TIV-25-ui-dashboard-redesign
-  - fase 2 (Monitoreo, Histórico y detalle): mismo ciclo
+  - fase 1 (tokens y estructura): hecha. Reviewer aprobado en la segunda ronda (d2d8a2e), capturas aprobadas por el humano el 2026-12-10 (fb1688f), merge 337c698
+  - fase 2 (Monitoreo, Histórico y detalle): implementer en la sub-rama TIV-25-fase-2, reviewer, capturas del humano, merge
   - fase 3 (resto de pantallas): mismo ciclo; al cerrar, spec_author redacta el ajuste de la spec de #22 (pregunta 11)
   - cierre: merge de TIV-25-ui-dashboard-redesign en main con aprobación del humano
 estado: in_progress
 bloqueos: —
 spec_author: done (spec aprobada por humano el 2026-12-09, doce recomendaciones aceptadas, dependencia @fontsource/inter autorizada)
-implementer: fase 1 en curso
-reviewer: pendiente
+implementer: fase 1 done (progress/impl_ui-dashboard-redesign-fase-1.md); fase 2 en curso
+reviewer: fase 1 approved (progress/review_ui-dashboard-redesign-fase-1.md); fase 2 pendiente
+aprobaciones: progress/impl_ui-dashboard-redesign.md
 ```
 
 ### Nota del leader (2026-12-09): cierre de #24
