@@ -1629,6 +1629,83 @@ test('R23 (#25): con una incidencia abierta, detalle a todo el ancho por debajo 
   }
 });
 
+test('R24 (#25): detalle en tarjetas, acciones del catálogo, «Tiempo sin cerrar» en --crit, sensores separados y atribución sobre el mapa', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 1280, role: 'monitorista' });
+  const detail = page.getByRole('region', { name: 'Detalle de la incidencia' });
+  await expect(detail.getByRole('heading', { name: 'Envío detenido', level: 2 })).toBeVisible();
+  const attend = detail.getByRole('button', { name: /^Atender/ });
+  await expect(attend).toBeVisible();
+  const { actual } = await resolveTokens(page, { '--crit': '', '--accent': '', '--panel': '', '--text': '' });
+  const value = (label: string) => detail.getByText(label, { exact: true }).locator('xpath=..').locator('strong');
+
+  // A-10: la meta vencida pinta «Tiempo sin cerrar» en --crit; la lectura queda en una línea.
+  await expect(value('Tiempo sin cerrar')).toHaveText('18:00');
+  expect(await value('Tiempo sin cerrar').evaluate((el) => getComputedStyle(el).color)).toBe(actual['--crit']);
+  await expect(value('Lectura de la alerta')).toHaveText('23.4 °C');
+  expect(await value('Lectura de la alerta').evaluate((el) => getComputedStyle(el).color)).toBe(actual['--text']);
+  const lines = await value('Lectura de la alerta').evaluate(
+    (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+  );
+  expect(lines).toBeLessThan(1.5);
+
+  // Tarjetas del catálogo: fondo --panel, radio 12 y relleno 20/24.
+  const look = (el: Element) => {
+    const css = getComputedStyle(el);
+    return [css.backgroundColor, css.borderTopLeftRadius, css.paddingTop, css.paddingLeft];
+  };
+  const cardLook = [actual['--panel'], '12px', '20px', '24px'];
+  for (const name of ['Protocolo', 'Observaciones del operador', 'Acciones operativas', 'Lecturas'])
+    expect(await detail.getByRole('region', { name, exact: true }).evaluate(look), name).toEqual(cardLook);
+  for (const label of ['Lectura de la alerta', 'Tiempo sin cerrar', 'Estado en Tive', 'Ubicación'])
+    expect(await detail.getByText(label, { exact: true }).locator('xpath=..').evaluate(look), label).toEqual(cardLook);
+
+  // Acciones: «Atender» primaria; «Consultar en Tive» y «Resolver incidencia», secundarias.
+  expect(await attend.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(actual['--accent']);
+  for (const name of [/^Consultar en Tive$/, /^Resolver incidencia/]) {
+    const button = detail.getByRole('button', { name });
+    expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor), `${name}`).toBe('rgba(0, 0, 0, 0)');
+    expect(await button.evaluate((el) => getComputedStyle(el).borderTopWidth), `${name}`).toBe('1px');
+  }
+
+  // Sensores: botones separados, sin cajas que se toquen.
+  const sensors = await detail
+    .getByRole('group', { name: 'Elegir sensor' })
+    .getByRole('button')
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+  expect(sensors.length).toBeGreaterThan(1);
+  for (const [index, a] of sensors.entries())
+    for (const b of sensors.slice(index + 1)) {
+      const apart = a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top;
+      expect(apart, `${index}`).toBe(true);
+    }
+
+  // Mapa de contexto: la atribución y las coordenadas quedan por encima de las capas de Leaflet.
+  // El contenedor de Leaflet aísla sus capas (z-index 200–1000); en Chromium el panel del mapa ya
+  // crea su propio contexto con su transform, así que se comprueba también el aislamiento.
+  const context = page.getByRole('region', { name: 'Contexto' });
+  const map = context.getByRole('img', { name: 'Mapa de la ubicación' });
+  await expect(map).toBeVisible();
+  expect(await map.evaluate((el) => getComputedStyle(el).isolation)).toBe('isolate');
+  for (const target of [
+    context.getByRole('link', { name: 'OpenStreetMap contributors' }),
+    context.getByText('Ubicación: 19.5, -99.1', { exact: true }),
+  ]) {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    if (box === null) throw new Error('sin caja');
+    const hit = await target.evaluate(
+      (el, [x, y]) => {
+        const found = document.elementFromPoint(x ?? 0, y ?? 0);
+        return found !== null && (found === el || el.contains(found));
+      },
+      [box.x + box.width / 2, box.y + box.height / 2],
+    );
+    expect(hit).toBe(true);
+  }
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {

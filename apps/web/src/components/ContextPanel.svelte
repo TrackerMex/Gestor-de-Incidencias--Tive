@@ -182,8 +182,12 @@
     height: 240px;
     background: var(--map);
   }
+  /* Contexto de apilamiento propio para las capas de Leaflet (A-06, D-20), como en OpenAlertsMap:
+     la atribución y las coordenadas, hermanas posteriores, quedan por encima. */
   .map-leaf {
     height: 240px;
+    isolation: isolate;
+    z-index: 0;
   }
   .map-coords {
     position: absolute;
