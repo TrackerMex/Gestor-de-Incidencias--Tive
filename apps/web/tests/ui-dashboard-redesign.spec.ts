@@ -1,9 +1,10 @@
+import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { channels, contrastRatio } from './helpers/contrast.ts';
 import { startWeb } from './helpers/servers.ts';
-import { analytics, fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
+import { A01_ROW_NAME, analytics, fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
 
 /**
  * #25 `ui-dashboard-redesign` (TIV-25). Requisitos de la fase 1 (R1–R16) y las partes de
@@ -503,7 +504,8 @@ test('R6 (#25): radios por tipo, radios admitidos, movimiento reducido y objetiv
   const data = await open(page, '/');
   await settled(page, '/');
   const radius = (locator: ReturnType<Page['locator']>) => locator.evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(await radius(page.locator('.panel').first()), 'tarjeta').toBe('12px');
+  // Sin incidencia abierta ya no hay `.panel` en Monitoreo (R23): la tarjeta medida es la de la gráfica.
+  expect(await radius(page.getByRole('region', { name: 'Incidencias por hora' })), 'tarjeta').toBe('12px');
   expect(await radius(page.getByRole('button', { name: 'Actualizar ahora' })), 'botón').toBe('10px');
   expect(await radius(page.locator('.queue-search')), 'campo').toBe('8px');
   expect(await radius(page.locator('.sev').first()), 'etiqueta').toBe('7px');
@@ -1302,6 +1304,100 @@ test('R19 (#25): la gráfica descarta respuestas obsoletas y vuelve a pedir la s
   }
   await page.waitForTimeout(2500);
   expect(queries.length - start).toBe(2);
+});
+
+/** Encabezados de la cola en tabla, en orden (R20). */
+const QUEUE_HEADERS = ['Severidad', 'Incidencia', 'Rastreador', 'Envío', 'Estado', 'Antigüedad'];
+
+/** Celdas de una fila de la cola: todos sus hijos salvo el UUID en texto oculto. */
+const cellsOf = (row: ReturnType<Page['locator']>) => row.locator(':scope > :not(.sr)');
+
+/** Nodos que incumplen A-01 (nombre accesible de la fila = UUID), que debe afectar solo a `a.q-row`. */
+async function nameMismatch(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).withRules([A01_ROW_NAME]).analyze();
+  return violations.flatMap(({ nodes }) => nodes.map(({ html }) => html.slice(0, 120)));
+}
+
+test('R20 (#25): la cola en tabla a 1440 px, alineada con sus encabezados, con sus datos y una parada por fila', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const list = page.getByRole('region', { name: 'Lista de incidencias' });
+  const head = list.locator('.q-head');
+  await expect(head).toBeVisible();
+  await expect(head).toHaveAttribute('aria-hidden', 'true');
+  await expect(head.locator(':scope > *')).toHaveText(QUEUE_HEADERS);
+  const headLefts = await head
+    .locator(':scope > *')
+    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().left));
+  const queueRows = list.locator('a.q-row');
+  const shown = rows.filter((row) => !row.simulation);
+  await expect(queueRows).toHaveCount(shown.length);
+  const crit = (await resolveTokens(page, { '--crit': '' })).actual['--crit'];
+  for (const [index, item] of shown.entries()) {
+    const row = queueRows.nth(index);
+    await expect(row).toHaveAttribute('aria-label', item.id);
+    await expect(row).toHaveAttribute('href', `/incidents/${item.id}`);
+    const cells = cellsOf(row);
+    await expect(cells).toHaveCount(QUEUE_HEADERS.length);
+    await expect(cells.first()).toHaveClass(/\brow-top\b/);
+    const lefts = await cells.evaluateAll((all) => all.map((cell) => cell.getBoundingClientRect().left));
+    lefts.forEach((left, column) =>
+      expect(Math.abs(left - (headLefts[column] ?? 0)), `${item.id} ${QUEUE_HEADERS[column]}`).toBeLessThanOrEqual(1),
+    );
+    const label = item.alertType === 'ShipmentStopped' ? 'Envío detenido' : 'Llegada o salida del envío';
+    await expect(cells.nth(0)).toHaveText(item.severity === 'critica' ? 'Crítica' : 'Relevante');
+    await expect(cells.nth(1)).toContainText(label);
+    await expect(cells.nth(1).getByText(item.id.slice(0, 8), { exact: true })).toHaveAttribute('title', item.id);
+    await expect(cells.nth(2)).toContainText(item.deviceId);
+    await expect(cells.nth(3)).toContainText(item.shipmentId ?? '—');
+    await expect(cells.nth(4)).toContainText(item.status === 'open' ? 'Sin atender' : 'En progreso');
+    const age = cells.nth(5).getByText(/^hace \d+ min$/);
+    await expect(age).toHaveAttribute('title', /^2026-12-08 \d\d:\d\d:\d\d$/);
+    expect(await age.evaluate((el) => getComputedStyle(el).color)).toBe(crit);
+    // El tipo no se repite en la fila, y las etiquetas de las filas estrechas no se ven en la tabla.
+    const text = await row.evaluate((el) => (el as HTMLElement).innerText);
+    expect(text.split(label).length - 1, `${item.id} tipo`).toBe(1);
+    await expect(row.getByText('Rastreador', { exact: true })).toBeHidden();
+    // Una sola parada de tabulación por fila.
+    await expect(row.locator('a, button, input, select, textarea, [tabindex]')).toHaveCount(0);
+  }
+  // A-01 (fuera de alcance) solo afecta a las filas: ningún otro nodo incumple la regla.
+  expect((await nameMismatch(page)).filter((html) => !html.includes('class="q-row'))).toEqual([]);
+
+  // Un clic en cualquier punto de la fila abre el detalle.
+  await cellsOf(queueRows.first()).nth(2).click();
+  await expect(page).toHaveURL(`${root}/incidents/${id}`);
+});
+
+test('R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia) y a 1440 px con selección', async ({
+  page,
+}) => {
+  await open(page, '/');
+  for (const [width, height, route] of [
+    [390, 844, 'guardia'],
+    [1440, 900, `/incidents/${id}`],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    if (route === 'guardia') {
+      await page.goto(`${root}/`);
+      await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Histórico' }).click();
+    } else await page.goto(`${root}${route}`);
+    const list = page.getByRole('region', { name: 'Lista de incidencias' });
+    const first = list.locator('a.q-row').first();
+    await expect(first).toBeVisible();
+    await expect(list.locator('.q-head')).toBeHidden();
+    await expect(first.getByText('Rastreador', { exact: true })).toBeVisible();
+    await expect(first.getByText('Envío', { exact: true })).toBeVisible();
+    await expect(first).toContainText(rows[0]!.deviceId);
+    await expect(first).toContainText('Sin atender');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await horizontalOverflow(page), `${width}`).toEqual([]);
+    expect(
+      (await nameMismatch(page)).filter((html) => !html.includes('class="q-row')),
+      `${width}`,
+    ).toEqual([]);
+  }
 });
 
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */

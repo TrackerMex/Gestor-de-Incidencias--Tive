@@ -7,19 +7,18 @@
   import type { AlertPhase, AlertSeverity } from '@/lib/types.ts';
 
   interface Props {
-    incidentId: string | null;
+    incidentId: string;
     reloadToken: number;
     alertLabels: Record<string, string>;
   }
   let { incidentId, reloadToken, alertLabels }: Props = $props();
 
   type View =
-    | { kind: 'idle' }
     | { kind: 'loading' }
     | { kind: 'ready'; location: Telemetry['location']; severity: AlertSeverity | null; phases: AlertPhase[] }
     | { kind: 'error' };
 
-  let view: View = $state({ kind: 'idle' });
+  let view: View = $state({ kind: 'loading' });
   let requestId = 0;
   let mapEl: HTMLElement | null = $state(null);
   let map: L.Map | null = null;
@@ -41,16 +40,6 @@
   $effect(() => {
     const currentId = incidentId;
     const token = reloadToken;
-    if (currentId === null) {
-      requestId += 1;
-      if (map !== null) {
-        map.remove();
-        map = null;
-      }
-      if (seen.id !== '' || seen.token !== token) seen = { id: '', token };
-      view = { kind: 'idle' };
-      return;
-    }
     if (currentId !== seen.id || token !== seen.token) {
       seen = { id: currentId, token };
       void load(currentId);
@@ -112,16 +101,10 @@
 </script>
 
 <section aria-label="Contexto" class="panel context">
-  {#if view.kind === 'idle'}
-    <p>Selecciona una incidencia de la cola para ver su ubicación.</p>
-  {:else if view.kind === 'loading'}
+  {#if view.kind === 'loading'}
     <p>Cargando mapa…</p>
   {:else if view.kind === 'error'}
-    <p
-      >No se pudo cargar el mapa · <button onclick={() => incidentId !== null && void load(incidentId)}
-        >Reintentar</button
-      ></p
-    >
+    <p>No se pudo cargar el mapa · <button onclick={() => void load(incidentId)}>Reintentar</button></p>
   {:else if view.location === null}
     <p>Ubicación no disponible</p>
   {:else}

@@ -707,7 +707,9 @@
           {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
         </section>
 
-        <section aria-label="Lista de incidencias">
+        <!-- R20: tabla cuando el contenedor mide 46rem o más; filas etiquetadas por debajo. Cada fila sigue
+             siendo el enlace `a.q-row` (nombre accesible = UUID); la fila de encabezados es solo visual. -->
+        <section aria-label="Lista de incidencias" class="queue-list">
           {#if pillId !== null}
             <div class="new-arrival-pill">
               <button type="button" class="btn" onclick={() => goPill()}>Nueva incidencia</button>
@@ -726,68 +728,80 @@
             {#if items.length === 0}
               <p>Sin incidencias</p>
             {:else}
-              <ul>
-                {#each items as item (item.id)}
-                  {@const age = ageText(item)}
-                  {@const owner = ownerOf(item)}
-                  <li class="panel">
-                    <a
-                      href={`/incidents/${item.id}`}
-                      class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
-                      aria-label={item.id}
-                      aria-current={selectedId === item.id ? 'page' : undefined}
-                      onclick={(e) => {
-                        e.preventDefault();
-                        onNavigate(`/incidents/${item.id}`);
-                      }}
-                    >
-                      <span class="row-top">
-                        {#if item.severity !== null}
-                          <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
-                        {/if}
-                        <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
-                        <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
-                          ><svg
-                            aria-hidden="true"
-                            width="12"
-                            height="12"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.4"
-                            stroke-linecap="round"
-                            ><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg
-                          >{age.text}</span
+              <div class="q-table">
+                <div class="q-head" aria-hidden="true">
+                  <span>Severidad</span><span>Incidencia</span><span>Rastreador</span><span>Envío</span><span
+                    >Estado</span
+                  ><span>Antigüedad</span>
+                </div>
+                <ul class="q-rows">
+                  {#each items as item (item.id)}
+                    {@const age = ageText(item)}
+                    {@const owner = ownerOf(item)}
+                    <li>
+                      <a
+                        href={`/incidents/${item.id}`}
+                        class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
+                        aria-label={item.id}
+                        aria-current={selectedId === item.id ? 'page' : undefined}
+                        onclick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/incidents/${item.id}`);
+                        }}
+                      >
+                        <span class="row-top cell-sev">
+                          {#if item.severity !== null}
+                            <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
+                          {/if}
+                        </span>
+                        <span class="cell cell-inc">
+                          <span class="row-title">{typeLabel(item.alertType)}</span>
+                          <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
+                        </span>
+                        <span class="cell cell-field"
+                          ><span class="field-label">Rastreador</span>
+                          <span class="mono field-value">{item.deviceId}</span></span
                         >
-                      </span>
-                      <span class="row-title">{typeLabel(item.alertType)}</span>
-                      <span class="row-meta mono">
-                        <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
-                        >{#if item.shipmentId !== null}
-                          <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
-                        <span class="meta-field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span
+                        <span class="cell cell-field"
+                          ><span class="field-label">Envío</span>
+                          <span class="mono field-value">{item.shipmentId ?? '—'}</span></span
                         >
-                      </span>
-                      <span class="row-meta">
-                        {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
-                          <span>{statusLabel(item)}</span>
-                        {/if}
-                        <span class="tag tag-status" data-attention={item.status}>{owner.text}</span>
-                        {#if item.simulation}<span class="tag">Simulación</span>{/if}
-                        {#if item.status === 'open' && item.closedAt !== null}
-                          <span
-                            class="tag"
-                            title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
-                            >Condición cerrada</span
-                          >
-                        {/if}
-                        {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
-                      </span>
-                      <span class="sr">{item.id}</span>
-                    </a>
-                  </li>
-                {/each}
-              </ul>
+                        <span class="cell cell-state">
+                          {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
+                            <span>{statusLabel(item)}</span>
+                          {/if}
+                          <span class="tag tag-status" data-attention={item.status}>{owner.text}</span>
+                          {#if item.simulation}<span class="tag">Simulación</span>{/if}
+                          {#if item.status === 'open' && item.closedAt !== null}
+                            <span
+                              class="tag"
+                              title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
+                              >Condición cerrada</span
+                            >
+                          {/if}
+                          {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
+                        </span>
+                        <span class="cell cell-age"
+                          ><span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
+                            ><svg
+                              aria-hidden="true"
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2.4"
+                              stroke-linecap="round"
+                              ><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg
+                            >{age.text}</span
+                          ></span
+                        >
+                        <span class="sr">{item.id}</span>
+                      </a>
+                    </li>
+                  {/each}
+                </ul>
+              </div>
               {#if view.kind === 'ready' && view.page.nextCursor !== null}
                 <button onclick={more}>Siguiente</button>
               {/if}
@@ -796,33 +810,28 @@
         </section>
       </section>
     {/if}
-    {#if presentation !== 'history-only'}
+    <!-- Sin incidencia abierta, la cola ocupa todo el ancho: no hay regiones de detalle ni de contexto. -->
+    {#if presentation !== 'history-only' && selectedId !== null}
       <section aria-label="Detalle" class="col-detail">
-        {#if selectedId === null}
-          <div class="panel placeholder">
-            <p>Selecciona una incidencia de la cola para ver el detalle.</p>
-          </div>
-        {:else}
-          {#key selectedId}
-            {@const sel = selectedItem()}
-            {#if sel !== null}
-              {@const selOwner = ownerOf(sel)}
-              <section aria-label="Incidencia seleccionada" class="sel-strip panel">
-                {#if sel.severity !== null}
-                  <span class="sev" data-severity={sel.severity}>{severityLabel(sel.severity) ?? sel.severity}</span>
-                {/if}
-                <span class="mono sel-device">{sel.deviceId}</span>
-                <span class="sel-event">{typeLabel(sel.alertType)}</span>
-                <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
-                {#if sel.simulation}<span class="tag">Simulación</span>{/if}
-              </section>
-            {/if}
-            <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
-          {/key}
-        {/if}
+        {#key selectedId}
+          {@const sel = selectedItem()}
+          {#if sel !== null}
+            {@const selOwner = ownerOf(sel)}
+            <section aria-label="Incidencia seleccionada" class="sel-strip panel">
+              {#if sel.severity !== null}
+                <span class="sev" data-severity={sel.severity}>{severityLabel(sel.severity) ?? sel.severity}</span>
+              {/if}
+              <span class="mono sel-device">{sel.deviceId}</span>
+              <span class="sel-event">{typeLabel(sel.alertType)}</span>
+              <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
+              {#if sel.simulation}<span class="tag">Simulación</span>{/if}
+            </section>
+          {/if}
+          <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
+        {/key}
       </section>
     {/if}
-    {#if presentation === 'full'}
+    {#if presentation === 'full' && selectedId !== null}
       <div class="col-context">
         <ContextPanel incidentId={selectedId} {reloadToken} alertLabels={catalogLabels} />
       </div>
@@ -846,6 +855,11 @@
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'cola' 'detalle' 'contexto';
+  }
+  /* Sin incidencia abierta, la cola ocupa todo el ancho (R20, R23). */
+  .console.no-selection .console-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'cola';
   }
   /* 1024: cola fija de 300 px, detalle fluido y contexto debajo. */
   @media (min-width: 1024px) and (max-width: 1439.98px) {
@@ -1123,7 +1137,20 @@
     gap: 0.25rem;
     max-width: 100%;
   }
-  ul {
+  /* Cola (R20). Por debajo de 46rem de contenedor, filas etiquetadas: severidad y antigüedad arriba,
+     el tipo con el ID corto, rastreador y envío con su etiqueta, y el estado. */
+  .col-queue > .queue-list {
+    container-type: inline-size;
+    padding: 0;
+  }
+  .queue-list > p,
+  .queue-list > button {
+    margin: 14px;
+  }
+  .q-head {
+    display: none;
+  }
+  .q-rows {
     max-width: 100%;
     list-style: none;
     margin: 0;
@@ -1131,65 +1158,145 @@
     display: flex;
     flex-direction: column;
   }
-  li.panel {
+  .q-rows > li {
+    min-width: 0;
     overflow-wrap: anywhere;
-    max-width: 100%;
-    padding: 0;
+  }
+  .q-rows > li + li {
+    border-top: 1px solid var(--line);
   }
   .q-row {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
     padding: 12px 14px;
     text-decoration: none;
   }
-  .row-top {
+  .q-row > .row-top {
+    order: 0;
+    margin-right: auto;
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 100%;
   }
-  .row-top .row-id {
-    font-size: 0.75rem;
+  .q-row > .cell-age {
+    order: 1;
   }
-  .row-top .row-age {
-    margin-left: auto;
+  .q-row > .cell-inc {
+    order: 2;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+  }
+  .q-row > .cell-field {
+    order: 3;
     display: inline-flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     gap: 4px;
-    font-size: 0.75rem;
-    white-space: nowrap;
+    min-width: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted);
+  }
+  .q-row > .cell-state {
+    order: 4;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted);
   }
   .row-title {
-    font-weight: 600;
+    font-weight: 500;
     font-size: 0.875rem;
     line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .row-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
-    color: var(--muted);
-    min-width: 0;
-  }
-  .row-meta.mono {
+  .row-id {
+    font-size: 0.75rem;
+    line-height: 1rem;
     color: var(--muted);
   }
-  .row-meta .meta-field {
+  .row-age {
     display: inline-flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
   }
   .field-label {
     color: var(--muted);
     font-size: 0.75rem;
+  }
+  .field-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Tabla desde 46rem (pregunta 12): encabezados, `ul`, `li` y `a.q-row` comparten las columnas con
+     subgrid. Las columnas del diseño suman 58rem; cada mínimo se limita a su parte proporcional del
+     ancho para que entre 46 y 58rem no haya desplazamiento horizontal. */
+  @container (min-width: 46rem) {
+    .q-table {
+      display: grid;
+      grid-template-columns:
+        minmax(min(7rem, 12%), auto) minmax(min(14rem, 24%), 2fr) minmax(min(9rem, 15.5%), 1fr)
+        minmax(min(9rem, 15.5%), 1fr) minmax(min(12rem, 20.5%), 1.5fr) minmax(min(7rem, 12%), auto);
+    }
+    .q-head,
+    .q-rows,
+    .q-rows > li,
+    .q-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+    }
+    .q-head {
+      min-height: 44px;
+      align-items: center;
+      background: var(--panel2);
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font: 500 var(--type-caption) var(--font-ui);
+    }
+    .q-head > span,
+    .q-row > .row-top,
+    .q-row > .cell {
+      padding: 0 12px;
+      min-width: 0;
+    }
+    .q-row {
+      min-height: 53px;
+      align-items: center;
+      gap: 0;
+      padding: 8px 0;
+    }
+    .q-row > .row-top,
+    .q-row > .cell {
+      order: 0;
+      margin: 0;
+    }
+    .q-row > .cell-inc {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .q-row > .cell-field {
+      display: block;
+    }
+    .q-row .field-label {
+      display: none;
+    }
   }
   .q-row {
     transition: background-color var(--motion-hover) ease-out;
