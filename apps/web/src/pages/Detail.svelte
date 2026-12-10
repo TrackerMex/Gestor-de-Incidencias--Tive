@@ -524,7 +524,7 @@
               >· {ops !== null ? opsStatusLabel() : statusLabel(d)}</span
             >
           </span>
-          <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
+          <h2 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h2>
           <span class="det-sub"
             >{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span
           >

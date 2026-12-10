@@ -130,7 +130,6 @@
 
 <section aria-label="Analítica">
   <div class="an-head">
-    <h1>Analítica de incidencias</h1>
     <span class="mono an-range" data-testid="rango"
       >{#if view.kind === 'ready'}{formatMxDate(view.summary.from)} – {formatMxDate(view.summary.to)} · hora de México{/if}</span
     >
@@ -425,8 +424,6 @@
 
 <style>
   section[aria-label='Analítica'] {
-    width: var(--shell-width);
-    margin: var(--space-4) auto var(--space-8);
     display: grid;
     gap: var(--space-4);
   }
@@ -435,10 +432,6 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-2) var(--space-4);
-  }
-  h1 {
-    margin: 0;
-    font: 600 var(--type-title) var(--font-ui);
   }
   .an-range,
   .an-sub,
@@ -606,11 +599,6 @@
     }
     .an-kpi:nth-child(n) {
       grid-column: auto;
-    }
-  }
-  @media (min-width: 1024px) {
-    h1 {
-      font: 600 var(--type-title) var(--font-ui);
     }
   }
 </style>

@@ -45,16 +45,14 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-control);
+    padding: 0;
+    border: 0;
     font-size: 0.75rem;
     line-height: 1.125rem;
     margin: 0;
     white-space: nowrap;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
-    min-height: 32px;
     box-sizing: border-box;
     overflow: hidden;
     transition:

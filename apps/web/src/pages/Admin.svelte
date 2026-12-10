@@ -193,7 +193,6 @@
 
 <section aria-label="Administración" class="admin-page">
   <header class="admin-header">
-    <h1>Administración</h1>
     <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
   </header>
 
@@ -420,20 +419,15 @@
 
 <style>
   .admin-page {
-    width: var(--shell-width);
-    margin: var(--space-4) auto var(--space-8);
+    min-width: 0;
   }
   .admin-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-bottom: var(--space-4);
-  }
-  h1 {
-    margin: 0;
-    font: 600 var(--type-title) var(--font-ui);
   }
   h2 {
     margin: 0 0 var(--space-3);
@@ -558,11 +552,6 @@
       grid-template-columns: 1fr;
       position: sticky;
       top: var(--space-3);
-    }
-  }
-  @media (min-width: 1024px) {
-    h1 {
-      font: 600 var(--type-title) var(--font-ui);
     }
   }
 </style>

@@ -171,11 +171,8 @@
 </script>
 
 {#if mobile}
-  <section class="guard" aria-labelledby="guard-title">
-    <header>
-      <h1 id="guard-title">Guardia</h1>
-      {#if streamStatus === 'reconectando'}<p role="status">Reconectando · Datos posiblemente desactualizados</p>{/if}
-    </header>
+  <section class="guard" aria-label="Guardia">
+    {#if streamStatus === 'reconectando'}<p role="status">Reconectando · Datos posiblemente desactualizados</p>{/if}
     {#if tab === 'alertas'}
       <h2>Alertas</h2>
       {#if kpis.state.value !== null && kpis.state.value.criticalUnattendedCount > 0}
@@ -217,9 +214,9 @@
             </div>
             <h3>{typeLabel(item.alertType) ?? 'Tipo de alerta no disponible'}</h3>
             <p class="mono card-ids">
-              <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span
+              <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
               >{#if item.shipmentId}
-                <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
             </p>
             <p class="card-state"
               ><span class="tag tag-status" data-attention={item.status}>{attentionLabel(item)}</span></p
@@ -309,22 +306,15 @@
 <style>
   .guard {
     min-inline-size: 0;
-    padding: 0.75rem 0.7rem calc(4rem + env(safe-area-inset-bottom));
+    padding: 0 0 calc(4rem + env(safe-area-inset-bottom));
     overflow-wrap: anywhere;
     min-width: 0;
   }
-  h1,
   h2,
   h3,
   p {
     margin: 0;
     min-width: 0;
-  }
-  h1 {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.125rem;
-    color: var(--muted);
   }
   h2 {
     font-size: 1.5rem;
@@ -397,7 +387,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .card-ids .field {
+  .card-ids .meta-field {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;

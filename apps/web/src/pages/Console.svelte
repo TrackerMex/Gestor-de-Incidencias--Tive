@@ -665,10 +665,11 @@
                       </span>
                       <span class="row-title">{typeLabel(item.alertType)}</span>
                       <span class="row-meta mono">
-                        <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span
+                        <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
                         >{#if item.shipmentId !== null}
-                          <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
-                        <span class="field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span>
+                          <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                        <span class="meta-field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span
+                        >
                       </span>
                       <span class="row-meta">
                         {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
@@ -737,10 +738,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 1840px;
     width: 100%;
-    margin: 0 auto;
-    padding: 16px 16px;
     box-sizing: border-box;
     min-width: 0;
   }
@@ -754,9 +752,6 @@
   }
   /* 1024: cola fija de 300 px, detalle fluido y contexto debajo. */
   @media (min-width: 1024px) and (max-width: 1439.98px) {
-    .console {
-      padding-inline: 24px;
-    }
     .console-cols {
       grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
       grid-template-areas: 'cola detalle' 'cola contexto';
@@ -764,24 +759,15 @@
   }
   /* 768: cola y detalle en dos regiones cuando hay ancho para operar. */
   @media (min-width: 768px) and (max-width: 1023.98px) {
-    .console {
-      padding-inline: 24px;
-    }
     .console-cols {
       grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
       grid-template-areas: 'cola detalle' 'contexto contexto';
     }
   }
   @media (max-width: 767.98px) {
-    .console {
-      padding: 12px;
-    }
   }
   /* 1440: tres columnas para cola, detalle y contexto. */
   @media (min-width: 1440px) {
-    .console {
-      padding-inline: 32px;
-    }
     .console-cols {
       grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) minmax(300px, 320px);
       grid-template-areas: 'cola detalle contexto';
@@ -789,9 +775,6 @@
   }
   /* 1920: cola y contexto hasta 380 px; el resto para telemetría y mapa. */
   @media (min-width: 1920px) {
-    .console {
-      padding-inline: 40px;
-    }
     .console-cols {
       grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
     }
@@ -1081,7 +1064,7 @@
   .row-meta.mono {
     color: var(--muted);
   }
-  .row-meta .field {
+  .row-meta .meta-field {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
