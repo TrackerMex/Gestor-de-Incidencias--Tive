@@ -1115,7 +1115,6 @@
     background: var(--muted);
   }
   @media (prefers-reduced-motion: reduce) {
-    .resolve-btn,
     .attend-btn,
     .duo-card form button[type='submit'],
     .ops-card button,
