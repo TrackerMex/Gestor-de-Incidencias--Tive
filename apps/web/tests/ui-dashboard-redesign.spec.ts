@@ -1710,6 +1710,30 @@ test('R23 (#25): con una incidencia abierta, detalle a todo el ancho por debajo 
   }
 });
 
+test('R23 (#25): J y K mantienen a la vista la fila abierta de la cola junto al detalle, a 1280 × 720 px', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 1280, height: 720 });
+  const queueRows = page.getByRole('region', { name: 'Lista de incidencias' }).locator('a.q-row');
+  await expect(queueRows.first()).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+  // Fila abierta entera dentro de la ventana, medida un fotograma después: con movimiento reducido no hay
+  // desplazamiento animado que esperar.
+  const inView = async () => {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    return page.locator('a.q-row[aria-current="page"]').evaluate((row) => {
+      const box = row.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+  };
+  await page.keyboard.press('j');
+  await expect(queueRows.nth(1)).toHaveAttribute('aria-current', 'page');
+  expect(await inView(), 'tras J').toBe(true);
+  await page.keyboard.press('k');
+  await expect(queueRows.first()).toHaveAttribute('aria-current', 'page');
+  expect(await inView(), 'tras K').toBe(true);
+});
+
 test('R24 (#25): detalle en tarjetas, acciones del catálogo, «Tiempo sin cerrar» en --crit, sensores separados y atribución sobre el mapa', async ({
   page,
 }) => {

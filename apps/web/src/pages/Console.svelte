@@ -282,6 +282,9 @@
   let lastAutoId: string | null = $state(null);
   let lastAutoSeq: string | null = $state(null);
   let highlightId: string | null = $state(null);
+  // Fila de la cola que J/K acaba de abrir: se desplaza a la vista cuando el detalle la marca (R23).
+  let revealId: string | null = null;
+  let queueRowsEl: HTMLElement | undefined = $state();
   let pillId: string | null = $state(null);
   /** Generación de la cola visible; avanza con cada recarga. */
   let listGen = $state(0);
@@ -371,12 +374,18 @@
         selectedId === null
           ? ids[0]
           : (ids[(ids.indexOf(selectedId) + 1) % Math.max(ids.length, 1)] as string | undefined);
-      if (next !== undefined) onNavigate(`/incidents/${next}`);
+      if (next !== undefined) {
+        revealId = next;
+        onNavigate(`/incidents/${next}`);
+      }
     } else if (action === 'prev') {
       const ids = items.map((item) => item.id);
       const index = ids.indexOf(selectedId ?? '');
       const prev = index > 0 ? ids[index - 1] : undefined;
-      if (prev !== undefined) onNavigate(`/incidents/${prev}`);
+      if (prev !== undefined) {
+        revealId = prev;
+        onNavigate(`/incidents/${prev}`);
+      }
     } else if (action === 'focus-search') {
       const input = document.getElementById('cola-buscar');
       const details = input?.closest('details');
@@ -388,6 +397,17 @@
       window.dispatchEvent(new CustomEvent('ui-console:open-resolve'));
     }
   }
+
+  // Con una incidencia abierta, la cola va junto al detalle bajo los KPIs (R23) y su fila marcada puede quedar
+  // bajo el pliegue: J/K la traen a la vista lo justo, sin animación con movimiento reducido (pregunta 6 a).
+  $effect(() => {
+    const current = selectedId;
+    if (current === null || current !== revealId) return;
+    revealId = null;
+    const row = queueRowsEl?.querySelector<HTMLElement>('a.q-row[aria-current="page"]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
+  });
 
   // Etiquetas legibles del catálogo (#12) para títulos y filas.
   $effect(() => {
@@ -721,7 +741,7 @@
                     >Estado</span
                   ><span>Antigüedad</span>
                 </div>
-                <ul class="q-rows">
+                <ul class="q-rows" bind:this={queueRowsEl}>
                   {#each items as item (item.id)}
                     {@const age = ageText(item)}
                     {@const owner = ownerOf(item)}
