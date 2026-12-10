@@ -2,7 +2,7 @@
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
   import type { AnalyticsHourBucket } from '@/lib/api.ts';
-  import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
+  import { MX_LABEL } from '@/lib/format-mx.ts';
   import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
 
   /**
@@ -32,6 +32,10 @@
     hourCycle: 'h23',
   });
 
+  /** Pasos del eje x en horas enteras y días: con datos por hora no hay marcas de media hora (R19). */
+  const HOUR = 3600;
+  const STEPS = [1, 2, 3, 4, 6, 12, 24, 48, 72, 168, 336].map((hours) => hours * HOUR);
+
   /** El mismo color con opacidad 0, para que el degradado se desvanezca sin virar al negro. */
   function faded(ctx: CanvasRenderingContext2D, color: string): string {
     const previous = ctx.fillStyle;
@@ -60,10 +64,7 @@
         legend: { show: false },
         tzDate: (timestamp) => uPlot.tzDate(new Date(timestamp * 1000), 'America/Mexico_City'),
         series: [
-          {
-            label: 'Hora (MX)',
-            value: (_plot, value) => (value == null ? '—' : formatMxDateTime(new Date(value * 1000).toISOString())),
-          },
+          { label: 'Hora (MX)' },
           {
             label: 'Incidencias',
             stroke: () => themeColor('--chart-line', el),
@@ -80,8 +81,19 @@
           },
         ],
         axes: [
-          { ...axis, values: (_plot, ticks) => ticks.map((tick) => axisTime.format(tick * 1000)), space: 84 },
-          axis,
+          {
+            ...axis,
+            values: (_plot, ticks) => {
+              const labels = ticks.map((tick) => axisTime.format(tick * 1000));
+              // Marcas dibujadas, para comprobar que son horas enteras (R19).
+              el.dataset['xTicks'] = labels.join('|');
+              return labels;
+            },
+            space: 84,
+            incrs: STEPS,
+          },
+          // Título del eje y, como lo tenía Analítica; la leyenda sigue fuera (design.md).
+          { ...axis, label: 'Incidencias', labelFont: font, labelSize: 20 },
         ],
         hooks: {
           // Tema con el que se dibujó la gráfica, para comprobar el redibujo (R19).

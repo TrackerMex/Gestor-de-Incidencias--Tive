@@ -1206,6 +1206,43 @@ test('R19 (#25): «Incidencias por hora» entre los KPIs y la cola, con periodo,
   await expect(chart).toHaveCount(0);
 });
 
+test('R19 (#25): el eje y se titula «Incidencias» y el eje x marca horas enteras, en Monitoreo y en Analítica de 1024 a 1920 px', async ({
+  page,
+}) => {
+  await open(page, '/', { width: 1920, height: 1080 });
+  const charts = { Monitoreo: page.getByRole('region', { name: CHART }), Analítica: page.locator('.chart') };
+  const problems: string[] = [];
+  for (const [view, chart] of Object.entries(charts)) {
+    if (view === 'Analítica') {
+      await page.goto(`${root}/analytics`);
+      await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+    }
+    for (const width of [1920, 1440, 1024]) {
+      await page.setViewportSize({ width, height: 1080 });
+      const canvas = chart.locator('canvas');
+      await expect(canvas).toBeVisible();
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      // Marcas del eje x que dibujó la gráfica: horas enteras con datos por hora (H14 de la revisión).
+      const ticks = (await chart.locator('[data-x-ticks]').getAttribute('data-x-ticks'))?.split('|') ?? [];
+      if (ticks.length < 2) problems.push(`${view} ${width}: ${ticks.length} marcas`);
+      const halves = ticks.filter((tick) => !tick.endsWith(':00'));
+      if (halves.length > 0) problems.push(`${view} ${width}: marcas ${halves.join(', ')}`);
+      // Título del eje y: texto girado en la franja izquierda, donde las cifras del eje no llegan.
+      const title = await canvas.evaluate((element) => {
+        const lienzo = element as HTMLCanvasElement;
+        const scale = lienzo.width / lienzo.getBoundingClientRect().width;
+        const band = Math.round(14 * scale);
+        const { data } = lienzo.getContext('2d')!.getImageData(0, 0, band, lienzo.height);
+        let inked = 0;
+        for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 100) inked += 1;
+        return inked;
+      });
+      if (title < 40) problems.push(`${view} ${width}: sin título en el eje y (${title} px con tinta)`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
 test('R19 (#25): estados de la gráfica en el mismo alto, con «Volver a cargar la gráfica»', async ({ page }) => {
   let reply: 'hold' | 'ok' | 'empty' | 'error' = 'hold';
   let release = () => {};
