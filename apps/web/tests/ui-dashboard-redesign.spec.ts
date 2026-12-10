@@ -1189,21 +1189,25 @@ test('R34 (#25): el primer pintado ya usa Inter y Plex Mono, sin cambio de fuent
 });
 
 /**
- * CLS de #20 (build de 65e4a2b con esta fixture; el mayor de 3 cargas, y de 12 en Histórico a 390 y el detalle
- * a 1440, donde varía) en las pantallas que aún superan 0,10 tras la fase 1.
- * Sus saltos vienen del contenido (los KPI y los conteos de la cola llegan después, y el pie de Analítica baja):
- * Monitoreo, Histórico y el detalle se rehacen en la fase 2 (R17, R20, R21) y Analítica en la fase 3 (R26).
- * Hasta entonces la fase 1 no puede empeorarlas; la fase que las rehace borra su entrada.
+ * Pantallas que aún superan 0,10 al cargar, por su contenido, no por el shell: la región «Resumen del turno»
+ * llega después y baja las columnas (R17), la cola crece con sus conteos y herramientas (R21) y el detalle
+ * a 1440 px reparte el ancho al abrirse (R23). La fase 2 las rehace y borra cada entrada.
+ * Cota = peor CLS medido en la fase 1 (build final, 60 cargas por pantalla en tres tandas de 20)
+ * más CLS_NOISE. El CLS toma pocos valores, uno por orden de llegada de las respuestas, y cada valor varía
+ * como mucho 0,008 entre tandas y builds; el margen es casi cuatro veces esa variación.
+ * Todas quedan por debajo de #20 (build de 65e4a2b con esta fixture): 0,428, 0,563, 0,339 y 0,563.
  */
+const CLS_NOISE = 0.03;
 const CLS_PENDING: Record<string, number> = {
-  '390 /history': 0.428,
-  '390 /analytics': 0.8785,
-  '1440 /': 0.5628,
-  '1440 /incidents/:id': 0.339,
-  '1440 /history': 0.5628,
+  '390 /history': 0.252 + CLS_NOISE,
+  '1440 /': 0.165 + CLS_NOISE,
+  '1440 /incidents/:id': 0.165 + CLS_NOISE,
+  '1440 /history': 0.161 + CLS_NOISE,
 };
 
-test('R34 (#25): CLS de 0,10 como máximo en la carga, a 390 y 1440 px', async ({ page }) => {
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 4 pantallas acotadas hasta R17, R21 y R23', async ({
+  page,
+}) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {
     const state = window as unknown as { __cls: number };
