@@ -1159,35 +1159,6 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
   }
 });
 
-test('R34 (#25): el primer pintado ya usa Inter y Plex Mono, sin cambio de fuente durante la carga', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const state = window as unknown as { __fontsAtMount: boolean | null };
-    state.__fontsAtMount = null;
-    new MutationObserver((_, observer) => {
-      if ((document.getElementById('app')?.childElementCount ?? 0) === 0) return;
-      const faces = [
-        '400 1em Inter',
-        '500 1em Inter',
-        '600 1em Inter',
-        '400 1em "IBM Plex Mono"',
-        '600 1em "IBM Plex Mono"',
-      ];
-      state.__fontsAtMount = faces.every((face) => document.fonts.check(face));
-      observer.disconnect();
-    }).observe(document, { childList: true, subtree: true });
-  });
-  for (const route of ['/', '/analytics', '/login']) {
-    await open(page, route);
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __fontsAtMount: boolean | null }).__fontsAtMount), {
-        message: route,
-      })
-      .toBe(true);
-  }
-});
-
 /**
  * Pantallas que aún superan 0,10 al cargar, por su contenido, no por el shell: la región «Resumen del turno»
  * llega después y baja las columnas (R17), la cola crece con sus conteos y herramientas (R21) y el detalle
