@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
-**Última actualización**: 2026-12-09
-**Features completadas**: 22/25 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) en implementación; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) en redacción) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Última actualización**: 2026-12-11
+**Features completadas**: 22/26 (`feature_list.json`)
+**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) en implementación; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) en redacción) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -88,6 +88,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 23 | `alias-and-format` | TIV-23 | P2 | ✅ done | Alias `@/` en web y API (con hook de resolución para Node) y formateo con Oxfmt en el estilo actual, con check en `init.sh` |
 | 24 | `tive-location-mapping` | TIV-24 | P1 | done | La ubicación no carga: corrige la traducción de la ubicación anidada de la API REST de Tive (lecturas y «Consultar en Tive») y recupera las lecturas guardadas sin ubicación |
 | 25 | `ui-dashboard-redesign` | TIV-25 | P1 | in_progress | Rediseño de toda la app con la estructura del dashboard de referencia: barra lateral, tarjetas de KPIs, gráfica y tabla; grafito con colores de severidad, tema oscuro y claro |
+| 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.

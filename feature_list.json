@@ -471,5 +471,28 @@
       "apps/web/tests/",
       "docs/"
     ]
+  },
+  {
+    "id": 26,
+    "name": "context-panel-live-refresh",
+    "issue": "TIV-26",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Con una incidencia abierta, cada señal de tiempo real (SSE) incrementa reloadToken (App.svelte) y ContextPanel.svelte vuelve a { kind: 'loading' }: destruye el mapa Leaflet y lo crea de nuevo, y mientras llega la respuesta muestra «Cargando mapa…» sin Bitácora. Lo detectó el reviewer de la fase 2 de #25 (N1 de progress/review_ui-dashboard-redesign-fase-2.md), es anterior a #25 (en main desde #20, 29ae9e0) y hace que la captura detalle-tive-live no sea determinista (H13). El 2026-12-11 la máquina del humano se quedó sin memoria con dos pestañas de Chrome de ≈8,6 GB cada una tras 18–21 h abiertas; se sospecha, sin confirmar, que eran pestañas de la app y que este patrón contribuye. Decisión del humano (2026-12-11): registrarla como feature aparte, después de #25. Propuesta del leader, pendiente de confirmar por el humano: hacerla antes de #22, porque estabiliza las capturas que la fase 0 de #22 toma como referencia.",
+    "acceptance_criteria": [
+      "Con una incidencia abierta, una señal SSE refresca el panel de contexto conservando la vista anterior mientras llega la respuesta (como hace Detail con refreshing): sin «Cargando mapa…», sin destruir ni recrear el mapa y con la Bitácora visible",
+      "El mapa se crea una sola vez por incidencia abierta; ante una señal solo se actualizan el pin, la ubicación y la severidad si cambiaron",
+      "Se revisa el mismo patrón en los demás componentes que reaccionan a reloadToken o a señales SSE (Modo muro, Guardia · Mapa, mapa de alertas abiertas) y ninguno recrea su mapa en cada señal",
+      "Un e2e emite cientos de señales SSE con una incidencia abierta y comprueba que se creó un solo mapa y que el heap de JS medido por CDP tras forzar la recolección no crece por encima de un umbral fijado en la spec",
+      "La captura detalle-tive-live sale igual en ejecuciones repetidas",
+      "Sin cambios en la API ni en la lógica de negocio; e2e, unitarios, lint y typecheck en verde"
+    ],
+    "files_affected": [
+      "apps/web/src/components/ContextPanel.svelte",
+      "apps/web/src/App.svelte",
+      "apps/web/src/components/OpenAlertsMap.svelte",
+      "apps/web/src/pages/",
+      "apps/web/tests/"
+    ]
   }
 ]
