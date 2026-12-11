@@ -413,3 +413,166 @@ tags: [harness, spec]
 - [ ] (1) El test de la carpeta de capturas (preparación de la fase 1) pasa con los 152 estados.
 - [ ] (2) Actualizar `docs/design/maqueta.md`: `specs/ui-dashboard-redesign/` es la referencia vigente, y la maqueta anterior queda como histórica.
 - [ ] (3) Registro de aprobaciones de las tres fases en `progress/impl_ui-dashboard-redesign.md`. Después, pedir a `spec_author` el ajuste de la spec de #22 ([lista](design.md#ajustes-que-necesitará-la-spec-de-22)).
+
+## Fase 4 — Enmienda 1 (PR 4)
+
+> Requisitos R38–R47 y modificaciones de [requirements.md § Enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta). Técnicas en [design.md § Enmienda 1](design.md#enmienda-1-cola-paginada-y-filtros-sin-cambio-de-ruta).
+> **Precondiciones:**
+> - fase 3 cerrada y fusionada en `TIV-25-ui-dashboard-redesign`;
+> - enmienda 1 aprobada por el humano, con las preguntas E1-1 a E1-7 respondidas;
+> - sub-rama `TIV-25-fase-4`.
+>
+> Si el humano elige una opción distinta de la recomendada, `spec_author` ajusta antes estas tareas.
+> **El PR** `feat(ui-dashboard-redesign): cola paginada y filtros sin cambio de ruta (fase 4)`:
+> - pasa `./init.sh` completo;
+> - solo cambia las expectativas de [Tests que cambian](design.md#tests-que-cambian) y de [Tests que cambian (enmienda 1)](design.md#tests-que-cambian-enmienda-1);
+> - genera los 12 estados nuevos de la matriz, que pasa a 164, para que el humano los apruebe.
+>
+> Salvo que se diga otra cosa, los tests nuevos van en `apps/web/tests/ui-dashboard-redesign.spec.ts`, con la fixture común y `/api/dashboard/incidents` simulado en tres páginas: 25, 25 y 10 filas, con los cursores `c1` y `c2`.
+
+### R38 — la cola pagina
+
+- [ ] (1) Escribir `R38 (#25): «Anterior» y «Siguiente» muestran una página cada vez y solo piden la lista`, según la verificación de R38:
+  - estado de los botones en las páginas 1, 2 y 3;
+  - `cursor`, filtros y `limit=25` de cada petición;
+  - ninguna petición a `/api/dashboard/kpis` ni a `/api/analytics` al cambiar de página;
+  - una sola petición con dos pulsaciones y la respuesta retenida;
+  - sin navegación con una sola página.
+
+  Rojo: hoy «Siguiente» añade filas (50 tras pulsarlo), no existe «Anterior» y cada página vuelve a pedir los KPIs y los conteos.
+- [ ] (2) Implementación mínima en `Console.svelte`:
+  - la pila de cursores (o `lib/queue-pages.ts` con sus unitarios);
+  - `load()` partido en la recarga completa y el cambio de página;
+  - la bandera de carga con `aria-disabled`;
+  - `nav` «Páginas de la cola».
+
+  Se retira `more()`.
+- [ ] (3) Refactor con los tests en verde. `r7-list.spec.ts` sigue igual.
+
+### R39 — «Página N», anuncio y foco
+
+- [ ] (1) Escribir `R39 (#25): «Página N» en la línea de criterio y foco en la primera fila de la página nueva`:
+  - el texto de la línea en las páginas 1, 2 y 3, y con una sola página;
+  - el foco y la caja de la primera fila tras «Siguiente» y tras «Anterior»;
+  - el nombre de la navegación y que nada lleva `aria-current`.
+
+  Rojo: la línea no dice la página y el foco se queda en el botón.
+- [ ] (2) Implementación mínima:
+  - el prefijo «Página N ·» en `p.active-criterion`;
+  - foco y `scrollIntoView({ block: 'nearest' })` en la primera `a.q-row` tras el cambio, instantáneo con movimiento reducido.
+- [ ] (3) Refactor con los tests en verde. Cambiar `R21 (#25)` a `'Página 1 · 2 en lista'` (única línea) y anotarlo con su fila de [Tests que cambian (enmienda 1)](design.md#tests-que-cambian-enmienda-1).
+
+### R40 — presentación del pie
+
+- [ ] (1) Escribir `R40 (#25): pie de la cola a 360, 768, 1280 y 1440 px, con y sin detalle, en ambos temas`. Comprueba:
+  - el alto de 44 px, el borde `--outline` y el fondo transparente;
+  - la opacidad 0,5 del botón deshabilitado;
+  - «Siguiente» a 32 px o menos del borde derecho de la tarjeta;
+  - que no se solapa con la línea de criterio y que no hay desbordes.
+
+  Rojo: no hay navegación.
+- [ ] (2) Estilos de `.q-foot` y de la navegación: `margin-left: auto`, ajuste en dos líneas y chevrons de 16 px.
+- [ ] (3) Refactor con los tests en verde. Borrar la regla `.q-foot .btn` que queda sin uso.
+
+### R41 — la página se conserva con el detalle
+
+- [ ] (1) Escribir `R41 (#25): la página se conserva al abrir y cerrar el detalle, y vuelve a la 1 al cambiar de consulta`, según la verificación de R41, a 1440 y 1024 px.
+
+  Rojo: abrir una fila monta otra `Console` y la cola vuelve a la página 1.
+- [ ] (2) Implementación mínima:
+  - `App.svelte` monta una sola `Console` a más de 480 px para `/`, `/history` y `/incidents/:id`, dentro de `{#key queueSection()}`;
+  - `Console.svelte` compara la consulta normalizada, sin `section`.
+- [ ] (3) Refactor con los tests en verde. Siguen igual:
+  - `prototype-extras-console.spec.ts` (#19 R4 y R5) y `console-triage-fixes.spec.ts`;
+  - `R19`, `R23` y `R35 (#25)`.
+
+  Anotar las peticiones de abrir y cerrar el detalle antes y después.
+
+### R42 — tiempo real en la página N
+
+- [ ] (1) Escribir `R42 (#25): las señales SSE, «Actualizar ahora» y «Reintentar» recargan la página actual`, según la verificación de R42:
+  - señal y botón en la página 2;
+  - error y «Reintentar»;
+  - página 2 vacía;
+  - respuesta `400`;
+  - alta en la página 1 con la píldora en Monitoreo.
+
+  Rojo: hoy cualquier recarga vuelve a las 25 primeras filas.
+- [ ] (2) La recarga completa usa el último cursor de la pila. Con la página vacía, quita el último cursor y repite. Con un `400`, vuelve a `[null]`.
+- [ ] (3) Refactor con los tests en verde. `r10-live.spec.ts` y `r11-states.spec.ts` siguen igual.
+
+### R43 — J/K en el borde
+
+- [ ] (1) Escribir `R43 (#25): J y K cruzan el borde de la página`, a 1440 px, según la verificación de R43:
+  - J en la última fila de la página 1;
+  - K en la primera de la página 2;
+  - los dos extremos;
+  - tres J seguidas en el borde.
+
+  Rojo: J vuelve a la primera fila de la misma lista.
+- [ ] (2) `onKeydown` pide la página siguiente o la anterior y, al llegar, navega a la primera o a la última fila. Sin `% ids.length`, y con la bandera de carga.
+- [ ] (3) Refactor con los tests en verde. `ui-console.spec.ts` (J/K) y `R23 (#25)` (J/K a 1280 × 720) siguen igual.
+
+### R44 — abrir una incidencia conserva la consulta y la sección
+
+- [ ] (1) Escribir `R44 (#25): abrir una incidencia conserva la consulta y la sección`, según la verificación de R44:
+  - el clic y el `href` desde Histórico con filtros;
+  - J desde `/?view=critical`;
+  - el clic y J desde `/`, con la URL exacta.
+
+  Rojo: el clic y J/K navegan a `/incidents/:id` sin consulta.
+- [ ] (2) `incidentPath()` (o `lib/queue-url.ts` con unitarios), usado por:
+  - el `href` y el clic de la fila;
+  - J/K;
+  - la selección automática y la píldora.
+- [ ] (3) Refactor con los tests en verde. Siguen igual `console-triage-fixes`, `prototype-extras-console`, `ui-console`, `audible-alerts` y `R20 (#25)`.
+
+### R45 — el detalle conoce su sección
+
+- [ ] (1) Escribir `R45 (#25): el detalle abierto desde Histórico sigue en Histórico`, a 1440 px:
+  - el `h1`, el `aria-current` de «Vistas» y las herramientas de Histórico junto al detalle;
+  - `/incidents/:id` directo y con `section=otra`, en Monitoreo;
+  - a 390 px, sin cambios en Guardia.
+
+  Rojo: `history={false}` fijo en el detalle.
+- [ ] (2) `queueSection()` en `App.svelte`, usada por `history`, `sectionTitle()` y el `aria-current` de «Monitoreo» e «Histórico». `parseSearch()` ignora `section`.
+- [ ] (3) Refactor con los tests en verde. `R8 (#25)` y `R10 (#25)` siguen igual.
+
+### R46 — filtros con el detalle abierto
+
+- [ ] (1) Escribir `R46 (#25): los filtros con el detalle abierto no cambian de ruta ni cierran el detalle`, según la verificación de R46:
+  - «Todas», «Resueltas», la búsqueda con Enter, «Aplicar filtros» y «Limpiar»;
+  - «Atrás»;
+  - la incidencia fuera de la cola, con J y K.
+
+  Rojo: «Todas» lleva a `/` y cierra el detalle.
+- [ ] (2) `currentPath()` devuelve `incidentPath(selectedId)` con una incidencia abierta, y `basePath()` usa la sección de la cola.
+- [ ] (3) Refactor con los tests en verde. `dashboard-filters.spec.ts` y `r7-list.spec.ts` siguen igual.
+
+### R47 — «Volver al listado»
+
+- [ ] (1) Escribir `R47 (#25): «Volver al listado» vuelve a la sección, la consulta y la página`, a 1024 px, según la verificación de R47. Rojo: va a `/`.
+- [ ] (2) `onBack` de `Detail` es `queuePath()` fuera de Guardia.
+- [ ] (3) Refactor con los tests en verde. `r12-keyboard.spec.ts` y `ui-responsive.spec.ts` siguen igual.
+
+### R21, R25 y R32–R37 sobre la fase 4
+
+- [ ] (1) Capturas y comprobaciones transversales en rojo:
+  - generar en `ui-redesign-b.spec.ts` los 12 estados de [Capturas nuevas (enmienda 1)](design.md#capturas-nuevas-enmienda-1), con su ruta propia de `/api/dashboard/incidents`;
+  - subir a 164 la cuenta del test de la carpeta de capturas (R37).
+
+  Rojo: faltan 12 PNG.
+- [ ] (2) Comprobaciones en verde:
+  - `verify()` en los 12 estados: axe sin `serious` ni `critical` y sin desbordes (R32, R33);
+  - `R33 (#25)` a 320 px con la página 2 en Monitoreo y en Histórico;
+  - `R34 (#25)`: el CLS de Monitoreo e Histórico no cambia;
+  - `git diff --name-only main...HEAD -- apps/api packages` vacío, y `apps/web/src/lib/` solo añade los módulos que admite R35 (R35);
+  - R25: las suites de [Tests que siguen igual](design.md#tests-que-siguen-igual), en verde.
+- [ ] (3) El reviewer compara el diff de `apps/web/tests/` con las dos tablas de tests que cambian (R36).
+
+### Cierre de la fase 4
+
+- [ ] `./init.sh` completo del implementer y del reviewer.
+- [ ] Revisión del reviewer.
+- [ ] Aprobación humana de los 12 estados nuevos y de la matriz de 164, anotada con fase y fecha en `progress/impl_ui-dashboard-redesign.md`.
+- [ ] Después, el cierre de la feature según R37: `docs/design/maqueta.md` y el ajuste de la spec de #22, con 164 estados.

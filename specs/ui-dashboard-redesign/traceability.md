@@ -54,3 +54,28 @@ al aprobar (ver [[../../docs/specs|specs]] y [[../../CHECKPOINTS|CHECKPOINTS]] C
 La feature se entrega en tres fases (ver [[design]]). Las filas de R32–R37 se completan en cada fase
 y quedan cerradas en la fase 3. La aprobación humana de las capturas de cada fase se registra en
 `progress/impl_ui-dashboard-redesign.md`, no en esta tabla.
+
+## Enmienda 1 (fase 4)
+
+Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta), pendiente de aprobación humana. El implementer las completa en la fase 4. Las filas «pendiente (fase 4)» no bloquean la revisión de la fase 3, y el reviewer no aprueba la fase 4 si alguna queda pendiente.
+
+| Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
+|---|---|---|
+| R38 | pendiente (fase 4) | pendiente (fase 4) |
+| R39 | pendiente (fase 4) | pendiente (fase 4) |
+| R40 | pendiente (fase 4) | pendiente (fase 4) |
+| R41 | pendiente (fase 4) | pendiente (fase 4) |
+| R42 | pendiente (fase 4) | pendiente (fase 4) |
+| R43 | pendiente (fase 4) | pendiente (fase 4) |
+| R44 | pendiente (fase 4) | pendiente (fase 4) |
+| R45 | pendiente (fase 4) | pendiente (fase 4) |
+| R46 | pendiente (fase 4) | pendiente (fase 4) |
+| R47 | pendiente (fase 4) | pendiente (fase 4) |
+| R8 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R10 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R20 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R21 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R25 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R35 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R36 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R37 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
