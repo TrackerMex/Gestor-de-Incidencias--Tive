@@ -364,3 +364,263 @@ La suite reescribió 24 capturas de `apps/web/tests/screenshots/`. Seis son de `
 Las demás son capturas sueltas. Las restauré con `git checkout -- apps/web/tests/screenshots`, y otra vez después de mi segunda ejecución de la suite (ver «Peticiones externas»).
 
 Log completo: `/tmp/claude-1000/s/880479300233/scratchpad/rev3/init-full.log`.
+
+---
+
+# Segunda revisión
+
+- **Fecha:** 2026-12-11, 13:06 CST.
+- **Rango:** `701e8b2..5c7cf16`, con HEAD en `5c7cf16`.
+- **Commits de #25:**
+  - `ed07016` (H1);
+  - `87dcebb` y `61e9bea` (H3 y H4);
+  - `9ba7f99` (H2);
+  - `db9d353` (H5);
+  - `720db5b` (H11);
+  - `0368b4e` (H6);
+  - `d02472b` (H8 y H9);
+  - `a802d47` (las 69 capturas);
+  - `5c7cf16` (trazabilidad y reporte).
+- **Commits que no son de #25:**
+  - `701e8b2`, la nota del leader sobre H10 en `design.md`;
+  - `9a0cdee`, de la otra sesión: pasa #27 a `spec_ready`.
+
+  Es el único commit del rango que toca `feature_list.json`, `STATUS.md` o `progress/current.md`.
+
+Veredicto: **RECHAZADO** (`changes_requested`). Hay un único motivo, un hallazgo nuevo (H12).
+
+> **Motivo único: H12, una regresión de esta ronda.** Con la letra del navegador a 20 px, el muro corta la segunda parte del estado del webhook, «· último evento hace 5 s».
+> - **Dónde corta.** Entre 1024 y 1127 px, y entre 1440 y 1599 px de ancho:
+>   - a 1440 px corta 157 px y solo se lee «· último event»;
+>   - a 1536 × 864 corta 61 px;
+>   - a 1024 px corta 104 px;
+>   - con letra de 18 px corta 2 px a 1440.
+> - **Antes no cortaba.** Pasé el mismo barrido de 768 a 1920 px, de 8 en 8, con letra de 16, 18 y 20 px, sobre el build de `701e8b2` (ronda 1): 0 px cortados en todos los anchos.
+> - **Causa.** `87dcebb` pone la cabecera del muro en una rejilla `auto max-content minmax(0, 1fr) auto` (`Wall.svelte:455-458`), y el estado queda en la columna `minmax(0, 1fr)`.
+>   - `.wh-time` es `flex: none` (`WebhookIndicator.svelte:68-71`).
+>   - `.wh-pill` tiene `overflow: hidden` (`WebhookIndicator.svelte:57`).
+>
+>   Cuando la hora no cabe en esa columna, ni baja ni se parte: se corta. Antes, con la cabecera en flex, el reloj cambiaba de fila (H3/H4), pero no se cortaba nada.
+> - **Requisitos.** Va contra:
+>   - R5: «WHEN cambia la raíz, THE SYSTEM SHALL escalar los textos en proporción»;
+>   - R33: «sin recortes de datos».
+>
+>   Es el mismo criterio que H2 en la ronda 1: un recorte con letra de 20 px. Es menor, pero el implementer lo corrige o el humano lo acepta de forma explícita. Aquí, además, lo introduce la propia corrección.
+> - **Ningún test lo ve.** El test R28 nuevo y las capturas usan letra de 16 px. Con 16 px no hay recorte en ningún ancho de 320 a 1920 px.
+> - **Qué haría falta.**
+>   - Que la hora del estado del muro, a partir de 768 px, se parta o tenga sitio en su columna, sin devolver el reloj a otra fila ni romper la vista única de 1440 × 900 y 1536 × 864.
+>   - Un test que, con la raíz a 20 px, a 1024, 1440 y 1536 px, compruebe que el rectángulo de `.wh-time` queda dentro del de `.wh-pill`.
+>
+> **El resto de la ronda está corregido.** Lo verifiqué con sondas propias:
+> - H1: la suite e2e completa a través de un proxy de registro: 241/241 y 0 peticiones a hosts externos;
+> - H2, H3, H4, H5, H6, H8, H9 y el fundido de H11.
+>
+> Para aprobar basta una revisión corta de H12 y de su test.
+>
+> **`./init.sh`.**
+> - **Primera ejecución:** exit 1 por la intermitencia conocida `EADDRINUSE` en un `beforeAll` (puerto 57214, `r11-states.spec.ts` y `ui-console.spec.ts`).
+> - **Segunda ejecución completa:** exit 0 en 8 min 42 s, con 241 e2e.
+>
+> **`muro-390x844-dark.png`:** hay que regenerarla antes de enseñársela al humano (ver «Revisión visual»).
+
+## Estado de cada hallazgo
+
+| ID | Ronda 1 | Commit | Estado | Cómo lo comprobé |
+|---|---|---|---|---|
+| H1 | bloqueante | `ed07016` | **Corregido** | Proxy de registro sobre la suite e2e completa: 241 de 241 en 7,6 min, 0 peticiones externas (ver «Peticiones externas, ronda 2») |
+| H2 | menor | `9ba7f99` | **Corregido** | Auditoría, Catálogo, Usuarios y Conciliación sin desbordes ni recortes de 320 a 1920 px, con letra de 16 y 20 px |
+| H3 | menor | `87dcebb`, `61e9bea` | **Corregido, con la regresión H12** | El muro cabe en una vista; el reloj no cambia de fila |
+| H4 | observación | `87dcebb` | **Corregido** | CLS del muro entre 0,009 y 0,028 en todos los anchos |
+| H5 | menor | `db9d353` | **Corregido** | Zoom y encuadre conservados; sin pines duplicados |
+| H6 | menor | `0368b4e` | **Corregido** | «Anterior» de Auditoría a opacidad 0,5 |
+| H7 | aceptado | — | Sin cambios | Aceptado en la ronda 1 |
+| H8 | cosmético | `d02472b` | **Corregido** | 0 apariciones de `an-controls` en `apps/web/src` |
+| H9 | cosmético | `d02472b` | **Corregido** | Ambos espaciados, de la escala |
+| H10 | observación | `701e8b2` (leader) | Anotado en `design.md` | — |
+| H11 | observación | `720db5b` | **Fundido corregido.** El desborde de Analítica sigue (preexistente, fuera de esta ronda) | Teselas a opacidad 1; Analítica desborda +13 y +3 px |
+| H12 | — (nuevo) | — | **Abierto**, menor; es una regresión de `87dcebb` | Ver el motivo del veredicto y «Medidas» |
+
+Detalle de cada comprobación:
+
+- **H2.**
+  - Barrí de 12 en 12 px.
+  - Comprobé que `overflow-wrap: anywhere` no parte palabras en 8 combinaciones de ancho y letra:
+    - en filas: 320 px con 20 px y 390 px con 16 px;
+    - en tabla: 700, 768, 1024, 1440 y 1920 px con 16 px, y 1024 px con 20 px.
+  - Mi captura a 320 px con 20 px lo enseña todo visible: el buscador entra en la tarjeta y los valores se ajustan en varias líneas.
+- **H3.**
+  - Documento del muro, ronda 1 → ronda 2:
+    - 1440 × 900: 970 → 900;
+    - 1536 × 864: 942 → 864;
+    - 1600 × 900: 900 → 900;
+    - 1920 × 1080: 1080 → 1080;
+    - 2560 × 1440: 1440 → 1440.
+  - El reloj va en la primera fila desde 1024 px, y en la segunda por debajo.
+  - La línea de estado mantiene juntas sus dos partes (`61e9bea`).
+- **H4.**
+  - Con el webhook retenido 1,5 s, el reloj no cambia de fila durante la carga entre 768 y 1920 px.
+  - En la ronda 1 saltaba 68–76 px a 768, 900, 1024, 1440 y 1536 px.
+  - El CLS está en «Medidas».
+- **H5.** En Guardia · Mapa:
+  - **Zoom y tema.** Tras zoom y arrastre, tres cambios de tema:
+    - la vista se conserva;
+    - el mapa es el mismo contenedor;
+    - hay 3 trazados;
+    - el halo es `#fff` / `#0a0a0a`.
+  - **Señales.**
+    - Tres señales SSE: 3 trazados, sin duplicados.
+    - Tema y señal a la vez, o señal y luego tema: 3 trazados, con el halo del tema.
+  - **Muro.** El muro repinta igual.
+  - Las señales siguen reencuadrando. Eso es de #26, como dice el reporte.
+- **H6.** Lo comprobé con mi sonda y en la captura `admin-auditoria-390x844-light`. El test nuevo cubre además «Verificando…» del acceso.
+- **H9.**
+  - `.an-kpi-top` usa `--space-2` (8 px).
+  - Los enlaces de sección usan `--space-1 --space-3` (4 y 12 px).
+  - Las dos medidas son de la escala de `design.md:130`.
+- **H11.**
+  - Guardia · Mapa con movimiento reducido: teselas a opacidad 1.
+  - Analítica a 320 y 332 px con letra de 20 px desborda +13 y +3 px, igual que en la ronda 1. El leader solo autorizó corregir el fundido.
+
+`fresh()` (H1) solo añade `goto('about:blank')` antes de `unrouteAll` en los bucles de R28–R31. No quita ni relaja ninguna expectativa, y el test R28 conserva todas las de la ronda 1. En el rango no hay `skip`, `only` ni `fixme` nuevos.
+
+## Medidas de la ronda 2 (sondas propias)
+
+Usé los dist de HEAD y de `701e8b2` (ronda 1), con datos locales de la fixture visual, API muerta en `127.0.0.1:1` y Chromium apuntando a un proxy inexistente (cualquier petición externa fallaría).
+
+**CLS de carga del muro**, peor de 6 cargas:
+
+| Ancho | Ronda 1 | Ronda 2 | Ronda 2, datos con 600 ms de retraso |
+|---|---|---|---|
+| 360 | 0,0232 | 0,0232 | 0,0169 |
+| 390 | 0,0279 | 0,0279 | 0,0147 |
+| 768 | 0,0775 | 0,0111 | 0,0039 |
+| 1024 | 0,0799 | 0,0091 | 0,0087 |
+| 1280 | 0,0097 | 0,0102 | 0,0064 |
+| 1440 | 0,0670 | 0,0151 | 0,0129 |
+| 1536 | 0,0467 | 0,0127 | 0,0127 |
+| 1920 | 0,0063 | 0,0096 | 0,0054 |
+
+Coinciden con las del reporte (0,0109 / 0,0091 / 0,0132 / 0,0129 / 0,0082) dentro del ruido.
+
+**Cabecera, reservas y mapa de sala, de 320 a 1600 px** (de 16 en 16), y W1 de 1280 a 2560 px:
+- **Con letra de 16 px:** ni desbordes, ni recortes, ni solapes entre estado, título y reloj. El ancho del estado nunca baja de 60 px.
+- **Cuerpo y mapa:** el cuerpo mide 395 px a 1536 × 864 y 431 px a 1440 × 900, frente al mínimo de 352 px (`22rem`). En mi captura a 1536 × 864, el mapa de sala mide unos 204 px, por encima de su mínimo de 192 px (`12rem`). Muestra las teselas y el pin.
+- **Con letra de 20 px:** solo aparece H12.
+- **1280 × 720 y 1366 × 768:** siguen desplazando (791 px; en la ronda 1, 771). No están en R28 y lo dejo como observación.
+
+**H12, píxeles cortados de `.wh-time` fuera de `.wh-pill`** (de 768 a 1920 px, de 8 en 8):
+
+| Letra | Ronda 1 | Ronda 2 |
+|---|---|---|
+| 16 px | 0 | 0 |
+| 18 px | 0 | 2 a 1440 px |
+| 20 px | 0 | 104→8 de 1024 a 1120 px; 157→5 de 1440 a 1592 px (61 a 1536) |
+
+Mis capturas a 1440 y 1024 px con 20 px lo enseñan: «· último event» y «· último even» cortados, sin puntos suspensivos. Están en:
+- `/tmp/claude-1000/s/880479300233/scratchpad/rev3b/probe/shots/r2-muro-1440-20px.png`
+- `/tmp/claude-1000/s/880479300233/scratchpad/rev3b/probe/shots/r2-muro-1024-20px.png`
+
+**axe:** 0 incidencias serias o críticas en:
+- `/analytics` a 1440 px, con los dos temas;
+- `/admin` a 1440 y 320 px, con los dos temas;
+- `/muro` a 1920 y 768 px, con los dos temas;
+- `/` a 390 px, con los dos temas.
+
+**Observación preexistente, no de esta ronda.** A 320 px con letra de 20 px, el `h1` «Administración» se parte como «Administració / n» (`overflow-wrap: anywhere`). El build de la ronda 1 hace lo mismo.
+
+## Peticiones externas, ronda 2 (H1)
+
+- **Método.** Un proxy HTTP local registra y rechaza con 403 toda petición y todo `CONNECT`, sin reenviar nada. Es una copia de la sonda del implementer en mi scratchpad, con mi propio registro y salida.
+  - La config es la de `apps/web/playwright.config.ts`, más Chromium con `--proxy-server=http://127.0.0.1:18999`.
+  - El loopback no pasa por el proxy, así que todo lo que llega a él es un host externo.
+- **Suite e2e completa** sobre HEAD: **241 passed (7,6 min)**. El registro solo tiene la línea de arranque: **0 peticiones y 0 `CONNECT`**. Para comparar, en la ronda 1 hubo unas 8 por ejecución.
+- **Fuera del navegador compartido.** Busqué en `apps/web/tests` `chromium.launch`, `launchPersistentContext`, `request.newContext` y URL externas. No hay ningún cliente fuera del navegador compartido.
+  - Las únicas URL externas son el patrón de stub `https://tile.openstreetmap.org/**`, que intercepta las teselas sin pedirlas (`helpers/visual/fixture.ts:135` y `ui-extensions.spec.ts:101`).
+  - Aparece también el namespace SVG de w3.org.
+- El proxy está parado (lo comprobé por puerto y por proceso).
+
+## Revisión visual de la ronda 2
+
+Revisé 13 capturas de `a802d47`, más las 2 de `muro-390x844-dark`.
+
+| Captura | Resultado |
+|---|---|
+| `muro-768x1024-light` | OK. Reloj en su segunda fila, a la derecha; etiquetas de KPI en dos líneas; teselas y pin. |
+| `muro-1024x768-dark` | OK. Reloj en la primera fila; estado en dos líneas; pin centrado. |
+| `muro-1440x900-dark` | OK. Cabe en 900 px; estado en dos líneas en la columna central; cinco KPIs; pin visible. |
+| `muro-1440x900-light` | OK. Igual que el oscuro; «Más antigua sin atender» cabe en una línea. |
+| `muro-1920x1080-light` | OK. Estado en una línea junto al título; mapa con el pin centrado. |
+| `guardia-mapa-390x844-dark` | OK. Teselas, pin centrado con halo, leyenda y lista. |
+| `guardia-mapa-360x844-light` | OK. Igual en claro. |
+| `admin-auditoria-390x844-light` | OK. Filas; valores largos ajustados; «Anterior» a 0,5. |
+| `admin-auditoria-1024x768-dark` | OK. Tabla; «Detalle» se ajusta sin recortes. |
+| `admin-catalogo-390x844-dark` | OK. Aviso, filas y botones «Editar» completos. |
+| `analitica-1440x900-light` | OK. 4 + 3 KPIs, gráfica, barras y tablas. |
+| `analitica-768x1024-dark` | OK. 2 + 2 + 3 KPIs; nada recortado. |
+| `muro-390x844-dark` (la versión de `86fe710`, la que está en la rama) | **No vale.** El mapa tiene una banda gris de unos 50 px a la izquierda y el pin no se ve. |
+
+**Hay que regenerar `muro-390x844-dark.png` antes de enseñársela al humano.**
+- Con el mismo código salió bien en mis dos ejecuciones de la suite (390 × 1586, mapa lleno de teselas y pin centrado).
+- Es la intermitencia de captura que describe el reporte, no un fallo de la app. Aun así, la versión de la rama enseña justo el mapa del muro móvil sin su pin.
+
+Cada ejecución completa de la suite reescribió 3 capturas de la matriz:
+- `analitica-1920x1080-dark`;
+- `login-dialogo-expirado-320x440-light`;
+- `muro-390x844-dark`.
+
+En la segunda ejecución de `./init.sh` también reescribió:
+- `muro-1920x1080-dark`;
+- `muro-360x800-dark`;
+- `muro-360x800-light`.
+
+Comparé cada una con la de HEAD, píxel a píxel (fuzz 2 %):
+- `login-dialogo-expirado-320x440-light` y `muro-1920x1080-dark`: 0 píxeles distintos.
+- `analitica-1920x1080-dark`: 652 píxeles en la zona de la gráfica; es ruido de antialiasing.
+- `muro-360x800-*` y `muro-390x844-dark`: unos 1 800–1 900 píxeles, todos dentro del mapa (308 × 224 en y = 998).
+  - La nueva `muro-360x800-dark` salió **sin pin**: el mapa quedó desplazado.
+  - Las de HEAD a 360 px están bien.
+
+El generador de las capturas del mapa del muro en móvil sigue siendo intermitente. Por eso, al regenerar `muro-390x844-dark.png`, hay que mirarla antes de commitearla. Lo ideal sería que `verify()` esperara a que el mapa termine de encuadrar, pero no lo exijo para cerrar.
+
+Las restauré todas con `git checkout -- apps/web/tests/screenshots`.
+
+## Output de ./init.sh, ronda 2
+
+**Primera ejecución** (HEAD `5c7cf16`): **exit 1** en 7 min 52 s.
+- La API pasó 479/479 y los tests unitarios de la web 95/95.
+- e2e: **224 passed, 2 failed, 15 did not run**.
+  - Fallaron `r11-states.spec.ts:36` y `ui-console.spec.ts:134`, los dos en `beforeAll` con `listen EADDRINUSE: address already in use 127.0.0.1:57214`. Es la intermitencia conocida.
+  - Ninguno es de #25. No había nada mío en ese puerto: mis sondas no corrían entonces.
+  - Al cortarse la cadena, tooling, integración, lint y typecheck no corrieron.
+- Justo después, la suite e2e completa a través del proxy dio **241 passed**, incluidos los dos archivos afectados.
+
+**Segunda ejecución** (mismo HEAD, completa, sin `--harness-only`): **exit 0** en 8 min 42 s. Sin `EADDRINUSE` ni candado de reconciliación.
+- **Harness:**
+  - archivos presentes y `feature_list.json` válido;
+  - todos los gates en verde, con `ui-dashboard-redesign` en `in_progress` y `elevenlabs-unit-voice` en `spec_ready`;
+  - `STATUS.md` sincronizado.
+- **API:** 479/479.
+- **Web, unitarios:** 95/95.
+- **e2e:** **241 passed (7,6 min)**, sin flaky.
+- **Tooling:** 54/54.
+- **Integración:** web 0, API 204/204 y tooling 4/4.
+- **Lint:** `oxfmt --check` sin cambios en 894 archivos.
+- **Typecheck:** `svelte-check` dio 0 errores y 0 avisos en 402 archivos, y `tsc` terminó sin errores.
+- Termina con «✅ Todo verde. Listo para trabajar.».
+
+Las dos ejecuciones reescribieron capturas (ver arriba) y las restauré con `git checkout -- apps/web/tests/screenshots`.
+
+## Lo que hice y lo que no, ronda 2
+
+- **Red.**
+  - No hice peticiones a Tive ni a servicios externos.
+  - El proxy confirma 0 peticiones de la suite, y mis sondas iban contra un proxy inexistente.
+  - No leí `.env` ni `secret/`. La config de la sonda carga `.env` igual que `playwright.config.ts`, sin imprimirlo.
+- **Servidores del humano.**
+  - No toqué los puertos 3000 ni 5173 ni su base.
+  - Mis servidores usaron los puertos 58921–58933 (sondas) y 18999 (proxy). Al terminar no queda ninguno de esos puertos en escucha, y no queda ningún proceso mío (proxy, servidores ni navegadores).
+- **Repositorio.**
+  - Solo escribí en este archivo.
+  - No toqué código, commits, ramas, `feature_list.json`, `STATUS.md`, `progress/current.md` ni nada de #27.
+  - Las capturas que reescribieron `./init.sh` y la suite quedaron restauradas.
+- **Material de las sondas:** `/tmp/claude-1000/s/880479300233/scratchpad/rev3b/`, con las sondas en `probe/` y el proxy en `net/`.
