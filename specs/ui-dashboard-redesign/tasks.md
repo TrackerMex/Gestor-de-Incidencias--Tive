@@ -380,36 +380,36 @@ tags: [harness, spec]
 
 ### R32 — accesibilidad
 
-- [ ] (1) Escribir `R32 (#25): orden de tabulación` a 1440 y 390 px, según [design](design.md#accesibilidad-y-responsive-r32r34). `verify()` exige axe sin `serious` ni `critical` y, como mucho, un `banner`, un `main` y un `h1`. Rojo: hoy hay dos `h1` y tres navegaciones.
-- [ ] (2) Corregir lo que salga en cada fase.
-- [ ] (3) Refactor con los tests en verde. `ui-a11y`, `dashboard-a11y` y `analytics-a11y` siguen igual.
+- [x] (1) Escribir `R32 (#25): orden de tabulación` a 1440 y 390 px, según [design](design.md#accesibilidad-y-responsive-r32r34). `verify()` exige axe sin `serious` ni `critical` y, como mucho, un `banner`, un `main` y un `h1`. Rojo: hoy hay dos `h1` y tres navegaciones.
+- [x] (2) Corregir lo que salga en cada fase.
+- [x] (3) Refactor con los tests en verde. `ui-a11y`, `dashboard-a11y` y `analytics-a11y` siguen igual.
 
 ### R33 — responsive y reflujo
 
-- [ ] (1) Escribir `R33 (#25)` a 320 px en Monitoreo (detalle) e Histórico: sin desplazamiento horizontal del documento ni de ningún contenedor. La matriz ya mide los desbordes.
-- [ ] (2) Corregir lo que salga en cada fase.
-- [ ] (3) Refactor con los tests en verde.
+- [x] (1) Escribir `R33 (#25)` a 320 px en Monitoreo (detalle) e Histórico: sin desplazamiento horizontal del documento ni de ningún contenedor. La matriz ya mide los desbordes.
+- [x] (2) Corregir lo que salga en cada fase.
+- [x] (3) Refactor con los tests en verde.
 
 ### R34 — movimiento y estabilidad
 
-- [ ] (1) Escribir `R34 (#25)`. CLS con `PerformanceObserver` en Monitoreo (con la gráfica), Histórico y Analítica, a 390 y 1440 px: tres repeticiones, el mayor valor ≤ 0,10. Con movimiento reducido, ninguna `transition-property` incluye propiedades de geometría.
-- [ ] (2) Reservas de alto: gráfica, KPIs y panel «Vistas» superpuesto.
-- [ ] (3) Refactor con los tests en verde. Anotar las mediciones.
+- [x] (1) Escribir `R34 (#25)`. CLS con `PerformanceObserver` en Monitoreo (con la gráfica), Histórico y Analítica, a 390 y 1440 px: tres repeticiones, el mayor valor ≤ 0,10. Con movimiento reducido, ninguna `transition-property` incluye propiedades de geometría.
+- [x] (2) Reservas de alto: gráfica, KPIs y panel «Vistas» superpuesto.
+- [x] (3) Refactor con los tests en verde. Anotar las mediciones.
 
 ### R35 — sin cambios de API ni de lógica
 
-- [ ] (1) Escribir `R35 (#25)`. Recoge las rutas `/api/**` pedidas al cargar Monitoreo y abrir una incidencia, y las compara con la lista de hoy más `/api/analytics`. Rojo: la gráfica aún no existe (pasa a verde en la fase 2).
-- [ ] (2) Comprobar en cada PR que `git diff --name-only main...HEAD -- apps/api packages` sale vacío y que `apps/web/src/lib/` solo añade `theme-colors.ts`.
+- [x] (1) Escribir `R35 (#25)`. Recoge las rutas `/api/**` pedidas al cargar Monitoreo y abrir una incidencia, y las compara con la lista de hoy más `/api/analytics`. Rojo: la gráfica aún no existe (pasa a verde en la fase 2).
+- [x] (2) Comprobar en cada PR que `git diff --name-only main...HEAD -- apps/api packages` sale vacío y que `apps/web/src/lib/` solo añade `theme-colors.ts`.
 - [ ] (3) `./init.sh` completo del implementer y del reviewer en cada fase.
 
 ### R36 — cambios de expectativa acotados
 
-- [ ] (1) El test de la fase 1 (sin CSSOM) más la revisión del diff de `apps/web/tests/` contra [Tests que cambian](design.md#tests-que-cambian).
-- [ ] (2) Cada cambio de expectativa se anota en la evidencia con su fila de la tabla.
+- [x] (1) El test de la fase 1 (sin CSSOM) más la revisión del diff de `apps/web/tests/` contra [Tests que cambian](design.md#tests-que-cambian).
+- [x] (2) Cada cambio de expectativa se anota en la evidencia con su fila de la tabla.
 - [ ] (3) El reviewer rechaza cualquier cambio fuera de la tabla.
 
 ### R37 — evidencia y aprobación
 
-- [ ] (1) El test de la carpeta de capturas (preparación de la fase 1) pasa con los 152 estados.
-- [ ] (2) Actualizar `docs/design/maqueta.md`: `specs/ui-dashboard-redesign/` es la referencia vigente, y la maqueta anterior queda como histórica.
+- [x] (1) El test de la carpeta de capturas (preparación de la fase 1) pasa con los 152 estados.
+- [x] (2) Actualizar `docs/design/maqueta.md`: `specs/ui-dashboard-redesign/` es la referencia vigente, y la maqueta anterior queda como histórica.
 - [ ] (3) Registro de aprobaciones de las tres fases en `progress/impl_ui-dashboard-redesign.md`. Después, pedir a `spec_author` el ajuste de la spec de #22 ([lista](design.md#ajustes-que-necesitará-la-spec-de-22)).
