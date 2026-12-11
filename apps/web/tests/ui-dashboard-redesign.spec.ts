@@ -41,6 +41,16 @@ async function open(
 }
 type Viewport = { width: number; height: number; theme: 'dark' | 'light'; role: Role };
 
+/**
+ * Deja la página en blanco y retira sus rutas antes de volver a `open()`. Sin el paso por `about:blank`, el cambio
+ * de tamaño de `open()` llega a un mapa vivo que ya no tiene el stub de teselas y pide `tile.openstreetmap.org`
+ * (H1 de la revisión de la fase 3).
+ */
+async function fresh(page: Page) {
+  await page.goto('about:blank');
+  await page.unrouteAll({ behavior: 'wait' });
+}
+
 test('R36 (#25): ningún test lee el CSSOM', () => {
   const tests = import.meta.dirname;
   const self = path.basename(import.meta.filename);
@@ -2564,7 +2574,7 @@ test('R28 (#25): las cinco cifras del muro comparten tamaño y caben enteras, ta
       [1280, 800],
       [1440, 900],
     ] as const) {
-      await page.unrouteAll({ behavior: 'wait' });
+      await fresh(page);
       await open(page, '/muro', { width, height }, setup);
       const figures = page.locator('.wall .kpi dd.mono');
       await expect(figures).toHaveCount(5);
@@ -2614,7 +2624,7 @@ test('R29 (#25): pines con contorno opaco de 2 px en --pin-halo y 3:1 frente a l
     ['Modo muro', 1920, 1080],
     ['Guardia · Mapa', 390, 844],
   ] as const) {
-    await page.unrouteAll({ behavior: 'wait' });
+    await fresh(page);
     await open(page, view === 'Modo muro' ? '/muro' : '/', { width, height }, pinsForAll);
     if (view === 'Guardia · Mapa')
       await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Mapa' }).click();
@@ -2664,7 +2674,7 @@ test('R30 (#25): Guardia a 390 px con tarjetas de radio 12, la etiqueta común, 
 }) => {
   test.setTimeout(90_000);
   for (const theme of ['dark', 'light'] as const) {
-    await page.unrouteAll({ behavior: 'wait' });
+    await fresh(page);
     await open(page, '/', { width: 390, height: 844, theme, role: 'monitorista' });
     const guard = page.getByRole('region', { name: 'Guardia' });
     const cards = guard.locator('.cards > li');
@@ -2741,7 +2751,7 @@ test('R31 (#25): diálogos de sesión y de cierre guiado como tarjeta modal en -
 }) => {
   test.setTimeout(90_000);
   for (const theme of ['dark', 'light'] as const) {
-    await page.unrouteAll({ behavior: 'wait' });
+    await fresh(page);
     const data = await open(page, '/', { theme });
     const t = (await resolveTokens(page, { '--panel': '', '--line': '', '--backdrop': '', '--text': '' })).actual;
     const box = `${t['--panel']} 1px solid ${t['--line']} 14px ${t['--backdrop']}`;
