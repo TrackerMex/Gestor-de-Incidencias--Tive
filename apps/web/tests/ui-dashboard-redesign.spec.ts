@@ -2579,3 +2579,82 @@ test('R28 (#25): las cinco cifras del muro comparten tamaño y caben enteras, ta
   }
   expect(problems).toEqual([]);
 });
+
+/** Las tres severidades abiertas y con ubicación, para tener un pin de cada una (R29). */
+async function pinsForAll(page: Page) {
+  const all = rows.map((row) => ({ ...row, simulation: false }));
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) => route.fulfill({ json: { items: all, nextCursor: null } }),
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/telemetry'),
+    (route) => {
+      const index = all.findIndex((row) => route.request().url().includes(row.id));
+      return route.fulfill({
+        json: {
+          from: now,
+          to: now,
+          points: [],
+          truncated: false,
+          location: { latitude: 19.3 + index * 0.2, longitude: -99.3 + index * 0.2, address: null, entryTime: now },
+        },
+      });
+    },
+  );
+}
+
+test('R29 (#25): pines con contorno opaco de 2 px en --pin-halo y 3:1 frente a la tesela y al contorno, en Modo muro y Guardia · Mapa, al alternar el tema', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const tile = 'rgb(220, 229, 216)';
+  const problems: string[] = [];
+  for (const [view, width, height] of [
+    ['Modo muro', 1920, 1080],
+    ['Guardia · Mapa', 390, 844],
+  ] as const) {
+    await page.unrouteAll({ behavior: 'wait' });
+    await open(page, view === 'Modo muro' ? '/muro' : '/', { width, height }, pinsForAll);
+    if (view === 'Guardia · Mapa')
+      await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Mapa' }).click();
+    const pins = page.locator('.leaflet-overlay-pane path');
+    await expect(pins).toHaveCount(3);
+    for (const theme of ['dark', 'light'] as const) {
+      if (theme === 'light') {
+        // Sin recargar: el muro no tiene selector de tema, así que se cambia `data-theme` como lo hace el selector.
+        if (view === 'Modo muro')
+          await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+        else await toggleTheme(page, 'light');
+      }
+      const t = (await resolveTokens(page, { '--pin-halo': '', '--crit': '', '--rel': '', '--ord': '' })).actual;
+      await expect
+        .poll(() => pins.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke)), `${view} ${theme}`)
+        .toEqual(Array(3).fill(t['--pin-halo']));
+      const looks = await pins.evaluateAll((paths) =>
+        paths.map((path) => {
+          const style = getComputedStyle(path);
+          return {
+            stroke: style.stroke,
+            fill: style.fill,
+            width: style.strokeWidth,
+            opacity: `${style.strokeOpacity} ${style.fillOpacity}`,
+          };
+        }),
+      );
+      expect(new Set(looks.map(({ fill }) => fill)), `${view} ${theme} rellenos`).toEqual(
+        new Set([t['--crit'], t['--rel'], t['--ord']]),
+      );
+      for (const { stroke, fill, width: line, opacity } of looks) {
+        const key = `${view} ${theme} ${fill}`;
+        if (line !== '2px') problems.push(`${key}: contorno de ${line}`);
+        if (opacity !== '1 1') problems.push(`${key}: opacidad ${opacity}`);
+        const outer = Math.max(contrastRatio(stroke, tile), contrastRatio(fill, tile));
+        if (outer < 3) problems.push(`${key}: ${outer.toFixed(2)} frente a la tesela`);
+        const inner = contrastRatio(fill, stroke);
+        if (inner < 3) problems.push(`${key}: ${inner.toFixed(2)} frente al contorno`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+});

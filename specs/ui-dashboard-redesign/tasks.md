@@ -345,14 +345,14 @@ tags: [harness, spec]
 
 ### R29 — pines con contorno
 
-- [ ] (1) Escribir `R29 (#25)` en Modo muro y Guardia · Mapa, en ambos temas:
+- [x] (1) Escribir `R29 (#25)` en Modo muro y Guardia · Mapa, en ambos temas:
   - relleno y trazo computados de cada pin;
   - razones frente a `#dce5d8` y frente al contorno;
   - alternar el tema y volver a medir sin recargar.
 
   Rojo: 1,08–1,31 en oscuro (A-05).
-- [ ] (2) `--pin-halo` en `OpenAlertsMap.svelte` con `lib/theme-colors.ts` y estilo de los marcadores al cambiar `data-theme`.
-- [ ] (3) Refactor con los tests en verde. Reutilizar `tests/helpers/contrast.ts`.
+- [x] (2) `--pin-halo` en `OpenAlertsMap.svelte` con `lib/theme-colors.ts` y estilo de los marcadores al cambiar `data-theme`.
+- [x] (3) Refactor con los tests en verde. Reutilizar `tests/helpers/contrast.ts`.
 
 ### R30 — Guardia
 

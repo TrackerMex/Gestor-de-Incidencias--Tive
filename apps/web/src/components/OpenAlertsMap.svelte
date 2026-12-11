@@ -6,7 +6,7 @@
   import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
   import { attentionLabel, loadLocations, type AlertLocation } from '@/lib/room-data.ts';
   import { SEVERITY_LABELS, severityLabel, type IncidentSummary } from '@/lib/types.ts';
-  import { themeColor } from '@/lib/theme-colors.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
 
   let {
     incidents,
@@ -34,9 +34,14 @@
     if (sev === 'ordinaria') return { color: themeColor('--ord'), radius: 6 };
     return { color: themeColor('--muted'), radius: 5 };
   };
+  /** Cambia con `data-theme`: los pines se vuelven a pintar con los tokens del tema nuevo, sin recargar (R29). */
+  let themeTick = $state(0);
 
   onMount(() => {
     let mounted = true;
+    const stopTheme = onThemeChange(() => {
+      themeTick += 1;
+    });
     void import('leaflet')
       .then((library) => {
         if (mounted) leaflet = library;
@@ -46,6 +51,7 @@
       });
     return () => {
       mounted = false;
+      stopTheme();
       locations.dispose();
     };
   });
@@ -104,15 +110,20 @@
     const instance = map;
     const group = markers;
     if (L === undefined || instance === undefined || group === undefined) return;
+    void themeTick;
     group.clearLayers();
+    // R29: relleno opaco del color de severidad y contorno opaco de 2 px en --pin-halo, que lo separa de la
+    // tesela y de otros pines en los dos temas.
+    const halo = themeColor('--pin-halo');
     for (const { incident, location } of visible) {
       if (location === null) continue;
       const { color, radius } = pinFor(incident.severity);
       const marker = L.circleMarker([location.latitude, location.longitude], {
         radius,
-        color,
+        color: halo,
+        opacity: 1,
         fillColor: color,
-        fillOpacity: 0.8,
+        fillOpacity: 1,
         weight: 2,
         interactive: !room,
       }).addTo(group);
