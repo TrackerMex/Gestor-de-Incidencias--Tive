@@ -2680,6 +2680,17 @@ test('R28 (#25): muro a 1920 × 1080, 1536 × 864 y 1440 × 900 con la escala de
       problems.push(`${key}: el reloj baja a una segunda fila (${header.clock.top} ≥ ${header.title.bottom})`);
     if (Math.abs(header.clock.right - header.wall.right) > 1)
       problems.push(`${key}: el reloj no queda a la derecha (${header.clock.right} ≠ ${header.wall.right})`);
+    // La línea de estado no separa sus partes: «· último evento…» sigue al texto del estado o abre la segunda línea.
+    const parts = await status.evaluate((pill) => {
+      const text = document.createRange();
+      text.selectNodeContents(pill.querySelector(':scope > span:not(.wh-dot):not(.wh-time)')!);
+      const main = text.getBoundingClientRect();
+      const time = pill.querySelector(':scope > .wh-time')!.getBoundingClientRect();
+      const dot = pill.querySelector(':scope > .wh-dot')!.getBoundingClientRect();
+      return { main: main.right, top: main.top, time: time.left, timeTop: time.top, dot: dot.left };
+    });
+    if (Math.abs(parts.timeTop - parts.top) < 4 ? parts.time - parts.main > 12 : Math.abs(parts.time - parts.dot) > 1)
+      problems.push(`${key}: la línea de estado separa sus partes (${parts.main} → ${parts.time})`);
     // Cinco tarjetas en una fila y una sola vista: el documento no se desplaza.
     const rows = await rowsOf(page.locator('.wall .kpi'));
     if (rows.join() !== '5') problems.push(`${key}: KPIs en filas ${rows.join(' + ')}`);

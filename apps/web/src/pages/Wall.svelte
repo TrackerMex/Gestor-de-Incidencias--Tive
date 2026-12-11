@@ -466,6 +466,10 @@
       gap: 0 var(--space-2);
       white-space: normal;
     }
+    /* El estado no se estira: «· último evento…» lo sigue en la misma línea o abre la segunda. */
+    .wall .wall-status :global(.wh-pill > span:not(.wh-dot, .wh-time)) {
+      flex: 0 1 auto;
+    }
     .clock {
       justify-self: end;
       justify-items: end;
