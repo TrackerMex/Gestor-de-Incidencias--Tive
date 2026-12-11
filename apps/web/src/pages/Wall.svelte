@@ -455,15 +455,41 @@
     }
   }
   @media (min-width: 768px) {
-    .summary {
-      min-height: 7.5rem;
+    /* Cabecera en rejilla (H3 y H4 de la revisión de la fase 3): marca, título, estado y reloj en columnas. El
+       estado ocupa la columna central y se parte en dos líneas, que ya reserva, así que llenarse no mueve nada y
+       el reloj no cambia de fila: va siempre en la segunda por debajo de 1024 px y siempre en la primera desde ahí. */
+    .wall-header {
+      display: grid;
+      grid-template-columns: auto max-content minmax(0, 1fr) auto;
+      column-gap: var(--space-4);
+    }
+    .wall-status {
+      grid-template-rows: minmax(2.25rem, auto) auto;
+      align-content: center;
+    }
+    .wall .wall-status :global(.wh-pill) {
+      flex-wrap: wrap;
+      gap: 0 var(--space-2);
+      white-space: normal;
     }
     .clock {
-      margin-inline-start: auto;
+      justify-self: end;
       justify-items: end;
+    }
+    /* Reserva de los KPIs (R34): cada etiqueta reserva dos líneas, así que la fila cargada mide siempre 8.75rem. */
+    .summary {
+      min-height: 8.75rem;
+    }
+    .kpi dt {
+      min-height: 2.5rem;
     }
     .summary dl {
       grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .clock {
+      grid-column: 1 / -1;
     }
   }
   @media (min-width: 1024px) {
@@ -489,6 +515,13 @@
     .kpi {
       padding: var(--space-4);
     }
+    /* Las etiquetas caben en una línea desde 1440 px («Más antigua sin atender» mide 230 px y la tarjeta deja 236). */
+    .kpi {
+      padding-inline: var(--space-3);
+    }
+    .kpi dt {
+      min-height: 0;
+    }
     h2,
     h3 {
       font: 600 var(--type-title) var(--font-ui);
@@ -511,6 +544,15 @@
     }
     .wall-update {
       min-height: 1.75rem;
+    }
+    /* Las dos líneas del estado, a 28 px. */
+    .wall-status {
+      grid-template-rows: minmax(3.5rem, auto) auto;
+    }
+    /* El cuerpo admite 22rem como mínimo (el mapa de sala, 12rem): con la cabecera en una fila, el muro cabe en
+       1440 × 900 y 1536 × 864; a 1920 × 1080 el cuerpo crece con 1fr como antes. */
+    .wall {
+      grid-template-rows: auto auto minmax(22rem, 1fr) auto;
     }
   }
 </style>

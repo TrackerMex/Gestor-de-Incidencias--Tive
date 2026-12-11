@@ -315,6 +315,9 @@
       width: 16px;
       height: 16px;
     }
+    .room .map-host {
+      min-height: 12rem;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .map-host {

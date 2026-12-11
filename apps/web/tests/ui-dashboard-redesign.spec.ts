@@ -2488,54 +2488,93 @@ async function fontSizes(locator: ReturnType<Page['locator']>): Promise<number[]
   return locator.evaluateAll((all) => all.map((element) => parseFloat(getComputedStyle(element).fontSize)));
 }
 
-test('R28 (#25): muro a 1920 × 1080 con la escala de sala, cinco KPIs en una fila y una sola vista', async ({
+test('R28 (#25): muro a 1920 × 1080, 1536 × 864 y 1440 × 900 con la escala de sala, el reloj en la primera fila, cinco KPIs en una fila, una sola vista y CLS ≤ 0,10', async ({
   page,
 }) => {
-  await open(page, '/muro', { width: 1920, height: 1080 });
-  await expect(page.locator('.wall .kpi')).toHaveCount(5);
-  await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
-  const critical = page.getByRole('region', { name: 'Críticas abiertas' });
-  await expect(critical.getByRole('listitem')).not.toHaveCount(0);
-  const events = page.getByRole('region', { name: 'Últimos eventos' }).getByRole('listitem');
-  await expect(events).not.toHaveCount(0);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  // A pantalla completa: sin barra lateral ni navegación «Vistas».
-  await expect(page.locator('.app-sidebar')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Vistas' })).toHaveCount(0);
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const state = window as unknown as { __cls: number };
+    state.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>)
+        if (!entry.hadRecentInput) state.__cls += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  const problems: string[] = [];
+  const measured: string[] = [];
+  for (const [width, height] of [
+    [1920, 1080],
+    [1536, 864],
+    [1440, 900],
+  ] as const) {
+    await fresh(page);
+    await open(page, '/muro', { width, height });
+    const key = `${width} × ${height}`;
+    await expect(page.locator('.wall .kpi')).toHaveCount(5);
+    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+    const critical = page.getByRole('region', { name: 'Críticas abiertas' });
+    await expect(critical.getByRole('listitem')).not.toHaveCount(0);
+    const events = page.getByRole('region', { name: 'Últimos eventos' }).getByRole('listitem');
+    await expect(events).not.toHaveCount(0);
+    // La línea de estado llena: es la que empujaba el reloj a una segunda fila (H3 y H4 de la revisión).
+    const status = page.getByRole('status', { name: 'Estado del webhook' });
+    await expect(status).toContainText('último evento hace');
+    await expect(page.getByText('Actualizando datos', { exact: true })).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // A pantalla completa: sin barra lateral ni navegación «Vistas».
+    await expect(page.locator('.app-sidebar')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Vistas' })).toHaveCount(0);
 
-  const minimums: Array<[string, ReturnType<Page['locator']>, number]> = [
-    ['«Centro de monitoreo»', page.getByRole('heading', { level: 1, name: 'Centro de monitoreo' }), 24],
-    ['títulos de panel', page.locator('.wall h2'), 24],
-    ['estado de conexión', page.getByRole('status', { name: 'Estado del webhook' }), 20],
-    ['reloj', page.locator('.clock time'), 48],
-    ['cifras', page.locator('.wall .kpi dd.mono'), 56],
-    ['etiquetas de KPI', page.locator('.wall .kpi dt'), 20],
-    ['nota de KPI', page.locator('.wall .kpi dd.hint'), 20],
-    ['tipo de evento', critical.getByRole('heading', { level: 3 }), 24],
-    ['identificador y espera', critical.getByRole('listitem').locator('.mono'), 20],
-    ['dispositivo y estado', critical.getByRole('listitem').locator('p'), 20],
-    ['leyenda', page.getByRole('list', { name: 'Leyenda de severidad' }).getByRole('listitem'), 20],
-    ['últimos eventos', events, 20],
-  ];
-  const small: string[] = [];
-  for (const [name, locator, minimum] of minimums) {
-    const sizes = await fontSizes(locator);
-    if (sizes.length === 0) small.push(`${name}: sin elementos`);
-    else if (Math.min(...sizes) < minimum) small.push(`${name}: ${Math.min(...sizes)} px < ${minimum}`);
+    const minimums: Array<[string, ReturnType<Page['locator']>, number]> = [
+      ['«Centro de monitoreo»', page.getByRole('heading', { level: 1, name: 'Centro de monitoreo' }), 24],
+      ['títulos de panel', page.locator('.wall h2'), 24],
+      ['estado de conexión', status, 20],
+      ['reloj', page.locator('.clock time'), 48],
+      ['cifras', page.locator('.wall .kpi dd.mono'), 56],
+      ['etiquetas de KPI', page.locator('.wall .kpi dt'), 20],
+      ['nota de KPI', page.locator('.wall .kpi dd.hint'), 20],
+      ['tipo de evento', critical.getByRole('heading', { level: 3 }), 24],
+      ['identificador y espera', critical.getByRole('listitem').locator('.mono'), 20],
+      ['dispositivo y estado', critical.getByRole('listitem').locator('p'), 20],
+      ['leyenda', page.getByRole('list', { name: 'Leyenda de severidad' }).getByRole('listitem'), 20],
+      ['últimos eventos', events, 20],
+    ];
+    for (const [name, locator, minimum] of minimums) {
+      const sizes = await fontSizes(locator);
+      if (sizes.length === 0) problems.push(`${key} ${name}: sin elementos`);
+      else if (Math.min(...sizes) < minimum) problems.push(`${key} ${name}: ${Math.min(...sizes)} px < ${minimum}`);
+    }
+    problems.push(...(await offScale(page)).map((entry) => `${key} fuera de la escala de R5: ${entry}`));
+    // El reloj comparte fila con el título, a la derecha; nunca baja bajo la línea de estado.
+    const header = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return { title: box('.wall h1'), clock: box('.clock'), wall: box('.wall'), summary: box('.summary') };
+    });
+    if (header.clock.top >= header.title.bottom)
+      problems.push(`${key}: el reloj baja a una segunda fila (${header.clock.top} ≥ ${header.title.bottom})`);
+    if (Math.abs(header.clock.right - header.wall.right) > 1)
+      problems.push(`${key}: el reloj no queda a la derecha (${header.clock.right} ≠ ${header.wall.right})`);
+    // Cinco tarjetas en una fila y una sola vista: el documento no se desplaza.
+    const rows = await rowsOf(page.locator('.wall .kpi'));
+    if (rows.join() !== '5') problems.push(`${key}: KPIs en filas ${rows.join(' + ')}`);
+    if (
+      (await cardLook(page.locator('.wall .kpi').first())) !==
+      (await cardLook(page.getByRole('region', { name: 'Últimos eventos' })))
+    )
+      problems.push(`${key}: las tarjetas de KPI no tienen el aspecto común`);
+    const scroll = await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      width: document.documentElement.scrollWidth,
+    }));
+    if (scroll.height > height) problems.push(`${key}: el documento mide ${scroll.height} px de alto`);
+    if (scroll.width > width) problems.push(`${key}: el documento mide ${scroll.width} px de ancho`);
+    // Estabilidad de la carga (R34), con la línea de estado ya llena.
+    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+    measured.push(`${key}: ${cls.toFixed(4)}`);
+    if (cls > 0.1) problems.push(`${key}: CLS ${cls.toFixed(4)}`);
   }
-  expect(small).toEqual([]);
-  expect(await offScale(page), 'tamaños fuera de la escala de R5').toEqual([]);
-  // Cinco tarjetas en una fila y una sola vista: el documento no se desplaza.
-  expect(await rowsOf(page.locator('.wall .kpi'))).toEqual([5]);
-  expect(await cardLook(page.locator('.wall .kpi').first())).toBe(
-    await cardLook(page.getByRole('region', { name: 'Últimos eventos' })),
-  );
-  const scroll = await page.evaluate(() => ({
-    height: document.documentElement.scrollHeight,
-    width: document.documentElement.scrollWidth,
-  }));
-  expect(scroll.height).toBeLessThanOrEqual(1080);
-  expect(scroll.width).toBeLessThanOrEqual(1920);
+  test.info().annotations.push({ type: 'CLS', description: measured.join('; ') });
+  expect(problems, measured.join(' | ')).toEqual([]);
 });
 
 /** Antigüedad de la más antigua sin atender que el muro muestra como `12345:06` (8 caracteres, N1). */
