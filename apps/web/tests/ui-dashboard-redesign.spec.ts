@@ -2472,3 +2472,110 @@ test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que
     }
   }
 });
+
+/** Tamaños de letra computados, en px, de cada elemento del localizador. */
+async function fontSizes(locator: ReturnType<Page['locator']>): Promise<number[]> {
+  return locator.evaluateAll((all) => all.map((element) => parseFloat(getComputedStyle(element).fontSize)));
+}
+
+test('R28 (#25): muro a 1920 × 1080 con la escala de sala, cinco KPIs en una fila y una sola vista', async ({
+  page,
+}) => {
+  await open(page, '/muro', { width: 1920, height: 1080 });
+  await expect(page.locator('.wall .kpi')).toHaveCount(5);
+  await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+  const critical = page.getByRole('region', { name: 'Críticas abiertas' });
+  await expect(critical.getByRole('listitem')).not.toHaveCount(0);
+  const events = page.getByRole('region', { name: 'Últimos eventos' }).getByRole('listitem');
+  await expect(events).not.toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // A pantalla completa: sin barra lateral ni navegación «Vistas».
+  await expect(page.locator('.app-sidebar')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Vistas' })).toHaveCount(0);
+
+  const minimums: Array<[string, ReturnType<Page['locator']>, number]> = [
+    ['«Centro de monitoreo»', page.getByRole('heading', { level: 1, name: 'Centro de monitoreo' }), 24],
+    ['títulos de panel', page.locator('.wall h2'), 24],
+    ['estado de conexión', page.getByRole('status', { name: 'Estado del webhook' }), 20],
+    ['reloj', page.locator('.clock time'), 48],
+    ['cifras', page.locator('.wall .kpi dd.mono'), 56],
+    ['etiquetas de KPI', page.locator('.wall .kpi dt'), 20],
+    ['nota de KPI', page.locator('.wall .kpi dd.hint'), 20],
+    ['tipo de evento', critical.getByRole('heading', { level: 3 }), 24],
+    ['identificador y espera', critical.getByRole('listitem').locator('.mono'), 20],
+    ['dispositivo y estado', critical.getByRole('listitem').locator('p'), 20],
+    ['leyenda', page.getByRole('list', { name: 'Leyenda de severidad' }).getByRole('listitem'), 20],
+    ['últimos eventos', events, 20],
+  ];
+  const small: string[] = [];
+  for (const [name, locator, minimum] of minimums) {
+    const sizes = await fontSizes(locator);
+    if (sizes.length === 0) small.push(`${name}: sin elementos`);
+    else if (Math.min(...sizes) < minimum) small.push(`${name}: ${Math.min(...sizes)} px < ${minimum}`);
+  }
+  expect(small).toEqual([]);
+  expect(await offScale(page), 'tamaños fuera de la escala de R5').toEqual([]);
+  // Cinco tarjetas en una fila y una sola vista: el documento no se desplaza.
+  expect(await rowsOf(page.locator('.wall .kpi'))).toEqual([5]);
+  expect(await cardLook(page.locator('.wall .kpi').first())).toBe(
+    await cardLook(page.getByRole('region', { name: 'Últimos eventos' })),
+  );
+  const scroll = await page.evaluate(() => ({
+    height: document.documentElement.scrollHeight,
+    width: document.documentElement.scrollWidth,
+  }));
+  expect(scroll.height).toBeLessThanOrEqual(1080);
+  expect(scroll.width).toBeLessThanOrEqual(1920);
+});
+
+/** Antigüedad de la más antigua sin atender que el muro muestra como `12345:06` (8 caracteres, N1). */
+async function withLongOldest(page: Page) {
+  const openedAt = new Date(Date.parse(now) - (12345 * 60 + 6) * 1000).toISOString();
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/kpis',
+    (route) =>
+      route.fulfill({
+        json: {
+          openCount: 2,
+          criticalCount: 1,
+          criticalUnattendedCount: 1,
+          relevantCount: 1,
+          ordinaryCount: 0,
+          resolvedInShiftCount: 2,
+          oldestUnattended: { id, openedAt, elapsedMinutes: 12345, targetMinutes: 5, overTarget: true },
+        },
+      }),
+  );
+}
+
+test('R28 (#25): las cinco cifras del muro comparten tamaño y caben enteras, también con 8 caracteres, de 320 a 1440 px', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const problems: string[] = [];
+  for (const [long, setup] of [
+    [false, undefined],
+    [true, withLongOldest],
+  ] as const) {
+    for (const [width, height] of [
+      [320, 640],
+      [360, 800],
+      [768, 1024],
+      [1280, 800],
+      [1440, 900],
+    ] as const) {
+      await page.unrouteAll({ behavior: 'wait' });
+      await open(page, '/muro', { width, height }, setup);
+      const figures = page.locator('.wall .kpi dd.mono');
+      await expect(figures).toHaveCount(5);
+      if (long) await expect(figures.nth(3)).toHaveText('12345:06');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const key = `${width}${long ? ' 12345:06' : ''}`;
+      problems.push(...(await brokenTexts(page, '.wall .kpi dd.mono')).map((entry) => `${key}: ${entry}`));
+      const sizes = await fontSizes(figures);
+      if (new Set(sizes).size !== 1) problems.push(`${key}: tamaños distintos ${sizes.join(', ')}`);
+      if (sizes.some((size) => !TYPE_SCALE.includes(size))) problems.push(`${key}: fuera de la escala ${sizes}`);
+    }
+  }
+  expect(problems).toEqual([]);
+});

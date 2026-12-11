@@ -146,8 +146,14 @@
 
 <div class="open-map" class:room>
   <ul class="legend" aria-label="Leyenda de severidad">
-    {#each Object.entries(SEVERITY_LABELS) as [key, label]}
-      <li><span class="sev" data-severity={key}>{label}</span></li>
+    {#each Object.entries(SEVERITY_LABELS) as [key, label] (key)}
+      <!-- En el muro, la leyenda muestra el pin que explica (relleno y contorno de R29) con texto de sala (R28). -->
+      <li>
+        {#if room}<span class="legend-pin" data-severity={key} aria-hidden="true"></span>{label}{:else}<span
+            class="sev"
+            data-severity={key}>{label}</span
+          >{/if}
+      </li>
     {/each}
   </ul>
   <div class="map-frame">
@@ -246,6 +252,26 @@
     gap: 0.35rem;
     min-height: 24px;
   }
+  .room .legend {
+    color: var(--text);
+  }
+  .legend-pin {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--pin-halo);
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .legend-pin[data-severity='critica'] {
+    background: var(--crit);
+  }
+  .legend-pin[data-severity='relevante'] {
+    background: var(--rel);
+  }
+  .legend-pin[data-severity='ordinaria'] {
+    background: var(--ord);
+  }
   .locations {
     overflow-wrap: anywhere;
     min-width: 0;
@@ -268,6 +294,16 @@
     margin: -4px 0;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+  /* Escala de sala del muro desde 1440 px (R28): leyenda y ubicaciones de 20 px. */
+  @media (min-width: 1440px) {
+    .room :is(.legend, .locations) {
+      font: var(--type-wall-body) var(--font-ui);
+    }
+    .room .legend-pin {
+      width: 16px;
+      height: 16px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .map-host {

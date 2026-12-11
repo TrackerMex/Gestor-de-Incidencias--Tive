@@ -339,9 +339,9 @@ tags: [harness, spec]
 
 ### R28 — Modo muro
 
-- [ ] (1) Escribir `R28 (#25)` a 1920 × 1080 con los mínimos de [Escala del Modo muro](design.md#escala-del-modo-muro): cinco KPIs en una fila y `scrollHeight` ≤ 1080. Rojo: hoy la cifra mide 40 px y la lista 13–16 px.
-- [ ] (2) Tokens `--type-wall-*` y la rejilla de `Wall.svelte` a ≥ 1440 px.
-- [ ] (3) Refactor con los tests en verde. `ui-extensions` y `ui-redesign-a` (muro y estabilidad) siguen igual. Anotar cuántas críticas caben a 1920 × 1080 (RD11).
+- [x] (1) Escribir `R28 (#25)` a 1920 × 1080 con los mínimos de [Escala del Modo muro](design.md#escala-del-modo-muro): cinco KPIs en una fila y `scrollHeight` ≤ 1080. Rojo: hoy la cifra mide 40 px y la lista 13–16 px.
+- [x] (2) Tokens `--type-wall-*` y la rejilla de `Wall.svelte` a ≥ 1440 px.
+- [x] (3) Refactor con los tests en verde. `ui-extensions` y `ui-redesign-a` (muro y estabilidad) siguen igual. Anotar cuántas críticas caben a 1920 × 1080 (RD11). Caben 4 enteras (105 px cada una en una lista de 40vh = 432 px, medido con 10 críticas); el resto se desplaza dentro de la lista.
 
 ### R29 — pines con contorno
 
