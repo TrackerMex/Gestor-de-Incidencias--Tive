@@ -561,6 +561,42 @@ async function openViews(page: Page) {
   return page.getByRole('navigation', { name: 'Vistas' });
 }
 
+/** Escala de espaciado en px (design.md, «Geometría y movimiento»: la de #20 más 2 y 20 px). */
+const SPACE_SCALE = new Set([0, 2, 4, 8, 12, 16, 20, 24, 32, 40]);
+
+test('R6 (#25): espaciado de la escala en las tarjetas de KPI de Analítica y en las secciones de Administración', async ({
+  page,
+}) => {
+  const spacing = (locator: ReturnType<Page['locator']>, properties: string[]) =>
+    locator.evaluateAll(
+      (all, names) =>
+        all.flatMap((element) => {
+          const style = getComputedStyle(element);
+          return names.map((name) => [name, parseFloat(style.getPropertyValue(name))] as const);
+        }),
+      properties,
+    );
+  const off: string[] = [];
+  const data = await open(page, '/analytics');
+  await settled(page, '/analytics');
+  await expect(page.locator('.an-kpi-top').first()).toBeVisible();
+  for (const [name, value] of await spacing(page.locator('.an-kpi-top'), ['row-gap']))
+    if (!SPACE_SCALE.has(value)) off.push(`KPI de Analítica: ${name} ${value}`);
+  data.identify('admin');
+  await page.goto(`${root}/admin`);
+  await settled(page, '/admin');
+  const sections = page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link');
+  await expect(sections).toHaveCount(4);
+  for (const [name, value] of await spacing(sections, [
+    'padding-top',
+    'padding-right',
+    'padding-bottom',
+    'padding-left',
+  ]))
+    if (!SPACE_SCALE.has(value)) off.push(`sección de Administración: ${name} ${value}`);
+  expect([...new Set(off)]).toEqual([]);
+});
+
 test('R7 (#25): barra lateral a 1280, 1440 y 1920 px', async ({ page }) => {
   await open(page, '/history');
   for (const width of [1280, 1440, 1920]) {

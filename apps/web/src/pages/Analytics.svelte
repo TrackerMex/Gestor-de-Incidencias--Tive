@@ -449,7 +449,7 @@
   .an-kpi-top {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
     min-width: 0;
     font-size: 0.875rem;
     line-height: 1.25rem;

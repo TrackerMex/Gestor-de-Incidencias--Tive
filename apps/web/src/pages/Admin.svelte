@@ -458,7 +458,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
-    padding: 6px 12px;
+    padding: var(--space-1) var(--space-3);
   }
   .admin-sections a span {
     font-size: 0.8125rem;
