@@ -561,3 +561,122 @@ Otras comprobaciones:
 - el `init-final.log` de la primera entrega, que ahora es el de esta verificación.
 
 Las cifras citadas son las que se anotaron entonces.
+
+
+## Correcciones tras la revisión, ronda 2
+Revisión: «# Segunda revisión» de `progress/review_ui-dashboard-redesign-fase-3.md` (`7b54eed`), con cambios pedidos por un solo hallazgo nuevo, H12. Además había que regenerar `muro-390x844-dark.png`.
+
+Se trabaja en la misma rama, `TIV-25-fase-3`, desde `7b54eed`. Lo demás de la ronda 1 queda como está.
+
+### Commits
+
+| Qué | Hash | Mensaje |
+|---|---|---|
+| H12 | `4b37ade` | fix(ui-dashboard-redesign): the wall status time wraps in its column instead of being cut with 18 or 20 px type (R5,R33) (H12) |
+| `verify()` | `83cc4ea` | test(web): verify() keeps each map's size during the full-page capture, no more half-framed wall maps (R37) |
+| Captura | `8dea509` | test(web): muro-390x844-dark regenerada con el mapa entero y el pin (#25, TIV-25) |
+
+Después va un commit `docs(ui-dashboard-redesign)` con esta sección y los hashes en la trazabilidad (R33 y R37).
+
+### H12: el estado del muro cortaba la hora con letra de 18 y 20 px
+**Test:** `R33 (#25): con letra de 18 y 20 px, el estado del muro no corta «· último evento…» a 1024, 1440 y 1536 px`. Con la raíz a 20 px, a 1024 × 768, 1440 × 900 y 1536 × 864, y a 18 px a 1440 × 900, exige tres cosas:
+- la caja de `.wh-time` queda dentro de la de `.wh-pill`;
+- su texto queda dentro de `.wh-pill`;
+- `.wh-pill` no recorta nada (`scrollWidth ≤ clientWidth`).
+
+**Rojo sobre `7b54eed`:** son las cifras del reviewer.
+- 1024 × 768 con 20 px: 104 px;
+- 1440 × 900 con 20 px: 157 px;
+- 1536 × 864 con 20 px: 61 px;
+- 1440 × 900 con 18 px: 2 px.
+
+En cada caso fallan las tres comprobaciones.
+
+**Corrección (`Wall.svelte`, desde 768 px):**
+- `.wh-time` deja de ser `flex: none` dentro del estado del muro: pasa a `flex: 0 1 auto` y `min-width: 0`, con `overflow-wrap: anywhere`.
+- Si la hora no cabe tras el estado, primero baja a la segunda línea (la píldora ya tenía `flex-wrap`). Si tampoco cabe allí, se parte dentro de su columna.
+- No se toca la rejilla de la cabecera de `87dcebb`: el reloj no cambia de fila. `WebhookIndicator.svelte` tampoco cambia, así que la barra superior de las otras pantallas sigue igual.
+
+**Barrido propio** con sondas temporales, que no se versionan:
+- de 768 a 1920 px, de 8 en 8 (145 anchos), con letra de 16, 18 y 20 px;
+- sobre el build de `7b54eed` (en un `outDir` aparte) y sobre el de `4b37ade`.
+
+Por cada ancho mide:
+- los píxeles cortados de `.wh-time`;
+- los recortes de cualquier elemento de la cabecera con `overflow` oculto;
+- los solapes entre marca, título, estado y reloj;
+- el desborde de la cabecera y del documento;
+- la fila del reloj: la primera desde 1024 px y la segunda por debajo.
+
+| Letra | `7b54eed` | `4b37ade` | Alto de la cabecera, antes → después |
+|---|---|---|---|
+| 16 px | 0 px cortados | **0 px**, sin problemas | 64–136 px → 64–136 px, igual en los 145 anchos |
+| 18 px | 2 px cortados a 1440 | **0 px**, sin problemas | 72–153 → 72–153. Solo cambia 1440 px (99 → 131), donde la hora baja de línea |
+| 20 px | hasta 157 px, de 1024 a 1120 y de 1440 a 1592 | **0 px**, sin problemas | 80–170 → 80–227. Cambian 33 anchos, los de la hora partida |
+
+- **Con 16 px nada cambia:** misma altura de cabecera en todos los anchos. Las capturas de la matriz del muro de escritorio salen idénticas a las de HEAD (AE 0), así que H12 no versiona capturas.
+- **Vista única:** el test R28 sigue en verde. 1440 × 900 y 1536 × 864 miden 900 y 864 px, con el reloj en la primera fila.
+- **CLS de carga del muro** (anotación del test R28 tras `4b37ade`): 1920 → 0,0082; 1536 → 0,0088; 1440 → 0,0132. Son los mismos valores que en la ronda 2. Informe: `/tmp/claude-1000/s/880479300233/scratchpad/r28-h12.json`.
+- **Con 20 px la cabecera crece** hasta 57 px donde la hora se parte. Es el sitio que necesita el texto que antes se cortaba. Con letra de 20 px, el muro ya desplazaba antes de este cambio.
+- **Resultados del barrido:** `/tmp/claude-1000/s/880479300233/scratchpad/sweep-old.txt` y `/tmp/claude-1000/s/880479300233/scratchpad/sweep-new.txt`.
+- **Suites en verde tras el commit:**
+  - `ui-dashboard-redesign`: R5, R12, R28 (×2) y R33 (×5, con el nuevo);
+  - `ui-redesign-a`: estabilidad del muro;
+  - `ui-extensions`: muro.
+
+### `muro-390x844-dark.png` y la intermitencia de las capturas con mapa
+**Causa encontrada.** Usé una sonda temporal con el recorrido de la matriz: `verify()` real, y registro de `resize`, `ResizeObserver`, transformaciones del mapa y `requestAnimationFrame`.
+- La captura de página completa de Playwright deja la ventana en **1 × 1 px** un instante. El mapa del muro encoge a 82 × 224 px y vuelve a 308 × 224.
+- Dos manejadores atienden ese cambio:
+  - el `ResizeObserver` del componente, con `invalidateSize({ pan: false })`;
+  - el `resize` de ventana de Leaflet (`trackResize`), que en el siguiente fotograma llama a `invalidateSize` con `pan`.
+- **Cuándo falla.** Si el fotograma de Leaflet cae entre el encogido y la vuelta, el mapa se desplaza 113 px, que es (308 − 82) / 2. El pin se queda sin dibujar (`d="M0 0"`) y la captura sale con una banda gris y sin pin.
+- **Cuándo sale bien.** Si el fotograma cae después de la vuelta, nada se mueve.
+
+**Primer intento, descartado.** Bloquear el `resize` de la ventana desde `verify()` con un oyente de captura no sirve. En este Chromium, los oyentes del objetivo se llaman en orden de registro, y el de Leaflet se registró antes: lo comprobé con una sonda.
+
+**Corrección (`83cc4ea`).** Es pequeña y solo toca `apps/web/tests/helpers/visual/fixture.ts`, como pedía el leader.
+- Mientras dura la captura, `verify()` fija cada `.leaflet-container` a su ancho y alto calculados. Al terminar, le devuelve su atributo `style`, también si la captura falla.
+- Así ni el `ResizeObserver` ni Leaflet ven un cambio de tamaño, y el mapa no se mueve.
+- La captura sale igual, porque se hace con el tamaño normal del mapa.
+
+**Medidas.**
+- **Matriz real:** `ui-redesign-a.spec.ts`, «matriz 360 dark» y «matriz 390 dark», 20 veces. Cuenta las capturas del muro cuyo mapa difiere de una buena por más de 300 px (fuzz 2 %).
+  - Antes: **8 de 40** con el mapa a medias. Las muestras están en `/tmp/claude-1000/s/880479300233/scratchpad/flake/antes-bad-*.png`.
+  - Después: **0 de 40**.
+- **Sonda con registro:** 20 recorridos.
+  - Antes: 2 con el desplazamiento de 113 px y el mapa a medias.
+  - Después: 0, y el `ResizeObserver` ya no ve el encogido de 82 px.
+  - Los registros están en `/tmp/claude-1000/s/880479300233/scratchpad/flow/`.
+- **Script de la medida:** `/tmp/claude-1000/s/880479300233/scratchpad/flakerate.sh`.
+- **Matriz completa con el `verify()` nuevo:** 41 de 41 en verde. Comparé los 152 estados con HEAD píxel a píxel (fuzz 1 %):
+  - cambia `muro-390x844-dark` (AE 2022), que es la corrección;
+  - cambian `analitica-1920x1080-{dark,light}` (AE 656 y 790), ruido de suavizado de la gráfica que el reviewer ya vio sin este cambio. Se restauraron;
+  - `muro-1440x900-dark` y `muro-1920x1080-dark` salen con AE 0. Se restauraron.
+
+  El mensaje de `83cc4ea` dice «pixel-identical» y omite ese ruido de Analítica: la precisión queda aquí.
+
+**Capturas.**
+- **`muro-390x844-dark.png` (`8dea509`).** La miré antes del commit: el mapa está lleno de teselas y el pin crítico, centrado con su halo. Es la única captura que se versiona en esta ronda.
+- **`muro-360x800-dark` y `muro-360x800-light`.** Las de HEAD están bien, con teselas y pin centrado. Las regeneradas con el `verify()` nuevo son iguales a ellas, así que no se tocan.
+
+### Verificación de la ronda 2
+`./init.sh` completo tras `8dea509`, con los hashes de la trazabilidad sin commitear: **exit 0, en el segundo intento**.
+
+- **Primer intento:** exit 1. El `beforeAll` de `catalog-severity.spec.ts` no pudo levantar su API: EADDRINUSE en el puerto 47218, que eligió al azar. Ese test falló, 2 no corrieron y 239 pasaron. Al terminar, el puerto estaba libre y no quedaba ningún proceso de pruebas. Lo repetí una vez, como pide la indicación, sin tocar código. Entre los dos intentos solo restauré las capturas y añadí los hashes a la trazabilidad.
+- **Segundo intento:** exit 0.
+  - api: 479 de 479 unitarios y 204 de 204 de integración.
+  - web: 95 de 95 unitarios y 242 de 242 e2e.
+  - raíz del repo: 54 de 54 tests del workspace y 4 de 4 de arranque (Postgres e install).
+  - lint: `oxfmt --check` sin errores.
+  - typecheck: `tsc` y `svelte-check` con 0 errores y 0 avisos en 402 archivos.
+- **Capturas:** la suite reescribió 23 en el primer intento y 25 en el segundo; las restauré con `git checkout -- apps/web/tests/screenshots`. Ninguna era `muro-390x844-dark` ni `muro-360x800-dark/light`: la suite las generó idénticas a las del commit.
+
+Logs: `/tmp/claude-1000/s/880479300233/scratchpad/init-r3-try1.log` (primer intento) y `/tmp/claude-1000/s/880479300233/scratchpad/init-r3b.log` (segundo).
+
+- **Red:** no hubo peticiones a Tive ni a hosts externos. Las sondas usan la fixture y `stubTiles`.
+- **Servidores del humano:** no se tocaron los puertos 3000 y 5173 ni la base del humano.
+- **Archivos del leader y de #27:** sin tocar `feature_list.json`, `STATUS.md`, `progress/current.md` ni nada de #27.
+- **Sondas:** las temporales (`tmp-*.spec.ts`) se borraron.
+- **Procesos:** no queda ninguno de esta sesión.
+- **Capturas:** las que reescribió la suite se restauraron con `git checkout`.
