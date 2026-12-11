@@ -894,4 +894,4 @@ Comprobado en el código de `d8e2d88`. El detalle, con rutas y líneas, está en
 
 ### Aprobación de la enmienda 1
 
-- [ ] El humano aprueba la enmienda 1 (fecha: ____)
+- [x] El humano aprueba la enmienda 1 (fecha: 2026-12-11). Respuesta del humano: «si apruebo la enmienta», a la pregunta del leader «¿Apruebas la enmienda 1 con estas 7 recomendaciones, o quieres cambiar alguna, por ejemplo el selector de filas o el total?». Quedan aceptadas las recomendaciones (a) de E1-1 a E1-7: «Anterior» y «Siguiente» con «Página N», 25 filas fijas sin selector, sin total y sin cambios en la API, la página fuera de la URL, J/K que cruzan de página, el detalle abierto al filtrar y `section=history` en la URL del detalle.
