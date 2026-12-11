@@ -354,6 +354,7 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.waitForTimeout(1200);
     expect(calls).toBe(1);
     await page.unrouteAll({ behavior: 'wait' });
+    await stubTiles(page);
     // Cambio de selección: el resultado de la anterior no contamina el detalle nuevo.
     await page.route('**/api/incidents/*/tive-live', async (route) => {
       if (route.request().url().includes(INC_LIVE)) {
