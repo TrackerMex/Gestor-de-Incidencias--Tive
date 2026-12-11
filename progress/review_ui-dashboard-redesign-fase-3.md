@@ -624,3 +624,165 @@ Las dos ejecuciones reescribieron capturas (ver arriba) y las restauré con `git
   - No toqué código, commits, ramas, `feature_list.json`, `STATUS.md`, `progress/current.md` ni nada de #27.
   - Las capturas que reescribieron `./init.sh` y la suite quedaron restauradas.
 - **Material de las sondas:** `/tmp/claude-1000/s/880479300233/scratchpad/rev3b/`, con las sondas en `probe/` y el proxy en `net/`.
+
+---
+
+# Tercera revisión
+
+- **Fecha:** 2026-12-11, 15:26 CST.
+- **Rango:** `7b54eed..fce615f`, con HEAD en `fce615f`. Revisión corta: H12, el cambio de `verify()` y la captura regenerada.
+- **Commits:**
+  - `4b37ade`, H12;
+  - `83cc4ea`, `verify()`;
+  - `8dea509`, `muro-390x844-dark.png`;
+  - `fce615f`, reporte y trazabilidad.
+
+  Ninguno toca la API, `packages/`, `apps/web/src/lib/`, `feature_list.json`, `STATUS.md`, `progress/current.md` ni #27.
+
+Veredicto: **APROBADO** (`approved`)
+
+> - **H12, cerrado.** Pasé el mismo barrido de la ronda 2 (768–1920 px de 8 en 8, letra de 16, 18 y 20 px): **0 px cortados en todos los anchos.**
+>   - Sin desbordes, recortes ni solapes nuevos en la cabecera de 320 a 1600 px, con 16 y 20 px.
+>   - El reloj sigue en su fila (la primera desde 1024 px) también durante la carga.
+>   - 1440 × 900 y 1536 × 864 siguen en una vista.
+>   - El CLS de carga está en el rango de la ronda 2.
+> - **El test nuevo falla sobre `7b54eed` y pasa sobre `4b37ade`.**
+>   - En rojo da exactamente mis cifras: 104, 157, 61 y 2 px.
+>   - No quita ni relaja ninguna expectativa.
+> - **`verify()` solo estabiliza la captura.**
+>   - Fija el mapa al tamaño que ya tiene, y solo mientras dura `page.screenshot`, después de axe y de la comprobación de desbordes.
+>   - Tasa de mapas a medias, en árboles aislados: **antes, 4 de 40; ahora, 0 de 40**. Cuadra con el 8 de 40 → 0 de 40 del reporte.
+> - **`muro-390x844-dark.png`** (`8dea509`): teselas y pin centrado. Es idéntica, píxel a píxel, a la buena que generé en la ronda 2.
+> - **`./init.sh` completo:** exit 0 al primer intento, con 242 e2e en verde (las 241 de antes más el test nuevo).
+>
+> Dejo dos observaciones que no bloquean, O1 y O2.
+> - **O1 es preexistente y de #17, no de #25.** Con dos cambios de tamaño reales seguidos, sin pausa, el mapa del muro puede quedar descentrado o sin pin. Pasa igual en el build de la ronda 1 y no pasa con una pausa de 1 s. El leader decide si merece un issue aparte.
+
+## H12
+
+**Sonda de la ronda 2 sobre el build de `4b37ade`.** Es el mismo `src` que `fce615f`: lo construí en un árbol aislado de mi scratchpad.
+
+| Medida | Ronda 2 (`7b54eed`) | Ronda 3 (`4b37ade`) |
+|---|---|---|
+| Píxeles cortados de `.wh-time`, 768–1920 px de 8 en 8, letra de 16 px | 0 | **0** |
+| Ídem con 18 px | 2 a 1440 | **0** |
+| Ídem con 20 px | hasta 157 (1024–1120 y 1440–1592) | **0** |
+| Cabecera de 320 a 1600 px (de 16 en 16), con 16 y 20 px: desbordes, recortes, solapes de estado, título y reloj, ancho del estado < 60 px | con 20 px: el corte de H12 | **ninguno** |
+| Documento a 1440 × 900 / 1536 × 864 / 1920 × 1080 | 900 / 864 / 1080 | **900 / 864 / 1080** |
+| Reloj en la primera fila desde 1024 px; en la segunda a 768 y 900 | sí | **sí** |
+| Fila del reloj antes y después de cargar el estado (webhook retenido 1,5 s), 768–1920 px | no cambia | **no cambia** |
+| Alto del estado con 16 px tras la carga (768–1280 / 1440–1920) | 36 / 56 px | **36 / 56 px** |
+
+**CLS de carga del muro**, peor de 6 cargas, ronda 3. Entre paréntesis, el valor de la ronda 2.
+
+| Ancho | Normal | Datos con 600 ms de retraso |
+|---|---|---|
+| 360 | 0,0232 (0,0232) | 0,0169 |
+| 390 | 0,0279 (0,0279) | 0,0147 |
+| 768 | 0,0105 (0,0111) | 0,0039 |
+| 1024 | 0,0091 (0,0091) | 0,0087 |
+| 1280 | 0,0102 (0,0102) | 0,0099 |
+| 1440 | 0,0132 (0,0151) | 0,0115 |
+| 1536 | 0,0113 (0,0127) | 0,0127 |
+| 1920 | 0,0082 (0,0096) | 0,0054 |
+
+**Cómo se ve con 20 px.** La hora se parte en su columna por los espacios, sin partir palabras.
+- A 1024 px: «· último / evento hace / 5 s».
+- A 1440 px el estado ocupa 5 líneas: «Webhook Tive / en línea / · último / evento hace 5 / s».
+
+Todo se lee y nada se corta ni se solapa con el reloj o los KPIs. Las capturas:
+- `/tmp/claude-1000/s/880479300233/scratchpad/rev3b/probe/shots/r3-muro-1440-20px.png`
+- `/tmp/claude-1000/s/880479300233/scratchpad/rev3b/probe/shots/r3-muro-1024-20px.png`
+
+**Test nuevo, `R33 (#25): con letra de 18 y 20 px, el estado del muro no corta «· último evento…» a 1024, 1440 y 1536 px`.** Lo corrí con la spec de `fce615f` en dos árboles aislados.
+- **Sobre el `src` de `7b54eed`: falla.** Da 12 entradas: para cada caso, caja, texto y `scrollWidth`.
+  - 1024 × 768 con 20 px: 104 px;
+  - 1440 × 900 con 20 px: 157 px;
+  - 1536 × 864 con 20 px: 61 px;
+  - 1440 × 900 con 18 px: 2 px.
+- **Sobre el `src` de `4b37ade`: pasa** (1 passed).
+- **Nada relajado.** En el rango, las únicas líneas quitadas de `apps/web/tests` son la llamada a `page.screenshot` de `verify()`. Vuelve igual, con las mismas opciones, dentro del `try`.
+- No hay `skip`, `only` ni `fixme`.
+- La trazabilidad (R33 y R37) cita `4b37ade`, `83cc4ea` y `8dea509`, y los tres existen.
+
+## `verify()` (`83cc4ea`)
+
+**Qué hace.** Antes de `page.screenshot`, fija el `width` y el `height` en línea de cada `.leaflet-container` a sus valores calculados. Después, en un `finally`, le devuelve su atributo `style` tal como estaba (o lo quita si no tenía).
+
+**Por qué no esconde un fallo de la app:**
+- Las comprobaciones de `verify()` (axe y la lista de desbordes) corren antes y sin la fijación.
+- La fijación usa el tamaño que el mapa ya tiene en esa vista. Por eso la captura enseña lo que vería un usuario con ese tamaño de ventana.
+- Lo único que evita es que el propio `fullPage` de Playwright encoja la ventana un instante y el mapa reaccione a mitad de captura. Eso no es un estado que un usuario vea.
+- El reporte compara los 152 estados con HEAD y solo cambian `muro-390x844-dark` (la corrección) y el ruido de la gráfica de Analítica. Mis comparaciones de esta ronda coinciden (ver «Output de ./init.sh, ronda 3»).
+
+**Tasa de mapas a medias.**
+- **Método.** Corrí «matriz 360 dark» y «matriz 390 dark» de `ui-redesign-a.spec.ts` 20 veces, en dos árboles aislados con el mismo `src` (`4b37ade`). Uno tenía el `fixture.ts` de `7b54eed` y el otro el de `fce615f`. Conté las capturas del muro cuyo mapa difiere de la buena en más de 300 px (fuzz 2 %).
+- **`verify()` anterior: 4 de 40** con el mapa a medias. Los fallos fueron 3 a 360 px y 1 a 390 px.
+- **`verify()` nuevo: 0 de 40.**
+- Con el 8 de 40 → 0 de 40 del implementer, suman 12 de 80 → 0 de 80.
+
+**O1, preexistente, no bloquea.** ¿Le pasa a un usuario lo mismo con cambios de tamaño reales? Lo probé con cambios reales de ventana en el muro (10 repeticiones por caso), sin capturas de por medio.
+- **El origen.** El `ResizeObserver` del componente llama a `invalidateSize({ pan: false })` (`OpenAlertsMap.svelte:100`, desde `af92868`, #17), y el `resize` de ventana de Leaflet llama a `invalidateSize` con `pan`.
+- **Cuándo pasa.** Con dos cambios seguidos y sin pausa, los dos compiten:
+  - el mapa puede quedar descentrado 113–137 px;
+  - al girar a 844 × 390 y volver enseguida, el pin queda sin dibujar en 6 de 10.
+- **Mismo resultado en el build de la ronda 1 (`701e8b2`):** 6 de 10, y desplazamientos de 124 y 132 px.
+- **Con 1 s entre un cambio y otro** (un giro real del móvil), el pin se ve siempre y queda a ≤ 39 px del centro, en los dos builds.
+- No es de #25 ni lo empeora esta ronda, y `verify()` no tapa nada nuevo. Si el leader quiere, puede abrir un issue para alinear los dos `invalidateSize`.
+
+## Captura `muro-390x844-dark.png` (`8dea509`)
+
+- 390 × 1586.
+- El mapa está lleno de teselas y el pin crítico, centrado con su halo, sin banda gris.
+- Es idéntica (AE 0, fuzz 2 %) a la buena que generé en la ronda 2.
+- Ya se puede enseñar al humano.
+
+## Output de ./init.sh, ronda 3
+
+**Una sola ejecución** sobre HEAD `fce615f`, completa y sin `--harness-only`: **exit 0 al primer intento**. No hubo `EADDRINUSE` ni candado de reconciliación.
+- **Harness:**
+  - gates en verde, con `ui-dashboard-redesign` en `in_progress` y `elevenlabs-unit-voice` en `spec_ready`;
+  - `STATUS.md` sincronizado.
+- **API:** 479/479.
+- **Web, unitarios:** 95/95.
+- **e2e:** **242 passed (7,8 min)**, las 241 de la ronda 2 más el test nuevo de H12.
+- **Tooling:** 54/54.
+- **Integración:** web 0, API 204/204 y tooling 4/4.
+- **Lint:** `oxfmt --check` sin cambios.
+- **Typecheck:** `svelte-check` dio 0 errores y 0 avisos en 402 archivos, y `tsc` terminó sin errores.
+- Termina con «✅ Todo verde. Listo para trabajar.».
+
+`time` marca 80 min 56 s, pero no es el tiempo de la suite: la máquina se suspendió dos veces durante la ejecución (un `sleep 20` mío tardó 34 min en volver). Playwright da 7,8 min para la e2e.
+
+**Capturas reescritas por la suite.** Reescribió las de siempre fuera de la matriz y 6 de la matriz. Comparé cada una de la matriz con HEAD:
+- `muro-1440x900-{dark,light}`, `muro-1920x1080-{dark,light}` y `login-dialogo-expirado-320x440-light`: AE 0 con fuzz 2 % y < 1 px sin fuzz. Es ruido de codificación.
+- `analitica-1920x1080-dark`: AE 652, el ruido de la gráfica de siempre.
+- **`muro-390x844-dark`, `muro-360x800-dark` y `muro-360x800-light` no se reescribieron:** salieron idénticas byte a byte a las de HEAD, ya con el `verify()` nuevo.
+
+Las restauré todas con `git checkout -- apps/web/tests/screenshots`.
+
+## Observaciones, ronda 3
+
+- **O1** (preexistente, de #17): la competencia entre los dos `invalidateSize` del mapa ante dos cambios de tamaño seguidos. Está arriba, en «`verify()` (`83cc4ea`)». No bloquea.
+- **O2** (cosmético): con letra de 20 px, a 1440 px el estado del muro ocupa 5 líneas y separa «5» de «s».
+  - Un espacio de no separación entre la cifra y la unidad lo evitaría.
+  - Es opcional y no bloquea.
+
+## Lo que hice y lo que no, ronda 3
+
+- **Red.**
+  - No hice peticiones a Tive ni a servicios externos.
+  - Mis árboles y sondas usaban un proxy inexistente, así que cualquier petición externa habría fallado.
+  - No leí `.env` ni `secret/`.
+- **Servidores del humano.** No toqué los puertos 3000 ni 5173 ni su base.
+- **Repositorio.**
+  - Solo escribí en este archivo.
+  - No toqué código, commits, ramas, `feature_list.json`, `STATUS.md`, `progress/current.md` ni nada de #27.
+  - Restauré las capturas que reescribió `./init.sh`.
+- **Builds de comparación.** Los construí fuera del repo, en `/tmp/claude-1000/s/880479300233/scratchpad/rev3c/`:
+  - `r2`: `src` de `7b54eed`;
+  - `r3`: `src` de `4b37ade`;
+  - `r3old`: `r3` con el `fixture.ts` de `7b54eed`.
+
+  Los tres usan los tests de `fce615f` y enlazan simbólicamente `node_modules` y `apps/api` del repo, solo para leer.
+- **Procesos.** No queda ningún proceso mío (servidores, navegadores ni proxy).
