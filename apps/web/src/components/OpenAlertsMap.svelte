@@ -34,7 +34,7 @@
     if (sev === 'ordinaria') return { color: themeColor('--ord'), radius: 6 };
     return { color: themeColor('--muted'), radius: 5 };
   };
-  /** Cambia con `data-theme`: los pines se vuelven a pintar con los tokens del tema nuevo, sin recargar (R29). */
+  /** Cambia con `data-theme`: los pines se repintan con los tokens del tema nuevo, sin recargar ni reencuadrar (R29). */
   let themeTick = $state(0);
 
   onMount(() => {
@@ -105,13 +105,16 @@
     };
   });
 
+  /** Pines pintados con su severidad, para que el tema los repinte en su sitio (ver el efecto siguiente). */
+  let painted: Array<{ marker: Leaflet.CircleMarker; severity: string | null }> = [];
+
   $effect(() => {
     const L = leaflet;
     const instance = map;
     const group = markers;
     if (L === undefined || instance === undefined || group === undefined) return;
-    void themeTick;
     group.clearLayers();
+    painted = [];
     // R29: relleno opaco del color de severidad y contorno opaco de 2 px en --pin-halo, que lo separa de la
     // tesela y de otros pines en los dos temas.
     const halo = themeColor('--pin-halo');
@@ -127,6 +130,7 @@
         weight: 2,
         interactive: !room,
       }).addTo(group);
+      painted.push({ marker, severity: incident.severity });
       const label = `${severityLabel(incident.severity) ?? 'Severidad no disponible'} · ${incident.deviceId}`;
       marker.getElement()?.setAttribute('aria-hidden', 'true');
       if (!room) {
@@ -137,6 +141,14 @@
     }
     const bounds = group.getBounds();
     if (bounds.isValid()) instance.fitBounds(bounds, { padding: [26, 26], maxZoom: 13, animate: false });
+  });
+
+  // El tema solo cambia colores: repinta cada pin con `setStyle`, sin vaciar la capa ni llamar a `fitBounds`, así
+  // que el zoom y el encuadre del usuario se conservan (H5 de la revisión de la fase 3). Las señales sí reencuadran.
+  $effect(() => {
+    void themeTick;
+    const halo = themeColor('--pin-halo');
+    for (const { marker, severity } of painted) marker.setStyle({ color: halo, fillColor: pinFor(severity).color });
   });
 
   function follow(event: MouseEvent, href: string): void {

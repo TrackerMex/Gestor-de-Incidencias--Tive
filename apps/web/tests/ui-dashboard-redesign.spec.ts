@@ -2770,6 +2770,53 @@ test('R29 (#25): pines con contorno opaco de 2 px en --pin-halo y 3:1 frente a l
   expect(problems).toEqual([]);
 });
 
+/** Abre Guardia · Mapa a 390 × 844 con un pin de cada severidad (R29). */
+async function guardMap(page: Page) {
+  await open(page, '/', { width: 390, height: 844 }, pinsForAll);
+  await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Mapa' }).click();
+  await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(3);
+}
+
+test('R29 (#25): al cambiar el tema, Guardia · Mapa repinta los pines y conserva el zoom y el encuadre del usuario', async ({
+  page,
+}) => {
+  await guardMap(page);
+  const pins = page.locator('.leaflet-overlay-pane path');
+  // El encuadre es dónde caen los pines en la pantalla: cambia con el zoom y con el desplazamiento.
+  const view = () =>
+    pins.evaluateAll((paths) =>
+      paths
+        .map((path) => {
+          const box = path.getBoundingClientRect();
+          return `${Math.round(box.x + box.width / 2)},${Math.round(box.y + box.height / 2)}`;
+        })
+        .sort(),
+    );
+  const fitted = await view();
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(view).not.toEqual(fitted);
+  await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
+  let zoomed = await view();
+  await expect
+    .poll(async () => {
+      const next = await view();
+      const same = next.join() === zoomed.join();
+      zoomed = next;
+      return same;
+    })
+    .toBe(true);
+
+  await toggleTheme(page, 'light');
+  const t = (await resolveTokens(page, { '--pin-halo': '', '--crit': '', '--rel': '', '--ord': '' })).actual;
+  await expect
+    .poll(() => pins.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke)))
+    .toEqual(Array(3).fill(t['--pin-halo']));
+  expect(new Set(await pins.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).fill)))).toEqual(
+    new Set([t['--crit'], t['--rel'], t['--ord']]),
+  );
+  expect(await view(), 'el tema no reencuadra el mapa').toEqual(zoomed);
+});
+
 test('R30 (#25): Guardia a 390 px con tarjetas de radio 12, la etiqueta común, «Atender» primario y «Ver detalle» de 44 px, la pestaña activa en --selected y una sola barra fija inferior', async ({
   page,
 }) => {
