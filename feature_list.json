@@ -499,7 +499,7 @@
     "id": 27,
     "name": "elevenlabs-unit-voice",
     "issue": "TIV-27",
-    "status": "spec_ready",
+    "status": "pending",
     "priority": "P2",
     "description": "Cada incidencia nueva que llega por el webhook de Tive se anuncia con una voz de ElevenLabs que dice la unidad afectada. Hoy (#13) la voz es la del navegador (Web Speech) y la frase es «Nueva incidencia <severidad>. <tipo>. Dispositivo <deviceId>.»; el sistema no guarda ningún nombre de unidad y descarta el DeviceName que trae el webhook. Decisiones del humano (2026-12-11): (1) la unidad es el DeviceName del tracker en Tive, que llega en cada webhook y hay que guardar; (2) la frase dice primero la unidad y luego severidad y tipo, por ejemplo «Unidad 45, incidencia crítica: temperatura alta»; (3) la voz se genera con ElevenLabs y, si ElevenLabs falla, tarda demasiado, se queda sin saldo o no está configurado, se dice la misma frase con la voz del navegador; (4) la spec se redacta ya, en paralelo a #25, y se implementa al cerrar #25. Restricciones del leader: la clave de ElevenLabs vive solo en el backend; el tablero de avisos es público, así que el endpoint de audio no sintetiza texto libre, solo la frase de una incidencia existente compuesta en el servidor, para que nadie pueda gastar créditos desde fuera; el audio de una frase repetida se reutiliza (caché) en vez de pedirlo otra vez; las pruebas no salen a la red (ElevenLabs simulado). Se conserva todo #13: activación por gesto, cola de un aviso a la vez, modos y silencio, pitido por familia, bitácora, perro guardián, recuperadas por API y huecos de SSE a bitácora sin audio, simuladas descartadas. El nombre de la unidad se envía a un servicio externo (ElevenLabs): la spec lo deja explícito.",
     "acceptance_criteria": [
