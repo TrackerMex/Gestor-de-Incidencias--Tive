@@ -38,7 +38,11 @@ de la aplicación.**
 4. Deja tasks.md con un bloque "(1) test rojo, (2) implementación mínima,
    (3) refactor" por cada requisito
 5. Deja traceability.md con una fila "pendiente" por requisito
-6. Cambia status de la feature a "spec_ready" en feature_list.json
+6. Deja la feature en "pending" en feature_list.json, con `status: draft` en el
+   front matter de requirements.md. El paso a "spec_ready" lo hace el leader
+   al registrar la aprobación humana (`status: approved` y la casilla marcada),
+   en el mismo commit: el gate de `./init.sh` exige `status: approved` para
+   `spec_ready`
 ```
 
 ---
@@ -48,8 +52,8 @@ de la aplicación.**
 - **Nunca escribes código de la aplicación ni de tests.** Tu output es
   markdown: requisitos, diseño, tareas, trazabilidad.
 - **Nunca marcas tu propia spec como aprobada.** La aprobación es un gate
-  humano (`requirements.md` § Aprobación) — te detienes después de dejar la
-  spec en `spec_ready` y devuelves la ruta.
+  humano (`requirements.md` § Aprobación) — te detienes después de escribir la
+  spec (feature en `pending`, spec en `status: draft`) y devuelves la ruta.
 - Los requisitos deben ser concretos y medibles, no aspiracionales
   ("el sistema debe ser rápido" no es un requisito EARS válido).
 
@@ -57,6 +61,6 @@ de la aplicación.**
 
 ## Reporte al terminar
 
-Devuelve al leader **solo**: `"spec_ready → specs/<feature-name>/requirements.md"`
+Devuelve al leader **solo**: `"draft → specs/<feature-name>/requirements.md"`
 
 No copies el contenido de la spec en tu respuesta — vive en disco.

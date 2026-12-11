@@ -66,8 +66,9 @@ pending → spec_ready → in_progress → done
 | `in_progress` | Implementación en curso, TDD por requisito | `implementer` |
 | `done` | Implementado, revisado, tests nombran sus R-ids, traceability sin filas pendientes | `reviewer` |
 
-**Gate de aprobación humana**: entre `spec_ready` e `in_progress` hay un punto
-de parada obligatorio. El agente `spec_author` escribe la spec y se detiene;
+**Gate de aprobación humana**: entre `pending` y `spec_ready` hay un punto
+de parada obligatorio. El agente `spec_author` escribe la spec (`status: draft`,
+feature aún en `pending`) y se detiene;
 un humano debe marcar la casilla "Aprobado por humano" en
 `specs/<feature>/requirements.md` antes de que cualquier agente empiece a
 implementar. Ningún agente se auto-aprueba la spec.

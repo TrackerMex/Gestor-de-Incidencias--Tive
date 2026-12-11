@@ -40,11 +40,12 @@ Si el proyecto necesita una capacidad adicional, consulta
 ### Si la feature está `pending` (sin spec)
 ```
 4. Lanza spec_author con la feature elegida
-5. Espera: spec_author escribe specs/<feature>/requirements.md, cambia
-   status a "spec_ready" y devuelve la ruta
+5. Espera: spec_author escribe specs/<feature>/requirements.md (status: draft,
+   feature aún en "pending") y devuelve la ruta
 6. PARA la sesión. Reporta al humano que la spec espera aprobación en
    specs/<feature>/requirements.md. No continúes a implementer sin esa
-   aprobación explícita.
+   aprobación explícita. Cuando el humano apruebe, el leader marca la casilla,
+   pone `status: approved` y pasa la feature a "spec_ready" en un solo commit.
 ```
 
 ### Si la feature está `spec_ready` (spec aprobada)
@@ -86,7 +87,7 @@ Al lanzar un `spec_author`, siempre incluye:
 Feature: <nombre>, id: <id en feature_list.json>
 Copia specs/_template/ → specs/<feature>/
 Escribe requisitos EARS concretos y medibles en requirements.md
-Al terminar: cambia status a "spec_ready", devuelve solo la ruta de la spec
+Al terminar: deja la feature en "pending" y la spec en status: draft, devuelve solo la ruta de la spec
 ```
 
 Al lanzar un `implementer`, siempre incluye:
