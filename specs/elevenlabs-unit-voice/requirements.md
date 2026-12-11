@@ -1,6 +1,6 @@
 ---
 feature: "elevenlabs-unit-voice"
-status: draft        # draft | approved
+status: approved     # draft | approved
 tags: [harness, spec]
 ---
 
@@ -212,6 +212,8 @@ Hoy (#13) el tablero dice «Nueva incidencia <severidad>. <tipo>. Dispositivo <d
 10. **Nombres que ya empiezan por «Unidad».** *Recomendación:* no repetir el prefijo (R4). Así se evita «Unidad Unidad 45».
 11. **Límites de abuso.** *Recomendación:* ventana de alta reciente de 15 minutos, cupo de 120 llamadas por hora y proceso (`ELEVENLABS_MAX_REQUESTS_PER_HOUR`) y 60 s de pausa tras un rechazo, falta de saldo o límite. Como el endpoint solo sintetiza altas recientes que el tablero va a pedir de todas formas, un tercero como mucho adelanta llamadas que ya se iban a hacer. El cupo protege el saldo si hay un pico. Si el volumen real supera 120 incidencias nuevas por hora, hay que subir el cupo. Por encima del cupo se usa el respaldo.
 
+**Respuesta del humano (2026-12-11):** «Carlos Garza (HS7W0ly7cmPolP5WMyz9) Flash, acepto las recomendaciones» y «si, apruebo la spec #27». Se aceptan las once recomendaciones tal como están redactadas, incluida la pregunta 8 (el `DeviceName` queda público en el feed y en el audio y se envía a ElevenLabs). Para la pregunta 1 se fijan `ELEVENLABS_VOICE_ID=HS7W0ly7cmPolP5WMyz9` (Carlos Garza, Mexican Narrator, es-MX, voz de la Voice Library) y `ELEVENLABS_MODEL_ID=eleven_flash_v2_5`. El humano eligió la voz tras escuchar seis muestras de la frase «Unidad 45, incidencia crítica: Temperatura.» (tres voces × Flash v2.5 y Multilingual v2), generadas con el MCP de ElevenLabs en su cuenta. A precio de lista la frase costó 21.5 créditos con Flash y 43 con Multilingual, lo que confirma la estimación de la pregunta 6. Sobre la pregunta 6: la cuenta tiene el plan Creator (300,000 créditos al mes), que cumple el requisito de Starter o superior.
+
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__) ← usar YYYY-MM-DD; gate obligatorio antes de implementar
+- [x] Aprobado por humano (fecha: 2026-12-11) ← usar YYYY-MM-DD; gate obligatorio antes de implementar

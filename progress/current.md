@@ -32,6 +32,7 @@ aprobaciones: progress/impl_ui-dashboard-redesign.md
 - Registrada como `pending`. Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad.
 - Respuestas del humano: la unidad es el `DeviceName` de Tive (hoy se descarta y hay que guardarlo); frase «Unidad 45, incidencia crítica: temperatura alta» (unidad, severidad y tipo); si ElevenLabs falla, la misma frase con la voz del navegador; spec ya en paralelo a #25, implementación al cerrar #25.
 - `spec_author` lanzado para redactar `specs/elevenlabs-unit-voice/`. Gate humano obligatorio antes de implementar. No toca la rama ni el código de la fase 3 de #25.
+- Spec aprobada por el humano el 2026-12-11 con las once recomendaciones; voz Carlos Garza (`HS7W0ly7cmPolP5WMyz9`) con `eleven_flash_v2_5`, elegida tras escuchar seis muestras. #27 pasa a `spec_ready`; se implementa al cerrar #25. La clave de ElevenLabs se crea al terminar la implementación, antes de la prueba con audio real.
 
 ### Nota del leader (2026-12-09): cierre de #24
 
