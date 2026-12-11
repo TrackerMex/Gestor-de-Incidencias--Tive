@@ -454,9 +454,12 @@
         },
       },
     });
+    // Ancho de la tarjeta, sin mínimo: a 320 px la tarjeta mide menos de 280 y un mínimo recortaría las
+    // lecturas más recientes (R33). 280 solo mientras la tarjeta aún no tiene ancho.
+    const fitWidth = () => (el.clientWidth > 0 ? el.clientWidth : 280);
     chart = new uPlot(
       {
-        width: Math.max(el.clientWidth, 280),
+        width: fitWidth(),
         height: 220,
         series: [
           {},
@@ -487,7 +490,14 @@
       el,
     );
     const stopTheme = onThemeChange(() => chart?.redraw());
+    // La columna del detalle cambia de ancho con el layout y con el tamaño de letra: la gráfica la sigue.
+    const resize = new ResizeObserver(() => {
+      const width = fitWidth();
+      if (chart !== null && chart.width !== width) chart.setSize({ width, height: 220 });
+    });
+    resize.observe(el);
     return () => {
+      resize.disconnect();
       stopTheme();
       chart?.destroy();
       chart = null;
@@ -499,7 +509,8 @@
   <button class="btn back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
-    <p>Cargando…</p>
+    <!-- Reserva el alto de la pantalla mientras carga, para que lo que va debajo no salte al llegar (R34). -->
+    <p class="det-loading">Cargando…</p>
   {:else if view.kind === 'notfound'}
     <p>Incidencia no encontrada</p>
   {:else if view.kind === 'error' && detail() === null}
@@ -534,14 +545,14 @@
         </div>
         <div class="det-actions">
           {#if session.user !== null && ops !== null && ops.incident.status === 'open'}
-            <button type="button" class="attend-btn" disabled={busy} onclick={() => void attend()}
+            <button type="button" class="btn btn-primary attend-btn" disabled={busy} onclick={() => void attend()}
               >Atender <kbd aria-hidden="true">A</kbd></button
             >
           {/if}
           {#if session.user !== null}
             <button
               type="button"
-              class="btn resolve-btn"
+              class="btn"
               title="Consulta en vivo a la API de Tive"
               disabled={liveBusy}
               onclick={() => {
@@ -550,7 +561,7 @@
             >
           {/if}
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-            <button type="button" class="btn resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
+            <button type="button" class="btn" bind:this={resolveButton} onclick={onConsoleResolve}
               >Resolver incidencia <kbd aria-hidden="true">C</kbd></button
             >
           {:else if session.user === null}
@@ -562,8 +573,8 @@
       {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
       <div class="cards">
         <div class="card">
-          <span>Lectura de la alerta</span>
-          <strong class="mono card-valor"
+          <span class="card-label">Lectura de la alerta</span>
+          <strong class="mono card-valor card-num"
             >{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong
           >
           {#if lastCard !== null}<span class="mono card-note" title={lastCard.entryTime}
@@ -571,14 +582,13 @@
             >{/if}
         </div>
         <div class="card">
-          <span>Tiempo sin cerrar</span>
-          <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}
-            >{ageInfo.value}</strong
-          >
+          <span class="card-label">Tiempo sin cerrar</span>
+          <!-- A-10: el estado tardío lo pinta la clase del componente, no `.card-valor`. -->
+          <strong class={['mono', 'card-valor', 'card-num', ageInfo.late && 'card-late']}>{ageInfo.value}</strong>
           <span class="card-note">{ageInfo.note}</span>
         </div>
         <div class="card">
-          <span>Estado en Tive</span>
+          <span class="card-label">Estado en Tive</span>
           {#if ops?.sync?.state === 'read_only'}
             <span class="card-note">Solo lectura: no se envía a Tive</span>
           {:else}
@@ -597,7 +607,7 @@
         <p class="det-notice">Inicia sesión para consultar Tive.</p>
       {/if}
       {@const loc = telemetry()?.location ?? null}
-      <div class="panel ubic-card">
+      <div class="card ubic-card">
         <span class="ubic-label">Ubicación</span>
         {#if loc === null}
           <span class="ubic-value">Sin datos de ubicación</span>
@@ -611,7 +621,7 @@
       <div class="duo">
         {#if d.protocolSteps.length > 0}
           {@const doneCount = checkedSteps.filter(Boolean).length}
-          <section aria-label="Protocolo" class="panel duo-card">
+          <section aria-label="Protocolo" class="card duo-card">
             <div class="duo-head">
               <h3>Protocolo · {typeLabel(d.alertType)}</h3>
               <span class="mono duo-count">{doneCount} de {d.protocolSteps.length} pasos</span>
@@ -639,7 +649,7 @@
             </ul>
           </section>
         {/if}
-        <section aria-label="Observaciones del operador" class="panel duo-card">
+        <section aria-label="Observaciones del operador" class="card duo-card">
           <h3>Observaciones del operador</h3>
           {#if session.user === null}
             <p>Las observaciones requieren iniciar sesión.</p>
@@ -658,7 +668,7 @@
         </section>
       </div>
       {#if session.user !== null}
-        <section aria-label="Acciones operativas" class="panel ops-card">
+        <section aria-label="Acciones operativas" class="card ops-card">
           <h3>Operativa</h3>
           {#if opsLoading && ops === null}
             <p>Cargando operativa…</p>
@@ -707,7 +717,7 @@
       {/if}
 
       {@const t = telemetry()}
-      <section aria-label="Lecturas" class="panel lect-card">
+      <section aria-label="Lecturas" class="card lect-card">
         <h3>Lecturas</h3>
         {#if t === null}
           <p>No se pudo cargar · Reintentar</p>
@@ -734,7 +744,7 @@
             {:else}
               <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
             {/if}
-            <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
+            <div bind:this={chartEl} class="lect-chart" role="img" aria-label="Gráfica de temperatura"></div>
             <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
           {/if}
         {/if}
@@ -821,45 +831,10 @@
     gap: 8px;
     min-width: 0;
   }
-  .resolve-btn {
-    min-height: 44px;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
-    transition:
-      background-color var(--motion-hover) ease-out,
-      border-color var(--motion-hover) ease-out;
-  }
-  .resolve-btn:hover {
-    background: var(--hover);
-  }
-  .attend-btn {
-    min-height: 44px;
-    padding: 0 16px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: var(--accent);
-    color: var(--on-accent, #ffffff);
-    font: inherit;
-    cursor: pointer;
-    transition: opacity var(--motion-hover) ease-out;
-  }
-  .attend-btn:hover {
-    opacity: 0.9;
-  }
-  .attend-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
+  /* «Atender» es el botón primario del catálogo; su atajo toma el color del texto del botón. */
   .attend-btn kbd {
     border-color: currentColor;
-    color: var(--on-accent, #ffffff);
+    color: inherit;
     opacity: 0.9;
   }
   .det-notice {
@@ -911,28 +886,27 @@
       flex-wrap: wrap;
     }
   }
+  /* Tarjetas del catálogo (`.card`, radio 12) con el relleno de 20/24 del diseño. */
   .card {
-    flex: 1 1 220px;
     min-width: 0;
-    padding: 12px 14px;
-    border-radius: var(--radius-panel);
-    background: var(--panel2);
-    border: 1px solid var(--line);
+    padding: 20px 24px;
+  }
+  .cards > .card {
+    flex: 1 1 220px;
     display: flex;
     flex-direction: column;
     gap: 4px;
     font-size: 0.8125rem;
     line-height: 1.125rem;
-    color: var(--muted);
     overflow-wrap: anywhere;
+  }
+  .card-label {
+    color: var(--muted);
   }
   .ubic-card {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 12px 16px;
-    border-radius: var(--radius-panel);
-    border: 1px solid var(--line);
   }
   .ubic-label {
     font-size: 0.75rem;
@@ -953,8 +927,6 @@
     }
   }
   .duo-card {
-    min-width: 0;
-    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1034,8 +1006,6 @@
     cursor: default;
   }
   .lect-card {
-    min-width: 0;
-    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1046,8 +1016,6 @@
     font-weight: 600;
   }
   .ops-card {
-    min-width: 0;
-    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1078,7 +1046,9 @@
     font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.2;
-    color: var(--text);
+  }
+  .card-late {
+    color: var(--crit);
   }
   .card-note {
     font-size: 0.75rem;
@@ -1145,7 +1115,6 @@
     background: var(--muted);
   }
   @media (prefers-reduced-motion: reduce) {
-    .resolve-btn,
     .attend-btn,
     .duo-card form button[type='submit'],
     .ops-card button,
@@ -1153,5 +1122,14 @@
     .back-btn {
       transition: none;
     }
+  }
+  .det-loading {
+    min-height: 100dvh;
+    margin: 0;
+  }
+  /* El lienzo se recorta a su columna hasta que el ResizeObserver lo ajusta: nunca desborda la página. */
+  .lect-chart {
+    min-width: 0;
+    overflow: hidden;
   }
 </style>

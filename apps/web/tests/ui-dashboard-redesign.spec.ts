@@ -1,9 +1,10 @@
+import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { channels, contrastRatio } from './helpers/contrast.ts';
 import { startWeb } from './helpers/servers.ts';
-import { fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
+import { A01_ROW_NAME, analytics, fixture, id, now, rows, type Role } from './helpers/visual/fixture.ts';
 
 /**
  * #25 `ui-dashboard-redesign` (TIV-25). Requisitos de la fase 1 (R1–R16) y las partes de
@@ -503,7 +504,8 @@ test('R6 (#25): radios por tipo, radios admitidos, movimiento reducido y objetiv
   const data = await open(page, '/');
   await settled(page, '/');
   const radius = (locator: ReturnType<Page['locator']>) => locator.evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(await radius(page.locator('.panel').first()), 'tarjeta').toBe('12px');
+  // Sin incidencia abierta ya no hay `.panel` en Monitoreo (R23): la tarjeta medida es la de la gráfica.
+  expect(await radius(page.getByRole('region', { name: 'Incidencias por hora' })), 'tarjeta').toBe('12px');
   expect(await radius(page.getByRole('button', { name: 'Actualizar ahora' })), 'botón').toBe('10px');
   expect(await radius(page.locator('.queue-search')), 'campo').toBe('8px');
   expect(await radius(page.locator('.sev').first()), 'etiqueta').toBe('7px');
@@ -1022,6 +1024,830 @@ test('R16 (#25): seleccionado común, foco visible, grupos separados y webhook s
   expect([...seen].sort()).toEqual(['A', 'BUTTON']);
 });
 
+/** Tarjetas de KPI por fila, de arriba abajo, según su coordenada vertical. */
+async function kpiRows(page: Page): Promise<number[]> {
+  return page
+    .getByRole('region', { name: 'Resumen del turno' })
+    .locator('.kpi-card')
+    .evaluateAll((cards) => {
+      const rows = new Map<number, number>();
+      for (const card of cards) {
+        const top = Math.round(card.getBoundingClientRect().top);
+        rows.set(top, (rows.get(top) ?? 0) + 1);
+      }
+      return [...rows].sort(([a], [b]) => a - b).map(([, count]) => count);
+    });
+}
+
+/** Texto accesible de cada tarjeta con los KPIs de la fixture, en el orden de R17. */
+const KPI_TEXTS = [
+  'Abiertas: 2',
+  'Críticas: 1',
+  'Relevantes: 1',
+  'Ordinarias: 0',
+  'Más antigua sin atender: 18:00',
+  'Cerradas en el turno: 2',
+];
+
+test('R17 (#25): seis tarjetas de KPI con su contexto y filas sin huérfanas a 390, 1024, 1440 y 1920 px', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, '/');
+  const crit = (await resolveTokens(page, { '--crit': '' })).actual['--crit'];
+  for (const [width, height, layout] of [
+    [390, 844, [2, 2, 2]],
+    [1024, 768, [3, 3]],
+    [1440, 900, [3, 3]],
+    [1920, 1080, [6]],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/`);
+    // A 390 px, la pestaña Histórico de Guardia.
+    if (width <= 480)
+      await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Histórico' }).click();
+    const strip = page.getByRole('region', { name: 'Resumen del turno' });
+    const cards = strip.locator('.kpi-card');
+    await expect(cards).toHaveCount(6);
+    for (const [index, text] of KPI_TEXTS.entries())
+      await expect(cards.nth(index).getByText(text, { exact: true }), `${width} ${text}`).toBeVisible();
+    const figures = strip.getByTestId('kpi-valor');
+    await expect(figures).toHaveCount(6);
+    expect(await figures.evaluateAll((all) => all.map((el) => getComputedStyle(el).fontSize))).toEqual(
+      Array(6).fill('28px'),
+    );
+    await expect(cards.nth(1).getByText('1 sin atender', { exact: true })).toBeVisible();
+    const oldest = cards.nth(4);
+    await expect(oldest.locator('.kpi-meta')).toHaveText('meta [5 min]');
+    // «Fuera de meta» va fuera de la cifra, que conserva su texto exacto (console-triage-fixes R3).
+    await expect(oldest.getByText('Fuera de meta', { exact: true })).toBeVisible();
+    await expect(oldest.getByTestId('kpi-valor')).toHaveText('18:00');
+    expect(await oldest.getByTestId('kpi-valor').evaluate((el) => getComputedStyle(el).color)).toBe(crit);
+    expect(await kpiRows(page), `${width}`).toEqual(layout);
+  }
+});
+
+/** Variación respecto de un periodo anterior, como «+12.5%» o «-20 %» (R18). */
+const TREND = /[+−-]\s?\d+([.,]\d+)?\s?%/;
+
+test('R18 (#25): sin tendencias en las tarjetas de KPI de Monitoreo, Histórico, Analítica y Modo muro', async ({
+  page,
+}) => {
+  await open(page, '/');
+  for (const [route, selector] of [
+    ['/', '.kpi-card'],
+    ['/history', '.kpi-card'],
+    ['/analytics', '.an-kpi'],
+    ['/muro', '.wall .kpi'],
+  ] as const) {
+    await page.goto(`${root}${route}`);
+    const cards = page.locator(selector);
+    await expect(cards.first(), route).toBeVisible();
+    const texts = await cards.allTextContents();
+    expect(texts.length, route).toBeGreaterThanOrEqual(5);
+    expect(
+      texts.filter((text) => TREND.test(text)),
+      route,
+    ).toEqual([]);
+    // Ni insignia ni icono de tendencia: las tarjetas no llevan iconos.
+    expect(await cards.locator('svg, [data-trend]').count(), route).toBe(0);
+    await expect(page.locator('[data-trend]'), route).toHaveCount(0);
+  }
+});
+
+const CHART = 'Incidencias por hora';
+
+/** Envía una señal SSE `invalidate` por el `EventSource` simulado de la fixture. */
+async function signal(page: Page) {
+  await page.evaluate(() =>
+    (window as unknown as { redesignEvent: (kind: string) => void }).redesignEvent('invalidate'),
+  );
+}
+
+/** Indica si el elemento queda dentro de una caja recortada de 1 px como mucho (texto solo para lectores). */
+async function visuallyHidden(locator: ReturnType<Page['locator']>): Promise<boolean> {
+  return locator.evaluate((element) => {
+    for (let node = element.parentElement; node !== null; node = node.parentElement) {
+      const box = node.getBoundingClientRect();
+      if (box.width <= 1 && box.height <= 1 && getComputedStyle(node).overflow === 'hidden') return true;
+    }
+    return false;
+  });
+}
+
+test('R19 (#25): «Incidencias por hora» entre los KPIs y la cola, con periodo, tabla, tema y ancho', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  await open(page, '/', {}, async (setup) => {
+    await setup.route('**/api/analytics**', async (route) => {
+      queries.push(new URL(route.request().url()).search);
+      await route.fallback();
+    });
+  });
+  const chart = page.getByRole('region', { name: CHART });
+  await expect(chart.getByRole('heading', { name: CHART, level: 2 })).toBeVisible();
+  await expect(chart.locator('canvas')).toBeVisible();
+  // Solo `period`: sin los filtros de la cola ni otros parámetros.
+  expect(queries[0]).toBe('?period=7d');
+  const box = async (name: string) => (await page.getByRole('region', { name }).boundingBox())!;
+  const [kpis, region, queue] = [await box('Resumen del turno'), await box(CHART), await box('Cola de incidencias')];
+  expect(kpis.y + kpis.height).toBeLessThanOrEqual(region.y);
+  expect(region.y + region.height).toBeLessThanOrEqual(queue.y);
+
+  const group = chart.getByRole('group', { name: 'Periodo de la gráfica' });
+  await expect(group.getByRole('button')).toHaveText(['Hoy', '7 días', '30 días']);
+  await expect(group.getByRole('button', { name: '7 días' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button', { name: 'Hoy' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    chart.getByText('Últimos 7 días · hora de México · todas las incidencias; no aplica los filtros de la cola'),
+  ).toBeVisible();
+
+  // Alternativa textual: tabla oculta a la vista con la hora y las incidencias de cada hora con datos.
+  const table = chart.getByRole('table');
+  expect(await visuallyHidden(table)).toBe(true);
+  await expect(table.getByRole('columnheader')).toHaveText([/^Hora/, 'Incidencias']);
+  const withData = analytics.hourly.filter((bucket) => bucket.count > 0);
+  await expect(table.getByRole('row')).toHaveCount(1 + withData.length);
+  await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+    withData[0]!.label,
+    String(withData[0]!.count),
+  ]);
+
+  // El tema y el ancho del contenedor redibujan la gráfica sin pedir la serie otra vez.
+  const drawn = chart.locator('[data-drawn-theme]');
+  await expect(drawn).toHaveAttribute('data-drawn-theme', 'dark');
+  const asked = queries.length;
+  await toggleTheme(page, 'light');
+  await expect(drawn).toHaveAttribute('data-drawn-theme', 'light');
+  const line = (await resolveTokens(page, { '--chart-line': '' })).actual['--chart-line'] as string;
+  const canvas = `section[aria-label="${CHART}"] canvas`;
+  await expect.poll(() => canvasPixels(page, canvas, line), 'serie en --chart-line del tema claro').toBeGreaterThan(40);
+  const narrow = (await chart.locator('canvas').boundingBox())!.width;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(async () => (await chart.locator('canvas').boundingBox())!.width).toBeGreaterThan(narrow + 100);
+  expect(queries.length).toBe(asked);
+
+  // Cambiar de periodo vuelve a pedir la serie.
+  await group.getByRole('button', { name: 'Hoy' }).click();
+  await expect.poll(() => queries.at(-1)).toBe('?period=today');
+  await expect(group.getByRole('button', { name: 'Hoy' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart.getByText(/^Hoy · hora de México · todas las incidencias/)).toBeVisible();
+  await group.getByRole('button', { name: '30 días' }).click();
+  await expect.poll(() => queries.at(-1)).toBe('?period=30d');
+
+  // Sin la gráfica con una incidencia abierta y en Guardia (≤ 480 px).
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+  await expect(chart).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/`);
+  await expect(page.getByRole('heading', { name: 'Alertas' })).toBeVisible();
+  await expect(chart).toHaveCount(0);
+});
+
+test('R19 (#25): el eje y se titula «Incidencias» y el eje x marca horas enteras, en Monitoreo y en Analítica de 1024 a 1920 px', async ({
+  page,
+}) => {
+  await open(page, '/', { width: 1920, height: 1080 });
+  const charts = { Monitoreo: page.getByRole('region', { name: CHART }), Analítica: page.locator('.chart') };
+  const problems: string[] = [];
+  for (const [view, chart] of Object.entries(charts)) {
+    if (view === 'Analítica') {
+      await page.goto(`${root}/analytics`);
+      await expect(page.getByRole('list', { name: 'KPIs' })).toBeVisible();
+    }
+    for (const width of [1920, 1440, 1024]) {
+      await page.setViewportSize({ width, height: 1080 });
+      const canvas = chart.locator('canvas');
+      await expect(canvas).toBeVisible();
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      // Marcas del eje x que dibujó la gráfica: horas enteras con datos por hora (H14 de la revisión).
+      const ticks = (await chart.locator('[data-x-ticks]').getAttribute('data-x-ticks'))?.split('|') ?? [];
+      if (ticks.length < 2) problems.push(`${view} ${width}: ${ticks.length} marcas`);
+      const halves = ticks.filter((tick) => !tick.endsWith(':00'));
+      if (halves.length > 0) problems.push(`${view} ${width}: marcas ${halves.join(', ')}`);
+      // Título del eje y: texto girado en la franja izquierda, donde las cifras del eje no llegan.
+      const title = await canvas.evaluate((element) => {
+        const lienzo = element as HTMLCanvasElement;
+        const scale = lienzo.width / lienzo.getBoundingClientRect().width;
+        const band = Math.round(14 * scale);
+        const { data } = lienzo.getContext('2d')!.getImageData(0, 0, band, lienzo.height);
+        let inked = 0;
+        for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 100) inked += 1;
+        return inked;
+      });
+      if (title < 40) problems.push(`${view} ${width}: sin título en el eje y (${title} px con tinta)`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test('R19 (#25): estados de la gráfica en el mismo alto, con «Volver a cargar la gráfica»', async ({ page }) => {
+  let reply: 'hold' | 'ok' | 'empty' | 'error' = 'hold';
+  let release = () => {};
+  await open(page, '/', {}, async (setup) => {
+    await setup.route('**/api/analytics**', async (route) => {
+      if (reply === 'error') return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+      if (reply === 'empty')
+        return route.fulfill({
+          json: { ...analytics, totalIncidents: 0, hourly: analytics.hourly.map((b) => ({ ...b, count: 0 })) },
+        });
+      if (reply === 'hold') await new Promise<void>((resolve) => (release = resolve));
+      return route.fallback();
+    });
+  });
+  const chart = page.getByRole('region', { name: CHART });
+  const height = async () => (await chart.boundingBox())!.height;
+  const states: Record<string, number> = {};
+  await expect(chart.getByText('Cargando gráfica…', { exact: true })).toBeVisible();
+  states['cargando'] = await height();
+  reply = 'ok';
+  release();
+  await expect(chart.locator('canvas')).toBeVisible();
+  states['con datos'] = await height();
+
+  reply = 'error';
+  await chart.getByRole('button', { name: '30 días' }).click();
+  await expect(chart.getByText('Gráfica no disponible', { exact: true })).toBeVisible();
+  const again = chart.getByRole('button', { name: 'Volver a cargar la gráfica' });
+  await expect(again).toBeVisible();
+  states['error'] = await height();
+  // Ningún texto de la gráfica choca con los de la cola en modo estricto (RD3).
+  await expect(chart.getByText(/Cargando…|Sin incidencias|No se pudo cargar|Reintentar/)).toHaveCount(0);
+  reply = 'ok';
+  await again.click();
+  await expect(chart.locator('canvas')).toBeVisible();
+
+  reply = 'empty';
+  await chart.getByRole('button', { name: 'Hoy' }).click();
+  await expect(chart.getByText('Ninguna incidencia en el periodo', { exact: true })).toBeVisible();
+  states['vacío'] = await height();
+  // El alto se reserva antes de los datos y no cambia con el estado (R34).
+  expect(new Set(Object.values(states)).size, JSON.stringify(states)).toBe(1);
+});
+
+test('R19 (#25): la gráfica descarta respuestas obsoletas y vuelve a pedir la serie con cada señal SSE', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  const delays: Record<string, number> = {};
+  await open(page, '/', {}, async (setup) => {
+    await setup.route('**/api/analytics**', async (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period') ?? '';
+      queries.push(period);
+      const wait = delays[period] ?? 0;
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (period === '30d')
+        return route.fulfill({
+          json: {
+            ...analytics,
+            period,
+            hourly: [{ hour: '2026-11-10T06:00:00Z', label: '2026-11-10 00:00', count: 9 }],
+          },
+        });
+      return route.fallback();
+    });
+  });
+  const chart = page.getByRole('region', { name: CHART });
+  const rowsOf = chart.getByRole('table').getByRole('row');
+  const withData = analytics.hourly.filter((bucket) => bucket.count > 0).length;
+  await expect(rowsOf).toHaveCount(1 + withData);
+  await page.waitForLoadState('networkidle');
+
+  // «30 días» responde tarde; «7 días», pedido después, llega antes y la respuesta lenta no lo sustituye.
+  delays['30d'] = 1500;
+  await chart.getByRole('button', { name: '30 días' }).click();
+  await chart.getByRole('button', { name: '7 días' }).click();
+  await expect(rowsOf).toHaveCount(1 + withData);
+  await page.waitForTimeout(2000);
+  await expect(chart.getByRole('button', { name: '7 días' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(rowsOf).toHaveCount(1 + withData);
+  await expect(chart.getByRole('table')).not.toContainText('2026-11-10 00:00');
+
+  // Una señal SSE vuelve a pedir la serie del periodo elegido.
+  const before = queries.length;
+  await signal(page);
+  await expect.poll(() => queries.length).toBe(before + 1);
+  expect(queries.at(-1)).toBe('7d');
+  await page.waitForLoadState('networkidle');
+
+  // Tres señales con la petición en vuelo: una en vuelo y una pendiente, dos peticiones en total.
+  delays['7d'] = 800;
+  const start = queries.length;
+  for (let i = 0; i < 3; i += 1) {
+    await signal(page);
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(2500);
+  expect(queries.length - start).toBe(2);
+});
+
+/** Encabezados de la cola en tabla, en orden (R20). */
+const QUEUE_HEADERS = ['Severidad', 'Incidencia', 'Rastreador', 'Envío', 'Estado', 'Antigüedad'];
+
+/** Celdas de una fila de la cola: todos sus hijos salvo el UUID en texto oculto. */
+const cellsOf = (row: ReturnType<Page['locator']>) => row.locator(':scope > :not(.sr)');
+
+/** Nodos que incumplen A-01 (nombre accesible de la fila = UUID), que debe afectar solo a `a.q-row`. */
+async function nameMismatch(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).withRules([A01_ROW_NAME]).analyze();
+  return violations.flatMap(({ nodes }) => nodes.map(({ html }) => html.slice(0, 120)));
+}
+
+test('R20 (#25): la cola en tabla a 1440 px, alineada con sus encabezados, con sus datos y una parada por fila', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const list = page.getByRole('region', { name: 'Lista de incidencias' });
+  const head = list.locator('.q-head');
+  await expect(head).toBeVisible();
+  await expect(head).toHaveAttribute('aria-hidden', 'true');
+  await expect(head.locator(':scope > *')).toHaveText(QUEUE_HEADERS);
+  const headLefts = await head
+    .locator(':scope > *')
+    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().left));
+  const queueRows = list.locator('a.q-row');
+  const shown = rows.filter((row) => !row.simulation);
+  await expect(queueRows).toHaveCount(shown.length);
+  const crit = (await resolveTokens(page, { '--crit': '' })).actual['--crit'];
+  for (const [index, item] of shown.entries()) {
+    const row = queueRows.nth(index);
+    await expect(row).toHaveAttribute('aria-label', item.id);
+    await expect(row).toHaveAttribute('href', `/incidents/${item.id}`);
+    const cells = cellsOf(row);
+    await expect(cells).toHaveCount(QUEUE_HEADERS.length);
+    await expect(cells.first()).toHaveClass(/\brow-top\b/);
+    const lefts = await cells.evaluateAll((all) => all.map((cell) => cell.getBoundingClientRect().left));
+    lefts.forEach((left, column) =>
+      expect(Math.abs(left - (headLefts[column] ?? 0)), `${item.id} ${QUEUE_HEADERS[column]}`).toBeLessThanOrEqual(1),
+    );
+    const label = item.alertType === 'ShipmentStopped' ? 'Envío detenido' : 'Llegada o salida del envío';
+    await expect(cells.nth(0)).toHaveText(item.severity === 'critica' ? 'Crítica' : 'Relevante');
+    await expect(cells.nth(1)).toContainText(label);
+    await expect(cells.nth(1).getByText(item.id.slice(0, 8), { exact: true })).toHaveAttribute('title', item.id);
+    await expect(cells.nth(2)).toContainText(item.deviceId);
+    await expect(cells.nth(3)).toContainText(item.shipmentId ?? '—');
+    await expect(cells.nth(4)).toContainText(item.status === 'open' ? 'Sin atender' : 'En progreso');
+    const age = cells.nth(5).getByText(/^hace \d+ min$/);
+    await expect(age).toHaveAttribute('title', /^2026-12-08 \d\d:\d\d:\d\d$/);
+    expect(await age.evaluate((el) => getComputedStyle(el).color)).toBe(crit);
+    // El tipo no se repite en la fila, y las etiquetas de las filas estrechas no se ven en la tabla.
+    const text = await row.evaluate((el) => (el as HTMLElement).innerText);
+    expect(text.split(label).length - 1, `${item.id} tipo`).toBe(1);
+    await expect(row.getByText('Rastreador', { exact: true })).toBeHidden();
+    // Una sola parada de tabulación por fila.
+    await expect(row.locator('a, button, input, select, textarea, [tabindex]')).toHaveCount(0);
+  }
+  // A-01 (fuera de alcance) solo afecta a las filas: ningún otro nodo incumple la regla.
+  expect((await nameMismatch(page)).filter((html) => !html.includes('class="q-row'))).toEqual([]);
+
+  // Un clic en cualquier punto de la fila abre el detalle.
+  await cellsOf(queueRows.first()).nth(2).click();
+  await expect(page).toHaveURL(`${root}/incidents/${id}`);
+});
+
+test('R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia) y a 1440 px con selección', async ({
+  page,
+}) => {
+  await open(page, '/');
+  for (const [width, height, route] of [
+    [390, 844, 'guardia'],
+    [1440, 900, `/incidents/${id}`],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    if (route === 'guardia') {
+      await page.goto(`${root}/`);
+      await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Histórico' }).click();
+    } else await page.goto(`${root}${route}`);
+    const list = page.getByRole('region', { name: 'Lista de incidencias' });
+    const first = list.locator('a.q-row').first();
+    await expect(first).toBeVisible();
+    await expect(list.locator('.q-head')).toBeHidden();
+    await expect(first.getByText('Rastreador', { exact: true })).toBeVisible();
+    await expect(first.getByText('Envío', { exact: true })).toBeVisible();
+    await expect(first).toContainText(rows[0]!.deviceId);
+    await expect(first).toContainText('Sin atender');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await horizontalOverflow(page), `${width}`).toEqual([]);
+    expect(
+      (await nameMismatch(page)).filter((html) => !html.includes('class="q-row')),
+      `${width}`,
+    ).toEqual([]);
+  }
+});
+
+/** Cola con edades de horas: «hace 32 h 18 m» y la más larga que da la consola, «hace 47 h 59 m» (R20, R33). */
+async function queueWithHourAges(page: Page) {
+  const ago = (minutes: number) => new Date(Date.parse(now) - minutes * 60_000).toISOString();
+  const ages = [32 * 60 + 18, 47 * 60 + 59];
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) =>
+      route.fulfill({
+        json: {
+          items: rows
+            .filter((row) => !row.simulation)
+            .map((row, index) => ({ ...row, openedAt: ago(ages[index] ?? 0) })),
+          nextCursor: null,
+        },
+      }),
+  );
+}
+
+/** Textos de la cola que salen de la caja de contenido de su celda, o de la lista que los recorta. */
+async function clippedQueueTexts(page: Page): Promise<string[]> {
+  return page.getByRole('region', { name: 'Lista de incidencias' }).evaluate((list) => {
+    const found: string[] = [];
+    const edge = list.getBoundingClientRect();
+    for (const cell of list.querySelectorAll<HTMLElement>('a.q-row > :not(.sr)')) {
+      const style = getComputedStyle(cell);
+      const box = cell.getBoundingClientRect();
+      const left = box.left + parseFloat(style.paddingLeft) - 0.5;
+      const right = box.right - parseFloat(style.paddingRight) + 0.5;
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent?.trim() ?? '';
+        if (text === '' || node.parentElement?.closest('.sr, [hidden]') != null) continue;
+        if (node.parentElement !== null && getComputedStyle(node.parentElement).display === 'none') continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (rect.width === 0) continue;
+        if (rect.left < left || rect.right > right || rect.right > edge.right + 0.5)
+          found.push(`«${text}» ${Math.round(rect.right - Math.min(right, edge.right))} px`);
+      }
+    }
+    return found;
+  });
+}
+
+test('R20 (#25): la antigüedad y los demás datos de la tabla se leen enteros desde 46rem, con letra de 16 y de 20 px y edades de horas', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, '/', { width: 900, height: 900 }, queueWithHourAges);
+  const list = page.getByRole('region', { name: 'Lista de incidencias' });
+  for (const route of ['/', '/history']) {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto(`${root}${route}`);
+    await expect(list.getByText('hace 47 h 59 m', { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const [font, widths] of [
+      ['16px', [820, 860, 900, 940, 980, 1024, 1280, 1440]],
+      ['20px', [1024, 1100, 1180, 1280, 1366, 1440, 1920]],
+    ] as const) {
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), font);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // El umbral de la pregunta 8 (a): a 900 px con 16 px y a 1024 px con 20 px, la cola ya es tabla.
+        if ((font === '16px' && width === 900) || (font === '20px' && width === 1024))
+          await expect(list.locator('.q-head'), `${route} ${font} ${width}`).toBeVisible();
+        expect(await clippedQueueTexts(page), `${route} ${font} ${width}`).toEqual([]);
+        expect(await horizontalOverflow(page), `${route} ${font} ${width}`).toEqual([]);
+      }
+    }
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  }
+});
+
+/** Alta que llega fuera de la lista, para que Monitoreo muestre la píldora «Nueva incidencia» (R21). */
+async function arrivalOutsideQueue(page: Page) {
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incident-arrivals',
+    (route) => {
+      const after = new URL(route.request().url()).searchParams.get('after');
+      const items =
+        after === null
+          ? []
+          : [
+              {
+                seq: '1',
+                incidentId: '33334444-3333-4333-8333-333344445555',
+                deviceId: 'GPS-DE-PRUEBA-03',
+                alertType: 'ShipmentStopped',
+                alertTypeLabel: 'Envío detenido',
+                severity: 'critica',
+                simulation: false,
+                origin: 'webhook',
+              },
+            ];
+      return route.fulfill({ json: { items, nextCursor: after === null ? '0' : '1', hasMore: false } });
+    },
+  );
+}
+
+/** Lista de la fixture con una página siguiente, para mostrar «Siguiente» (R21). */
+async function queueWithNextPage(page: Page) {
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) => route.fulfill({ json: { items: rows.filter((row) => !row.simulation), nextCursor: 'pagina-2' } }),
+  );
+}
+
+test('R21 (#25): herramientas de la cola en la tarjeta, en orden, con la línea de criterio y «Siguiente» bajo las filas', async ({
+  page,
+}) => {
+  const box = async (locator: ReturnType<Page['locator']>) => {
+    await expect(locator).toBeVisible();
+    const found = await locator.boundingBox();
+    if (found === null) throw new Error('sin caja');
+    return found;
+  };
+  const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+  const queue = page.getByRole('region', { name: 'Cola de incidencias' });
+  const list = queue.getByRole('region', { name: 'Lista de incidencias' });
+
+  // Monitoreo: la píldora de altas solo existe aquí (#19 R5).
+  await open(page, '/', { role: 'monitorista' }, async (p) => {
+    await arrivalOutsideQueue(p);
+    await queueWithNextPage(p);
+  });
+  await expect(list.locator('a.q-row')).toHaveCount(2);
+  await signal(page);
+  const pill = queue.getByRole('button', { name: 'Nueva incidencia' });
+  await expect(pill).toBeVisible({ timeout: 6000 });
+  const card = await box(queue);
+  const title = await box(queue.getByRole('heading', { name: 'Cola de atención', level: 2 }));
+  const views = await box(queue.getByRole('group', { name: 'Vistas guardadas' }));
+  const exportButton = await box(queue.getByRole('button', { name: 'Exportar Excel' }));
+  const search = await box(queue.locator('#cola-buscar'));
+  const pillBox = await box(pill);
+  const firstRow = await box(list.locator('a.q-row').first());
+  const lastRow = await box(list.locator('a.q-row').last());
+  const criterion = await box(list.getByRole('status'));
+  const next = await box(list.getByRole('button', { name: 'Siguiente' }));
+  // Primera fila: «Vistas guardadas» y, a la derecha, «Exportar Excel».
+  expect(title.y + title.height).toBeLessThanOrEqual(views.y);
+  expect(Math.abs(middle(views) - middle(exportButton))).toBeLessThanOrEqual(4);
+  expect(exportButton.x).toBeGreaterThan(views.x + views.width);
+  expect(card.x + card.width - (exportButton.x + exportButton.width)).toBeLessThanOrEqual(32);
+  // Segunda fila: la búsqueda y, tras ella, la píldora.
+  expect(search.y).toBeGreaterThanOrEqual(views.y + views.height);
+  expect(Math.abs(middle(pillBox) - middle(search))).toBeLessThanOrEqual(6);
+  expect(pillBox.x).toBeGreaterThan(search.x + search.width);
+  // Las filas, después; bajo ellas, la línea de criterio a la izquierda y «Siguiente» a la derecha.
+  expect(firstRow.y).toBeGreaterThanOrEqual(search.y + search.height);
+  expect(criterion.y).toBeGreaterThanOrEqual(lastRow.y + lastRow.height);
+  await expect(list.getByRole('status')).toHaveText('2 en lista');
+  expect(Math.abs(middle(criterion) - middle(next))).toBeLessThanOrEqual(12);
+  expect(next.x).toBeGreaterThan(criterion.x + criterion.width);
+  expect(card.x + card.width - (next.x + next.width)).toBeLessThanOrEqual(32);
+
+  // Histórico: «Filtrar por estado» y «Filtros avanzados» siguen a la búsqueda en la segunda fila.
+  await page.goto(`${root}/history`);
+  await expect(list.locator('a.q-row')).toHaveCount(2);
+  const views2 = await box(queue.getByRole('group', { name: 'Vistas guardadas' }));
+  const search2 = await box(queue.locator('#cola-buscar'));
+  const status = await box(queue.getByRole('group', { name: 'Filtrar por estado' }));
+  const advanced = await box(queue.getByText('Filtros avanzados', { exact: true }));
+  expect(search2.y).toBeGreaterThanOrEqual(views2.y + views2.height);
+  for (const item of [status, advanced]) expect(Math.abs(middle(item) - middle(search2))).toBeLessThanOrEqual(6);
+  expect(status.x).toBeGreaterThan(search2.x + search2.width);
+  expect(advanced.x).toBeGreaterThan(status.x + status.width);
+  expect((await box(list.locator('a.q-row').first())).y).toBeGreaterThanOrEqual(search2.y + search2.height);
+});
+
+test('R21 (#25): «Sin incidencias» en un recuadro de borde discontinuo', async ({ page }) => {
+  await open(page, '/', {}, async (p) => {
+    await p.route(
+      (url) => url.pathname === '/api/dashboard/incidents',
+      (route) => route.fulfill({ json: { items: [], nextCursor: null } }),
+    );
+  });
+  const empty = page
+    .getByRole('region', { name: 'Lista de incidencias' })
+    .getByText('Sin incidencias', { exact: true });
+  await expect(empty).toBeVisible();
+  const style = await empty.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.borderTopStyle, css.borderBottomStyle, css.borderLeftStyle, css.borderRightStyle, css.borderRadius];
+  });
+  expect(style).toEqual(['dashed', 'dashed', 'dashed', 'dashed', '10px']);
+});
+
+/** Fondo, sombra y relleno izquierdo de una fila, y posición de su primera celda (R22). */
+async function rowLook(row: ReturnType<Page['locator']>) {
+  return row.evaluate((el) => {
+    const css = getComputedStyle(el);
+    const first = el.querySelector('.row-top')?.getBoundingClientRect();
+    return {
+      background: css.backgroundColor,
+      shadow: css.boxShadow,
+      padding: css.paddingLeft,
+      left: first?.left ?? -1,
+    };
+  });
+}
+
+test('R22 (#25): la fila abierta se marca en filas etiquetadas y en la tabla sin desplazar el contenido', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 1280 });
+  const { actual } = await resolveTokens(page, { '--selected': '', '--accent': '', '--hover': '' });
+  const bar = `${actual['--accent']} 4px 0px 0px 0px inset`;
+  const ring = `${actual['--accent']} 0px 0px 0px 2px inset`;
+  const list = page.getByRole('region', { name: 'Lista de incidencias' });
+  const queueRows = list.locator('a.q-row');
+
+  // Filas etiquetadas: la cola junto al detalle a 1280, 1440 y 1920 px.
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/incidents/${id}`);
+    await expect(queueRows.first()).toHaveAttribute('aria-current', 'page');
+    await expect(list.locator('.q-head')).toBeHidden();
+    await page.mouse.move(0, 0);
+    const marked = await rowLook(queueRows.first());
+    const other = await rowLook(queueRows.nth(1));
+    expect(marked.background, `${width}`).toBe(actual['--selected']);
+    expect(marked.shadow, `${width}`).toBe(bar);
+    expect(other.shadow, `${width}`).toBe('none');
+    expect(marked.padding, `${width}`).toBe(other.padding);
+    expect(Math.abs(marked.left - other.left), `${width}`).toBeLessThanOrEqual(0.5);
+    // El puntero da --hover sin barra.
+    await queueRows.nth(1).hover();
+    const hovered = await rowLook(queueRows.nth(1));
+    expect(hovered.background, `${width}`).toBe(actual['--hover']);
+    expect(hovered.shadow, `${width}`).toBe('none');
+  }
+
+  // Tabla: sin incidencia abierta no hay fila marcada (R23), así que se marca la primera a mano
+  // para medir la misma regla en la rejilla, sola y combinada con el anillo de alta.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${root}/`);
+  await expect(list.locator('.q-head')).toBeVisible();
+  await page.mouse.move(0, 0);
+  const before = await rowLook(queueRows.first());
+  await queueRows.first().evaluate((el) => el.setAttribute('aria-current', 'page'));
+  const marked = await rowLook(queueRows.first());
+  expect(marked.background).toBe(actual['--selected']);
+  expect(marked.shadow).toBe(bar);
+  expect(marked.padding).toBe(before.padding);
+  expect(Math.abs(marked.left - before.left)).toBeLessThanOrEqual(0.5);
+  await queueRows.first().evaluate((el) => el.classList.add('new-arrival'));
+  expect((await rowLook(queueRows.first())).shadow).toBe(`${bar}, ${ring}`);
+});
+
+test('R23 (#25): con una incidencia abierta, detalle a todo el ancho por debajo de 1280 px, cola a su izquierda desde 1280 y tres columnas a 1920', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 768 });
+  const region = (name: string) => page.getByRole('region', { name, exact: true });
+  const box = async (name: string) => {
+    await expect(region(name)).toBeVisible();
+    const found = await region(name).boundingBox();
+    if (found === null) throw new Error(name);
+    return found;
+  };
+  // A 390 px (Guardia) el detalle va solo, sin cola ni franja: nada por encima de «Volver al listado».
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${root}/incidents/${id}`);
+  await expect(page.getByRole('heading', { name: 'Envío detenido', level: 2 })).toBeVisible();
+  const back = await page.getByRole('button', { name: 'Volver al listado' }).boundingBox();
+  expect(Math.abs((back?.y ?? 0) - ((await region('Detalle').boundingBox())?.y ?? -100)), '390').toBeLessThanOrEqual(1);
+  for (const width of [768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}/incidents/${id}`);
+    await expect(page.getByRole('heading', { name: 'Envío detenido', level: 2 })).toBeVisible();
+    await expect(region('Incidencias por hora'), `${width}`).toHaveCount(0);
+    const content = await box('Resumen del turno');
+    const detail = await box('Detalle');
+    const context = await box('Contexto');
+    if (width < 1280) {
+      // La cola se oculta y el detalle ocupa el ancho del contenido, sin columna vacía; el contexto, debajo.
+      await expect(region('Cola de incidencias'), `${width}`).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Volver al listado' }), `${width}`).toBeVisible();
+      expect(Math.abs(detail.x - content.x), `${width} borde`).toBeLessThanOrEqual(1);
+      expect(Math.abs(detail.width - content.width), `${width} ancho`).toBeLessThanOrEqual(1);
+      expect(context.y, `${width} contexto`).toBeGreaterThanOrEqual(detail.y + detail.height);
+      continue;
+    }
+    const queue = await box('Cola de incidencias');
+    expect(queue.width, `${width} cola`).toBeGreaterThanOrEqual(319);
+    expect(queue.width, `${width} cola`).toBeLessThanOrEqual(381);
+    expect(Math.abs(queue.x - content.x), `${width} cola`).toBeLessThanOrEqual(1);
+    expect(queue.x + queue.width, `${width} cola`).toBeLessThanOrEqual(detail.x);
+    if (width < 1920) {
+      // El contexto, bajo el detalle y en su misma columna.
+      expect(context.y, `${width} contexto`).toBeGreaterThanOrEqual(detail.y + detail.height);
+      expect(Math.abs(context.x - detail.x), `${width} contexto`).toBeLessThanOrEqual(1);
+      expect(Math.abs(detail.x + detail.width - (content.x + content.width)), `${width} detalle`).toBeLessThanOrEqual(
+        1,
+      );
+    } else {
+      // Tres columnas: cola, detalle y contexto de 320 a 380 px, alineados arriba.
+      expect(detail.x + detail.width, `${width} tres columnas`).toBeLessThanOrEqual(context.x);
+      expect(context.width, `${width} contexto`).toBeGreaterThanOrEqual(319);
+      expect(context.width, `${width} contexto`).toBeLessThanOrEqual(381);
+      expect(Math.abs(context.x + context.width - (content.x + content.width)), `${width}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(context.y - detail.y), `${width}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(queue.y - detail.y), `${width}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('R23 (#25): J y K mantienen a la vista la fila abierta de la cola junto al detalle, a 1280 × 720 px', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 1280, height: 720 });
+  const queueRows = page.getByRole('region', { name: 'Lista de incidencias' }).locator('a.q-row');
+  await expect(queueRows.first()).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
+  // Fila abierta entera dentro de la ventana, medida un fotograma después: con movimiento reducido no hay
+  // desplazamiento animado que esperar.
+  const inView = async () => {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    return page.locator('a.q-row[aria-current="page"]').evaluate((row) => {
+      const box = row.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+  };
+  await page.keyboard.press('j');
+  await expect(queueRows.nth(1)).toHaveAttribute('aria-current', 'page');
+  expect(await inView(), 'tras J').toBe(true);
+  await page.keyboard.press('k');
+  await expect(queueRows.first()).toHaveAttribute('aria-current', 'page');
+  expect(await inView(), 'tras K').toBe(true);
+});
+
+test('R24 (#25): detalle en tarjetas, acciones del catálogo, «Tiempo sin cerrar» en --crit, sensores separados y atribución sobre el mapa', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 1280, role: 'monitorista' });
+  const detail = page.getByRole('region', { name: 'Detalle de la incidencia' });
+  await expect(detail.getByRole('heading', { name: 'Envío detenido', level: 2 })).toBeVisible();
+  const attend = detail.getByRole('button', { name: /^Atender/ });
+  await expect(attend).toBeVisible();
+  const { actual } = await resolveTokens(page, { '--crit': '', '--accent': '', '--panel': '', '--text': '' });
+  const value = (label: string) => detail.getByText(label, { exact: true }).locator('xpath=..').locator('strong');
+
+  // A-10: la meta vencida pinta «Tiempo sin cerrar» en --crit; la lectura queda en una línea.
+  await expect(value('Tiempo sin cerrar')).toHaveText('18:00');
+  expect(await value('Tiempo sin cerrar').evaluate((el) => getComputedStyle(el).color)).toBe(actual['--crit']);
+  await expect(value('Lectura de la alerta')).toHaveText('23.4 °C');
+  expect(await value('Lectura de la alerta').evaluate((el) => getComputedStyle(el).color)).toBe(actual['--text']);
+  const lines = await value('Lectura de la alerta').evaluate(
+    (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+  );
+  expect(lines).toBeLessThan(1.5);
+
+  // Tarjetas del catálogo: fondo --panel, radio 12 y relleno 20/24.
+  const look = (el: Element) => {
+    const css = getComputedStyle(el);
+    return [css.backgroundColor, css.borderTopLeftRadius, css.paddingTop, css.paddingLeft];
+  };
+  const cardLook = [actual['--panel'], '12px', '20px', '24px'];
+  for (const name of ['Protocolo', 'Observaciones del operador', 'Acciones operativas', 'Lecturas'])
+    expect(await detail.getByRole('region', { name, exact: true }).evaluate(look), name).toEqual(cardLook);
+  for (const label of ['Lectura de la alerta', 'Tiempo sin cerrar', 'Estado en Tive', 'Ubicación'])
+    expect(await detail.getByText(label, { exact: true }).locator('xpath=..').evaluate(look), label).toEqual(cardLook);
+
+  // Acciones: «Atender» primaria; «Consultar en Tive» y «Resolver incidencia», secundarias.
+  expect(await attend.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(actual['--accent']);
+  for (const name of [/^Consultar en Tive$/, /^Resolver incidencia/]) {
+    const button = detail.getByRole('button', { name });
+    expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor), `${name}`).toBe('rgba(0, 0, 0, 0)');
+    expect(await button.evaluate((el) => getComputedStyle(el).borderTopWidth), `${name}`).toBe('1px');
+  }
+
+  // Sensores: botones separados, sin cajas que se toquen.
+  const sensors = await detail
+    .getByRole('group', { name: 'Elegir sensor' })
+    .getByRole('button')
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+  expect(sensors.length).toBeGreaterThan(1);
+  for (const [index, a] of sensors.entries())
+    for (const b of sensors.slice(index + 1)) {
+      const apart = a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top;
+      expect(apart, `${index}`).toBe(true);
+    }
+
+  // Mapa de contexto: la atribución y las coordenadas quedan por encima de las capas de Leaflet.
+  // El contenedor de Leaflet aísla sus capas (z-index 200–1000); en Chromium el panel del mapa ya
+  // crea su propio contexto con su transform, así que se comprueba también el aislamiento.
+  const context = page.getByRole('region', { name: 'Contexto' });
+  const map = context.getByRole('img', { name: 'Mapa de la ubicación' });
+  await expect(map).toBeVisible();
+  expect(await map.evaluate((el) => getComputedStyle(el).isolation)).toBe('isolate');
+  for (const target of [
+    context.getByRole('link', { name: 'OpenStreetMap contributors' }),
+    context.getByText('Ubicación: 19.5, -99.1', { exact: true }),
+  ]) {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    if (box === null) throw new Error('sin caja');
+    const hit = await target.evaluate(
+      (el, [x, y]) => {
+        const found = document.elementFromPoint(x ?? 0, y ?? 0);
+        return found !== null && (found === el || el.contains(found));
+      },
+      [box.x + box.width / 2, box.y + box.height / 2],
+    );
+    expect(hit).toBe(true);
+  }
+});
+
 /** Zona del shell a la que pertenece el elemento con el foco, para comparar el orden de tabulación con el visual. */
 async function focusZone(page: Page): Promise<string> {
   return page.evaluate(() => {
@@ -1066,6 +1892,64 @@ test('R32 (#25): landmarks únicos y orden de tabulación igual al visual a 1440
     }
     expect(zones, `${width}`).toEqual(['salto', 'vistas', 'sesión', 'herramientas', 'contenido']);
   }
+});
+
+test('R32 (#25): el contorno de foco de las filas de la cola se ve entero, sin recortes de la tarjeta, a 390, 1280 y 1440 px', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const problems: string[] = [];
+  for (const [width, route] of [
+    [1440, '/'],
+    [390, '/history'],
+    [1280, `/incidents/${id}`],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${root}${route}`);
+    const rows = page.getByRole('region', { name: 'Lista de incidencias' }).locator('a.q-row');
+    await expect(rows.first()).toBeVisible();
+    for (const index of [0, 1]) {
+      // Foco de teclado: la modalidad que pinta :focus-visible.
+      await page.keyboard.press('Shift');
+      await rows.nth(index).focus();
+      const cut = await rows.nth(index).evaluate((row) => {
+        const style = getComputedStyle(row);
+        const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        const box = row.getBoundingClientRect();
+        const ring = {
+          left: box.left - reach,
+          right: box.right + reach,
+          top: box.top - reach,
+          bottom: box.bottom + reach,
+        };
+        const clipped: string[] = [];
+        for (let el = row.parentElement; el !== null && el !== document.body; el = el.parentElement) {
+          const css = getComputedStyle(el);
+          if (css.overflowX === 'visible' && css.overflowY === 'visible') continue;
+          const rect = el.getBoundingClientRect();
+          // Caja de relleno del ancestro, más overflow-clip-margin cuando recorta con `clip`.
+          const margin =
+            css.overflowX === 'clip' && css.overflowY === 'clip' ? parseFloat(css.overflowClipMargin) || 0 : 0;
+          const clip = {
+            left: rect.left + parseFloat(css.borderLeftWidth) - margin,
+            right: rect.right - parseFloat(css.borderRightWidth) + margin,
+            top: rect.top + parseFloat(css.borderTopWidth) - margin,
+            bottom: rect.bottom - parseFloat(css.borderBottomWidth) + margin,
+          };
+          const lost: string[] = [
+            ...(['left', 'top'] as const).filter((side) => ring[side] < clip[side] - 0.5),
+            ...(['right', 'bottom'] as const).filter((side) => ring[side] > clip[side] + 0.5),
+          ];
+          if (lost.length > 0)
+            clipped.push(`${el.className.split(' ')[0]} (${css.overflowX}) recorta ${lost.join(', ')}`);
+        }
+        return { outline: style.outlineStyle, clipped };
+      });
+      if (cut.outline === 'none') problems.push(`${width} fila ${index}: sin contorno de foco`);
+      for (const clip of cut.clipped) problems.push(`${width} fila ${index}: ${clip}`);
+    }
+  }
+  expect(problems).toEqual([]);
 });
 
 /** Elementos que obligan a desplazar en horizontal: el documento, cajas con barra propia o que salen de la ventana. */
@@ -1120,6 +2004,27 @@ async function brokenTexts(page: Page, selector: string): Promise<string[]> {
   );
 }
 
+test('R33 (#25): la gráfica de lecturas del detalle cabe en su tarjeta a 320 px y no recorta las lecturas más recientes', async ({
+  page,
+}) => {
+  await open(page, `/incidents/${id}`, { width: 320, height: 640 });
+  const chart = page.getByRole('img', { name: 'Gráfica de temperatura' });
+  await expect(chart.locator('canvas')).toBeVisible();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const fit = await chart.evaluate((box) => {
+    const plot = box.querySelector('.uplot');
+    const canvas = box.querySelector('canvas');
+    const edge = box.getBoundingClientRect().right;
+    return {
+      box: box.clientWidth,
+      plot: plot?.getBoundingClientRect().width ?? -1,
+      canvasRight: Math.round((canvas?.getBoundingClientRect().right ?? Infinity) - edge),
+    };
+  });
+  expect(fit.plot, `gráfica ${fit.plot} px en una tarjeta de ${fit.box} px`).toBeLessThanOrEqual(fit.box + 0.5);
+  expect(fit.canvasRight).toBeLessThanOrEqual(0);
+});
+
 test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px, va en la escala y mide 56 px a 1920', async ({
   page,
 }) => {
@@ -1168,8 +2073,6 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
 
 /**
  * Pantallas que pueden superar 0,10 al cargar, por su contenido y no por el shell:
- * - Monitoreo, Histórico y el detalle: la región «Resumen del turno» llega después y baja las columnas (R17)
- *   y la cola crece con sus conteos y herramientas (R21);
  * - Analítica: a 390 px el pie se recoloca y a 1440 px, en 5 de 60 cargas, una etiqueta cambia de línea
  *   al llegar Inter (R26).
  * La fase que las rehace borra su entrada.
@@ -1178,18 +2081,19 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
  * el margen de 0,03 cubre además algún orden de llegada de las respuestas que no haya salido en el muestreo.
  * #20 (build de 65e4a2b con esta fixture, mayor de 3 cargas): 0,428, 0,879, 0,563, 0,339, 0,563 y 0,118
  * (0,136 en 12 cargas).
+ * Fase 2: Monitoreo, Histórico y el detalle ya no tienen cota propia (≤ 0,10). Los KPIs reservan el alto
+ * medido de una tarjeta, la gráfica reserva 260 px, el detalle reserva el alto de la pantalla mientras carga
+ * y la franja de la incidencia seleccionada, una línea mientras llega la cola. Peor valor en 60 cargas por
+ * pantalla (build de la fase 2): 390 `/` 0,056; 390 detalle 0,001; 390 `/history` 0,033; 1440 `/` 0,013;
+ * 1440 detalle 0,016; 1440 `/history` 0,034.
  */
 const CLS_NOISE = 0.03;
 const CLS_PENDING: Record<string, number> = {
-  '390 /history': 0.26 + CLS_NOISE,
   '390 /analytics': 0.142 + CLS_NOISE,
-  '1440 /': 0.168 + CLS_NOISE,
-  '1440 /incidents/:id': 0.141 + CLS_NOISE,
-  '1440 /history': 0.169 + CLS_NOISE,
   '1440 /analytics': 0.147 + CLS_NOISE,
 };
 
-test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas acotadas hasta R17, R21 y R26', async ({
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 2 pantallas de Analítica acotadas hasta R26', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -1230,6 +2134,7 @@ test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 6 pantallas aco
 /**
  * Rutas `/api/**` que pide Monitoreo en #20, medidas con esta fixture sobre el build de 65e4a2b:
  * la lista sola y, al abrir una incidencia, su detalle y su telemetría; con admin, también sus operaciones.
+ * #25 solo añade `/api/analytics` en Monitoreo sin incidencia abierta, para la gráfica (R19).
  */
 const API_LIST = [
   '/api/alert-catalog',
@@ -1241,6 +2146,44 @@ const API_LIST = [
 ];
 const API_DETAIL = [...API_LIST, '/api/dashboard/incidents/:id', '/api/dashboard/incidents/:id/telemetry'].sort();
 
+test('R34 (#25): la reserva de los KPI mide lo mismo que los KPI cargados de 390 a 1920 px, con letra de 16 y de 20 px', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  let release = () => {};
+  let held = Promise.resolve();
+  await open(page, '/history', {}, async (setup) => {
+    await setup.route(
+      (url) => url.pathname === '/api/dashboard/kpis',
+      async (route) => {
+        await held;
+        await route.fallback();
+      },
+    );
+  });
+  const strip = page.getByRole('region', { name: 'Resumen del turno' });
+  const height = async () => (await strip.boundingBox())?.height ?? 0;
+  const mismatches: string[] = [];
+  for (const font of ['16px', '20px']) {
+    for (const width of [390, 768, 1024, 1280, 1440, 1920]) {
+      held = new Promise<void>((done) => (release = done));
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${root}/history`);
+      await expect(page.locator('a.q-row').first()).toBeVisible();
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), font);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await expect(strip.getByTestId('kpi-valor')).toHaveCount(0);
+      const waiting = await height();
+      release();
+      await expect(strip.getByTestId('kpi-valor')).toHaveCount(6);
+      await expect(strip.getByText('Fuera de meta', { exact: true })).toBeVisible();
+      const loaded = await height();
+      if (Math.abs(loaded - waiting) > 1) mismatches.push(`${font} ${width}: ${waiting} → ${loaded}`);
+    }
+  }
+  expect(mismatches).toEqual([]);
+});
+
 test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics', async ({ page }) => {
   const paths = new Set<string>();
   page.on('request', (request) => {
@@ -1248,13 +2191,13 @@ test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api
     if (url.pathname.startsWith('/api/'))
       paths.add(url.pathname.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, ':id'));
   });
-  const seen = () => [...paths].filter((name) => name !== '/api/analytics').sort();
+  const seen = () => [...paths].sort();
   for (const role of [null, 'admin'] as const) {
     paths.clear();
     await open(page, '/', { role });
     await settled(page, '/');
     await page.waitForLoadState('networkidle');
-    expect(seen(), `${role} /`).toEqual(API_LIST);
+    expect(seen(), `${role} /`).toEqual([...API_LIST, '/api/analytics'].sort());
     paths.clear();
     await page.goto(`${root}/incidents/${id}`);
     await settled(page, `/incidents/${id}`);

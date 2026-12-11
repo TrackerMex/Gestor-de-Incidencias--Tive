@@ -149,7 +149,7 @@ test.describe('ui-console: consola de operación', () => {
     await expect(footer.getByText(/J\/K/)).toBeVisible();
   });
 
-  test('R1: franja de 6 KPIs y 3 columnas en escritorio', async ({ page }) => {
+  test('R1: KPIs, gráfica y cola en escritorio', async ({ page }) => {
     await stubTiles(page);
     await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
     const strip = page.getByLabel('Resumen del turno');
@@ -157,10 +157,10 @@ test.describe('ui-console: consola de operación', () => {
     const valor = strip.getByTestId('kpi-valor').first();
     await expect(valor).toBeVisible();
     expect(await valor.evaluate((el) => getComputedStyle(el).fontSize)).toBe('28px');
+    await expect(page.getByRole('region', { name: 'Incidencias por hora' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Cola de incidencias' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Detalle' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Contexto' })).toBeVisible();
-    await expect(page.getByText('Selecciona una incidencia de la cola para ver el detalle.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Detalle' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Contexto' })).toHaveCount(0);
   });
 
   test('R1: el enlace de Modo muro abre la vista y se puede volver por historial', async ({ page }) => {

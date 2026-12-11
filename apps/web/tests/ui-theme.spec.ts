@@ -84,7 +84,7 @@ test.describe('R5/R6: tipografía, tokens y tema de la maqueta', () => {
         chipRadius:
           style(document.querySelector('[role="group"][aria-label="Modalidad de avisos"] button'))?.borderRadius ??
           null,
-        panelRadius: style(document.querySelector('.panel'))?.borderRadius ?? null,
+        panelRadius: style(document.querySelector('.card'))?.borderRadius ?? null,
         sevRadius: getComputedStyle(sev).borderRadius,
         kpiSize: kpi?.fontSize ?? null,
         kpiFamily: kpi?.fontFamily ?? null,

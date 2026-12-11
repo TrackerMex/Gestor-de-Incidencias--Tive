@@ -234,11 +234,12 @@ body (--bg)
 |---|---|---|---|
 | ≤ 480 | Barra superior; Guardia con su barra inferior | Guardia (R30) | Detalle solo, con «Volver al listado» (como hoy) |
 | 481–767 | Barra superior; panel a todo el ancho | KPIs en 2 columnas, gráfica y cola en filas etiquetadas | KPIs, detalle a todo el ancho y contexto debajo |
-| 768–1023 | Barra superior; panel encajado | KPIs en 3 columnas, gráfica y cola en filas etiquetadas (el contenedor mide < 46rem) | Igual que 481–767 |
+| 768–1023 | Barra superior; panel encajado | KPIs en 3 columnas y gráfica; cola en filas etiquetadas mientras el contenedor mide < 46rem (hasta ≈ 805 px de ventana con letra de 16 px) y en tabla desde 46rem, según R20 | Igual que 481–767 |
 | 1024–1279 | Barra superior; panel encajado | KPIs 3 × 2, gráfica y tabla | Igual que 481–767 (UI-04) |
 | 1280–1919 | Barra lateral | KPIs 3 × 2, gráfica y tabla | KPIs; cola compacta de 320–380 px y detalle; contexto bajo el detalle |
 | ≥ 1920 | Barra lateral | KPIs 6 × 1, gráfica y tabla | KPIs; cola, detalle y contexto en tres columnas |
 
+- *Nota del leader (2026-12-10, no normativa):* la fila 768–1023 decía que el contenedor mide < 46rem en todo el tramo. La revisión de la fase 2 midió que la tabla aparece hacia los 805 px; R20 (umbral de 46rem) no cambia.
 - Los cortes de rejilla de KPIs y de la cola son **consultas de contenedor** (`@container`), no de ventana. Así la cola junto al detalle usa filas etiquetadas sin código propio.
 - La única consulta de ventana nueva es la de 1280 px (barra lateral). Las demás ya existen (480, 768, 1024, 1440, 1920).
 

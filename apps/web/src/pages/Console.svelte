@@ -1,19 +1,23 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import {
+    getAnalytics,
     getCatalog,
     getIncidents,
     getKpis,
     downloadExport,
+    type AnalyticsSummary,
     type DashboardKpis,
     type IncidentPage,
   } from '@/lib/api.ts';
+  import { LatestRequest } from '@/lib/latest-request.ts';
   import { isEditableTarget, resolveShortcut } from '@/lib/shortcuts.ts';
   import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
   import { severityLabel, statusLabel, type IncidentSummary } from '@/lib/types.ts';
   import { session } from '@/lib/auth.svelte.ts';
   import { onVisualArrival } from '@/lib/audio-board.svelte.ts';
   import { decideVisualSelect, isNewerSeq, type VisualArrival } from '@/lib/arrival-select.ts';
+  import HourlyChart from '@/components/HourlyChart.svelte';
   import KpiStrip from '@/components/KpiStrip.svelte';
   import ContextPanel from '@/components/ContextPanel.svelte';
   import Detail from './Detail.svelte';
@@ -278,6 +282,9 @@
   let lastAutoId: string | null = $state(null);
   let lastAutoSeq: string | null = $state(null);
   let highlightId: string | null = $state(null);
+  // Fila de la cola que J/K acaba de abrir: se desplaza a la vista cuando el detalle la marca (R23).
+  let revealId: string | null = null;
+  let queueRowsEl: HTMLElement | undefined = $state();
   let pillId: string | null = $state(null);
   /** Generación de la cola visible; avanza con cada recarga. */
   let listGen = $state(0);
@@ -367,12 +374,18 @@
         selectedId === null
           ? ids[0]
           : (ids[(ids.indexOf(selectedId) + 1) % Math.max(ids.length, 1)] as string | undefined);
-      if (next !== undefined) onNavigate(`/incidents/${next}`);
+      if (next !== undefined) {
+        revealId = next;
+        onNavigate(`/incidents/${next}`);
+      }
     } else if (action === 'prev') {
       const ids = items.map((item) => item.id);
       const index = ids.indexOf(selectedId ?? '');
       const prev = index > 0 ? ids[index - 1] : undefined;
-      if (prev !== undefined) onNavigate(`/incidents/${prev}`);
+      if (prev !== undefined) {
+        revealId = prev;
+        onNavigate(`/incidents/${prev}`);
+      }
     } else if (action === 'focus-search') {
       const input = document.getElementById('cola-buscar');
       const details = input?.closest('details');
@@ -384,6 +397,17 @@
       window.dispatchEvent(new CustomEvent('ui-console:open-resolve'));
     }
   }
+
+  // Con una incidencia abierta, la cola va junto al detalle bajo los KPIs (R23) y su fila marcada puede quedar
+  // bajo el pliegue: J/K la traen a la vista lo justo, sin animación con movimiento reducido (pregunta 6 a).
+  $effect(() => {
+    const current = selectedId;
+    if (current === null || current !== revealId) return;
+    revealId = null;
+    const row = queueRowsEl?.querySelector<HTMLElement>('a.q-row[aria-current="page"]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
+  });
 
   // Etiquetas legibles del catálogo (#12) para títulos y filas.
   $effect(() => {
@@ -490,6 +514,65 @@
     }
   });
 
+  // «Incidencias por hora» (R19): solo en Monitoreo, sin incidencia abierta y a más de 480 px (a ese
+  // ancho Monitoreo es Guardia y el detalle va solo). Pide la serie de todas las incidencias, sin los
+  // filtros de la cola; una petición en vuelo y, si llegan señales SSE durante ella, una más al terminar.
+  type ChartPeriod = 'today' | '7d' | '30d';
+  type ChartView = { kind: 'loading' } | { kind: 'ready'; summary: AnalyticsSummary } | { kind: 'error' };
+  const CHART_PERIODS: Array<[ChartPeriod, string, string]> = [
+    ['today', 'Hoy', 'Hoy'],
+    ['7d', '7 días', 'Últimos 7 días'],
+    ['30d', '30 días', 'Últimos 30 días'],
+  ];
+  const showChart = $derived(!history && presentation === 'full' && selectedId === null);
+  let chartPeriod: ChartPeriod = $state('7d');
+  let chart: ChartView = $state.raw({ kind: 'loading' });
+  const chartRequest = new LatestRequest();
+  /** Petición de la serie en curso; `null` si no hay ninguna. */
+  let chartActive: AbortSignal | null = null;
+  let chartQueued = false;
+
+  async function fetchChart(): Promise<void> {
+    const signal = chartRequest.begin();
+    chartActive = signal;
+    chartQueued = false;
+    const period = chartPeriod;
+    try {
+      const summary = await getAnalytics(new URLSearchParams({ period }));
+      if (chartRequest.current(signal)) chart = { kind: 'ready', summary };
+    } catch {
+      if (chartRequest.current(signal)) chart = { kind: 'error' };
+    } finally {
+      if (chartActive === signal) {
+        chartActive = null;
+        if (chartQueued) void fetchChart();
+      }
+    }
+  }
+
+  /** Señal SSE o primera carga: se pide ya o, si hay una petición en vuelo, una sola vez al terminar. */
+  function refreshChart(): void {
+    if (chartActive !== null) chartQueued = true;
+    else void fetchChart();
+  }
+
+  /** Periodo nuevo o «Volver a cargar la gráfica»: sustituye a la petición en vuelo, cuya respuesta se descarta. */
+  function reloadChart(): void {
+    chart = { kind: 'loading' };
+    void fetchChart();
+  }
+
+  function chooseChartPeriod(next: ChartPeriod): void {
+    chartPeriod = next;
+    reloadChart();
+  }
+
+  $effect(() => {
+    if (!showChart) return;
+    void reloadToken;
+    untrack(refreshChart);
+  });
+
   function goPill(): void {
     const id = pillId;
     pillId = null;
@@ -504,6 +587,41 @@
   class:single-pane={presentation !== 'full'}
 >
   {#if presentation !== 'detail-only'}<KpiStrip {kpis} error={kpisError} />{/if}
+  {#if showChart}
+    {@const range = CHART_PERIODS.find(([value]) => value === chartPeriod)?.[2] ?? ''}
+    <section aria-label="Incidencias por hora" class="card chart-card">
+      <div class="chart-head">
+        <div class="chart-titles">
+          <h2>Incidencias por hora</h2>
+          <p class="chart-sub">
+            {range} · hora de México · todas las incidencias; no aplica los filtros de la cola
+          </p>
+        </div>
+        <div role="group" aria-label="Periodo de la gráfica" class="segmented">
+          {#each CHART_PERIODS as [value, label] (value)}
+            <button type="button" aria-pressed={chartPeriod === value} onclick={() => chooseChartPeriod(value)}
+              >{label}</button
+            >
+          {/each}
+        </div>
+      </div>
+      <!-- Alto reservado desde el primer render, con datos o sin ellos (R34). -->
+      <div class="chart-body">
+        {#if chart.kind === 'loading'}
+          <p class="chart-state">Cargando gráfica…</p>
+        {:else if chart.kind === 'error'}
+          <div class="chart-state">
+            <p>Gráfica no disponible</p>
+            <button type="button" class="btn" onclick={reloadChart}>Volver a cargar la gráfica</button>
+          </div>
+        {:else if chart.summary.hourly.every((bucket) => bucket.count === 0)}
+          <p class="chart-state">Ninguna incidencia en el periodo</p>
+        {:else}
+          <HourlyChart hourly={chart.summary.hourly} height={260} />
+        {/if}
+      </div>
+    </section>
+  {/if}
 
   <div class="console-cols">
     {#if presentation !== 'detail-only'}
@@ -513,34 +631,53 @@
             <h2>Cola de atención</h2>
             <span class="queue-sub">Severidad · antigüedad</span>
           </div>
-          <label class="queue-search">
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
-            >
-            <span class="sr">Buscar incidencias</span>
-            <input
-              type="search"
-              name="q"
-              id="cola-buscar"
-              bind:value={q}
-              placeholder="Rastreador, envío, ID o ubicación"
-              onkeydown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  syncUrl();
-                }
-              }}
-            />
-          </label>
-          <div class="chip-row">
+          <!-- R21: primera fila, vistas guardadas y exportación; segunda, búsqueda, filtros de Histórico y
+               píldora de altas. El orden del DOM es el visual, y con él el de tabulación. -->
+          <div class="q-tools">
+            <div role="group" aria-label="Vistas guardadas" class="segmented">
+              {#each VIEWS as [value, label]}
+                {@const count = viewCounts[value] ?? null}
+                <button aria-pressed={viewChip === value} onclick={() => setView(value)}>
+                  <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
+                </button>
+              {/each}
+            </div>
+            {#if session.user !== null}
+              <button type="button" class="btn export-btn" onclick={() => void exportExcel()} disabled={exporting}
+                >Exportar Excel</button
+              >
+            {/if}
+          </div>
+          {#if exportNotice !== null}<p role="status" class="q-notice">{exportNotice}</p>{/if}
+          {#if exportError !== null}<p role="alert" class="q-notice">{exportError}</p>{/if}
+          <div class="q-tools">
+            <label class="queue-search">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
+              >
+              <span class="sr">Buscar incidencias</span>
+              <input
+                type="search"
+                name="q"
+                id="cola-buscar"
+                bind:value={q}
+                placeholder="Rastreador, envío, ID o ubicación"
+                onkeydown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    syncUrl();
+                  }
+                }}
+              />
+            </label>
             {#if history}
               <div role="group" aria-label="Filtrar por estado" class="segmented">
                 {#each FILTERS as [value, label]}
@@ -553,68 +690,38 @@
                   </button>
                 {/each}
               </div>
+              <form aria-label="Filtros combinables" class="q-advanced" onsubmit={applyFilters}>
+                <details>
+                  <summary>Filtros avanzados</summary>
+                  <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label
+                  >
+                  <label
+                    >Severidad
+                    <select name="severity" bind:value={severity}>
+                      <option value="">Todas</option>
+                      <option value="critica">Crítica</option>
+                      <option value="relevante">Relevante</option>
+                      <option value="ordinaria">Ordinaria</option>
+                    </select>
+                  </label>
+                  <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
+                  <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
+                  <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
+                  <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
+                  <button type="submit">Aplicar filtros</button>
+                  <button type="button" onclick={clearFilters}>Limpiar</button>
+                </details>
+              </form>
             {/if}
-            <div role="group" aria-label="Vistas guardadas" class="segmented">
-              {#each VIEWS as [value, label]}
-                {@const count = viewCounts[value] ?? null}
-                <button aria-pressed={viewChip === value} onclick={() => setView(value)}>
-                  <span>{label}</span>{#if count !== null}<span class="count">{count}</span>{/if}
-                </button>
-              {/each}
-            </div>
+            {#if pillId !== null}
+              <button type="button" class="btn new-arrival-pill" onclick={() => goPill()}>Nueva incidencia</button>
+            {/if}
           </div>
-          <p class="active-criterion" role="status">
-            {#if view.kind === 'ready'}
-              {items.length} en lista{#if viewChip !== 'all'}
-                · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''}
-                · con búsqueda{/if}{#if statusFromUrl !== ''}
-                · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
-            {:else}
-              Criterio aplicado a la cola
-            {/if}
-          </p>
-
-          {#if history}
-            <form aria-label="Filtros combinables" onsubmit={applyFilters}>
-              <details>
-                <summary>Filtros avanzados</summary>
-                <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label>
-                <label
-                  >Severidad
-                  <select name="severity" bind:value={severity}>
-                    <option value="">Todas</option>
-                    <option value="critica">Crítica</option>
-                    <option value="relevante">Relevante</option>
-                    <option value="ordinaria">Ordinaria</option>
-                  </select>
-                </label>
-                <label>Dispositivo <input name="deviceId" bind:value={deviceId} placeholder="dev-1" /></label>
-                <label>Envío <input name="shipmentId" bind:value={shipmentId} placeholder="S1" /></label>
-                <label>Desde (MX) <input type="date" name="fromDay" bind:value={fromDay} /></label>
-                <label>Hasta (MX) <input type="date" name="toDay" bind:value={toDay} /></label>
-                <button type="submit">Aplicar filtros</button>
-                <button type="button" onclick={clearFilters}>Limpiar</button>
-              </details>
-            </form>
-          {/if}
-
-          {#if session.user !== null}
-            <div class="export-row">
-              <button type="button" class="btn export-btn" onclick={() => void exportExcel()} disabled={exporting}
-                >Exportar Excel</button
-              >
-            </div>
-          {/if}
-          {#if exportNotice !== null}<p role="status">{exportNotice}</p>{/if}
-          {#if exportError !== null}<p role="alert">{exportError}</p>{/if}
         </section>
 
-        <section aria-label="Lista de incidencias">
-          {#if pillId !== null}
-            <div class="new-arrival-pill">
-              <button type="button" class="btn" onclick={() => goPill()}>Nueva incidencia</button>
-            </div>
-          {/if}
+        <!-- R20: tabla cuando el contenedor mide 46rem o más; filas etiquetadas por debajo. Cada fila sigue
+             siendo el enlace `a.q-row` (nombre accesible = UUID); la fila de encabezados es solo visual. -->
+        <section aria-label="Lista de incidencias" class="queue-list">
           {#if view.kind === 'loading' && view.items.length === 0}
             <p>Cargando…</p>
           {:else if view.kind === 'error' && view.items.length === 0}
@@ -626,105 +733,128 @@
               <button onclick={retry}>Reintentar</button>
             {/if}
             {#if items.length === 0}
-              <p>Sin incidencias</p>
+              <p class="q-empty">Sin incidencias</p>
             {:else}
-              <ul>
-                {#each items as item (item.id)}
-                  {@const age = ageText(item)}
-                  {@const owner = ownerOf(item)}
-                  <li class="panel">
-                    <a
-                      href={`/incidents/${item.id}`}
-                      class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
-                      aria-label={item.id}
-                      aria-current={selectedId === item.id ? 'page' : undefined}
-                      onclick={(e) => {
-                        e.preventDefault();
-                        onNavigate(`/incidents/${item.id}`);
-                      }}
-                    >
-                      <span class="row-top">
-                        {#if item.severity !== null}
-                          <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
-                        {/if}
-                        <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
-                        <span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
-                          ><svg
-                            aria-hidden="true"
-                            width="12"
-                            height="12"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.4"
-                            stroke-linecap="round"
-                            ><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg
-                          >{age.text}</span
+              <div class="q-table">
+                <div class="q-head" aria-hidden="true">
+                  <span>Severidad</span><span>Incidencia</span><span>Rastreador</span><span>Envío</span><span
+                    >Estado</span
+                  ><span>Antigüedad</span>
+                </div>
+                <ul class="q-rows" bind:this={queueRowsEl}>
+                  {#each items as item (item.id)}
+                    {@const age = ageText(item)}
+                    {@const owner = ownerOf(item)}
+                    <li>
+                      <a
+                        href={`/incidents/${item.id}`}
+                        class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
+                        aria-label={item.id}
+                        aria-current={selectedId === item.id ? 'page' : undefined}
+                        onclick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/incidents/${item.id}`);
+                        }}
+                      >
+                        <span class="row-top cell-sev">
+                          {#if item.severity !== null}
+                            <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
+                          {/if}
+                        </span>
+                        <span class="cell cell-inc">
+                          <span class="row-title">{typeLabel(item.alertType)}</span>
+                          <span class="mono row-id" title={item.id}>{item.id.slice(0, 8)}</span>
+                        </span>
+                        <span class="cell cell-field"
+                          ><span class="field-label">Rastreador</span>
+                          <span class="mono field-value">{item.deviceId}</span></span
                         >
-                      </span>
-                      <span class="row-title">{typeLabel(item.alertType)}</span>
-                      <span class="row-meta mono">
-                        <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
-                        >{#if item.shipmentId !== null}
-                          <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
-                        <span class="meta-field"><span class="field-label">Tipo</span> {typeLabel(item.alertType)}</span
+                        <span class="cell cell-field"
+                          ><span class="field-label">Envío</span>
+                          <span class="mono field-value">{item.shipmentId ?? '—'}</span></span
                         >
-                      </span>
-                      <span class="row-meta">
-                        {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
-                          <span>{statusLabel(item)}</span>
-                        {/if}
-                        <span class="tag tag-status" data-attention={item.status}>{owner.text}</span>
-                        {#if item.simulation}<span class="tag">Simulación</span>{/if}
-                        {#if item.status === 'open' && item.closedAt !== null}
-                          <span
-                            class="tag"
-                            title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
-                            >Condición cerrada</span
-                          >
-                        {/if}
-                        {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
-                      </span>
-                      <span class="sr">{item.id}</span>
-                    </a>
-                  </li>
-                {/each}
-              </ul>
-              {#if view.kind === 'ready' && view.page.nextCursor !== null}
-                <button onclick={more}>Siguiente</button>
-              {/if}
+                        <span class="cell cell-state">
+                          {#if !((item.status === 'open' && item.closedAt === null) || statusLabel(item) === owner.text)}
+                            <span>{statusLabel(item)}</span>
+                          {/if}
+                          <span class="tag tag-status" data-attention={item.status}>{owner.text}</span>
+                          {#if item.simulation}<span class="tag">Simulación</span>{/if}
+                          {#if item.status === 'open' && item.closedAt !== null}
+                            <span
+                              class="tag"
+                              title="Tive cerró la alerta; la incidencia sigue abierta hasta que una persona la resuelva"
+                              >Condición cerrada</span
+                            >
+                          {/if}
+                          {#if item.catalogPending}<span>· Pendiente de revisión</span>{/if}
+                        </span>
+                        <span class="cell cell-age"
+                          ><span class={`mono row-age ${age.late ? 'age-late' : 'age-ok'}`} title={age.title}
+                            ><svg
+                              aria-hidden="true"
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2.4"
+                              stroke-linecap="round"
+                              ><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg
+                            >{age.text}</span
+                          ></span
+                        >
+                        <span class="sr">{item.id}</span>
+                      </a>
+                    </li>
+                  {/each}
+                </ul>
+              </div>
             {/if}
           {/if}
+          <div class="q-foot">
+            <p class="active-criterion" role="status">
+              {#if view.kind === 'ready'}
+                {items.length} en lista{#if viewChip !== 'all'}
+                  · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''}
+                  · con búsqueda{/if}{#if statusFromUrl !== ''}
+                  · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
+              {:else}
+                Criterio aplicado a la cola
+              {/if}
+            </p>
+            {#if items.length > 0 && view.kind === 'ready' && view.page.nextCursor !== null}
+              <button type="button" class="btn" onclick={more}>Siguiente</button>
+            {/if}
+          </div>
         </section>
       </section>
     {/if}
-    {#if presentation !== 'history-only'}
+    <!-- Sin incidencia abierta, la cola ocupa todo el ancho: no hay regiones de detalle ni de contexto. -->
+    {#if presentation !== 'history-only' && selectedId !== null}
       <section aria-label="Detalle" class="col-detail">
-        {#if selectedId === null}
-          <div class="panel placeholder">
-            <p>Selecciona una incidencia de la cola para ver el detalle.</p>
-          </div>
-        {:else}
-          {#key selectedId}
-            {@const sel = selectedItem()}
-            {#if sel !== null}
-              {@const selOwner = ownerOf(sel)}
-              <section aria-label="Incidencia seleccionada" class="sel-strip panel">
-                {#if sel.severity !== null}
-                  <span class="sev" data-severity={sel.severity}>{severityLabel(sel.severity) ?? sel.severity}</span>
-                {/if}
-                <span class="mono sel-device">{sel.deviceId}</span>
-                <span class="sel-event">{typeLabel(sel.alertType)}</span>
-                <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
-                {#if sel.simulation}<span class="tag">Simulación</span>{/if}
-              </section>
-            {/if}
-            <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
-          {/key}
-        {/if}
+        {#key selectedId}
+          {@const sel = selectedItem()}
+          {#if sel !== null}
+            {@const selOwner = ownerOf(sel)}
+            <section aria-label="Incidencia seleccionada" class="sel-strip panel">
+              {#if sel.severity !== null}
+                <span class="sev" data-severity={sel.severity}>{severityLabel(sel.severity) ?? sel.severity}</span>
+              {/if}
+              <span class="mono sel-device">{sel.deviceId}</span>
+              <span class="sel-event">{typeLabel(sel.alertType)}</span>
+              <span class={selOwner.taken ? 'own-taken' : 'own-free'}>{statusLabel(sel)} · {selOwner.text}</span>
+              {#if sel.simulation}<span class="tag">Simulación</span>{/if}
+            </section>
+          {:else if presentation === 'full' && view.kind === 'loading' && view.items.length === 0}
+            <!-- Hueco de una línea de la franja mientras llega la cola, para no bajar el detalle (R34). Con el
+                 detalle solo (Guardia) la cola no se carga y no hay franja que esperar. -->
+            <div class="sel-strip-slot" aria-hidden="true"></div>
+          {/if}
+          <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
+        {/key}
       </section>
     {/if}
-    {#if presentation === 'full'}
+    {#if presentation === 'full' && selectedId !== null}
       <div class="col-context">
         <ContextPanel incidentId={selectedId} {reloadToken} alertLabels={catalogLabels} />
       </div>
@@ -749,31 +879,92 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'cola' 'detalle' 'contexto';
   }
-  /* 1024: cola fija de 300 px, detalle fluido y contexto debajo. */
-  @media (min-width: 1024px) and (max-width: 1439.98px) {
-    .console-cols {
-      grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
+  /* Sin incidencia abierta, la cola ocupa todo el ancho (R20, R23). */
+  .console.no-selection .console-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'cola';
+  }
+  /* R23, por debajo de 1280 con una incidencia abierta: la cola se oculta y el detalle ocupa el ancho del
+     contenido, sin columna vacía; el contexto va debajo. */
+  @media (max-width: 1279.98px) {
+    .console.has-selection .console-cols {
+      grid-template-areas: 'detalle' 'contexto';
+    }
+    .console.has-selection .col-queue {
+      display: none;
+    }
+  }
+  /* Desde 1280: cola compacta de 320 a 380 px a la izquierda, y el contexto bajo el detalle. */
+  @media (min-width: 1280px) {
+    .console.has-selection .console-cols {
+      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
       grid-template-areas: 'cola detalle' 'cola contexto';
     }
   }
-  /* 768: cola y detalle en dos regiones cuando hay ancho para operar. */
-  @media (min-width: 768px) and (max-width: 1023.98px) {
-    .console-cols {
-      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
-      grid-template-areas: 'cola detalle' 'contexto contexto';
-    }
-  }
-  /* 1440: tres columnas para cola, detalle y contexto. */
-  @media (min-width: 1440px) {
-    .console-cols {
-      grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) minmax(300px, 320px);
+  /* Desde 1920: tres columnas, con el contexto de 320 a 380 px. */
+  @media (min-width: 1920px) {
+    .console.has-selection .console-cols {
+      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
+      grid-template-rows: auto;
       grid-template-areas: 'cola detalle contexto';
     }
   }
-  /* 1920: cola y contexto hasta 380 px; el resto para telemetría y mapa. */
-  @media (min-width: 1920px) {
-    .console-cols {
-      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
+  .chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 20px 24px;
+  }
+  .chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 16px;
+    min-width: 0;
+  }
+  .chart-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .chart-titles h2 {
+    margin: 0;
+    font: 600 var(--type-section) var(--font-ui);
+  }
+  .chart-sub {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .chart-body {
+    min-height: 260px;
+    min-width: 0;
+    display: grid;
+  }
+  .chart-state {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .chart-state p {
+    margin: 0;
+  }
+  @media (max-width: 767.98px) {
+    .chart-card {
+      padding: 16px;
     }
   }
   .single-pane {
@@ -797,7 +988,11 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-    overflow: hidden;
+    /* Recorta a la tarjeta, salvo los 4 px del contorno de foco de las filas a sangre (2 px separado 2 px,
+       R16): con `hidden` se perdían sus lados (R32). El pie cierra la tarjeta: ninguna fila llega a sus
+       esquinas redondeadas. */
+    overflow: clip;
+    overflow-clip-margin: 4px;
   }
   .col-queue > section {
     padding: 14px 14px 12px;
@@ -821,27 +1016,62 @@
     flex-wrap: wrap;
     min-width: 0;
   }
-  /* Punto C: los dos grupos de chips fluyen en una sola fila. */
-  .chip-row {
+  /* R21: dos filas de herramientas que se pliegan cuando no caben. */
+  .q-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
     align-items: center;
-    margin-top: 10px;
+    gap: 8px 12px;
+    margin-top: 12px;
     min-width: 0;
+  }
+  .q-tools .export-btn {
+    margin-left: auto;
+  }
+  .q-notice {
+    margin: 8px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+  /* «Filtros avanzados» abierto ocupa su propia línea. */
+  .q-advanced:has(details[open]) {
+    flex-basis: 100%;
   }
   .queue-sub {
     font-size: 0.8125rem;
     color: var(--muted);
   }
+  .q-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
   .active-criterion {
-    margin: 8px 0 0;
+    margin: 0;
     font-size: 0.8125rem;
+    line-height: 1.125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .q-foot .btn {
+    margin-left: auto;
+  }
+  /* Vacío en un recuadro de borde discontinuo (C-25). */
+  .q-empty {
+    padding: 24px 16px;
+    border: 1px dashed var(--line2);
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    text-align: center;
+  }
   .queue-search {
+    flex: 1 1 16rem;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -851,7 +1081,6 @@
     border-radius: var(--radius-field);
     background: var(--panel2);
     color: var(--muted);
-    margin-top: 10px;
     min-width: 0;
     transition:
       border-color var(--motion-hover) ease-out,
@@ -871,11 +1100,6 @@
     line-height: 1.25rem;
     outline-offset: 4px;
     min-height: 44px;
-  }
-  .export-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 10px;
   }
   .export-btn {
     min-height: 44px;
@@ -900,7 +1124,7 @@
     .queue-search,
     .export-btn,
     .q-row,
-    .new-arrival-pill button,
+    .new-arrival-pill,
     .col-queue button {
       transition: none;
     }
@@ -916,20 +1140,18 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .sel-strip-slot {
+    min-height: 2.625rem;
+  }
   .sel-strip .sel-device,
   .sel-strip .sel-event {
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .new-arrival-pill {
-    display: flex;
-    justify-content: flex-end;
-    padding: 8px 0 0;
-  }
-  .new-arrival-pill button {
     transition: background-color var(--motion-hover) ease-out;
   }
-  .new-arrival-pill button:hover {
+  .new-arrival-pill:hover {
     background: var(--hover);
   }
   .col-detail {
@@ -968,7 +1190,20 @@
     gap: 0.25rem;
     max-width: 100%;
   }
-  ul {
+  /* Cola (R20). Por debajo de 46rem de contenedor, filas etiquetadas: severidad y antigüedad arriba,
+     el tipo con el ID corto, rastreador y envío con su etiqueta, y el estado. */
+  .col-queue > .queue-list {
+    container-type: inline-size;
+    padding: 0;
+  }
+  .queue-list > p,
+  .queue-list > button {
+    margin: 14px;
+  }
+  .q-head {
+    display: none;
+  }
+  .q-rows {
     max-width: 100%;
     list-style: none;
     margin: 0;
@@ -976,65 +1211,147 @@
     display: flex;
     flex-direction: column;
   }
-  li.panel {
+  .q-rows > li {
+    min-width: 0;
     overflow-wrap: anywhere;
-    max-width: 100%;
-    padding: 0;
+  }
+  .q-rows > li + li {
+    border-top: 1px solid var(--line);
   }
   .q-row {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
     padding: 12px 14px;
     text-decoration: none;
   }
-  .row-top {
+  .q-row > .row-top {
+    order: 0;
+    margin-right: auto;
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 100%;
   }
-  .row-top .row-id {
-    font-size: 0.75rem;
+  .q-row > .cell-age {
+    order: 1;
   }
-  .row-top .row-age {
-    margin-left: auto;
+  .q-row > .cell-inc {
+    order: 2;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+  }
+  .q-row > .cell-field {
+    order: 3;
     display: inline-flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     gap: 4px;
-    font-size: 0.75rem;
-    white-space: nowrap;
+    min-width: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted);
+  }
+  .q-row > .cell-state {
+    order: 4;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--muted);
   }
   .row-title {
-    font-weight: 600;
+    font-weight: 500;
     font-size: 0.875rem;
     line-height: 1.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .row-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
-    color: var(--muted);
-    min-width: 0;
-  }
-  .row-meta.mono {
+  .row-id {
+    font-size: 0.75rem;
+    line-height: 1rem;
     color: var(--muted);
   }
-  .row-meta .meta-field {
+  .row-age {
     display: inline-flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
   }
   .field-label {
     color: var(--muted);
     font-size: 0.75rem;
+  }
+  .field-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Tabla desde 46rem (pregunta 12): encabezados, `ul`, `li` y `a.q-row` comparten las columnas con
+     subgrid. Las columnas mínimas del diseño suman 58rem y no caben entre 46 y 58rem. Para que ningún dato
+     se recorte (R33) sin desplazamiento horizontal (pregunta 8 a), Severidad y Antigüedad, que no se
+     parten, miden su contenido, y Estado su píldora más ancha. Incidencia, Rastreador y Envío se reparten
+     el resto en la proporción del diseño (2:1:1) y parten sus identificadores en varias líneas. */
+  @container (min-width: 46rem) {
+    .q-table {
+      display: grid;
+      grid-template-columns:
+        max-content minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(min-content, 1.5fr)
+        max-content;
+    }
+    .q-head,
+    .q-rows,
+    .q-rows > li,
+    .q-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+    }
+    .q-head {
+      min-height: 44px;
+      align-items: center;
+      background: var(--panel2);
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font: 500 var(--type-caption) var(--font-ui);
+    }
+    .q-head > span,
+    .q-row > .row-top,
+    .q-row > .cell {
+      padding: 0 12px;
+      min-width: 0;
+    }
+    .q-row {
+      min-height: 53px;
+      align-items: center;
+      gap: 0;
+      padding: 8px 0;
+    }
+    .q-row > .row-top,
+    .q-row > .cell {
+      order: 0;
+      margin: 0;
+    }
+    .q-row > .cell-inc {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .q-row > .cell-field {
+      display: block;
+    }
+    .q-row .field-label {
+      display: none;
+    }
   }
   .q-row {
     transition: background-color var(--motion-hover) ease-out;
@@ -1059,10 +1376,5 @@
   .col-queue button {
     min-height: 44px;
     min-width: 44px;
-  }
-  @media (max-width: 1279.98px) {
-    .console.has-selection .col-queue {
-      display: none;
-    }
   }
 </style>

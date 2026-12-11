@@ -1,9 +1,7 @@
 <script lang="ts">
-  import uPlot from 'uplot';
-  import 'uplot/dist/uPlot.min.css';
+  import HourlyChart from '@/components/HourlyChart.svelte';
   import { getAnalytics, type AnalyticsSummary } from '@/lib/api.ts';
-  import { MX_LABEL, formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
-  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
+  import { formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
 
   type View = { kind: 'loading' } | { kind: 'ready'; summary: AnalyticsSummary } | { kind: 'error' };
 
@@ -13,8 +11,6 @@
   let period: 'today' | '7d' | '30d' | 'custom' = $state('7d');
   let fromDay = $state('');
   let toDay = $state('');
-
-  let chartEl: HTMLElement | null = $state(null);
 
   const PERIODS: Array<['today' | '7d' | '30d', string]> = [
     ['today', 'Hoy'],
@@ -65,65 +61,6 @@
   function retry(): void {
     void load();
   }
-
-  const chartTime = new Intl.DateTimeFormat('es-MX', {
-    timeZone: 'America/Mexico_City',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-  const chartDate = new Intl.DateTimeFormat('es-MX', {
-    timeZone: 'America/Mexico_City',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-
-  $effect(() => {
-    const el = chartEl;
-    if (el === null || view.kind !== 'ready' || view.summary.hourly.length === 0) return;
-    const hourly = view.summary.hourly;
-    const timestamps = hourly.map((bucket) => Date.parse(bucket.hour) / 1000);
-    const axisTime = (timestamps.at(-1) ?? 0) - (timestamps[0] ?? 0) < 86400 ? chartTime : chartDate;
-    const chart = new uPlot(
-      {
-        width: Math.max(el.clientWidth, 1),
-        height: 216,
-        tzDate: (timestamp) => uPlot.tzDate(new Date(timestamp * 1000), 'America/Mexico_City'),
-        series: [
-          {
-            label: 'Hora (MX)',
-            value: (_plot, value) => (value == null ? '—' : formatMxDateTime(new Date(value * 1000).toISOString())),
-          },
-          { label: 'Incidencias', stroke: () => themeColor('--chart-line', el), points: { show: false } },
-        ],
-        axes: [
-          {
-            stroke: () => themeColor('--muted', el),
-            values: (_plot, ticks) => ticks.map((tick) => axisTime.format(tick * 1000)),
-            space: 84,
-          },
-          { label: 'Incidencias', stroke: () => themeColor('--muted', el) },
-        ],
-      },
-      [timestamps, hourly.map((bucket) => bucket.count)],
-      el,
-    );
-    const resize = new ResizeObserver(() => {
-      if (el.clientWidth > 0 && chart.width !== el.clientWidth) {
-        chart.setSize({ width: el.clientWidth, height: 216 });
-      }
-    });
-    const stopTheme = onThemeChange(() => chart.redraw());
-    resize.observe(el);
-    return () => {
-      resize.disconnect();
-      stopTheme();
-      chart.destroy();
-    };
-  });
 
   void load();
 </script>
@@ -206,18 +143,7 @@
     <div class="an-grid">
       <section aria-label="Evolución por hora" class="an-card">
         <h2 id="hHora">Evolución por hora</h2><span class="an-sub">Hora de México</span>
-        <div bind:this={chartEl} class="chart"></div>
-        <div class="sr">
-          <table>
-            <caption>Incidencias por hora en {MX_LABEL}</caption>
-            <thead><tr><th>Hora ({MX_LABEL})</th><th>Incidencias</th></tr></thead>
-            <tbody>
-              {#each view.summary.hourly.filter((b) => b.count > 0) as bucket (bucket.hour)}
-                <tr><td>{bucket.label}</td><td>{bucket.count}</td></tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
+        <div class="chart"><HourlyChart hourly={view.summary.hourly} height={216} /></div>
       </section>
 
       <section aria-label="Por tipo" class="an-card">
