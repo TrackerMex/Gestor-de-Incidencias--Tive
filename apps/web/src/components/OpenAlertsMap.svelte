@@ -331,9 +331,14 @@
       min-height: 12rem;
     }
   }
+  /* Con movimiento reducido, las teselas aparecen sin el fundido de Leaflet, que fija la opacidad en el elemento,
+     en Guardia · Mapa y en el muro (R6). */
   @media (prefers-reduced-motion: reduce) {
     .map-host {
       scroll-behavior: auto;
+    }
+    .map-host :global(.leaflet-tile-loaded) {
+      opacity: 1 !important;
     }
   }
 </style>

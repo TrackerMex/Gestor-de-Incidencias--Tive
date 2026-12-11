@@ -433,12 +433,6 @@
     color: var(--muted);
     margin-inline-end: var(--space-1);
   }
-  @media (prefers-reduced-motion: reduce) {
-    /* Leaflet establece la opacidad del fundido de las teselas en el elemento. */
-    .wall :global(.leaflet-tile-loaded) {
-      opacity: 1 !important;
-    }
-  }
   @media (max-width: 767.98px) {
     .wall-header {
       display: grid;

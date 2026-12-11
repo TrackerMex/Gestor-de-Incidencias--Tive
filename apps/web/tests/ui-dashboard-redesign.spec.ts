@@ -2817,6 +2817,18 @@ test('R29 (#25): al cambiar el tema, Guardia · Mapa repinta los pines y conserv
   expect(await view(), 'el tema no reencuadra el mapa').toEqual(zoomed);
 });
 
+test('R6 (#25): con movimiento reducido, Guardia · Mapa muestra las teselas sin fundido, como el muro', async ({
+  page,
+}) => {
+  await guardMap(page);
+  const loaded = page.locator('.leaflet-tile-loaded');
+  await expect(loaded.first()).toBeVisible();
+  // El reloj de la prueba está fijo: un fundido por JavaScript no avanzaría y dejaría las teselas en gris.
+  expect(
+    await loaded.evaluateAll((tiles) => [...new Set(tiles.map((tile) => getComputedStyle(tile).opacity))]),
+  ).toEqual(['1']);
+});
+
 test('R30 (#25): Guardia a 390 px con tarjetas de radio 12, la etiqueta común, «Atender» primario y «Ver detalle» de 44 px, la pestaña activa en --selected y una sola barra fija inferior', async ({
   page,
 }) => {
