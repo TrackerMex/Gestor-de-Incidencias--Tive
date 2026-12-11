@@ -156,10 +156,16 @@
 {/if}
 
 <style>
+  /* Una sola columna que nunca crece por su contenido: a 320 px con letra de 20 px, el correo y el UUID más largos
+     se parten dentro de la tarjeta en vez de ensancharla y quedar recortados (H2 de la revisión de la fase 3). */
   .audit-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-width: 0;
+  }
+  .audit-table .cell-value {
+    overflow-wrap: anywhere;
   }
   h2 {
     margin: 0;

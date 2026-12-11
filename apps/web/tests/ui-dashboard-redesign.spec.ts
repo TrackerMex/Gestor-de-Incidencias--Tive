@@ -2483,6 +2483,68 @@ test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que
   }
 });
 
+/**
+ * Lo que una tarjeta corta: descendientes que salen de su caja de relleno y textos que su caja recorta. Ignora lo
+ * oculto, lo que solo leen los lectores de pantalla (`.sr` o recortado con `inset(50%)`) y lo que vive dentro de un
+ * contenedor con desplazamiento propio.
+ */
+async function clippedInside(card: ReturnType<Page['locator']>): Promise<string[]> {
+  return card.evaluate((root) => {
+    const found: string[] = [];
+    const outer = root.getBoundingClientRect();
+    const frame = getComputedStyle(root);
+    const left = outer.left + parseFloat(frame.borderLeftWidth);
+    const right = outer.right - parseFloat(frame.borderRightWidth);
+    for (const element of root.querySelectorAll<HTMLElement>('*')) {
+      if (element.closest('.sr, [aria-hidden="true"]') !== null) continue;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      let hidden: HTMLElement | null = element;
+      while (hidden !== null && hidden !== root && getComputedStyle(hidden).clipPath !== 'inset(50%)')
+        hidden = hidden.parentElement;
+      if (hidden !== null && hidden !== root) continue;
+      let scroller = element.parentElement;
+      while (
+        scroller !== null &&
+        scroller !== root &&
+        !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowX)
+      )
+        scroller = scroller.parentElement;
+      if (scroller !== null && scroller !== root) continue;
+      const name = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}`;
+      if (box.left < left - 1 || box.right > right + 1)
+        found.push(`${name} sale de la tarjeta (${Math.round(box.left - left)}, ${Math.round(box.right - right)})`);
+      if (['hidden', 'clip'].includes(style.overflowX) && element.scrollWidth - element.clientWidth > 1)
+        found.push(`${name} recorta ${element.scrollWidth - element.clientWidth} px de su texto`);
+      for (const node of element.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim() === '') continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        if (text.left < left - 1 || text.right > right + 1)
+          found.push(`el texto «${node.textContent?.trim()}» de ${name} sale de la tarjeta`);
+      }
+    }
+    return found;
+  });
+}
+
+test('R27 (#25): la tarjeta de Auditoría no recorta el campo de búsqueda ni los valores a 320 px con letra de 20 px', async ({
+  page,
+}) => {
+  await open(page, '/admin#sec-auditoria', { width: 320, height: 640, role: 'admin' });
+  await settled(page, '/admin');
+  await page.evaluate(() => (document.documentElement.style.fontSize = '20px'));
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const card = page.locator('#sec-auditoria');
+  await expect(card.getByRole('cell', { name: 'Resolución de incidencia' })).toBeVisible();
+  await expect(card.getByRole('searchbox', { name: 'Usuario, acción o incidencia' })).toBeVisible();
+  expect(await clippedInside(card)).toEqual([]);
+  expect(await horizontalOverflow(page)).toEqual([]);
+});
+
 /** Tamaños de letra computados, en px, de cada elemento del localizador. */
 async function fontSizes(locator: ReturnType<Page['locator']>): Promise<number[]> {
   return locator.evaluateAll((all) => all.map((element) => parseFloat(getComputedStyle(element).fontSize)));

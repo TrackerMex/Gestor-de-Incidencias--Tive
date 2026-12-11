@@ -474,6 +474,7 @@
   .admin-card {
     --bleed: 24px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     min-width: 0;
     padding: 20px var(--bleed);
