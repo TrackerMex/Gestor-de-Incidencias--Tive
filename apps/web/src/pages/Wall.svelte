@@ -470,6 +470,13 @@
     .wall .wall-status :global(.wh-pill > span:not(.wh-dot, .wh-time)) {
       flex: 0 1 auto;
     }
+    /* La hora se parte dentro de su columna en vez de cortarse cuando no cabe, p. ej. con letra de 18 o 20 px
+       (H12 de la segunda revisión de la fase 3). Con 16 px cabe en una línea y nada cambia. */
+    .wall .wall-status :global(.wh-time) {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
     .clock {
       justify-self: end;
       justify-items: end;

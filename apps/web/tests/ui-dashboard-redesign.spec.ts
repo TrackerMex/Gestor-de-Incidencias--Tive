@@ -2127,6 +2127,47 @@ test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px
   }
 });
 
+test('R33 (#25): con letra de 18 y 20 px, el estado del muro no corta «· último evento…» a 1024, 1440 y 1536 px', async ({
+  page,
+}) => {
+  await open(page, '/muro');
+  const cut: string[] = [];
+  for (const [width, height, font] of [
+    [1024, 768, '20px'],
+    [1440, 900, '20px'],
+    [1536, 864, '20px'],
+    [1440, 900, '18px'],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/muro`);
+    const status = page.getByRole('status', { name: 'Estado del webhook' });
+    await expect(status).toContainText('último evento hace');
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), font);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // La caja de «· último evento…» y su texto quedan dentro del estado, que recorta lo que sale (overflow: hidden).
+    const parts = await status.evaluate((pill) => {
+      const outer = pill.getBoundingClientRect();
+      const time = pill.querySelector<HTMLElement>(':scope > .wh-time')!;
+      const text = document.createRange();
+      text.selectNodeContents(time);
+      const out = (box: DOMRect) =>
+        Math.round(
+          Math.max(0, outer.left - box.left, box.right - outer.right, outer.top - box.top, box.bottom - outer.bottom),
+        );
+      return {
+        box: out(time.getBoundingClientRect()),
+        text: out(text.getBoundingClientRect()),
+        hidden: pill.scrollWidth - pill.clientWidth,
+      };
+    });
+    const key = `${width} × ${height} con ${font}`;
+    if (parts.box > 0) cut.push(`${key}: la hora sale ${parts.box} px del estado`);
+    if (parts.text > 0) cut.push(`${key}: el texto de la hora sale ${parts.text} px del estado`);
+    if (parts.hidden > 1) cut.push(`${key}: el estado recorta ${parts.hidden} px`);
+  }
+  expect(cut).toEqual([]);
+});
+
 test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipos de alerta a 1440 y 1024 px', async ({
   page,
 }) => {
