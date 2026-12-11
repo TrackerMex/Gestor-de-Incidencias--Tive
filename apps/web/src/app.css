@@ -940,15 +940,29 @@ main {
   }
 }
 
+/* Diálogos como tarjeta modal (R31 de #25): el de sesión y el de cierre guiado comparten fondo, borde, radio,
+   título y fondo de pantalla; cada uno conserva su ancho. */
+.dialog-card {
+  box-sizing: border-box;
+  margin: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-shell);
+}
+.dialog-card::backdrop {
+  background: var(--backdrop);
+}
+.dialog-title {
+  margin: 0;
+  color: var(--text);
+  font: 600 var(--type-section) var(--font-ui);
+  overflow-wrap: anywhere;
+}
 .session-dialog {
   width: min(var(--shell-width), 27.5rem);
   max-height: calc(100dvh - 2 * var(--space-4));
-  margin: auto;
   padding: var(--space-4);
-  color: var(--text);
-}
-.session-dialog::backdrop {
-  background: var(--backdrop);
 }
 .session-dialog form,
 .session-dialog label {

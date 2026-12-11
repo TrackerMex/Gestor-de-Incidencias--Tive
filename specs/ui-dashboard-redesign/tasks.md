@@ -368,13 +368,13 @@ tags: [harness, spec]
 
 ### R31 — diálogos
 
-- [ ] (1) Escribir `R31 (#25)`:
+- [x] (1) Escribir `R31 (#25)`:
   - estilos computados del diálogo de sesión y del cierre guiado: fondo `--panel`, borde `--line`, radio 14 y título con el mismo `font`;
   - `::backdrop` con `--backdrop`.
 
   Rojo: dos fondos literales y títulos dispares (C-28).
-- [ ] (2) Estilos comunes de diálogo en `app.css`, aplicados en `App.svelte` y `GuidedCloseDialog.svelte`.
-- [ ] (3) Refactor con los tests en verde. Los e2e de ambos diálogos siguen igual.
+- [x] (2) Estilos comunes de diálogo en `app.css`, aplicados en `App.svelte` y `GuidedCloseDialog.svelte`.
+- [x] (3) Refactor con los tests en verde. Los e2e de ambos diálogos siguen igual.
 
 ## Transversal (cada fase; se cierra en la fase 3)
 

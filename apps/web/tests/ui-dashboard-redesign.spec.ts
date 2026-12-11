@@ -2721,3 +2721,66 @@ test('R30 (#25): Guardia a 390 px con tarjetas de radio 12, la etiqueta común, 
     expect(await horizontalOverflow(page), theme).toEqual([]);
   }
 });
+
+/** Caja, fondo de pantalla, título y ancho de un diálogo abierto (R31). */
+async function dialogLook(dialog: ReturnType<Page['locator']>) {
+  return dialog.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const backdrop = getComputedStyle(element, '::backdrop');
+    const title = getComputedStyle(element.querySelector('h2')!);
+    return {
+      box: `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor} ${style.borderRadius} ${backdrop.backgroundColor}`,
+      title: `${title.fontFamily} ${title.fontWeight} ${title.fontSize}/${title.lineHeight} ${title.color}`,
+      width: Math.round(element.getBoundingClientRect().width),
+    };
+  });
+}
+
+test('R31 (#25): diálogos de sesión y de cierre guiado como tarjeta modal en --panel, borde --line, radio 14, el mismo título y --backdrop', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  for (const theme of ['dark', 'light'] as const) {
+    await page.unrouteAll({ behavior: 'wait' });
+    const data = await open(page, '/', { theme });
+    const t = (await resolveTokens(page, { '--panel': '', '--line': '', '--backdrop': '', '--text': '' })).actual;
+    const box = `${t['--panel']} 1px solid ${t['--line']} 14px ${t['--backdrop']}`;
+
+    // Sesión: se abre al expirar la sesión, con el foco en «Correo»; mide 440 px y Escape devuelve el foco.
+    data.identify('admin');
+    await page.goto(`${root}/admin`);
+    await page.route('**/api/reconciliation/run', (route) =>
+      route.fulfill({ json: { error: 'unauthorized' }, status: 401 }),
+    );
+    await page.getByRole('link', { name: /Conciliación con Tive/ }).click();
+    const reconcile = page.getByRole('button', { name: 'Conciliar ahora' });
+    await reconcile.focus();
+    await page.keyboard.press('Enter');
+    const session = page.getByRole('dialog', { name: 'Iniciar sesión' });
+    await expect(session.getByLabel('Correo')).toBeFocused();
+    const sessionLook = await dialogLook(session);
+    expect(sessionLook.box, `${theme} sesión`).toBe(box);
+    expect(sessionLook.width, `${theme} sesión`).toBe(440);
+    await page.keyboard.press('Escape');
+    await expect(session).toHaveCount(0);
+    await expect(reconcile).toBeFocused();
+
+    // Cierre guiado: abre con el foco en su título, conserva su ancho y Escape devuelve el foco.
+    data.identify('monitorista');
+    await page.goto(`${root}/incidents/${id}`);
+    const resolve = page.getByRole('button', { name: /^Resolver incidencia/ });
+    await resolve.click();
+    const guided = page.getByRole('dialog', { name: 'Resolver incidencia' });
+    await expect(guided.getByRole('heading', { name: 'Resolver incidencia' })).toBeFocused();
+    const guidedLook = await dialogLook(guided);
+    expect(guidedLook.box, `${theme} cierre guiado`).toBe(box);
+    expect(guidedLook.width, `${theme} cierre guiado`).toBe(768);
+    await page.keyboard.press('Escape');
+    await expect(guided).toHaveCount(0);
+    await expect(resolve).toBeFocused();
+
+    // El mismo título en los dos: 18/600 de la interfaz, en --text.
+    expect(sessionLook.title, theme).toBe(guidedLook.title);
+    expect(sessionLook.title, theme).toMatch(new RegExp(` 600 18px/24px ${t['--text']!.replace(/[()]/g, '\\$&')}$`));
+  }
+});
