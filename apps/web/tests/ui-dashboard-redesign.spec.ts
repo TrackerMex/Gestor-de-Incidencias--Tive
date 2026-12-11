@@ -2369,3 +2369,106 @@ test('R26 (#25): Analítica en tarjetas y en orden, KPIs en 4 + 3, la gráfica d
   expect(order, '390: orden de las tarjetas').toEqual([...order].sort((a, b) => a - b));
   expect(await horizontalOverflow(page)).toEqual([]);
 });
+
+/** Secciones de Administración: nombre, destino y descripción de cada enlace (R27). */
+const ADMIN_SECTIONS = [
+  ['Usuarios y roles', '#sec-usuarios', 'Altas, bajas y permisos'],
+  ['Catálogo de severidad', '#sec-catalogo', 'Severidad y protocolo por tipo'],
+  ['Auditoría', '#sec-auditoria', 'Quién hizo qué y cuándo'],
+  ['Conciliación con Tive', '#sec-conciliacion', 'Recuperar alertas faltantes'],
+] as const;
+
+test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que se ajusta, contenido en tarjetas y «Volver al listado» de 44 px', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, '/admin', { role: 'admin' });
+  const t = (
+    await resolveTokens(page, {
+      '--panel': '',
+      '--panel2': '',
+      '--line': '',
+      '--selected': '',
+      '--outline': '',
+      '--muted': '',
+    })
+  ).actual;
+  const card = `${t['--panel']} 1px solid ${t['--line']} 12px`;
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/admin`);
+    await settled(page, '/admin');
+    await expect(page.getByRole('heading', { level: 1 }), `${width}`).toHaveText(['Administración']);
+
+    // Grupo segmentado horizontal: --panel2 y radio 10, enlaces de 44 px con su destino y su descripción.
+    const nav = page.getByRole('navigation', { name: 'Secciones de administración' });
+    expect(
+      await nav.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderRadius} ${style.display} ${style.flexWrap}`;
+      }),
+      `${width} grupo`,
+    ).toBe(`${t['--panel2']} 10px flex wrap`);
+    const links = nav.getByRole('link');
+    await expect(links).toHaveCount(ADMIN_SECTIONS.length);
+    for (const [index, [name, href, description]] of ADMIN_SECTIONS.entries()) {
+      const link = links.nth(index);
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toContainText(name);
+      await expect(link).toContainText(description);
+      expect((await link.boundingBox())!.height, `${width} ${name}`).toBeGreaterThanOrEqual(43.5);
+    }
+    // Una fila a 1440 y 1024 px; a 390 px se ajusta en varias, sin desbordes.
+    const rows = await rowsOf(links);
+    if (width >= 1024) expect(rows, `${width} filas del grupo`).toEqual([4]);
+    else expect(rows.length, `${width} filas del grupo`).toBeGreaterThan(1);
+    expect(await horizontalOverflow(page), `${width}`).toEqual([]);
+
+    // Cada sección: su enlace con aria-current y --selected, y el contenido en una tarjeta.
+    for (const [index, [name, href]] of ADMIN_SECTIONS.entries()) {
+      await links.nth(index).click();
+      const content = page.locator(href);
+      await expect(content, `${width} ${name}`).toBeVisible();
+      await expect(links.nth(index)).toHaveAttribute('aria-current', 'page');
+      await expect(nav.locator('[aria-current]')).toHaveCount(1);
+      expect(
+        await links.nth(index).evaluate((element) => getComputedStyle(element).backgroundColor),
+        `${width} ${name} seleccionado`,
+      ).toBe(t['--selected']);
+      expect(await cardLook(content), `${width} ${name} en tarjeta`).toBe(card);
+      if (href === '#sec-catalogo') {
+        await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+        const heads = await content.locator('th').evaluateAll((cells) =>
+          cells
+            .filter((cell) => cell.getBoundingClientRect().width > 1)
+            .map((cell) => {
+              const style = getComputedStyle(cell);
+              return `${style.backgroundColor} ${style.fontSize} ${style.color} ${Math.round(cell.getBoundingClientRect().height)}`;
+            }),
+        );
+        if (width >= 1024)
+          expect(new Set(heads), `${width} encabezado del catálogo`).toEqual(
+            new Set([`${t['--panel2']} 12px ${t['--muted']} 44`]),
+          );
+      }
+      if (href === '#sec-auditoria')
+        await expect(page.getByRole('cell', { name: 'Resolución de incidencia' })).toBeVisible();
+    }
+
+    // «Volver al listado»: botón secundario de 44 px por debajo de 1280 px.
+    const back = page.getByRole('button', { name: 'Volver al listado' });
+    if (width >= 1280) await expect(back).toBeHidden();
+    else {
+      await expect(back).toBeVisible();
+      const look = await back.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopColor} ${style.borderRadius} ${element.getBoundingClientRect().height}`;
+      });
+      expect(look, `${width} Volver al listado`).toBe(`rgba(0, 0, 0, 0) 1px ${t['--outline']} 10px 44`);
+    }
+  }
+});

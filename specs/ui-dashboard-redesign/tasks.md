@@ -327,15 +327,15 @@ tags: [harness, spec]
 
 ### R27 — Administración
 
-- [ ] (1) Escribir `R27 (#25)`:
+- [x] (1) Escribir `R27 (#25)`:
   - «Administración» como `h1` de la cabecera;
   - las secciones forman un grupo segmentado que se ajusta en varias líneas a 390 px, sin desbordes, con `href` y `aria-current`;
   - contenido en tarjetas;
   - «Volver al listado» de 44 px.
 
   Rojo: hoy la navegación de secciones es otra.
-- [ ] (2) `Admin.svelte` con el catálogo de controles y tarjetas.
-- [ ] (3) Refactor con los tests en verde. `admin-catalog`, `reconciliation`, `audit-tive-live`, `ui-paginas` y `ui-redesign-a` siguen igual.
+- [x] (2) `Admin.svelte` con el catálogo de controles y tarjetas.
+- [x] (3) Refactor con los tests en verde. `admin-catalog`, `reconciliation`, `audit-tive-live`, `ui-paginas` y `ui-redesign-a` siguen igual.
 
 ### R28 — Modo muro
 
