@@ -1015,8 +1015,10 @@ main {
   border: 1px solid var(--line2);
   border-radius: var(--radius-control);
 }
+/* Deshabilitado a 0,5, como el catálogo (R16): esta regla pesa más que la de `.btn` y alcanza también a los botones
+   sin clase de Administración, el acceso y el diálogo de sesión (H6 de la revisión de la fase 3). */
 :is(.an-controls, .admin-main, .login-page, .session-dialog) button:is(:disabled, [aria-disabled='true']) {
-  opacity: 0.65;
+  opacity: 0.5;
 }
 :is(.an-controls, .admin-main, .session-dialog)
   :is(button[type='submit'], .primary-action):not(:disabled, [aria-disabled='true']) {

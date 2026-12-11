@@ -1059,6 +1059,34 @@ const KPI_TEXTS = [
   'Cerradas en el turno: 2',
 ];
 
+test('R16 (#25): los botones deshabilitados quedan a opacidad 0,5 en Administración y en el acceso, como fija el catálogo', async ({
+  page,
+}) => {
+  const opacity = (button: ReturnType<Page['locator']>) =>
+    button.evaluate((element) => getComputedStyle(element).opacity);
+  // Auditoría: «Anterior» está deshabilitado en la primera página.
+  await open(page, '/admin#sec-auditoria', { role: 'admin' });
+  await settled(page, '/admin');
+  const previous = page.locator('#sec-auditoria').getByRole('button', { name: 'Anterior' });
+  await expect(previous).toBeDisabled();
+  expect(await opacity(previous), 'Anterior de Auditoría').toBe('0.5');
+  // Acceso: «Verificando…» mientras la petición de entrada sigue abierta.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/api/auth/login', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto(`${root}/login`);
+  await page.getByLabel('Correo').fill('guardia@example.test');
+  await page.getByLabel('Contraseña').fill('contraseña-de-prueba');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const waiting = page.getByRole('button', { name: 'Verificando…' });
+  await expect(waiting).toBeDisabled();
+  expect(await opacity(waiting), 'Verificando… del acceso').toBe('0.5');
+  release();
+});
+
 test('R17 (#25): seis tarjetas de KPI con su contexto y filas sin huérfanas a 390, 1024, 1440 y 1920 px', async ({
   page,
 }) => {
