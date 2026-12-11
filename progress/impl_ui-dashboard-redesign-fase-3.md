@@ -339,3 +339,225 @@ Otras comprobaciones:
   - (5) el fundido de las teselas de Guardia con movimiento reducido.
 
   Los tres son previos a la fase 3 y no se cambiaron, para no salir del alcance.
+
+## Correcciones tras la revisión
+Revisión: `progress/review_ui-dashboard-redesign-fase-3.md` (`1717ea3`), con cambios pedidos. Las correcciones van en la misma rama `TIV-25-fase-3`, sobre `701e8b2` (nota del leader sobre H10). Cada test nuevo o ampliado se vio en rojo antes del código.
+
+No se tocan, como pidió el leader:
+- H10: lo anota el leader en design.md (`701e8b2`);
+- H7: aceptado;
+- «1 pasos» del catálogo (diferencia 4);
+- el hueco del muro a 360 px (diferencia 1): lo decide el humano.
+
+### Commits
+
+| H | Hash | Mensaje |
+|---|---|---|
+| H1 | `ed07016` | test(ui-dashboard-redesign): R28–R31 leave the page blank before dropping routes, no tile requests escape (R28) (H1) |
+| H3, H4 | `87dcebb` | fix(ui-dashboard-redesign): wall header on a grid, the clock never changes row and the wall fits one view at 1440 × 900 and 1536 × 864 (R28,R34) (H3,H4) |
+| H2 | `9ba7f99` | fix(ui-dashboard-redesign): the Auditoría card keeps one column that never grows with its content, nothing clipped at 320 px with 20 px type (R27) (H2) |
+| H5 | `db9d353` | fix(ui-dashboard-redesign): the theme repaints map pins in place with setStyle, the user's zoom and framing stay (R29) (H5) |
+| H11 | `720db5b` | fix(ui-dashboard-redesign): with reduced motion, map tiles show without Leaflet's fade in Guardia · Mapa as on the wall (R6) (H11) |
+| H6 | `0368b4e` | fix(ui-dashboard-redesign): disabled buttons in Administración, login and the session dialog at 0.5 like the catalogue (R16) (H6) |
+| H8, H9 | `d02472b` | fix(ui-dashboard-redesign): Analítica KPI and Administración section spacing on the scale, orphan .an-controls selector removed (R6,R26) (H8,H9) |
+| H3 | `61e9bea` | fix(ui-dashboard-redesign): the wall's status line keeps its two parts together (R28) (H3) |
+| Capturas | `a802d47` | test(web): capturas de la fase 3 corregidas (#25, TIV-25) |
+
+Después va un commit `docs(ui-dashboard-redesign)` con la trazabilidad (hashes de estas correcciones) y esta sección.
+
+Commits del leader intercalados, que no son de este implementer: `701e8b2` (nota de H10 en design.md) y `9a0cdee` (chore(harness): spec de #27 aprobada, `spec_ready`).
+
+### H1: teselas externas en el test R28
+- **Causa:** tras `unrouteAll`, el cambio de tamaño de `open()` llegaba a un mapa vivo sin el stub de teselas.
+- **Corrección:** helper `fresh()`. Pasa por `about:blank` y después llama a `unrouteAll({ behavior: 'wait' })`. Lo usan los tests de R28 (cifras), R29, R30 y R31, en lugar de `unrouteAll` a secas. Las expectativas no cambian.
+- **Sonda de red propia** (la del reviewer ya no existía):
+  - un proxy HTTP local en `127.0.0.1:18999` anota y rechaza con 403 toda petición o `CONNECT` que le llega, y no reenvía nada;
+  - Chromium arranca con `--proxy-server=http://127.0.0.1:18999` desde una copia de `playwright.config.ts`. Loopback no pasa por el proxy, así que todo lo que llega a él va a un host externo;
+  - lo que la fixture sirve con `page.route` no sale a la red ni llega al proxy.
+- **Archivos de la sonda:** `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/proxy.mjs`, `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/ext.config.ts` y `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/run.sh`.
+
+| Ejecución | Tests | Peticiones externas | Log del proxy |
+|---|---|---|---|
+| R28–R31 con `--repeat-each=3`, sin `fresh()` (stash) | 15 passed | **22** `CONNECT tile.openstreetmap.org:443` | `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/h1-before-proxy.log` |
+| R28–R31 con `--repeat-each=3`, con `fresh()` | 15 passed | **0** | `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/h1-after-proxy.log` |
+| **Suite e2e completa** (34 archivos, 241 tests), tras `d02472b` | 237 passed, 1 failed, 3 did not run | **0** | `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/full-proxy.log` |
+| `r7-list.spec.ts` otra vez (el fallo de arriba) | 4 passed | **0** | `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/full-rerun-r7-proxy.log` |
+| `ui-dashboard-redesign`, `ui-redesign-a` y `ui-redesign-b`, tras `61e9bea` | 96 passed | **0** | `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/delta-proxy.log` |
+
+- **El fallo de la suite completa** es la intermitencia conocida de `EADDRINUSE`:
+  - `beforeAll` de `r7-list.spec.ts` no pudo levantar su API en el puerto 47212;
+  - el test y los 3 siguientes del archivo no corrieron;
+  - el archivo, ejecutado otra vez por la sonda, pasa 4 de 4.
+
+  Entre las dos ejecuciones cubren los 241 tests.
+- **Informes de Playwright:**
+  - `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/full-run.log` y `/tmp/claude-1000/s/880479300233/scratchpad/netprobe/full-results.json`;
+  - lo mismo con `full-rerun-r7-*` y `delta-*`.
+
+### H3 y H4: el muro vuelve a caber en una vista
+**Test:** el de R28 a 1920 × 1080 pasa a `R28 (#25): muro a 1920 × 1080, 1536 × 864 y 1440 × 900 con la escala de sala, el reloj en la primera fila, cinco KPIs en una fila, una sola vista y CLS ≤ 0,10`. Para cada tamaño exige:
+- la escala de sala de antes;
+- el reloj en la fila del título y a la derecha;
+- 5 KPIs en una fila;
+- `scrollHeight ≤ alto` y `scrollWidth ≤ ancho`;
+- CLS de carga ≤ 0,10, con la línea de estado llena («último evento hace…»).
+
+Desde `61e9bea` comprueba además que la línea de estado no separa sus dos partes.
+
+**Rojo observado:**
+- `1536 × 864: el reloj baja a una segunda fila (100 ≥ 58)` y `el documento mide 942 px de alto`;
+- `1440 × 900`: lo mismo, con 970 px;
+- CLS: 0,0048 a 1920, 0,0467 a 1536 y 0,0688 a 1440.
+
+**Corrección (`Wall.svelte`):**
+- **Cabecera en rejilla desde 768 px:** `auto max-content minmax(0, 1fr) auto` (marca, título, estado y reloj).
+  - El estado ocupa la columna central y se parte en sus dos líneas, que ya reserva (`minmax(2.25rem, auto)`, y `3.5rem` desde 1440).
+  - Llenarse no mueve nada. El reloj ya no cambia de fila: va siempre en la segunda entre 768 y 1023 px, y siempre en la primera desde 1024.
+- **Reserva de los KPIs (R34):** de 768 a 1439 px, cada etiqueta reserva dos líneas (`2.5rem`). Así la fila cargada mide siempre la reserva, `8.75rem`.
+  - Desde 1440, las tarjetas quitan 4 px de relleno lateral y las etiquetas caben en una línea: «Más antigua sin atender» mide 230 px y la tarjeta deja 236.
+- **Cuerpo:** desde 1440 admite `22rem` como mínimo, con el mapa de sala a `12rem` (`OpenAlertsMap.svelte`). A 1920 × 1080 sigue creciendo con `1fr`.
+- **`61e9bea`:** el texto principal del estado ya no se estira (`flex: 0 1 auto`). Sin esto, a 768 y a 1920 px «· último evento hace 5 s» quedaba al otro extremo de su columna. Lo vi en las capturas de la matriz.
+
+**Medidas:**
+
+| Tamaño | Documento antes | Documento después | Reloj |
+|---|---|---|---|
+| 1440 × 900 | 970 px | **900 px** | primera fila |
+| 1536 × 864 | 942 px | **864 px** | primera fila |
+| 1920 × 1080 | 1080 px | **1080 px** | primera fila |
+
+**CLS de carga del muro (H4):**
+- **Anotación del test R28, tras `61e9bea`:** 1920 → 0,0083; 1536 → 0,0088; 1440 → 0,0132. Informe: `/tmp/claude-1000/s/880479300233/scratchpad/r28.json`.
+- **Peor de 8 cargas por ancho**, con las fuentes de `PerformanceObserver`, sobre `87dcebb`. Es una sonda temporal que no se versiona, el mismo método del reviewer:
+
+| Ancho | Base (reviewer) | Fase 3 (reviewer) | Tras `87dcebb` |
+|---|---|---|---|
+| 768 | 0,0693 | 0,0841 | **0,0109** |
+| 1024 | 0,0636 | 0,0813 | **0,0091** |
+| 1440 | 0,0117 | 0,0687 | **0,0132** |
+| 1536 | — | — | **0,0129** |
+| 1920 | — | — | **0,0082** |
+
+Lo que queda son desplazamientos de 1 a 4 px:
+- el reloj, cuando carga la fuente mono;
+- la cinta y las ubicaciones del mapa, cuando llegan.
+
+### H2: Auditoría a 320 px con letra de 20 px
+- **Test:** `R27 (#25): la tarjeta de Auditoría no recorta el campo de búsqueda ni los valores a 320 px con letra de 20 px`. Recorre la tarjeta y falla con:
+  - cualquier descendiente o texto que salga de su caja de relleno;
+  - cualquier texto recortado.
+
+  Ignora lo que solo leen los lectores de pantalla y lo que tiene desplazamiento propio. Además llama a `horizontalOverflow`.
+- **Rojo:** 27 entradas. Ejemplos: `input#audit-log-search … sale de la tarjeta (16, 18)` y `div.cell-value sale de la tarjeta (153, 16)`.
+- **Causa:** la tarjeta (`.admin-card`) y el panel (`.audit-panel`) eran rejillas con una columna implícita `auto`. El correo y el UUID más largos a 20 px las ensanchaban 18 px, y el `overflow: clip` de la tarjeta los cortaba.
+- **Corrección:**
+  - las dos rejillas pasan a una columna `minmax(0, 1fr)`;
+  - los valores de la auditoría parten con `overflow-wrap: anywhere`;
+  - el `clip` se queda, porque recorta las esquinas de las tablas a sangre.
+- **Comprobación visual:** captura de la tarjeta a 320 px con 20 px. El campo de búsqueda sale entero. El correo se parte en tres líneas dentro de la tarjeta («guardia-», «admin@examp», «le.test»), y el UUID también.
+
+### H5: el tema ya no reencuadra Guardia · Mapa
+- **Test:** `R29 (#25): al cambiar el tema, Guardia · Mapa repinta los pines y conserva el zoom y el encuadre del usuario`.
+  - Pulsa «+» del mapa, espera a que el zoom se asiente y anota dónde caen los tres pines en la pantalla.
+  - Cambia a claro con el botón real.
+  - Exige el contorno `--pin-halo` y los rellenos del tema claro, con los pines en el mismo sitio.
+- **Rojo:** los pines vuelven al encuadre de `fitBounds` (`17,235` → `122,424`…).
+- **Corrección (`OpenAlertsMap.svelte`):**
+  - el efecto de los pines ya no lee `themeTick`, y anota cada pin con su severidad;
+  - un efecto aparte, que solo depende de `themeTick`, llama a `setStyle({ color: --pin-halo, fillColor })` en cada pin, sin `fitBounds`;
+  - cada señal SSE sigue reencuadrando como antes (es de #26).
+- **R29 sigue en verde:** contorno opaco de 2 px y 3:1, en el muro y en Guardia, al alternar el tema.
+
+### H11: fundido de las teselas en Guardia · Mapa
+- **Test:** `R6 (#25): con movimiento reducido, Guardia · Mapa muestra las teselas sin fundido, como el muro`. Todas las `.leaflet-tile-loaded` deben tener opacidad 1.
+- **Rojo:** opacidad `0`. El reloj de las pruebas está fijo, así que el fundido de Leaflet, que va por JavaScript, no avanza. Por eso las capturas salían grises.
+- **Corrección:** la regla `@media (prefers-reduced-motion: reduce) { .map-host :global(.leaflet-tile-loaded) { opacity: 1 !important } }` pasa a `OpenAlertsMap.svelte`, para todos los mapas. Se quita la copia de `Wall.svelte`.
+
+### H6: botones deshabilitados a 0,5
+- **Test:** `R16 (#25): los botones deshabilitados quedan a opacidad 0,5 en Administración y en el acceso, como fija el catálogo`. Mide dos botones:
+  - «Anterior» de Auditoría, en la primera página;
+  - «Verificando…» del acceso, con la petición de entrada retenida.
+- **Rojo:** `Expected "0.5", Received "0.65"` en «Anterior».
+- **Corrección:** la regla antigua de `app.css` (Administración, acceso y diálogo de sesión) pasa a `opacity: 0.5`. No se quita: también alcanza a los botones sin clase de esas pantallas, como «Anterior» y «Verificando…».
+
+### H8 y H9: selector huérfano y espaciado de 6 px
+- **Test:** `R6 (#25): espaciado de la escala en las tarjetas de KPI de Analítica y en las secciones de Administración`. Usa la escala `0, 2, 4, 8, 12, 16, 20, 24, 32, 40`.
+- **Rojo:** `KPI de Analítica: row-gap 6` y `sección de Administración: padding-top 6` y `padding-bottom 6`.
+- **Corrección:**
+  - **Analítica:** `gap: 6px` pasa a `var(--space-2)`, 8 px, como en las tarjetas de KPI de Monitoreo (`KpiStrip`).
+  - **Secciones de Administración:** `6px 12px` pasa a `var(--space-1) var(--space-3)`. Cada enlace de dos líneas mide 46 px, y el mínimo es 44.
+  - **H8:** `.an-controls` sale de los cinco selectores de `app.css`. No queda ninguna referencia en `apps/web/src`.
+
+### Capturas (`a802d47`)
+Se regeneraron con `ui-redesign-a.spec.ts` y `ui-redesign-b.spec.ts`. Se versionan solo los 69 PNG de la matriz que cambian con estas correcciones, todos en `apps/web/tests/screenshots/ui-redesign/`:
+
+| Grupo | PNG | Por qué |
+|---|---|---|
+| `admin-{usuarios,catalogo,auditoria,conciliacion}-*` | 48 | H9: enlaces de sección 4 px más bajos. H6: «Anterior» de Auditoría a 0,5 |
+| `analitica-{768x1024,1024x768,1440x900,1920x1080}-*` | 8 | H9: 8 px entre etiqueta y cifra |
+| `muro-{768x1024,1024x768,1440x900,1920x1080}-*` | 8 | H3 y H4: cabecera en rejilla. A 1440 × 900 la captura pasa de 970 a 900 px de alto |
+| `guardia-mapa-{360x844,390x844}-*` | 4 | H11: las teselas se ven enteras, ya no en gris |
+| `login-dialogo-expirado-320x440-light` | 1 | H9: la página de Administración tras el diálogo mide 16 px menos |
+
+**Revisión visual con Read:**
+- **Muro:** los 8 cambiados. Reloj en su fila, pin centrado, y estado y hora juntos.
+- **Guardia · Mapa:** los 4, comparados con los de antes. Antes, grises; ahora, con teselas y pin.
+- **Auditoría:** a 320 px con letra de 20 px.
+
+**Ruido restaurado** con `git checkout`: `muro-360x800-light` (AE 1851) y `muro-390x844-dark` (AE 2021), que no cambian con estas correcciones. La carpeta sigue con 152 estados y no hay ninguno nuevo.
+
+**Intermitencia de las capturas con mapa.** Es anterior a estas correcciones; la anoto para el leader:
+- Durante `page.screenshot({ fullPage: true })` de `verify()`, el mapa del muro mide un instante 82 × 224 px y vuelve a su tamaño. Lo vi con una sonda temporal (`ResizeObserver` en `.map-host`).
+- Leaflet se reajusta y a veces la captura lo coge a medias: una banda gris a la izquierda y el pin fuera de la vista.
+- Le pasó dos veces a `muro-768x1024-light` y una a `guardia-mapa-390x844-light`. Repetí esos estados hasta tener una captura limpia; los 12 PNG con mapa que se versionan tienen su pin.
+- La versión de `86fe710` de `muro-390x844-dark` ya salió así. Como no cambia con estas correcciones, se queda como está.
+- El usuario no lo ve: solo pasa al capturar más allá de la ventana. Estabilizar `verify()` queda fuera de este alcance.
+
+### Verificación
+`./init.sh` completo, tras `a802d47`, con la trazabilidad y este reporte sin commitear: **exit 0**. Los tests tardan 510 s y #27 ya supera su gate como `spec_ready`.
+
+```
+✅ … supera los gates (ui-dashboard-redesign para in_progress, elevenlabs-unit-voice para spec_ready)
+✅ STATUS.md sincronizado con feature_list.json
+docker compose up -d --wait && playwright install chromium && pnpm test && pnpm test:integration
+   apps/api test               479/479
+   apps/web test (node:test)    95/95
+   apps/web test (playwright)  241 passed (7.5m)
+   tooling                      54/54
+   apps/web test:integration     0/0
+   apps/api test:integration   204/204
+   tooling (integración)         4/4
+✅ Lint sin errores (oxfmt --check, 894 archivos)
+✅ Typecheck sin errores (svelte-check 402 archivos, 0 errores, 0 avisos; tsc)
+✅ Todo verde. Listo para trabajar.
+init exit=0
+```
+
+- **Playwright:** pasa de 236 a 241 tests. Son los 5 nuevos de H2, H5, H6, H9 y H11; el de H3 y H4 sustituye al de R28 a 1920.
+- **Intermitencias conocidas:** en esta ejecución no hubo `EADDRINUSE` ni fallos de `postgres-reconciliation-lock`. Sí hubo un `EADDRINUSE` en la ejecución de la sonda de red (ver H1).
+- **Capturas:** `init.sh` reescribió 23 PNG, entre ellos los sueltos de `ui-a11y` y `ui-extensions`. Se restauraron con `git checkout -- apps/web/tests/screenshots`. El árbol de capturas es el de `a802d47`.
+
+Log: `/tmp/claude-1000/s/880479300233/scratchpad/init-final.log`.
+
+Otras comprobaciones:
+- **Suites relacionadas, en verde tras cada commit:**
+  - `ui-dashboard-redesign` (R4, R5, R6, R12, R16, R17, R26–R33);
+  - `ui-redesign-a` (estabilidad del muro y matriz);
+  - `ui-redesign-b`, `ui-extensions`, `audit-tive-live`, `ui-login`, `ui-a11y`, `analytics`, `analytics-a11y` y `ui-paginas`.
+- **`svelte-check` y `tsc`:** 0 errores tras cada commit. `oxfmt` antes de cada commit.
+- **R35:** sin cambios en `apps/api`, `packages/` ni `apps/web/src/lib`.
+- **Archivos del leader:** sin tocar `feature_list.json`, `STATUS.md`, `progress/current.md`, `progress/impl_ui-dashboard-redesign.md`, `requirements.md` ni `design.md`.
+- **Fuera de alcance:** ni la cola de atención ni `Console.svelte`.
+- **Servidores del humano:** no se pararon ni recibieron peticiones la API del 3000 ni el Vite del 5173. Postgres sigue en Docker.
+- **Procesos:** no queda ninguno de esta sesión: ni proxy, ni servidores de prueba, ni navegadores de Playwright, ni watchers.
+
+**Notas de arriba que esta sección deja obsoletas:**
+- «`./init.sh` sale con exit 1 por #27»: el leader lo resolvió en `42eb697` y `9a0cdee`.
+- «Opacidad de los botones deshabilitados… Ningún test la mide»: ahora la mide el test de H6.
+- La diferencia (5), el fundido de las teselas de Guardia: corregida en H11.
+
+**Logs perdidos.** La sesión se cortó y el scratchpad se vació. Ya no existen estos logs que cita el reporte de la entrega:
+- `init-baseline.log`, `n2-before.log`, `n2-after.log` e `init-steps-final.log`;
+- el `init-final.log` de la primera entrega, que ahora es el de esta verificación.
+
+Las cifras citadas son las que se anotaron entonces.
