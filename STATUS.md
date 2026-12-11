@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-09
 **Features completadas**: 22/25 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fase 1 de 3 (tokens y estructura) fusionada con capturas aprobadas el 2026-12-10; fase 2 (Monitoreo, Histórico y detalle) en implementación) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Pendientes**: 0 · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) en implementación; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) en redacción) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
