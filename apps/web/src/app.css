@@ -884,9 +884,14 @@ main {
   text-align: start;
   overflow-wrap: anywhere;
 }
+/* Encabezado con el estilo de la cola (R20 de #25): banda de 44 px en --panel2, letra de 12 px en --muted. */
 .adaptive-table th {
+  height: 44px;
+  padding-block: 0;
+  vertical-align: middle;
+  background: var(--panel2);
   color: var(--muted);
-  font-weight: 500;
+  font: 500 var(--type-caption) var(--font-ui);
   border-bottom: 1px solid var(--line);
 }
 .adaptive-table td {

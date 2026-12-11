@@ -2072,28 +2072,19 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
 });
 
 /**
- * Pantallas que pueden superar 0,10 al cargar, por su contenido y no por el shell:
- * - Analítica: a 390 px el pie se recoloca y a 1440 px, en 5 de 60 cargas, una etiqueta cambia de línea
- *   al llegar Inter (R26).
- * La fase que las rehace borra su entrada.
- * Cota = peor CLS medido en la fase 1 (build final, 60 cargas por pantalla en tres tandas de 20) más CLS_NOISE.
- * El peor valor de cada tanda coincide con el de las otras con una diferencia de 0,004 como mucho;
- * el margen de 0,03 cubre además algún orden de llegada de las respuestas que no haya salido en el muestreo.
+ * CLS de la carga, mayor de 3 cargas por pantalla. Ninguna pantalla tiene cota propia: todas ≤ 0,10.
  * #20 (build de 65e4a2b con esta fixture, mayor de 3 cargas): 0,428, 0,879, 0,563, 0,339, 0,563 y 0,118
  * (0,136 en 12 cargas).
- * Fase 2: Monitoreo, Histórico y el detalle ya no tienen cota propia (≤ 0,10). Los KPIs reservan el alto
- * medido de una tarjeta, la gráfica reserva 260 px, el detalle reserva el alto de la pantalla mientras carga
- * y la franja de la incidencia seleccionada, una línea mientras llega la cola. Peor valor en 60 cargas por
- * pantalla (build de la fase 2): 390 `/` 0,056; 390 detalle 0,001; 390 `/history` 0,033; 1440 `/` 0,013;
- * 1440 detalle 0,016; 1440 `/history` 0,034.
+ * Fase 2: Monitoreo, Histórico y el detalle bajan de 0,10. Los KPIs reservan el alto medido de una tarjeta,
+ * la gráfica reserva 260 px, el detalle reserva el alto de la pantalla mientras carga y la franja de la
+ * incidencia seleccionada, una línea mientras llega la cola. Peor valor en 60 cargas por pantalla (build de
+ * la fase 2): 390 `/` 0,056; 390 detalle 0,001; 390 `/history` 0,033; 1440 `/` 0,013; 1440 detalle 0,016;
+ * 1440 `/history` 0,034.
+ * Fase 3 (R26): Analítica pinta las siete tarjetas de KPI con «…» mientras carga, reserva la línea del rango y
+ * el alto de la pantalla bajo los KPIs; el pie ya no se recoloca a 390 px. Antes, con cota propia hasta R26:
+ * 0,142 a 390 px y 0,147 a 1440 px.
  */
-const CLS_NOISE = 0.03;
-const CLS_PENDING: Record<string, number> = {
-  '390 /analytics': 0.142 + CLS_NOISE,
-  '1440 /analytics': 0.147 + CLS_NOISE,
-};
-
-test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 2 pantallas de Analítica acotadas hasta R26', async ({
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px en Monitoreo, el detalle, Histórico y Analítica', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -2124,7 +2115,7 @@ test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 2 pantallas de 
       }
       const key = `${width} ${route.replace(id, ':id')}`;
       measured.push(`${key}: ${max.toFixed(4)}`);
-      if (max > (CLS_PENDING[key] ?? 0.1)) over.push(`${key}: ${max.toFixed(4)}`);
+      if (max > 0.1) over.push(`${key}: ${max.toFixed(4)}`);
     }
   }
   test.info().annotations.push({ type: 'CLS', description: measured.join('; ') });
@@ -2205,4 +2196,176 @@ test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api
     const detail = role === 'admin' ? [...API_DETAIL, '/api/incidents/:id/operations'].sort() : API_DETAIL;
     expect(seen(), `${role} detalle`).toEqual(detail);
   }
+});
+
+/** Bloques de Analítica en el orden de R26, con el nombre que se anota en los fallos. */
+function analyticsBlocks(page: Page) {
+  return [
+    ['periodo', page.locator('.card', { has: page.getByRole('group', { name: 'Periodo' }) })],
+    ['KPIs', page.getByRole('list', { name: 'KPIs' })],
+    ['Evolución por hora', page.getByRole('region', { name: 'Evolución por hora' })],
+    ['Por tipo', page.getByRole('region', { name: 'Por tipo' })],
+    ['Por severidad', page.getByRole('region', { name: 'Por severidad' })],
+    ['Top 10', page.getByRole('region', { name: 'Top 10' })],
+    ['Reincidentes', page.getByRole('region', { name: 'Reincidentes' })],
+  ] as const;
+}
+
+/** Fondo, borde y radio computados de un elemento, en el formato de la tarjeta del catálogo. */
+async function cardLook(locator: ReturnType<Page['locator']>): Promise<string> {
+  return locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor} ${style.borderRadius}`;
+  });
+}
+
+/** Tarjetas por fila, de arriba abajo, según su coordenada vertical. */
+async function rowsOf(locator: ReturnType<Page['locator']>): Promise<number[]> {
+  return locator.evaluateAll((cards) => {
+    const rows = new Map<number, number>();
+    for (const card of cards) {
+      const top = Math.round(card.getBoundingClientRect().top);
+      rows.set(top, (rows.get(top) ?? 0) + 1);
+    }
+    return [...rows].sort(([a], [b]) => a - b).map(([, count]) => count);
+  });
+}
+
+test('R26 (#25): Analítica en tarjetas y en orden, KPIs en 4 + 3, la gráfica de R19, barras de severidad y tablas de R20', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, '/analytics');
+  const t = (
+    await resolveTokens(page, {
+      '--panel': '',
+      '--panel2': '',
+      '--line': '',
+      '--muted': '',
+      '--chart-line': '',
+      '--crit': '',
+      '--rel': '',
+      '--ord': '',
+    })
+  ).actual;
+  const card = `${t['--panel']} 1px solid ${t['--line']} 12px`;
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await settled(page, '/analytics');
+    // El periodo: grupo segmentado, rango libre y el rango en hora de México, en una tarjeta.
+    const period = page.locator('.card', { has: page.getByRole('group', { name: 'Periodo' }) });
+    await expect(period.getByRole('form', { name: 'Rango libre' })).toBeVisible();
+    await expect(period.getByTestId('rango')).toHaveText(/ · hora de México$/);
+    const boxes: Record<string, { top: number; bottom: number; left: number; width: number }> = {};
+    for (const [name, locator] of analyticsBlocks(page)) {
+      await expect(locator, `${width} ${name}`).toBeVisible();
+      const box = (await locator.boundingBox())!;
+      boxes[name] = { top: box.y, bottom: box.y + box.height, left: box.x, width: box.width };
+      if (name !== 'KPIs') expect(await cardLook(locator), `${width} ${name}`).toBe(card);
+    }
+    // Orden: cada bloque empieza bajo el anterior; «Por tipo» y «Por severidad» pueden compartir fila.
+    const below = (a: string, b: string) =>
+      expect(boxes[b]!.top, `${width}: ${b} bajo ${a}`).toBeGreaterThanOrEqual(boxes[a]!.bottom - 0.5);
+    below('periodo', 'KPIs');
+    below('KPIs', 'Evolución por hora');
+    below('Evolución por hora', 'Por tipo');
+    below('Evolución por hora', 'Por severidad');
+    expect(boxes['Por severidad']!.top, `${width}: severidad tras tipo`).toBeGreaterThanOrEqual(
+      boxes['Por tipo']!.top - 0.5,
+    );
+    below('Por tipo', 'Top 10');
+    below('Por severidad', 'Top 10');
+    below('Top 10', 'Reincidentes');
+    // «Top 10» y «Reincidentes» a todo el ancho, como la lista de KPIs.
+    for (const name of ['Top 10', 'Reincidentes'])
+      expect(
+        Math.abs(boxes[name]!.width - boxes['KPIs']!.width),
+        `${width} ${name} a todo el ancho`,
+      ).toBeLessThanOrEqual(1);
+
+    // Siete KPIs en tarjetas: los cuatro de actividad en una fila y los tres de dispositivos en otra.
+    const kpis = page.getByRole('list', { name: 'KPIs' }).getByRole('listitem');
+    await expect(kpis).toHaveCount(7);
+    for (let index = 0; index < 7; index += 1)
+      expect(await cardLook(kpis.nth(index)), `${width} KPI ${index}`).toBe(card);
+    expect(await rowsOf(kpis), `${width} filas de KPIs`).toEqual([4, 3]);
+
+    // «Evolución por hora»: la gráfica de áreas de R19, con su tabla accesible.
+    const hourly = page.getByRole('region', { name: 'Evolución por hora' });
+    await expect(hourly.locator('.hourly-chart .uplot canvas').first()).toBeVisible();
+    await expect(hourly.locator('.hourly-chart')).toHaveAttribute('data-drawn-theme', 'dark');
+    const caption = hourly.locator('table caption');
+    await expect(caption).toHaveText('Incidencias por hora en Hora de México');
+    expect(await visuallyHidden(caption)).toBe(true);
+
+    // Barras «Por severidad»: el color y el nombre de cada severidad, con radio 7 y largo proporcional.
+    const severity = page.getByRole('region', { name: 'Por severidad' });
+    const fills: number[] = [];
+    for (const [sev, token, count] of [
+      ['critica', '--crit', analytics.bySeverity.critica],
+      ['relevante', '--rel', analytics.bySeverity.relevante],
+      ['ordinaria', '--ord', analytics.bySeverity.ordinaria],
+    ] as const) {
+      const row = severity.getByRole('listitem').filter({ has: page.locator(`.sev[data-severity="${sev}"]`) });
+      await expect(row.locator('.sev'), `${width} ${sev}`).toHaveText(SEVERITY_TEXT[sev]!);
+      await expect(row.locator('.sev')).toBeVisible();
+      await expect(row.getByText(`${SEVERITY_TEXT[sev]}: ${count}`, { exact: true })).toBeVisible();
+      const fill = row.locator('.an-fill');
+      const look = await fill.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          color: style.backgroundColor,
+          radius: style.borderRadius,
+          width: element.getBoundingClientRect().width,
+        };
+      });
+      expect(look.color, `${width} ${sev}`).toBe(t[token]);
+      expect(look.radius, `${width} ${sev}`).toBe('7px');
+      fills.push(look.width);
+    }
+    const most = Math.max(...Object.values(analytics.bySeverity));
+    const counts = [analytics.bySeverity.critica, analytics.bySeverity.relevante, analytics.bySeverity.ordinaria];
+    counts.forEach((count, index) =>
+      expect(Math.abs(fills[index]! - (fills[0]! * count) / most), `${width} largo ${index}`).toBeLessThanOrEqual(1),
+    );
+    // Barras «Por tipo»: una sola serie en un solo color, con radio 7, de mayor a menor.
+    const types = page.getByRole('region', { name: 'Por tipo' }).locator('.an-fill');
+    await expect(types).toHaveCount(analytics.byType.length);
+    const typeLooks = await types.evaluateAll((all) =>
+      all.map((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderRadius}`;
+      }),
+    );
+    expect(new Set(typeLooks)).toEqual(new Set([`${t['--chart-line']} 7px`]));
+
+    // Tablas con el estilo de la cola (R20): encabezado de 44 px en --panel2 con letra de 12 px en --muted.
+    for (const name of ['Top 10', 'Reincidentes']) {
+      const region = page.getByRole('region', { name });
+      const heads = await region.locator('th').evaluateAll((cells) =>
+        cells.map((cell) => {
+          const style = getComputedStyle(cell);
+          return `${style.backgroundColor} ${style.fontSize} ${style.fontWeight} ${style.color} ${Math.round(cell.getBoundingClientRect().height)}`;
+        }),
+      );
+      expect(new Set(heads), `${width} ${name}`).toEqual(new Set([`${t['--panel2']} 12px 500 ${t['--muted']} 44`]));
+      await expect(region.locator('.cell-label').first(), `${width} ${name}`).toBeHidden();
+    }
+  }
+
+  // Por debajo de 37rem, «Top 10» y «Reincidentes» en filas etiquetadas, sin desbordes.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settled(page, '/analytics');
+  for (const name of ['Top 10', 'Reincidentes']) {
+    const region = page.getByRole('region', { name });
+    await expect(region.locator('thead')).toHaveCSS('position', 'absolute');
+    await expect(region.getByRole('cell').first().locator('.cell-label')).toBeVisible();
+  }
+  const order: number[] = [];
+  for (const [, locator] of analyticsBlocks(page)) order.push((await locator.boundingBox())!.y);
+  expect(order, '390: orden de las tarjetas').toEqual([...order].sort((a, b) => a - b));
+  expect(await horizontalOverflow(page)).toEqual([]);
 });

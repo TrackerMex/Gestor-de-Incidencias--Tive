@@ -314,7 +314,7 @@ tags: [harness, spec]
 
 ### R26 — Analítica
 
-- [ ] (1) Escribir `R26 (#25)`:
+- [x] (1) Escribir `R26 (#25)`:
   - orden de las tarjetas;
   - siete KPIs en 4 + 3 a 1024 y 1440 px;
   - `HourlyChart` y su tabla;
@@ -322,8 +322,8 @@ tags: [harness, spec]
   - Top 10 y Reincidentes con filas etiquetadas por debajo de 37rem.
 
   Rojo: hoy los KPIs van en otra rejilla.
-- [ ] (2) Tarjetas y rejilla en `Analytics.svelte`.
-- [ ] (3) Refactor con los tests en verde. `analytics`, `analytics-a11y` y el paso de Analítica de `ui-redesign-a` siguen igual.
+- [x] (2) Tarjetas y rejilla en `Analytics.svelte`.
+- [x] (3) Refactor con los tests en verde. `analytics`, `analytics-a11y` y el paso de Analítica de `ui-redesign-a` siguen igual.
 
 ### R27 — Administración
 
