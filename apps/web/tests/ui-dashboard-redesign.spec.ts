@@ -2658,3 +2658,66 @@ test('R29 (#25): pines con contorno opaco de 2 px en --pin-halo y 3:1 frente a l
   }
   expect(problems).toEqual([]);
 });
+
+test('R30 (#25): Guardia a 390 px con tarjetas de radio 12, la etiqueta común, «Atender» primario y «Ver detalle» de 44 px, la pestaña activa en --selected y una sola barra fija inferior', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  for (const theme of ['dark', 'light'] as const) {
+    await page.unrouteAll({ behavior: 'wait' });
+    await open(page, '/', { width: 390, height: 844, theme, role: 'monitorista' });
+    const guard = page.getByRole('region', { name: 'Guardia' });
+    const cards = guard.locator('.cards > li');
+    await expect(cards.first()).toBeVisible();
+    await expect(guard.getByRole('button', { name: 'Atender' })).not.toHaveCount(0);
+    const t = (
+      await resolveTokens(page, {
+        '--panel': '',
+        '--line': '',
+        '--outline': '',
+        '--accent': '',
+        '--on-accent': '',
+        '--selected': '',
+      })
+    ).actual;
+    // Sin barra inferior del shell: solo la navegación de Guardia queda fija abajo.
+    expect(await fixedAtBottom(page), theme).toEqual(['Guardia móvil']);
+    // El aviso y las tarjetas, con el aspecto de tarjeta común.
+    const card = `${t['--panel']} 1px solid ${t['--line']} 12px`;
+    for (const look of await cards.evaluateAll((all) =>
+      all.map((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor} ${style.borderRadius}`;
+      }),
+    ))
+      expect(look, `${theme} tarjeta`).toBe(card);
+    expect(await cardLook(guard.getByRole('status').filter({ hasText: 'sin atender' }))).toBe(card);
+    // La etiqueta de severidad de R4 en cada tarjeta con severidad.
+    expect(await cards.locator('.sev[data-severity]').count()).toBe(await cards.count());
+    // «Atender» primario y «Ver detalle» secundario, ambos de 44 px con la letra de los botones comunes.
+    const looks = async (locator: ReturnType<Page['locator']>) =>
+      locator.evaluateAll((all) =>
+        all.map((element) => {
+          const style = getComputedStyle(element);
+          return `${style.backgroundColor} ${style.color} ${style.borderTopWidth} ${style.borderTopColor} ${style.borderRadius} ${style.fontWeight} ${style.fontSize} ${Math.round(element.getBoundingClientRect().height)}`;
+        }),
+      );
+    for (const look of await looks(guard.getByRole('button', { name: 'Atender' })))
+      expect(look, `${theme} Atender`).toBe(
+        `${t['--accent']} ${t['--on-accent']} 1px ${t['--accent']} 10px 500 14px 44`,
+      );
+    const details = guard.getByRole('link', { name: /^Ver detalle/ });
+    await expect(details).toHaveCount(await cards.count());
+    const text = await page.evaluate(() => getComputedStyle(document.body).color);
+    for (const look of await looks(details))
+      expect(look, `${theme} Ver detalle`).toBe(`rgba(0, 0, 0, 0) ${text} 1px ${t['--outline']} 10px 500 14px 44`);
+    // Navegación inferior con iconos y texto, y la pestaña activa con el seleccionado común.
+    const tabs = page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link');
+    await expect(tabs).toHaveText(['Alertas', 'Mapa', 'Histórico', 'Turno']);
+    await expect(tabs.locator('svg')).toHaveCount(4);
+    const current = page.getByRole('navigation', { name: 'Guardia móvil' }).locator('[aria-current="page"]');
+    await expect(current).toHaveText('Alertas');
+    await expect(current).toHaveCSS('background-color', t['--selected']!);
+    expect(await horizontalOverflow(page), theme).toEqual([]);
+  }
+});

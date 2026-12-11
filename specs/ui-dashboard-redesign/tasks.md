@@ -356,15 +356,15 @@ tags: [harness, spec]
 
 ### R30 — Guardia
 
-- [ ] (1) Escribir `R30 (#25)` a 390 px:
+- [x] (1) Escribir `R30 (#25)` a 390 px:
   - una sola barra fija inferior («Guardia móvil»);
   - «Atender» primario y «Ver detalle», ambos de 44 px;
   - la pestaña activa con `--selected`;
   - la etiqueta de severidad común.
 
   Rojo: hoy el aspecto de las tarjetas es otro.
-- [ ] (2) `GuardMobile.svelte` con tarjetas y el catálogo.
-- [ ] (3) Refactor con los tests en verde. `ui-extensions`, `r12-keyboard`, `dashboard-a11y` y `console-triage-fixes` (Guardia) siguen igual.
+- [x] (2) `GuardMobile.svelte` con tarjetas y el catálogo.
+- [x] (3) Refactor con los tests en verde. `ui-extensions`, `r12-keyboard`, `dashboard-a11y` y `console-triage-fixes` (Guardia) siguen igual.
 
 ### R31 — diálogos
 
