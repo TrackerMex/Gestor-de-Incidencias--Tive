@@ -67,13 +67,13 @@ Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-f
 | R41 | pendiente (fase 4) | pendiente (fase 4) |
 | R42 | pendiente (fase 4) | pendiente (fase 4) |
 | R43 | pendiente (fase 4) | pendiente (fase 4) |
-| R44 | pendiente (fase 4) | pendiente (fase 4) |
-| R45 | pendiente (fase 4) | pendiente (fase 4) |
-| R46 | pendiente (fase 4) | pendiente (fase 4) |
-| R47 | pendiente (fase 4) | pendiente (fase 4) |
-| R8 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
-| R10 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
-| R20 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R44 | `apps/web/tests/ui-queue-navigation.spec.ts::R44 (#25): abrir una incidencia conserva la consulta y la sección` y `apps/web/src/lib/queue-url.test.ts::R44 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
+| R45 | `apps/web/tests/ui-queue-navigation.spec.ts::R45 (#25): el detalle abierto desde Histórico sigue en Histórico` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
+| R46 | `apps/web/tests/ui-queue-navigation.spec.ts::R46 (#25): los filtros con el detalle abierto no cambian de ruta ni cierran el detalle` y `apps/web/src/lib/queue-url.test.ts::R46 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
+| R47 | `apps/web/tests/ui-queue-navigation.spec.ts::R47 (#25): «Volver al listado» vuelve a la sección, la consulta y la página` y `apps/web/src/lib/queue-url.test.ts::R47 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
+| R8 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R8 (#25): una sola navegación «Vistas» por rol, con iconos, vista activa y destinos` y `ui-queue-navigation.spec.ts::R45 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
+| R10 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R10 (#25): cabecera de sección con un solo h1 y las herramientas en orden` y `ui-queue-navigation.spec.ts::R45 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
+| R20 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): la cola en tabla a 1440 px, alineada con sus encabezados, con sus datos y una parada por fila`, `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia) y a 1440 px con selección`, `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): la antigüedad y los demás datos de la tabla se leen enteros desde 46rem, con letra de 16 y de 20 px y edades de horas` y `ui-queue-navigation.spec.ts::R44 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R21 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
 | R25 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
 | R35 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |

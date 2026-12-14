@@ -515,45 +515,45 @@ tags: [harness, spec]
 
 ### R44 — abrir una incidencia conserva la consulta y la sección
 
-- [ ] (1) Escribir `R44 (#25): abrir una incidencia conserva la consulta y la sección`, según la verificación de R44:
+- [x] (1) Escribir `R44 (#25): abrir una incidencia conserva la consulta y la sección`, según la verificación de R44:
   - el clic y el `href` desde Histórico con filtros;
   - J desde `/?view=critical`;
   - el clic y J desde `/`, con la URL exacta.
 
   Rojo: el clic y J/K navegan a `/incidents/:id` sin consulta.
-- [ ] (2) `incidentPath()` (o `lib/queue-url.ts` con unitarios), usado por:
+- [x] (2) `incidentPath()` (o `lib/queue-url.ts` con unitarios), usado por:
   - el `href` y el clic de la fila;
   - J/K;
   - la selección automática y la píldora.
-- [ ] (3) Refactor con los tests en verde. Siguen igual `console-triage-fixes`, `prototype-extras-console`, `ui-console`, `audible-alerts` y `R20 (#25)`.
+- [x] (3) Refactor con los tests en verde. Siguen igual `console-triage-fixes`, `prototype-extras-console`, `ui-console`, `audible-alerts` y `R20 (#25)`.
 
 ### R45 — el detalle conoce su sección
 
-- [ ] (1) Escribir `R45 (#25): el detalle abierto desde Histórico sigue en Histórico`, a 1440 px:
+- [x] (1) Escribir `R45 (#25): el detalle abierto desde Histórico sigue en Histórico`, a 1440 px:
   - el `h1`, el `aria-current` de «Vistas» y las herramientas de Histórico junto al detalle;
   - `/incidents/:id` directo y con `section=otra`, en Monitoreo;
   - a 390 px, sin cambios en Guardia.
 
   Rojo: `history={false}` fijo en el detalle.
-- [ ] (2) `queueSection()` en `App.svelte`, usada por `history`, `sectionTitle()` y el `aria-current` de «Monitoreo» e «Histórico». `parseSearch()` ignora `section`.
-- [ ] (3) Refactor con los tests en verde. `R8 (#25)` y `R10 (#25)` siguen igual.
+- [x] (2) `queueSection()` en `App.svelte`, usada por `history`, `sectionTitle()` y el `aria-current` de «Monitoreo» e «Histórico». `parseSearch()` ignora `section`.
+- [x] (3) Refactor con los tests en verde. `R8 (#25)` y `R10 (#25)` siguen igual.
 
 ### R46 — filtros con el detalle abierto
 
-- [ ] (1) Escribir `R46 (#25): los filtros con el detalle abierto no cambian de ruta ni cierran el detalle`, según la verificación de R46:
+- [x] (1) Escribir `R46 (#25): los filtros con el detalle abierto no cambian de ruta ni cierran el detalle`, según la verificación de R46:
   - «Todas», «Resueltas», la búsqueda con Enter, «Aplicar filtros» y «Limpiar»;
   - «Atrás»;
   - la incidencia fuera de la cola, con J y K.
 
   Rojo: «Todas» lleva a `/` y cierra el detalle.
-- [ ] (2) `currentPath()` devuelve `incidentPath(selectedId)` con una incidencia abierta, y `basePath()` usa la sección de la cola.
-- [ ] (3) Refactor con los tests en verde. `dashboard-filters.spec.ts` y `r7-list.spec.ts` siguen igual.
+- [x] (2) `currentPath()` devuelve `incidentPath(selectedId)` con una incidencia abierta, y `basePath()` usa la sección de la cola.
+- [x] (3) Refactor con los tests en verde. `dashboard-filters.spec.ts` y `r7-list.spec.ts` siguen igual.
 
 ### R47 — «Volver al listado»
 
-- [ ] (1) Escribir `R47 (#25): «Volver al listado» vuelve a la sección, la consulta y la página`, a 1024 px, según la verificación de R47. Rojo: va a `/`.
-- [ ] (2) `onBack` de `Detail` es `queuePath()` fuera de Guardia.
-- [ ] (3) Refactor con los tests en verde. `r12-keyboard.spec.ts` y `ui-responsive.spec.ts` siguen igual.
+- [x] (1) Escribir `R47 (#25): «Volver al listado» vuelve a la sección, la consulta y la página`, a 1024 px, según la verificación de R47. Rojo: va a `/`.
+- [x] (2) `onBack` de `Detail` es `queuePath()` fuera de Guardia.
+- [x] (3) Refactor con los tests en verde. `r12-keyboard.spec.ts` y `ui-responsive.spec.ts` siguen igual.
 
 ### R21, R25 y R32–R37 sobre la fase 4
 
