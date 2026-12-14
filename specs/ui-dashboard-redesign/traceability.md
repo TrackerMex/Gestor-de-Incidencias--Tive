@@ -57,16 +57,16 @@ y quedan cerradas en la fase 3. La aprobación humana de las capturas de cada fa
 
 ## Enmienda 1 (fase 4)
 
-Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta), pendiente de aprobación humana. El implementer las completa en la fase 4. Las filas «pendiente (fase 4)» no bloquean la revisión de la fase 3, y el reviewer no aprueba la fase 4 si alguna queda pendiente.
+Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta), aprobada el 2026-12-11. Las filas «pendiente (fase 4)» no bloquean la revisión de la fase 3, y el reviewer no aprueba la fase 4 si alguna queda pendiente.
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R38 | pendiente (fase 4) | pendiente (fase 4) |
-| R39 | pendiente (fase 4) | pendiente (fase 4) |
-| R40 | pendiente (fase 4) | pendiente (fase 4) |
-| R41 | pendiente (fase 4) | pendiente (fase 4) |
-| R42 | pendiente (fase 4) | pendiente (fase 4) |
-| R43 | pendiente (fase 4) | pendiente (fase 4) |
+| R38 | `apps/web/tests/ui-queue-pages.spec.ts::R38 (#25): «Anterior» y «Siguiente» muestran una página cada vez y solo piden la lista` y `apps/web/src/lib/queue-pages.test.ts::R38 (#25)` | `5ef6802` paginar la cola y conservar el detalle al navegar |
+| R39 | `apps/web/tests/ui-queue-pages.spec.ts::R39 (#25): «Página N» en la línea de criterio y foco en la primera fila de la página nueva` | `5ef6802` paginar la cola y conservar el detalle al navegar |
+| R40 | `apps/web/tests/ui-queue-pages.spec.ts::R40 (#25): pie de la cola a 360, 768, 1280 y 1440 px, con y sin detalle` | `5ef6802` paginar la cola y conservar el detalle al navegar |
+| R41 | `apps/web/tests/ui-queue-pages.spec.ts::R41 (#25): la página se conserva al abrir y cerrar el detalle, y vuelve a la 1 al cambiar de consulta` | `5ef6802` paginar la cola y conservar el detalle al navegar y `5fdfabe` conservar sección, detalle y consulta de la cola |
+| R42 | `apps/web/tests/ui-queue-pages.spec.ts::R42 (#25): las señales SSE, «Actualizar ahora» y «Reintentar» recargan la página actual` y `apps/web/src/lib/queue-pages.test.ts::R42 (#25)` | `5ef6802` paginar la cola y conservar el detalle al navegar |
+| R43 | `apps/web/tests/ui-queue-pages.spec.ts::R43 (#25): J y K cruzan el borde de la página` | `5ef6802` paginar la cola y conservar el detalle al navegar |
 | R44 | `apps/web/tests/ui-queue-navigation.spec.ts::R44 (#25): abrir una incidencia conserva la consulta y la sección` y `apps/web/src/lib/queue-url.test.ts::R44 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R45 | `apps/web/tests/ui-queue-navigation.spec.ts::R45 (#25): el detalle abierto desde Histórico sigue en Histórico` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R46 | `apps/web/tests/ui-queue-navigation.spec.ts::R46 (#25): los filtros con el detalle abierto no cambian de ruta ni cierran el detalle` y `apps/web/src/lib/queue-url.test.ts::R46 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
@@ -74,8 +74,8 @@ Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-f
 | R8 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R8 (#25): una sola navegación «Vistas» por rol, con iconos, vista activa y destinos` y `ui-queue-navigation.spec.ts::R45 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R10 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R10 (#25): cabecera de sección con un solo h1 y las herramientas en orden` y `ui-queue-navigation.spec.ts::R45 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R20 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): la cola en tabla a 1440 px, alineada con sus encabezados, con sus datos y una parada por fila`, `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia) y a 1440 px con selección`, `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): la antigüedad y los demás datos de la tabla se leen enteros desde 46rem, con letra de 16 y de 20 px y edades de horas` y `ui-queue-navigation.spec.ts::R44 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
-| R21 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R21 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R21 (#25): herramientas de la cola en la tarjeta, en orden, con la línea de criterio y «Siguiente» bajo las filas` | `c5b8668` exigir «Página 1 · 2 en lista» y `5ef6802` paginar la cola |
 | R25 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
-| R35 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R35 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics` y `ui-queue-pages.spec.ts::R38 (#25)` | `5fdfabe` rutas y `5ef6802` cursores sin cambios de API |
 | R36 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
 | R37 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |

@@ -432,7 +432,7 @@ tags: [harness, spec]
 
 ### R38 — la cola pagina
 
-- [ ] (1) Escribir `R38 (#25): «Anterior» y «Siguiente» muestran una página cada vez y solo piden la lista`, según la verificación de R38:
+- [x] (1) Escribir `R38 (#25): «Anterior» y «Siguiente» muestran una página cada vez y solo piden la lista`, según la verificación de R38:
   - estado de los botones en las páginas 1, 2 y 3;
   - `cursor`, filtros y `limit=25` de cada petición;
   - ninguna petición a `/api/dashboard/kpis` ni a `/api/analytics` al cambiar de página;
@@ -440,49 +440,49 @@ tags: [harness, spec]
   - sin navegación con una sola página.
 
   Rojo: hoy «Siguiente» añade filas (50 tras pulsarlo), no existe «Anterior» y cada página vuelve a pedir los KPIs y los conteos.
-- [ ] (2) Implementación mínima en `Console.svelte`:
+- [x] (2) Implementación mínima en `Console.svelte`:
   - la pila de cursores (o `lib/queue-pages.ts` con sus unitarios);
   - `load()` partido en la recarga completa y el cambio de página;
   - la bandera de carga con `aria-disabled`;
   - `nav` «Páginas de la cola».
 
   Se retira `more()`.
-- [ ] (3) Refactor con los tests en verde. `r7-list.spec.ts` sigue igual.
+- [x] (3) Refactor con los tests en verde. `r7-list.spec.ts` sigue igual.
 
 ### R39 — «Página N», anuncio y foco
 
-- [ ] (1) Escribir `R39 (#25): «Página N» en la línea de criterio y foco en la primera fila de la página nueva`:
+- [x] (1) Escribir `R39 (#25): «Página N» en la línea de criterio y foco en la primera fila de la página nueva`:
   - el texto de la línea en las páginas 1, 2 y 3, y con una sola página;
   - el foco y la caja de la primera fila tras «Siguiente» y tras «Anterior»;
   - el nombre de la navegación y que nada lleva `aria-current`.
 
   Rojo: la línea no dice la página y el foco se queda en el botón.
-- [ ] (2) Implementación mínima:
+- [x] (2) Implementación mínima:
   - el prefijo «Página N ·» en `p.active-criterion`;
   - foco y `scrollIntoView({ block: 'nearest' })` en la primera `a.q-row` tras el cambio, instantáneo con movimiento reducido.
-- [ ] (3) Refactor con los tests en verde. Cambiar `R21 (#25)` a `'Página 1 · 2 en lista'` (única línea) y anotarlo con su fila de [Tests que cambian (enmienda 1)](design.md#tests-que-cambian-enmienda-1).
+- [x] (3) Refactor con los tests en verde. Cambiar `R21 (#25)` a `'Página 1 · 2 en lista'` (única línea) y anotarlo con su fila de [Tests que cambian (enmienda 1)](design.md#tests-que-cambian-enmienda-1).
 
 ### R40 — presentación del pie
 
-- [ ] (1) Escribir `R40 (#25): pie de la cola a 360, 768, 1280 y 1440 px, con y sin detalle, en ambos temas`. Comprueba:
+- [x] (1) Escribir `R40 (#25): pie de la cola a 360, 768, 1280 y 1440 px, con y sin detalle, en ambos temas`. Comprueba:
   - el alto de 44 px, el borde `--outline` y el fondo transparente;
   - la opacidad 0,5 del botón deshabilitado;
   - «Siguiente» a 32 px o menos del borde derecho de la tarjeta;
   - que no se solapa con la línea de criterio y que no hay desbordes.
 
   Rojo: no hay navegación.
-- [ ] (2) Estilos de `.q-foot` y de la navegación: `margin-left: auto`, ajuste en dos líneas y chevrons de 16 px.
-- [ ] (3) Refactor con los tests en verde. Borrar la regla `.q-foot .btn` que queda sin uso.
+- [x] (2) Estilos de `.q-foot` y de la navegación: `margin-left: auto`, ajuste en dos líneas y chevrons de 16 px.
+- [x] (3) Refactor con los tests en verde. Borrar la regla `.q-foot .btn` que queda sin uso.
 
 ### R41 — la página se conserva con el detalle
 
-- [ ] (1) Escribir `R41 (#25): la página se conserva al abrir y cerrar el detalle, y vuelve a la 1 al cambiar de consulta`, según la verificación de R41, a 1440 y 1024 px.
+- [x] (1) Escribir `R41 (#25): la página se conserva al abrir y cerrar el detalle, y vuelve a la 1 al cambiar de consulta`, según la verificación de R41, a 1440 y 1024 px.
 
   Rojo: abrir una fila monta otra `Console` y la cola vuelve a la página 1.
-- [ ] (2) Implementación mínima:
+- [x] (2) Implementación mínima:
   - `App.svelte` monta una sola `Console` a más de 480 px para `/`, `/history` y `/incidents/:id`, dentro de `{#key queueSection()}`;
   - `Console.svelte` compara la consulta normalizada, sin `section`.
-- [ ] (3) Refactor con los tests en verde. Siguen igual:
+- [x] (3) Refactor con los tests en verde. Siguen igual:
   - `prototype-extras-console.spec.ts` (#19 R4 y R5) y `console-triage-fixes.spec.ts`;
   - `R19`, `R23` y `R35 (#25)`.
 
@@ -490,7 +490,7 @@ tags: [harness, spec]
 
 ### R42 — tiempo real en la página N
 
-- [ ] (1) Escribir `R42 (#25): las señales SSE, «Actualizar ahora» y «Reintentar» recargan la página actual`, según la verificación de R42:
+- [x] (1) Escribir `R42 (#25): las señales SSE, «Actualizar ahora» y «Reintentar» recargan la página actual`, según la verificación de R42:
   - señal y botón en la página 2;
   - error y «Reintentar»;
   - página 2 vacía;
@@ -498,20 +498,20 @@ tags: [harness, spec]
   - alta en la página 1 con la píldora en Monitoreo.
 
   Rojo: hoy cualquier recarga vuelve a las 25 primeras filas.
-- [ ] (2) La recarga completa usa el último cursor de la pila. Con la página vacía, quita el último cursor y repite. Con un `400`, vuelve a `[null]`.
-- [ ] (3) Refactor con los tests en verde. `r10-live.spec.ts` y `r11-states.spec.ts` siguen igual.
+- [x] (2) La recarga completa usa el último cursor de la pila. Con la página vacía, quita el último cursor y repite. Con un `400`, vuelve a `[null]`.
+- [x] (3) Refactor con los tests en verde. `r10-live.spec.ts` y `r11-states.spec.ts` siguen igual.
 
 ### R43 — J/K en el borde
 
-- [ ] (1) Escribir `R43 (#25): J y K cruzan el borde de la página`, a 1440 px, según la verificación de R43:
+- [x] (1) Escribir `R43 (#25): J y K cruzan el borde de la página`, a 1440 px, según la verificación de R43:
   - J en la última fila de la página 1;
   - K en la primera de la página 2;
   - los dos extremos;
   - tres J seguidas en el borde.
 
   Rojo: J vuelve a la primera fila de la misma lista.
-- [ ] (2) `onKeydown` pide la página siguiente o la anterior y, al llegar, navega a la primera o a la última fila. Sin `% ids.length`, y con la bandera de carga.
-- [ ] (3) Refactor con los tests en verde. `ui-console.spec.ts` (J/K) y `R23 (#25)` (J/K a 1280 × 720) siguen igual.
+- [x] (2) `onKeydown` pide la página siguiente o la anterior y, al llegar, navega a la primera o a la última fila. Sin `% ids.length`, y con la bandera de carga.
+- [x] (3) Refactor con los tests en verde. `ui-console.spec.ts` (J/K) y `R23 (#25)` (J/K a 1280 × 720) siguen igual.
 
 ### R44 — abrir una incidencia conserva la consulta y la sección
 
