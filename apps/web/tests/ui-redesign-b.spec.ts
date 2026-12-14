@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { startWeb } from './helpers/servers.ts';
-import { A01_ROW_NAME, fixture, id, rows, shots, verify as verifyState } from './helpers/visual/fixture.ts';
+import { A01_ROW_NAME, fixture, id, now, rows, shots, verify as verifyState } from './helpers/visual/fixture.ts';
 
 /**
  * Generador versionado de la parte B de la matriz de capturas (#25, R37).
@@ -90,6 +90,22 @@ async function settle(page: Page): Promise<void> {
   });
 }
 
+// Leaflet usa Date para fundir las teselas de ContextPanel durante 200 ms. Con el reloj fijo
+// quedan cargadas, pero transparentes. Avanzar solo el fundido conserva el segundo de la captura.
+async function detailMapReady(page: Page) {
+  const tiles = page.locator('.leaflet-container .leaflet-tile');
+  await expect(tiles.first()).toBeVisible();
+  await expect(page.locator('.leaflet-tile:not(.leaflet-tile-loaded)')).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(Date.parse(now) + 250));
+  await expect
+    .poll(() =>
+      tiles.evaluateAll(
+        (images) => images.length > 0 && images.every((image) => getComputedStyle(image).opacity === '1'),
+      ),
+    )
+    .toBe(true);
+}
+
 test.beforeAll(async ({}, worker) => {
   const port = firstPort + worker.parallelIndex;
   root = `http://127.0.0.1:${port}`;
@@ -130,8 +146,8 @@ for (const theme of themes) {
     await page.goto(`${root}/incidents/${id}`);
     await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
     await expect(page.locator('.uplot canvas').first()).toBeVisible();
-    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
     await settle(page);
+    await detailMapReady(page);
     await verify(page, `monitoreo-detalle-1280x720-${theme}`);
 
     for (const [width, height] of viewsSizes) {
@@ -157,8 +173,8 @@ for (const [width, height] of matrixSizes) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.locator('#detTitle')).toHaveText('Envío detenido');
       await expect(page.locator('.uplot canvas').first()).toBeVisible();
-      if (width > 480) await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
       await settle(page);
+      if (width > 480) await detailMapReady(page);
       await verify(page, `monitoreo-detalle-${width}x${height}-${theme}`);
 
       await page.goto(`${root}/history`);
@@ -273,7 +289,14 @@ for (const theme of themes) {
       const pages = await secondPage(page, '/');
       await expect(pages.getByRole('button', { name: 'Siguiente' })).toBeEnabled();
       await expect(page.locator('.q-head')).toBeVisible({ visible: width >= 1280 });
+      const chart = page.getByRole('region', { name: 'Incidencias por hora' });
+      await expect(chart.locator('[data-drawn-theme]')).toHaveAttribute('data-drawn-theme', theme);
+      await expect(chart.locator('canvas')).toBeVisible();
+      await expect(page.getByText('Cargando KPIs…')).toHaveCount(0);
       await verify(page, `monitoreo-pagina-2-${width}x${height}-${theme}`);
+      // La captura de página completa puede cambiar temporalmente el viewport. Si la cola se
+      // desmontó al pasar por el ancho de Guardia, la página 2 ya no está en pantalla.
+      await expect(page.locator('.q-foot [role="status"]')).toHaveText(/^Página 2 ·/);
     }
   });
 
@@ -289,8 +312,8 @@ for (const theme of themes) {
     await expect(row).toHaveAttribute('aria-current', 'page');
     await expect(pages.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
     await expect(page.locator('.uplot canvas').first()).toBeVisible();
-    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
     await settle(page);
+    await detailMapReady(page);
     await verify(page, `historico-detalle-pagina-2-1440x900-${theme}`);
 
     for (const [width, height] of phoneSizes) {
