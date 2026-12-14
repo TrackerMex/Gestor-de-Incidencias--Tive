@@ -9,10 +9,9 @@
 
 ### 2026-12-14 · Continuación de TIV-25
 
-Fase 4 iniciada en TIV-25-fase-4 desde b3f4016. El usuario aprobó la enmienda 2 para integrar la paleta de Tracker México GPS. PostgreSQL 18 local en Docker sin privilegios, Node 26 y pnpm 12 disponibles. El procesador carece de BMI2 para Oxfmt, se comprueba la ejecución bajo emulación.
+Fase 4 iniciada en TIV-25-fase-4 desde b3f4016. El usuario aprobó la enmienda 2 para integrar la paleta de Tracker México GPS. PostgreSQL 18 local en Docker sin privilegios, Node 26 y pnpm 12 disponibles. El procesador carece de BMI2 para Oxfmt, se verificó Oxfmt 0.82.0 bajo QEMU para usar el mismo binario.
 
 El usuario autoriza cerrar la fase 3 y completar el rediseño. Integrar fase 3 y enmienda 1, implementar R38–R47 y revisar la paleta de Tracker México GPS como enmienda a R1–R3.
-
 
 ```
 feature: ui-dashboard-redesign
@@ -21,9 +20,9 @@ inicio: 2026-12-09
 plan:
   - fase 1 (tokens y estructura): hecha. Reviewer aprobado en la segunda ronda (d2d8a2e), capturas aprobadas por el humano el 2026-12-10 (fb1688f), merge 337c698
   - fase 2 (Monitoreo, Histórico y detalle): hecha. Reviewer aprobado en la segunda ronda (1140506), capturas aprobadas por el humano el 2026-12-11 (8d9fadd), merge 6f076a9
-  - fase 3 (resto de pantallas y cierre transversal): implementer hecho en la sub-rama TIV-25-fase-3; reviewer aprobado en la tercera ronda (d7db767); falta que el humano apruebe las 89 capturas y el merge
-  - enmienda 1 (pedida por el humano el 2026-12-11): paginación de la cola de atención y aplicar filtros sin volver a /?view=…; redactada por spec_author (25604d4) y aprobada por el humano el 2026-12-11 con las recomendaciones (a) de E1-1 a E1-7 (90c96f3), ambos en la rama worktree-agent-a65b4227e2345443b, que se fusiona en TIV-25-ui-dashboard-redesign tras la fase 3
-  - fase 4 (enmienda 1, R38–R47): sub-rama TIV-25-fase-4 desde TIV-25-ui-dashboard-redesign con la fase 3 y la enmienda fusionadas; implementer, reviewer, capturas del humano, merge
+  - fase 3 aprobada (d7db767, conformidad del usuario c4b7e26) y fusionada en a14d2b7
+  - enmienda 1 aprobada el 2026-12-11 e integrada en b3f4016
+  - fase 4 en curso en TIV-25-fase-4. Paginación y filtros R38–R47, paleta R48–R50 aprobada en 742d4ce. Revisar las 164 capturas con el usuario
   - al cerrar: spec_author redacta el ajuste de la spec de #22 (pregunta 11)
   - cierre: merge de TIV-25-ui-dashboard-redesign en main con aprobación del humano
 estado: in_progress
@@ -34,7 +33,7 @@ reviewer: fases 1, 2 y 3 approved (progress/review_ui-dashboard-redesign-fase-{1
 aprobaciones: progress/impl_ui-dashboard-redesign.md
 ```
 
-### Nota del leader (2026-12-14): dónde quedamos
+### Antecedentes del 2026-12-14, antes de la aprobación de la fase 3
 
 - **Fase 3 de #25:** el reviewer la aprobó en la tercera ronda (`progress/review_ui-dashboard-redesign-fase-3.md`, d7db767). La segunda ronda rechazó H12 (el estado «· último evento hace N s» del muro se cortaba con letra de 20 px entre 1024–1127 y 1440–1599 px). El implementer lo corrigió (4b37ade, test R33), estabilizó la captura de los mapas (83cc4ea: `verify()` fija el tamaño de cada `.leaflet-container`, de 4/40 capturas a medias a 0/40) y regeneró `muro-390x844-dark` (8dea509). `./init.sh` en verde con 242 e2e.
 - **Esperando al humano:**

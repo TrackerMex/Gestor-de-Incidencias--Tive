@@ -6,7 +6,8 @@
 > - `requirements.md` y `design.md`: tokens de color y de tipo (Inter y IBM Plex Mono), radios, catálogo de controles,
 >   escala del Modo muro y presentación de cada pantalla;
 > - `reference/referencia-humano.png` y `reference/dashboard-design.dc.html`, la referencia visual de Monitoreo;
-> - la matriz de 152 capturas de `apps/web/tests/screenshots/ui-redesign/`, que muestra cada pantalla en los dos temas.
+> - la paleta de [Tracker México GPS](https://www.trackermex.com/) adaptada a dos temas según [R48–R50](../../specs/ui-dashboard-redesign/requirements.md#enmienda-2--paleta-tracker-méxico-gps-2026-12-14), con morado `#4d2d6c` y verde `#80be48` para la marca y colores propios para las alertas,
+> - la matriz de 164 capturas de `apps/web/tests/screenshots/ui-redesign/`, que muestra cada pantalla en los dos temas.
 >
 > **Esta maqueta queda como referencia histórica.** Documenta el diseño de #11–#20 y las decisiones de producto de
 > 2026-12-07, que siguen valiendo. Sus tokens visuales (paleta, IBM Plex Sans, radios de 6/8/4 px, KPIs de 26 px en

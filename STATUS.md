@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-14
 **Features completadas**: 22/27 (`feature_list.json`)
-**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) aprobada por el reviewer en la tercera ronda (d7db767), a la espera de que el humano apruebe sus 89 capturas; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) aprobada el 2026-12-11, se implementa como fase 4 tras la fase 3) · **spec_ready**: 3 (#27 `elevenlabs-unit-voice`: spec aprobada el 2026-12-11 con las once recomendaciones, voz Carlos Garza y Flash v2.5; se implementa al cerrar #25 · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 aprobada e integrada el 2026-12-14. Fase 4 en curso, con las enmiendas 1 y 2 aprobadas) · **spec_ready**: 3 (#27 `elevenlabs-unit-voice`: spec aprobada el 2026-12-11 con las once recomendaciones, voz Carlos Garza y Flash v2.5; se implementa al cerrar #25 · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -154,11 +154,15 @@ por tipo de alerta, editable solo por el admin y visible en la cola, el detalle 
 recupera por la API lo que el webhook no entregó, sin duplicar, con un candado exclusivo y la vista de Administración. #10 `alert-status-sync` terminada:
 Atender y Resolver se sincronizan con Tive mediante un outbox con reintentos; resolución guiada; observaciones solo locales. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
-#5 `tive-api-client`. El resto de features están en `pending`.
+#5 `tive-api-client`. El recuento vigente figura al inicio de este documento.
+
+#25 está en fase 4. La referencia visual incluye la navegación por páginas, el detalle con filtros y la identidad de Tracker México GPS. El cierre requiere revisión técnica y aprobación de la matriz en ambos temas.
 
 ---
 
 ## Última sesión
+
+**2026-12-14** — Tras revisar la vista previa, el usuario autorizó continuar. Se integraron la fase 3 y la enmienda 1 en la rama del rediseño. El usuario aprobó la enmienda 2 con los colores de Tracker México GPS. La fase 4 se verifica en `TIV-25-fase-4`.
 
 **2026-12-14** — #25 fase 3 aprobada por el reviewer en la tercera ronda (d7db767): el estado del
 webhook en el muro ya no se corta con letra de 18 o 20 px (H12, test R33), las capturas de los mapas
