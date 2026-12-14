@@ -1664,7 +1664,7 @@ test('R21 (#25): herramientas de la cola en la tarjeta, en orden, con la línea 
   // Las filas, después; bajo ellas, la línea de criterio a la izquierda y «Siguiente» a la derecha.
   expect(firstRow.y).toBeGreaterThanOrEqual(search.y + search.height);
   expect(criterion.y).toBeGreaterThanOrEqual(lastRow.y + lastRow.height);
-  await expect(list.getByRole('status')).toHaveText('2 en lista');
+  await expect(list.getByRole('status')).toHaveText('Página 1 · 2 en lista');
   expect(Math.abs(middle(criterion) - middle(next))).toBeLessThanOrEqual(12);
   expect(next.x).toBeGreaterThan(criterion.x + criterion.width);
   expect(card.x + card.width - (next.x + next.width)).toBeLessThanOrEqual(32);
