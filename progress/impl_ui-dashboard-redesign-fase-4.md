@@ -49,3 +49,17 @@ Ejecutar `./init.sh` independientemente sobre la entrega, incluido el generador 
 - Antes de corregir el componente fallaron los seis casos nuevos `R25 R41 R43 (#25)` de `apps/web/tests/ui-queue-pages.spec.ts`. Retienen el GET de paginación y comprueban J seguido de Histórico, Analítica, Atrás o clic de fila, K seguido de clic y «Siguiente» seguido de clic con foco. Verifican el destino, la página confirmada al permanecer en la cola y, con botón, el foco de la fila elegida.
 - La limpieza del efecto de la selección descarta la paginación en curso cuando cambia la incidencia o se desmonta la consola. Se comprueba la vigencia del salto antes de navegar y después de esperar al DOM para mover el foco. La recarga completa mantiene su ciclo independiente. No cambian el marcado, los estilos, el contrato HTTP ni los módulos de rutas.
 - Con la corrección, la sonda de revisión sobre el build nuevo mantuvo los cinco destinos y pasaron los 17 e2e dirigidos de rutas y paginación, incluidos los seis casos nuevos.
+
+### Verificación posterior a H1
+
+1. En el primer intento, `r11-states.spec.ts` encontró el puerto 57214 ocupado por una conexión cliente en `TIME-WAIT` con destino 57255. Los cinco casos pasaron en una red local aislada con esos puertos reservados para los servidores de pruebas.
+2. En el segundo intento pasaron los 269 e2e. El test de webhook local rechazó el nombre de host de la puerta de enlace del espacio de red, pese a que Postgres seguía en el mismo equipo. Se verificó con éxito el reenvío TCP en 127.0.0.1:5432 al Postgres local de Docker, manteniendo la URL del proyecto y la comprobación de localidad.
+3. Se ejecutó de nuevo `./init.sh` con esa red aislada, sin alterar configuración ni tests para resolver los problemas de entorno. Superó las 1111 pruebas en 796 s. API 479 unitarios y 204 de integración, web 101 unitarios y 269 e2e, raíz 54 unitarios y 4 de integración.
+
+4. El build de Vite, lint y typecheck también pasaron. Svelte informó cero errores y cero advertencias. La ejecución completa del implementer sobre la corrección `66b8ed9` terminó con `ExecMainStatus=0`.
+
+### Evidencias de imagen
+
+La comprobación de las regeneraciones incluyó dimensiones y zonas de píxeles distintos, con inspección visual de gráfica, mapa y consola con sesión. Las variaciones menores de renderizado, por ejemplo en los textos de ejes de las gráficas, no justificaron sustituir las 164 capturas aprobadas de `84ceeef`. La matriz se conserva sin diferencias frente a ese commit.
+
+En los PNG auxiliares, fuera de la matriz, `3e26bb0` conserva la sesión clara con KPI, cola, detalle y mapa cargados. La sesión oscura de `84ceeef` ya mostraba todos los datos. La prueba de las capturas auxiliares puede escribir un estado de carga intermedio porque vuelve a leer la vista al hacer la captura. Tras las comprobaciones se conservan ambas vistas completas.
