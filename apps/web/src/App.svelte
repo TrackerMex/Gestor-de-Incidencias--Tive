@@ -399,12 +399,12 @@
     {#if session.loginOpen}
       <dialog
         aria-labelledby="session-dialog-title"
-        class="session-dialog panel"
+        class="session-dialog dialog-card"
         use:showSessionDialog
         oncancel={cancelSessionDialog}
       >
         <form onsubmit={submitLogin}>
-          <h2 id="session-dialog-title">Iniciar sesión</h2>
+          <h2 id="session-dialog-title" class="dialog-title">Iniciar sesión</h2>
           <p>Para atender y resolver incidencias, consultar Tive en vivo y exportar.</p>
           {#if session.expired}<p role="status">Tu sesión expiró. Vuelve a iniciar sesión para continuar.</p>{/if}
           <!-- svelte-ignore a11y_autofocus (Foco inicial al abrir el diálogo de sesión) -->

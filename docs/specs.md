@@ -86,10 +86,11 @@ de la aplicación use uno de ellos en particular.
 2. Copia specs/_template/ → specs/<feature-name>/
 3. Escribe requirements.md: requisitos R1..Rn en notación EARS,
    concretos y verificables (no vagos)
-4. Cambia status de la feature a "spec_ready" en feature_list.json
+4. Deja la feature en "pending" y la spec en `status: draft`
 5. PARA — espera aprobación humana (marca la casilla en requirements.md y
    registra la fecha en formato `YYYY-MM-DD`)
-6. Solo tras la aprobación, el leader puede lanzar implementer
+6. Tras la aprobación, el leader pone `status: approved` y pasa la feature a
+   "spec_ready" en un solo commit; solo entonces puede lanzar implementer
 ```
 
 ## Notación EARS (Easy Approach to Requirements Syntax)

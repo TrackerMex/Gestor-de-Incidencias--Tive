@@ -103,7 +103,7 @@
       {#if page.items.length === 0}
         <p>Sin resultados</p>
       {:else}
-        <div class="panel adaptive-data">
+        <div class="adaptive-data audit-table">
           <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
           <table class="adaptive-table" role="table">
             <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
@@ -156,10 +156,16 @@
 {/if}
 
 <style>
+  /* Una sola columna que nunca crece por su contenido: a 320 px con letra de 20 px, el correo y el UUID más largos
+     se parten dentro de la tarjeta en vez de ensancharla y quedar recortados (H2 de la revisión de la fase 3). */
   .audit-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-width: 0;
+  }
+  .audit-table .cell-value {
+    overflow-wrap: anywhere;
   }
   h2 {
     margin: 0;
@@ -184,5 +190,22 @@
   }
   td:last-child {
     color: var(--muted);
+  }
+  /* A sangre en la tarjeta de Administración (R27): `--bleed` es su relleno horizontal. */
+  .audit-table {
+    margin-inline: calc(-1 * var(--bleed, 0px));
+  }
+  @container (width > 37rem) {
+    .audit-table :is(th, td):first-child {
+      padding-inline-start: var(--bleed, 12px);
+    }
+    .audit-table :is(th, td):last-child {
+      padding-inline-end: var(--bleed, 12px);
+    }
+  }
+  @container (max-width: 37rem) {
+    .audit-table tr {
+      padding-inline: 8px;
+    }
   }
 </style>

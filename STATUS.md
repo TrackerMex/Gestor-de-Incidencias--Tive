@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
-**Última actualización**: 2026-12-09
-**Features completadas**: 22/25 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) en implementación; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) en redacción) · **spec_ready**: 2 (#22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Última actualización**: 2026-12-14
+**Features completadas**: 22/27 (`feature_list.json`)
+**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) aprobada por el reviewer en la tercera ronda (d7db767), a la espera de que el humano apruebe sus 89 capturas; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) aprobada el 2026-12-11, se implementa como fase 4 tras la fase 3) · **spec_ready**: 3 (#27 `elevenlabs-unit-voice`: spec aprobada el 2026-12-11 con las once recomendaciones, voz Carlos Garza y Flash v2.5; se implementa al cerrar #25 · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -88,6 +88,8 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 23 | `alias-and-format` | TIV-23 | P2 | ✅ done | Alias `@/` en web y API (con hook de resolución para Node) y formateo con Oxfmt en el estilo actual, con check en `init.sh` |
 | 24 | `tive-location-mapping` | TIV-24 | P1 | done | La ubicación no carga: corrige la traducción de la ubicación anidada de la API REST de Tive (lecturas y «Consultar en Tive») y recupera las lecturas guardadas sin ubicación |
 | 25 | `ui-dashboard-redesign` | TIV-25 | P1 | in_progress | Rediseño de toda la app con la estructura del dashboard de referencia: barra lateral, tarjetas de KPIs, gráfica y tabla; grafito con colores de severidad, tema oscuro y claro |
+| 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
+| 27 | `elevenlabs-unit-voice` | TIV-27 | P2 | spec_ready | Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad (DeviceName de Tive), severidad y tipo; si ElevenLabs falla, la voz del navegador |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -158,12 +160,16 @@ revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `
 
 ## Última sesión
 
-**2026-12-07** — Se revisó la documentación del webhook y la API de Tive, se definió el stack y la
-estrategia (webhook + API con conciliación), se instaló el entorno local (gh, Node 26, pnpm 12, uv,
-graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
-al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
-agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #20 `ui-redesign` cerrada (2026-12-08), capturas aprobadas por el humano. Solo queda #4 fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales; webhook solo en Omnisource), que espera VPS, DNS y permisos. Falta el push cuando el humano lo autorice.
+**2026-12-14** — #25 fase 3 aprobada por el reviewer en la tercera ronda (d7db767): el estado del
+webhook en el muro ya no se corta con letra de 18 o 20 px (H12, test R33), las capturas de los mapas
+salen enteras (`verify()` fija el tamaño del mapa durante la captura) y `./init.sh` pasa en verde con
+242 e2e. A petición del humano, y tras recibir permiso de escritura en `TrackerMex`, se subieron a
+GitHub `main` (57 commits, con #21, #23 y #24 cerradas) y las ramas de #25:
+`TIV-25-ui-dashboard-redesign`, `TIV-25-fase-3` y la enmienda 1 como `TIV-25-enmienda-1`.
+**Sigue**: el humano aprueba las 89 capturas de la fase 3 y decide si el hueco del muro a 360 px se
+queda o se corrige en la fase 4; después, merge de la fase 3, fusión de la enmienda 1 y fase 4
+(paginación de la cola y filtros sin cambio de ruta). Por decidir: #26 antes que #22 (recomendado) y
+la observación O1 dentro de #26. #4 fase 2 sigue esperando VPS, DNS y permisos.
 
 ---
 

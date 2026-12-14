@@ -6,7 +6,7 @@
   import { extensionPanel } from '@/lib/extension-panel.svelte.ts';
   import { attentionLabel, loadLocations, type AlertLocation } from '@/lib/room-data.ts';
   import { SEVERITY_LABELS, severityLabel, type IncidentSummary } from '@/lib/types.ts';
-  import { themeColor } from '@/lib/theme-colors.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
 
   let {
     incidents,
@@ -34,9 +34,14 @@
     if (sev === 'ordinaria') return { color: themeColor('--ord'), radius: 6 };
     return { color: themeColor('--muted'), radius: 5 };
   };
+  /** Cambia con `data-theme`: los pines se repintan con los tokens del tema nuevo, sin recargar ni reencuadrar (R29). */
+  let themeTick = $state(0);
 
   onMount(() => {
     let mounted = true;
+    const stopTheme = onThemeChange(() => {
+      themeTick += 1;
+    });
     void import('leaflet')
       .then((library) => {
         if (mounted) leaflet = library;
@@ -46,6 +51,7 @@
       });
     return () => {
       mounted = false;
+      stopTheme();
       locations.dispose();
     };
   });
@@ -99,23 +105,32 @@
     };
   });
 
+  /** Pines pintados con su severidad, para que el tema los repinte en su sitio (ver el efecto siguiente). */
+  let painted: Array<{ marker: Leaflet.CircleMarker; severity: string | null }> = [];
+
   $effect(() => {
     const L = leaflet;
     const instance = map;
     const group = markers;
     if (L === undefined || instance === undefined || group === undefined) return;
     group.clearLayers();
+    painted = [];
+    // R29: relleno opaco del color de severidad y contorno opaco de 2 px en --pin-halo, que lo separa de la
+    // tesela y de otros pines en los dos temas.
+    const halo = themeColor('--pin-halo');
     for (const { incident, location } of visible) {
       if (location === null) continue;
       const { color, radius } = pinFor(incident.severity);
       const marker = L.circleMarker([location.latitude, location.longitude], {
         radius,
-        color,
+        color: halo,
+        opacity: 1,
         fillColor: color,
-        fillOpacity: 0.8,
+        fillOpacity: 1,
         weight: 2,
         interactive: !room,
       }).addTo(group);
+      painted.push({ marker, severity: incident.severity });
       const label = `${severityLabel(incident.severity) ?? 'Severidad no disponible'} · ${incident.deviceId}`;
       marker.getElement()?.setAttribute('aria-hidden', 'true');
       if (!room) {
@@ -126,6 +141,14 @@
     }
     const bounds = group.getBounds();
     if (bounds.isValid()) instance.fitBounds(bounds, { padding: [26, 26], maxZoom: 13, animate: false });
+  });
+
+  // El tema solo cambia colores: repinta cada pin con `setStyle`, sin vaciar la capa ni llamar a `fitBounds`, así
+  // que el zoom y el encuadre del usuario se conservan (H5 de la revisión de la fase 3). Las señales sí reencuadran.
+  $effect(() => {
+    void themeTick;
+    const halo = themeColor('--pin-halo');
+    for (const { marker, severity } of painted) marker.setStyle({ color: halo, fillColor: pinFor(severity).color });
   });
 
   function follow(event: MouseEvent, href: string): void {
@@ -146,8 +169,14 @@
 
 <div class="open-map" class:room>
   <ul class="legend" aria-label="Leyenda de severidad">
-    {#each Object.entries(SEVERITY_LABELS) as [key, label]}
-      <li><span class="sev" data-severity={key}>{label}</span></li>
+    {#each Object.entries(SEVERITY_LABELS) as [key, label] (key)}
+      <!-- En el muro, la leyenda muestra el pin que explica (relleno y contorno de R29) con texto de sala (R28). -->
+      <li>
+        {#if room}<span class="legend-pin" data-severity={key} aria-hidden="true"></span>{label}{:else}<span
+            class="sev"
+            data-severity={key}>{label}</span
+          >{/if}
+      </li>
     {/each}
   </ul>
   <div class="map-frame">
@@ -246,6 +275,26 @@
     gap: 0.35rem;
     min-height: 24px;
   }
+  .room .legend {
+    color: var(--text);
+  }
+  .legend-pin {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--pin-halo);
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .legend-pin[data-severity='critica'] {
+    background: var(--crit);
+  }
+  .legend-pin[data-severity='relevante'] {
+    background: var(--rel);
+  }
+  .legend-pin[data-severity='ordinaria'] {
+    background: var(--ord);
+  }
   .locations {
     overflow-wrap: anywhere;
     min-width: 0;
@@ -269,9 +318,27 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* Escala de sala del muro desde 1440 px (R28): leyenda y ubicaciones de 20 px. */
+  @media (min-width: 1440px) {
+    .room :is(.legend, .locations) {
+      font: var(--type-wall-body) var(--font-ui);
+    }
+    .room .legend-pin {
+      width: 16px;
+      height: 16px;
+    }
+    .room .map-host {
+      min-height: 12rem;
+    }
+  }
+  /* Con movimiento reducido, las teselas aparecen sin el fundido de Leaflet, que fija la opacidad en el elemento,
+     en Guardia · Mapa y en el muro (R6). */
   @media (prefers-reduced-motion: reduce) {
     .map-host {
       scroll-behavior: auto;
+    }
+    .map-host :global(.leaflet-tile-loaded) {
+      opacity: 1 !important;
     }
   }
 </style>

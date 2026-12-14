@@ -884,9 +884,14 @@ main {
   text-align: start;
   overflow-wrap: anywhere;
 }
+/* Encabezado con el estilo de la cola (R20 de #25): banda de 44 px en --panel2, letra de 12 px en --muted. */
 .adaptive-table th {
+  height: 44px;
+  padding-block: 0;
+  vertical-align: middle;
+  background: var(--panel2);
   color: var(--muted);
-  font-weight: 500;
+  font: 500 var(--type-caption) var(--font-ui);
   border-bottom: 1px solid var(--line);
 }
 .adaptive-table td {
@@ -935,15 +940,29 @@ main {
   }
 }
 
+/* Diálogos como tarjeta modal (R31 de #25): el de sesión y el de cierre guiado comparten fondo, borde, radio,
+   título y fondo de pantalla; cada uno conserva su ancho. */
+.dialog-card {
+  box-sizing: border-box;
+  margin: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-shell);
+}
+.dialog-card::backdrop {
+  background: var(--backdrop);
+}
+.dialog-title {
+  margin: 0;
+  color: var(--text);
+  font: 600 var(--type-section) var(--font-ui);
+  overflow-wrap: anywhere;
+}
 .session-dialog {
   width: min(var(--shell-width), 27.5rem);
   max-height: calc(100dvh - 2 * var(--space-4));
-  margin: auto;
   padding: var(--space-4);
-  color: var(--text);
-}
-.session-dialog::backdrop {
-  background: var(--backdrop);
 }
 .session-dialog form,
 .session-dialog label {
@@ -976,11 +995,11 @@ main {
 }
 
 /* Objetivos de 44 px en todos los anchos (#25 R6). */
-:is(.an-controls, .admin-main, .admin-header) :is(button, input, select) {
+:is(.admin-main, .admin-header) :is(button, input, select) {
   min-height: var(--touch-target);
 }
 
-:is(.an-controls, .admin-main, .login-page, .session-dialog) :is(input, select, textarea) {
+:is(.admin-main, .login-page, .session-dialog) :is(input, select, textarea) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line2);
   border-radius: var(--radius-control);
@@ -991,16 +1010,17 @@ main {
 :is(.login-page, .session-dialog) input[aria-invalid='true'] {
   border-color: var(--invalid-border, var(--crit));
 }
-:is(.an-controls, .admin-main, .login-page, .session-dialog) button:where(:not(.btn, .btn-icon, .segmented > *)) {
+:is(.admin-main, .login-page, .session-dialog) button:where(:not(.btn, .btn-icon, .segmented > *)) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line2);
   border-radius: var(--radius-control);
 }
-:is(.an-controls, .admin-main, .login-page, .session-dialog) button:is(:disabled, [aria-disabled='true']) {
-  opacity: 0.65;
+/* Deshabilitado a 0,5, como el catálogo (R16): esta regla pesa más que la de `.btn` y alcanza también a los botones
+   sin clase de Administración, el acceso y el diálogo de sesión (H6 de la revisión de la fase 3). */
+:is(.admin-main, .login-page, .session-dialog) button:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.5;
 }
-:is(.an-controls, .admin-main, .session-dialog)
-  :is(button[type='submit'], .primary-action):not(:disabled, [aria-disabled='true']) {
+:is(.admin-main, .session-dialog) :is(button[type='submit'], .primary-action):not(:disabled, [aria-disabled='true']) {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);

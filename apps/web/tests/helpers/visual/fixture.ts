@@ -306,10 +306,33 @@ export async function verify(page: Page, file: string, options: { disableRules?:
     file,
   ).toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
-    path: path.join(shots, `${file}.png`),
-    fullPage: true,
-    animations: 'disabled',
-    caret: 'hide',
+  // La captura de página completa deja la ventana en 1 × 1 px un instante. El mapa encoge y vuelve, y su
+  // ResizeObserver (sin `pan`) y el `resize` de ventana de Leaflet (con `pan`) compiten: a veces la captura salía
+  // con el mapa desplazado, una banda gris y sin pin. Mientras dura la captura, cada mapa conserva su tamaño, así
+  // que ninguno de los dos ve un cambio. Fuera de la captura el estilo vuelve a ser el de antes.
+  await page.evaluate(() => {
+    for (const map of document.querySelectorAll<HTMLElement>('.leaflet-container')) {
+      const { width, height } = getComputedStyle(map);
+      map.dataset.heldStyle = map.getAttribute('style') ?? '';
+      map.style.width = width;
+      map.style.height = height;
+    }
   });
+  try {
+    await page.screenshot({
+      path: path.join(shots, `${file}.png`),
+      fullPage: true,
+      animations: 'disabled',
+      caret: 'hide',
+    });
+  } finally {
+    await page.evaluate(() => {
+      for (const map of document.querySelectorAll<HTMLElement>('.leaflet-container[data-held-style]')) {
+        const style = map.dataset.heldStyle ?? '';
+        if (style === '') map.removeAttribute('style');
+        else map.setAttribute('style', style);
+        delete map.dataset.heldStyle;
+      }
+    });
+  }
 }

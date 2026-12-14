@@ -195,7 +195,7 @@
         <p role="status"
           >{items.state.value === null ? 'No se pudieron cargar las alertas' : 'Alertas desactualizadas'}</p
         >
-        <button type="button" onclick={() => refresh(href)}>Reintentar</button>
+        <button type="button" class="btn" onclick={() => refresh(href)}>Reintentar</button>
       {/if}
       {#if items.state.value?.length === 0}<p>Sin incidencias abiertas</p>{/if}
       <ul class="cards">
@@ -225,14 +225,14 @@
               {#if actor !== null && canAttend(actor.role, item.status)}
                 <button
                   type="button"
-                  class="attend"
+                  class="btn btn-primary"
                   disabled={pending[item.id] === actor.id}
                   onclick={() => void attend(item)}
                 >
                   {pending[item.id] === actor.id ? 'Atendiendo…' : 'Atender'}
                 </button>
               {/if}
-              <a href={detailHref} onclick={(event) => follow(event, detailHref)}
+              <a class="btn" href={detailHref} onclick={(event) => follow(event, detailHref)}
                 >Ver detalle<span class="sr-only"> de {item.alertId ?? item.id}</span></a
               >
             </div>
@@ -243,7 +243,7 @@
       <h2>Mapa</h2>
       {#if items.state.error}
         <p role="status">{items.state.value === null ? 'No se pudo cargar el mapa' : 'Mapa desactualizado'}</p>
-        <button type="button" onclick={() => refresh(href)}>Reintentar</button>
+        <button type="button" class="btn" onclick={() => refresh(href)}>Reintentar</button>
       {/if}
       {#if items.state.value !== null}
         <div class="guard-map"><OpenAlertsMap incidents={items.state.value} {onNavigate} /></div>
@@ -257,7 +257,7 @@
       <p>Desde las 00:00 · Hora de México</p>
       {#if kpis.state.error}<p role="status"
           >{kpis.state.value === null ? 'No se pudo cargar el resumen del turno' : 'Resumen desactualizado'}</p
-        ><button type="button" onclick={() => refresh(href)}>Reintentar</button>{/if}
+        ><button type="button" class="btn" onclick={() => refresh(href)}>Reintentar</button>{/if}
       {#if kpis.state.value === null && !kpis.state.error}<p role="status">Cargando resumen…</p>{/if}
       {#if kpis.state.value !== null}
         <dl class="shift">
@@ -334,7 +334,7 @@
   }
   .warning,
   .unattended {
-    border-inline-start: 4px solid var(--crit, #d83242);
+    border-inline-start: 4px solid var(--crit);
   }
   .warning strong {
     font-size: 1.75rem;
@@ -408,9 +408,14 @@
     flex-wrap: wrap;
     gap: 0.5rem;
   }
-  .actions > *,
-  nav a,
-  button {
+  /* «Atender» y «Ver detalle» son los botones comunes de R16 (primario y secundario), de 44 px (R30). */
+  .actions > * {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: var(--space-3);
+    text-decoration: none;
+  }
+  nav a {
     box-sizing: border-box;
     min-inline-size: 44px;
     min-block-size: 44px;
@@ -418,38 +423,6 @@
     place-items: center;
     padding: 0.45rem 0.65rem;
     border-radius: var(--radius-control);
-  }
-  .actions > * {
-    flex: 1 1 0;
-  }
-  .actions > *,
-  button {
-    border: 1px solid var(--line2);
-    color: var(--text);
-    background: transparent;
-    font: inherit;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition:
-      background-color var(--motion-hover) ease-out,
-      border-color var(--motion-hover) ease-out;
-  }
-  .actions > *:hover,
-  button:hover {
-    background: var(--hover);
-  }
-  button.attend {
-    background: var(--accent);
-    color: var(--on-accent, white);
-    border-color: transparent;
-    font-weight: 600;
-  }
-  button.attend:hover {
-    opacity: 0.9;
-    background: var(--accent);
-  }
-  button:disabled {
-    opacity: 0.65;
   }
   nav {
     position: fixed;
@@ -495,8 +468,6 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .actions > *,
-    button,
     nav a {
       transition: none;
     }

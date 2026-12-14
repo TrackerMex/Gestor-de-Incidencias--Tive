@@ -369,6 +369,7 @@ A 1920 × 1080:
 
 - Se mantiene `grid-template-rows: auto auto minmax(…, 1fr) auto` para que el documento no se desplace. La lista de críticas conserva su desplazamiento interno (A-21 fuera de alcance; riesgo RD11).
 - Por debajo de 1440 px, el muro usa la escala de escritorio.
+- *Nota del leader (2026-12-11, no normativa):* las cinco cifras comparten tamaño, el del grupo de longitud de la más larga (`figureLength`, N2 de la fase 1). Con 9 caracteres o más en «Más antigua sin atender» (1000 h o más sin atender, por ejemplo `123456:06`), a 1920 px las cinco bajan a 48 px, por debajo del mínimo de 56 px de la tabla. Manda R33 (sin recortes). Es un caso extremo, aceptado en la revisión de la fase 3 (H10).
 
 ## Accesibilidad y responsive (R32–R34)
 

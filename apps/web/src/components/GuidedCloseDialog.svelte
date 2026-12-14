@@ -177,6 +177,7 @@
 {#if actor !== null}
   <dialog
     bind:this={dialog}
+    class="dialog-card"
     aria-labelledby={`${id}-title`}
     onkeydown={keepTabInside}
     oncancel={(event) => {
@@ -186,7 +187,7 @@
   >
     <form novalidate onsubmit={submit}>
       <header>
-        <h2 id={`${id}-title`} bind:this={title} tabindex="-1">Resolver incidencia</h2>
+        <h2 id={`${id}-title`} class="dialog-title" bind:this={title} tabindex="-1">Resolver incidencia</h2>
         <p class="mono">
           {incident.alertId ?? incident.id} · {incident.alertType ?? 'Tipo no disponible'} · {incident.deviceId}
           · <time datetime={incident.openedAt}>{formatMxDateTime(incident.openedAt)}</time> · Hora de México
@@ -260,8 +261,8 @@
       <footer>
         <p>Al confirmar se guarda la resolución local. La sincronización con Tive se muestra por separado.</p>
         <div class="controls">
-          <button type="button" onclick={dismiss}>Cancelar</button>
-          <button type="submit" class="primary" disabled={busy || !allowed}
+          <button type="button" class="btn" onclick={dismiss}>Cancelar</button>
+          <button type="submit" class="btn btn-primary" disabled={busy || !allowed}
             >{busy ? 'Confirmando…' : 'Confirmar resolución'}</button
           >
         </div>
@@ -271,20 +272,12 @@
 {/if}
 
 <style>
+  /* Tarjeta modal y título comunes en app.css (R31 de #25); aquí solo su ancho y su relleno. */
   dialog {
-    margin: auto;
-    box-sizing: border-box;
     inline-size: min(48rem, calc(100% - 1rem));
     max-block-size: calc(100dvh - 1rem);
     overflow: auto;
-    background: var(--panel);
-    color: var(--text);
-    border: 1px solid var(--line2);
-    border-radius: var(--radius-shell);
     padding: 0;
-  }
-  dialog::backdrop {
-    background: var(--backdrop);
   }
   form {
     display: grid;
@@ -293,11 +286,7 @@
     min-width: 0;
   }
   h2 {
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: 1.5rem;
     margin: 0 0 0.35rem;
-    overflow-wrap: anywhere;
   }
   p,
   legend {
@@ -416,34 +405,6 @@
     flex-wrap: wrap;
     margin-inline-start: auto;
   }
-  button {
-    border: 1px solid var(--line2);
-    padding: 0.45rem 0.7rem;
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-    transition:
-      background-color var(--motion-hover) ease-out,
-      border-color var(--motion-hover) ease-out;
-  }
-  button:hover {
-    background: var(--hover);
-  }
-  button.primary {
-    background: var(--accent);
-    color: var(--on-accent, white);
-    border-color: transparent;
-  }
-  button.primary:hover {
-    opacity: 0.9;
-  }
-  button:disabled {
-    opacity: 0.65;
-  }
   @media (max-width: 480px) {
     .options {
       grid-template-columns: minmax(0, 1fr);
@@ -451,8 +412,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .options label,
-    textarea,
-    button {
+    textarea {
       transition: none;
     }
   }

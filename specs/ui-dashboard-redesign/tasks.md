@@ -314,7 +314,7 @@ tags: [harness, spec]
 
 ### R26 — Analítica
 
-- [ ] (1) Escribir `R26 (#25)`:
+- [x] (1) Escribir `R26 (#25)`:
   - orden de las tarjetas;
   - siete KPIs en 4 + 3 a 1024 y 1440 px;
   - `HourlyChart` y su tabla;
@@ -322,94 +322,94 @@ tags: [harness, spec]
   - Top 10 y Reincidentes con filas etiquetadas por debajo de 37rem.
 
   Rojo: hoy los KPIs van en otra rejilla.
-- [ ] (2) Tarjetas y rejilla en `Analytics.svelte`.
-- [ ] (3) Refactor con los tests en verde. `analytics`, `analytics-a11y` y el paso de Analítica de `ui-redesign-a` siguen igual.
+- [x] (2) Tarjetas y rejilla en `Analytics.svelte`.
+- [x] (3) Refactor con los tests en verde. `analytics`, `analytics-a11y` y el paso de Analítica de `ui-redesign-a` siguen igual.
 
 ### R27 — Administración
 
-- [ ] (1) Escribir `R27 (#25)`:
+- [x] (1) Escribir `R27 (#25)`:
   - «Administración» como `h1` de la cabecera;
   - las secciones forman un grupo segmentado que se ajusta en varias líneas a 390 px, sin desbordes, con `href` y `aria-current`;
   - contenido en tarjetas;
   - «Volver al listado» de 44 px.
 
   Rojo: hoy la navegación de secciones es otra.
-- [ ] (2) `Admin.svelte` con el catálogo de controles y tarjetas.
-- [ ] (3) Refactor con los tests en verde. `admin-catalog`, `reconciliation`, `audit-tive-live`, `ui-paginas` y `ui-redesign-a` siguen igual.
+- [x] (2) `Admin.svelte` con el catálogo de controles y tarjetas.
+- [x] (3) Refactor con los tests en verde. `admin-catalog`, `reconciliation`, `audit-tive-live`, `ui-paginas` y `ui-redesign-a` siguen igual.
 
 ### R28 — Modo muro
 
-- [ ] (1) Escribir `R28 (#25)` a 1920 × 1080 con los mínimos de [Escala del Modo muro](design.md#escala-del-modo-muro): cinco KPIs en una fila y `scrollHeight` ≤ 1080. Rojo: hoy la cifra mide 40 px y la lista 13–16 px.
-- [ ] (2) Tokens `--type-wall-*` y la rejilla de `Wall.svelte` a ≥ 1440 px.
-- [ ] (3) Refactor con los tests en verde. `ui-extensions` y `ui-redesign-a` (muro y estabilidad) siguen igual. Anotar cuántas críticas caben a 1920 × 1080 (RD11).
+- [x] (1) Escribir `R28 (#25)` a 1920 × 1080 con los mínimos de [Escala del Modo muro](design.md#escala-del-modo-muro): cinco KPIs en una fila y `scrollHeight` ≤ 1080. Rojo: hoy la cifra mide 40 px y la lista 13–16 px.
+- [x] (2) Tokens `--type-wall-*` y la rejilla de `Wall.svelte` a ≥ 1440 px.
+- [x] (3) Refactor con los tests en verde. `ui-extensions` y `ui-redesign-a` (muro y estabilidad) siguen igual. Anotar cuántas críticas caben a 1920 × 1080 (RD11). Caben 4 enteras (105 px cada una en una lista de 40vh = 432 px, medido con 10 críticas); el resto se desplaza dentro de la lista.
 
 ### R29 — pines con contorno
 
-- [ ] (1) Escribir `R29 (#25)` en Modo muro y Guardia · Mapa, en ambos temas:
+- [x] (1) Escribir `R29 (#25)` en Modo muro y Guardia · Mapa, en ambos temas:
   - relleno y trazo computados de cada pin;
   - razones frente a `#dce5d8` y frente al contorno;
   - alternar el tema y volver a medir sin recargar.
 
   Rojo: 1,08–1,31 en oscuro (A-05).
-- [ ] (2) `--pin-halo` en `OpenAlertsMap.svelte` con `lib/theme-colors.ts` y estilo de los marcadores al cambiar `data-theme`.
-- [ ] (3) Refactor con los tests en verde. Reutilizar `tests/helpers/contrast.ts`.
+- [x] (2) `--pin-halo` en `OpenAlertsMap.svelte` con `lib/theme-colors.ts` y estilo de los marcadores al cambiar `data-theme`.
+- [x] (3) Refactor con los tests en verde. Reutilizar `tests/helpers/contrast.ts`.
 
 ### R30 — Guardia
 
-- [ ] (1) Escribir `R30 (#25)` a 390 px:
+- [x] (1) Escribir `R30 (#25)` a 390 px:
   - una sola barra fija inferior («Guardia móvil»);
   - «Atender» primario y «Ver detalle», ambos de 44 px;
   - la pestaña activa con `--selected`;
   - la etiqueta de severidad común.
 
   Rojo: hoy el aspecto de las tarjetas es otro.
-- [ ] (2) `GuardMobile.svelte` con tarjetas y el catálogo.
-- [ ] (3) Refactor con los tests en verde. `ui-extensions`, `r12-keyboard`, `dashboard-a11y` y `console-triage-fixes` (Guardia) siguen igual.
+- [x] (2) `GuardMobile.svelte` con tarjetas y el catálogo.
+- [x] (3) Refactor con los tests en verde. `ui-extensions`, `r12-keyboard`, `dashboard-a11y` y `console-triage-fixes` (Guardia) siguen igual.
 
 ### R31 — diálogos
 
-- [ ] (1) Escribir `R31 (#25)`:
+- [x] (1) Escribir `R31 (#25)`:
   - estilos computados del diálogo de sesión y del cierre guiado: fondo `--panel`, borde `--line`, radio 14 y título con el mismo `font`;
   - `::backdrop` con `--backdrop`.
 
   Rojo: dos fondos literales y títulos dispares (C-28).
-- [ ] (2) Estilos comunes de diálogo en `app.css`, aplicados en `App.svelte` y `GuidedCloseDialog.svelte`.
-- [ ] (3) Refactor con los tests en verde. Los e2e de ambos diálogos siguen igual.
+- [x] (2) Estilos comunes de diálogo en `app.css`, aplicados en `App.svelte` y `GuidedCloseDialog.svelte`.
+- [x] (3) Refactor con los tests en verde. Los e2e de ambos diálogos siguen igual.
 
 ## Transversal (cada fase; se cierra en la fase 3)
 
 ### R32 — accesibilidad
 
-- [ ] (1) Escribir `R32 (#25): orden de tabulación` a 1440 y 390 px, según [design](design.md#accesibilidad-y-responsive-r32r34). `verify()` exige axe sin `serious` ni `critical` y, como mucho, un `banner`, un `main` y un `h1`. Rojo: hoy hay dos `h1` y tres navegaciones.
-- [ ] (2) Corregir lo que salga en cada fase.
-- [ ] (3) Refactor con los tests en verde. `ui-a11y`, `dashboard-a11y` y `analytics-a11y` siguen igual.
+- [x] (1) Escribir `R32 (#25): orden de tabulación` a 1440 y 390 px, según [design](design.md#accesibilidad-y-responsive-r32r34). `verify()` exige axe sin `serious` ni `critical` y, como mucho, un `banner`, un `main` y un `h1`. Rojo: hoy hay dos `h1` y tres navegaciones.
+- [x] (2) Corregir lo que salga en cada fase.
+- [x] (3) Refactor con los tests en verde. `ui-a11y`, `dashboard-a11y` y `analytics-a11y` siguen igual.
 
 ### R33 — responsive y reflujo
 
-- [ ] (1) Escribir `R33 (#25)` a 320 px en Monitoreo (detalle) e Histórico: sin desplazamiento horizontal del documento ni de ningún contenedor. La matriz ya mide los desbordes.
-- [ ] (2) Corregir lo que salga en cada fase.
-- [ ] (3) Refactor con los tests en verde.
+- [x] (1) Escribir `R33 (#25)` a 320 px en Monitoreo (detalle) e Histórico: sin desplazamiento horizontal del documento ni de ningún contenedor. La matriz ya mide los desbordes.
+- [x] (2) Corregir lo que salga en cada fase.
+- [x] (3) Refactor con los tests en verde.
 
 ### R34 — movimiento y estabilidad
 
-- [ ] (1) Escribir `R34 (#25)`. CLS con `PerformanceObserver` en Monitoreo (con la gráfica), Histórico y Analítica, a 390 y 1440 px: tres repeticiones, el mayor valor ≤ 0,10. Con movimiento reducido, ninguna `transition-property` incluye propiedades de geometría.
-- [ ] (2) Reservas de alto: gráfica, KPIs y panel «Vistas» superpuesto.
-- [ ] (3) Refactor con los tests en verde. Anotar las mediciones.
+- [x] (1) Escribir `R34 (#25)`. CLS con `PerformanceObserver` en Monitoreo (con la gráfica), Histórico y Analítica, a 390 y 1440 px: tres repeticiones, el mayor valor ≤ 0,10. Con movimiento reducido, ninguna `transition-property` incluye propiedades de geometría.
+- [x] (2) Reservas de alto: gráfica, KPIs y panel «Vistas» superpuesto.
+- [x] (3) Refactor con los tests en verde. Anotar las mediciones.
 
 ### R35 — sin cambios de API ni de lógica
 
-- [ ] (1) Escribir `R35 (#25)`. Recoge las rutas `/api/**` pedidas al cargar Monitoreo y abrir una incidencia, y las compara con la lista de hoy más `/api/analytics`. Rojo: la gráfica aún no existe (pasa a verde en la fase 2).
-- [ ] (2) Comprobar en cada PR que `git diff --name-only main...HEAD -- apps/api packages` sale vacío y que `apps/web/src/lib/` solo añade `theme-colors.ts`.
-- [ ] (3) `./init.sh` completo del implementer y del reviewer en cada fase.
+- [x] (1) Escribir `R35 (#25)`. Recoge las rutas `/api/**` pedidas al cargar Monitoreo y abrir una incidencia, y las compara con la lista de hoy más `/api/analytics`. Rojo: la gráfica aún no existe (pasa a verde en la fase 2).
+- [x] (2) Comprobar en cada PR que `git diff --name-only main...HEAD -- apps/api packages` sale vacío y que `apps/web/src/lib/` solo añade `theme-colors.ts`.
+- [x] (3) `./init.sh` completo del implementer y del reviewer en cada fase.
 
 ### R36 — cambios de expectativa acotados
 
-- [ ] (1) El test de la fase 1 (sin CSSOM) más la revisión del diff de `apps/web/tests/` contra [Tests que cambian](design.md#tests-que-cambian).
-- [ ] (2) Cada cambio de expectativa se anota en la evidencia con su fila de la tabla.
-- [ ] (3) El reviewer rechaza cualquier cambio fuera de la tabla.
+- [x] (1) El test de la fase 1 (sin CSSOM) más la revisión del diff de `apps/web/tests/` contra [Tests que cambian](design.md#tests-que-cambian).
+- [x] (2) Cada cambio de expectativa se anota en la evidencia con su fila de la tabla.
+- [x] (3) El reviewer rechaza cualquier cambio fuera de la tabla.
 
 ### R37 — evidencia y aprobación
 
-- [ ] (1) El test de la carpeta de capturas (preparación de la fase 1) pasa con los 152 estados.
-- [ ] (2) Actualizar `docs/design/maqueta.md`: `specs/ui-dashboard-redesign/` es la referencia vigente, y la maqueta anterior queda como histórica.
+- [x] (1) El test de la carpeta de capturas (preparación de la fase 1) pasa con los 152 estados.
+- [x] (2) Actualizar `docs/design/maqueta.md`: `specs/ui-dashboard-redesign/` es la referencia vigente, y la maqueta anterior queda como histórica.
 - [ ] (3) Registro de aprobaciones de las tres fases en `progress/impl_ui-dashboard-redesign.md`. Después, pedir a `spec_author` el ajuste de la spec de #22 ([lista](design.md#ajustes-que-necesitará-la-spec-de-22)).

@@ -471,5 +471,61 @@
       "apps/web/tests/",
       "docs/"
     ]
+  },
+  {
+    "id": 26,
+    "name": "context-panel-live-refresh",
+    "issue": "TIV-26",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Con una incidencia abierta, cada señal de tiempo real (SSE) incrementa reloadToken (App.svelte) y ContextPanel.svelte vuelve a { kind: 'loading' }: destruye el mapa Leaflet y lo crea de nuevo, y mientras llega la respuesta muestra «Cargando mapa…» sin Bitácora. Lo detectó el reviewer de la fase 2 de #25 (N1 de progress/review_ui-dashboard-redesign-fase-2.md), es anterior a #25 (en main desde #20, 29ae9e0) y hace que la captura detalle-tive-live no sea determinista (H13). El 2026-12-11 la máquina del humano se quedó sin memoria con dos pestañas de Chrome de ≈8,6 GB cada una tras 18–21 h abiertas; se sospecha, sin confirmar, que eran pestañas de la app y que este patrón contribuye. Decisión del humano (2026-12-11): registrarla como feature aparte, después de #25. Propuesta del leader, pendiente de confirmar por el humano: hacerla antes de #22, porque estabiliza las capturas que la fase 0 de #22 toma como referencia.",
+    "acceptance_criteria": [
+      "Con una incidencia abierta, una señal SSE refresca el panel de contexto conservando la vista anterior mientras llega la respuesta (como hace Detail con refreshing): sin «Cargando mapa…», sin destruir ni recrear el mapa y con la Bitácora visible",
+      "El mapa se crea una sola vez por incidencia abierta; ante una señal solo se actualizan el pin, la ubicación y la severidad si cambiaron",
+      "Se revisa el mismo patrón en los demás componentes que reaccionan a reloadToken o a señales SSE (Modo muro, Guardia · Mapa, mapa de alertas abiertas) y ninguno recrea su mapa en cada señal",
+      "Un e2e emite cientos de señales SSE con una incidencia abierta y comprueba que se creó un solo mapa y que el heap de JS medido por CDP tras forzar la recolección no crece por encima de un umbral fijado en la spec",
+      "La captura detalle-tive-live sale igual en ejecuciones repetidas",
+      "Sin cambios en la API ni en la lógica de negocio; e2e, unitarios, lint y typecheck en verde"
+    ],
+    "files_affected": [
+      "apps/web/src/components/ContextPanel.svelte",
+      "apps/web/src/App.svelte",
+      "apps/web/src/components/OpenAlertsMap.svelte",
+      "apps/web/src/pages/",
+      "apps/web/tests/"
+    ]
+  },
+  {
+    "id": 27,
+    "name": "elevenlabs-unit-voice",
+    "issue": "TIV-27",
+    "status": "spec_ready",
+    "priority": "P2",
+    "description": "Cada incidencia nueva que llega por el webhook de Tive se anuncia con una voz de ElevenLabs que dice la unidad afectada. Hoy (#13) la voz es la del navegador (Web Speech) y la frase es «Nueva incidencia <severidad>. <tipo>. Dispositivo <deviceId>.»; el sistema no guarda ningún nombre de unidad y descarta el DeviceName que trae el webhook. Decisiones del humano (2026-12-11): (1) la unidad es el DeviceName del tracker en Tive, que llega en cada webhook y hay que guardar; (2) la frase dice primero la unidad y luego severidad y tipo, por ejemplo «Unidad 45, incidencia crítica: temperatura alta»; (3) la voz se genera con ElevenLabs y, si ElevenLabs falla, tarda demasiado, se queda sin saldo o no está configurado, se dice la misma frase con la voz del navegador; (4) la spec se redacta ya, en paralelo a #25, y se implementa al cerrar #25. Restricciones del leader: la clave de ElevenLabs vive solo en el backend; el tablero de avisos es público, así que el endpoint de audio no sintetiza texto libre, solo la frase de una incidencia existente compuesta en el servidor, para que nadie pueda gastar créditos desde fuera; el audio de una frase repetida se reutiliza (caché) en vez de pedirlo otra vez; las pruebas no salen a la red (ElevenLabs simulado). Se conserva todo #13: activación por gesto, cola de un aviso a la vez, modos y silencio, pitido por familia, bitácora, perro guardián, recuperadas por API y huecos de SSE a bitácora sin audio, simuladas descartadas. El nombre de la unidad se envía a un servicio externo (ElevenLabs): la spec lo deja explícito.",
+    "acceptance_criteria": [
+      "El DeviceName que trae el webhook de Tive se guarda con la incidencia y llega al feed de altas del tablero",
+      "Una incidencia nueva de origen webhook se anuncia con la frase «Unidad <DeviceName>, incidencia <severidad>: <tipo>» generada con ElevenLabs",
+      "Sin DeviceName la frase usa un respaldo fijado en la spec (por ejemplo, el ID del tracker) y nunca inventa una unidad",
+      "La clave de ElevenLabs solo existe en el backend y el endpoint de audio rechaza texto libre: solo sintetiza la frase de una incidencia existente",
+      "Si ElevenLabs falla, supera el tiempo límite fijado en la spec, no tiene saldo o no está configurado, la misma frase se dice con la voz del navegador y la bitácora registra el respaldo",
+      "Una frase ya sintetizada no se vuelve a pedir a ElevenLabs",
+      "Se conservan los comportamientos de #13 (gesto, cola, modos, silencio, pitido, bitácora, perro guardián, recuperadas, huecos y simuladas)",
+      "Unitarios, integración y e2e sin red con ElevenLabs simulado; variables de entorno nuevas documentadas en docs/conventions.md y .env.example; lint y typecheck en verde"
+    ],
+    "files_affected": [
+      "apps/api/src/db/schema.ts",
+      "apps/api/drizzle/",
+      "apps/api/src/processing/",
+      "apps/api/src/dashboard/",
+      "apps/api/src/config/",
+      "apps/api/src/",
+      "apps/web/src/lib/",
+      "apps/web/src/components/AudioNotice.svelte",
+      "apps/web/src/components/AudioLogView.svelte",
+      "apps/web/src/App.svelte",
+      "apps/web/tests/",
+      "docs/conventions.md",
+      ".env.example"
+    ]
   }
 ]

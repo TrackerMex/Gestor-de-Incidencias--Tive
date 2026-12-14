@@ -41,6 +41,16 @@ async function open(
 }
 type Viewport = { width: number; height: number; theme: 'dark' | 'light'; role: Role };
 
+/**
+ * Deja la página en blanco y retira sus rutas antes de volver a `open()`. Sin el paso por `about:blank`, el cambio
+ * de tamaño de `open()` llega a un mapa vivo que ya no tiene el stub de teselas y pide `tile.openstreetmap.org`
+ * (H1 de la revisión de la fase 3).
+ */
+async function fresh(page: Page) {
+  await page.goto('about:blank');
+  await page.unrouteAll({ behavior: 'wait' });
+}
+
 test('R36 (#25): ningún test lee el CSSOM', () => {
   const tests = import.meta.dirname;
   const self = path.basename(import.meta.filename);
@@ -551,6 +561,42 @@ async function openViews(page: Page) {
   return page.getByRole('navigation', { name: 'Vistas' });
 }
 
+/** Escala de espaciado en px (design.md, «Geometría y movimiento»: la de #20 más 2 y 20 px). */
+const SPACE_SCALE = new Set([0, 2, 4, 8, 12, 16, 20, 24, 32, 40]);
+
+test('R6 (#25): espaciado de la escala en las tarjetas de KPI de Analítica y en las secciones de Administración', async ({
+  page,
+}) => {
+  const spacing = (locator: ReturnType<Page['locator']>, properties: string[]) =>
+    locator.evaluateAll(
+      (all, names) =>
+        all.flatMap((element) => {
+          const style = getComputedStyle(element);
+          return names.map((name) => [name, parseFloat(style.getPropertyValue(name))] as const);
+        }),
+      properties,
+    );
+  const off: string[] = [];
+  const data = await open(page, '/analytics');
+  await settled(page, '/analytics');
+  await expect(page.locator('.an-kpi-top').first()).toBeVisible();
+  for (const [name, value] of await spacing(page.locator('.an-kpi-top'), ['row-gap']))
+    if (!SPACE_SCALE.has(value)) off.push(`KPI de Analítica: ${name} ${value}`);
+  data.identify('admin');
+  await page.goto(`${root}/admin`);
+  await settled(page, '/admin');
+  const sections = page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link');
+  await expect(sections).toHaveCount(4);
+  for (const [name, value] of await spacing(sections, [
+    'padding-top',
+    'padding-right',
+    'padding-bottom',
+    'padding-left',
+  ]))
+    if (!SPACE_SCALE.has(value)) off.push(`sección de Administración: ${name} ${value}`);
+  expect([...new Set(off)]).toEqual([]);
+});
+
 test('R7 (#25): barra lateral a 1280, 1440 y 1920 px', async ({ page }) => {
   await open(page, '/history');
   for (const width of [1280, 1440, 1920]) {
@@ -1048,6 +1094,34 @@ const KPI_TEXTS = [
   'Más antigua sin atender: 18:00',
   'Cerradas en el turno: 2',
 ];
+
+test('R16 (#25): los botones deshabilitados quedan a opacidad 0,5 en Administración y en el acceso, como fija el catálogo', async ({
+  page,
+}) => {
+  const opacity = (button: ReturnType<Page['locator']>) =>
+    button.evaluate((element) => getComputedStyle(element).opacity);
+  // Auditoría: «Anterior» está deshabilitado en la primera página.
+  await open(page, '/admin#sec-auditoria', { role: 'admin' });
+  await settled(page, '/admin');
+  const previous = page.locator('#sec-auditoria').getByRole('button', { name: 'Anterior' });
+  await expect(previous).toBeDisabled();
+  expect(await opacity(previous), 'Anterior de Auditoría').toBe('0.5');
+  // Acceso: «Verificando…» mientras la petición de entrada sigue abierta.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/api/auth/login', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto(`${root}/login`);
+  await page.getByLabel('Correo').fill('guardia@example.test');
+  await page.getByLabel('Contraseña').fill('contraseña-de-prueba');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const waiting = page.getByRole('button', { name: 'Verificando…' });
+  await expect(waiting).toBeDisabled();
+  expect(await opacity(waiting), 'Verificando… del acceso').toBe('0.5');
+  release();
+});
 
 test('R17 (#25): seis tarjetas de KPI con su contexto y filas sin huérfanas a 390, 1024, 1440 y 1920 px', async ({
   page,
@@ -2053,6 +2127,47 @@ test('R33 (#25): la cifra del muro no se parte ni se recorta a 360, 390 y 768 px
   }
 });
 
+test('R33 (#25): con letra de 18 y 20 px, el estado del muro no corta «· último evento…» a 1024, 1440 y 1536 px', async ({
+  page,
+}) => {
+  await open(page, '/muro');
+  const cut: string[] = [];
+  for (const [width, height, font] of [
+    [1024, 768, '20px'],
+    [1440, 900, '20px'],
+    [1536, 864, '20px'],
+    [1440, 900, '18px'],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/muro`);
+    const status = page.getByRole('status', { name: 'Estado del webhook' });
+    await expect(status).toContainText('último evento hace');
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), font);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // La caja de «· último evento…» y su texto quedan dentro del estado, que recorta lo que sale (overflow: hidden).
+    const parts = await status.evaluate((pill) => {
+      const outer = pill.getBoundingClientRect();
+      const time = pill.querySelector<HTMLElement>(':scope > .wh-time')!;
+      const text = document.createRange();
+      text.selectNodeContents(time);
+      const out = (box: DOMRect) =>
+        Math.round(
+          Math.max(0, outer.left - box.left, box.right - outer.right, outer.top - box.top, box.bottom - outer.bottom),
+        );
+      return {
+        box: out(time.getBoundingClientRect()),
+        text: out(text.getBoundingClientRect()),
+        hidden: pill.scrollWidth - pill.clientWidth,
+      };
+    });
+    const key = `${width} × ${height} con ${font}`;
+    if (parts.box > 0) cut.push(`${key}: la hora sale ${parts.box} px del estado`);
+    if (parts.text > 0) cut.push(`${key}: el texto de la hora sale ${parts.text} px del estado`);
+    if (parts.hidden > 1) cut.push(`${key}: el estado recorta ${parts.hidden} px`);
+  }
+  expect(cut).toEqual([]);
+});
+
 test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipos de alerta a 1440 y 1024 px', async ({
   page,
 }) => {
@@ -2072,28 +2187,19 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
 });
 
 /**
- * Pantallas que pueden superar 0,10 al cargar, por su contenido y no por el shell:
- * - Analítica: a 390 px el pie se recoloca y a 1440 px, en 5 de 60 cargas, una etiqueta cambia de línea
- *   al llegar Inter (R26).
- * La fase que las rehace borra su entrada.
- * Cota = peor CLS medido en la fase 1 (build final, 60 cargas por pantalla en tres tandas de 20) más CLS_NOISE.
- * El peor valor de cada tanda coincide con el de las otras con una diferencia de 0,004 como mucho;
- * el margen de 0,03 cubre además algún orden de llegada de las respuestas que no haya salido en el muestreo.
+ * CLS de la carga, mayor de 3 cargas por pantalla. Ninguna pantalla tiene cota propia: todas ≤ 0,10.
  * #20 (build de 65e4a2b con esta fixture, mayor de 3 cargas): 0,428, 0,879, 0,563, 0,339, 0,563 y 0,118
  * (0,136 en 12 cargas).
- * Fase 2: Monitoreo, Histórico y el detalle ya no tienen cota propia (≤ 0,10). Los KPIs reservan el alto
- * medido de una tarjeta, la gráfica reserva 260 px, el detalle reserva el alto de la pantalla mientras carga
- * y la franja de la incidencia seleccionada, una línea mientras llega la cola. Peor valor en 60 cargas por
- * pantalla (build de la fase 2): 390 `/` 0,056; 390 detalle 0,001; 390 `/history` 0,033; 1440 `/` 0,013;
- * 1440 detalle 0,016; 1440 `/history` 0,034.
+ * Fase 2: Monitoreo, Histórico y el detalle bajan de 0,10. Los KPIs reservan el alto medido de una tarjeta,
+ * la gráfica reserva 260 px, el detalle reserva el alto de la pantalla mientras carga y la franja de la
+ * incidencia seleccionada, una línea mientras llega la cola. Peor valor en 60 cargas por pantalla (build de
+ * la fase 2): 390 `/` 0,056; 390 detalle 0,001; 390 `/history` 0,033; 1440 `/` 0,013; 1440 detalle 0,016;
+ * 1440 `/history` 0,034.
+ * Fase 3 (R26): Analítica pinta las siete tarjetas de KPI con «…» mientras carga, reserva la línea del rango y
+ * el alto de la pantalla bajo los KPIs; el pie ya no se recoloca a 390 px. Antes, con cota propia hasta R26:
+ * 0,142 a 390 px y 0,147 a 1440 px.
  */
-const CLS_NOISE = 0.03;
-const CLS_PENDING: Record<string, number> = {
-  '390 /analytics': 0.142 + CLS_NOISE,
-  '1440 /analytics': 0.147 + CLS_NOISE,
-};
-
-test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 2 pantallas de Analítica acotadas hasta R26', async ({
+test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px en Monitoreo, el detalle, Histórico y Analítica', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -2124,7 +2230,7 @@ test('R34 (#25): CLS ≤ 0,10 en la carga a 390 y 1440 px, salvo 2 pantallas de 
       }
       const key = `${width} ${route.replace(id, ':id')}`;
       measured.push(`${key}: ${max.toFixed(4)}`);
-      if (max > (CLS_PENDING[key] ?? 0.1)) over.push(`${key}: ${max.toFixed(4)}`);
+      if (max > 0.1) over.push(`${key}: ${max.toFixed(4)}`);
     }
   }
   test.info().annotations.push({ type: 'CLS', description: measured.join('; ') });
@@ -2204,5 +2310,763 @@ test('R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api
     await page.waitForLoadState('networkidle');
     const detail = role === 'admin' ? [...API_DETAIL, '/api/incidents/:id/operations'].sort() : API_DETAIL;
     expect(seen(), `${role} detalle`).toEqual(detail);
+  }
+});
+
+/** Bloques de Analítica en el orden de R26, con el nombre que se anota en los fallos. */
+function analyticsBlocks(page: Page) {
+  return [
+    ['periodo', page.locator('.card', { has: page.getByRole('group', { name: 'Periodo' }) })],
+    ['KPIs', page.getByRole('list', { name: 'KPIs' })],
+    ['Evolución por hora', page.getByRole('region', { name: 'Evolución por hora' })],
+    ['Por tipo', page.getByRole('region', { name: 'Por tipo' })],
+    ['Por severidad', page.getByRole('region', { name: 'Por severidad' })],
+    ['Top 10', page.getByRole('region', { name: 'Top 10' })],
+    ['Reincidentes', page.getByRole('region', { name: 'Reincidentes' })],
+  ] as const;
+}
+
+/** Fondo, borde y radio computados de un elemento, en el formato de la tarjeta del catálogo. */
+async function cardLook(locator: ReturnType<Page['locator']>): Promise<string> {
+  return locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor} ${style.borderRadius}`;
+  });
+}
+
+/** Tarjetas por fila, de arriba abajo, según su coordenada vertical. */
+async function rowsOf(locator: ReturnType<Page['locator']>): Promise<number[]> {
+  return locator.evaluateAll((cards) => {
+    const rows = new Map<number, number>();
+    for (const card of cards) {
+      const top = Math.round(card.getBoundingClientRect().top);
+      rows.set(top, (rows.get(top) ?? 0) + 1);
+    }
+    return [...rows].sort(([a], [b]) => a - b).map(([, count]) => count);
+  });
+}
+
+test('R26 (#25): Analítica en tarjetas y en orden, KPIs en 4 + 3, la gráfica de R19, barras de severidad y tablas de R20', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, '/analytics');
+  const t = (
+    await resolveTokens(page, {
+      '--panel': '',
+      '--panel2': '',
+      '--line': '',
+      '--muted': '',
+      '--chart-line': '',
+      '--crit': '',
+      '--rel': '',
+      '--ord': '',
+    })
+  ).actual;
+  const card = `${t['--panel']} 1px solid ${t['--line']} 12px`;
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await settled(page, '/analytics');
+    // El periodo: grupo segmentado, rango libre y el rango en hora de México, en una tarjeta.
+    const period = page.locator('.card', { has: page.getByRole('group', { name: 'Periodo' }) });
+    await expect(period.getByRole('form', { name: 'Rango libre' })).toBeVisible();
+    await expect(period.getByTestId('rango')).toHaveText(/ · hora de México$/);
+    const boxes: Record<string, { top: number; bottom: number; left: number; width: number }> = {};
+    for (const [name, locator] of analyticsBlocks(page)) {
+      await expect(locator, `${width} ${name}`).toBeVisible();
+      const box = (await locator.boundingBox())!;
+      boxes[name] = { top: box.y, bottom: box.y + box.height, left: box.x, width: box.width };
+      if (name !== 'KPIs') expect(await cardLook(locator), `${width} ${name}`).toBe(card);
+    }
+    // Orden: cada bloque empieza bajo el anterior; «Por tipo» y «Por severidad» pueden compartir fila.
+    const below = (a: string, b: string) =>
+      expect(boxes[b]!.top, `${width}: ${b} bajo ${a}`).toBeGreaterThanOrEqual(boxes[a]!.bottom - 0.5);
+    below('periodo', 'KPIs');
+    below('KPIs', 'Evolución por hora');
+    below('Evolución por hora', 'Por tipo');
+    below('Evolución por hora', 'Por severidad');
+    expect(boxes['Por severidad']!.top, `${width}: severidad tras tipo`).toBeGreaterThanOrEqual(
+      boxes['Por tipo']!.top - 0.5,
+    );
+    below('Por tipo', 'Top 10');
+    below('Por severidad', 'Top 10');
+    below('Top 10', 'Reincidentes');
+    // «Top 10» y «Reincidentes» a todo el ancho, como la lista de KPIs.
+    for (const name of ['Top 10', 'Reincidentes'])
+      expect(
+        Math.abs(boxes[name]!.width - boxes['KPIs']!.width),
+        `${width} ${name} a todo el ancho`,
+      ).toBeLessThanOrEqual(1);
+
+    // Siete KPIs en tarjetas: los cuatro de actividad en una fila y los tres de dispositivos en otra.
+    const kpis = page.getByRole('list', { name: 'KPIs' }).getByRole('listitem');
+    await expect(kpis).toHaveCount(7);
+    for (let index = 0; index < 7; index += 1)
+      expect(await cardLook(kpis.nth(index)), `${width} KPI ${index}`).toBe(card);
+    expect(await rowsOf(kpis), `${width} filas de KPIs`).toEqual([4, 3]);
+
+    // «Evolución por hora»: la gráfica de áreas de R19, con su tabla accesible.
+    const hourly = page.getByRole('region', { name: 'Evolución por hora' });
+    await expect(hourly.locator('.hourly-chart .uplot canvas').first()).toBeVisible();
+    await expect(hourly.locator('.hourly-chart')).toHaveAttribute('data-drawn-theme', 'dark');
+    const caption = hourly.locator('table caption');
+    await expect(caption).toHaveText('Incidencias por hora en Hora de México');
+    expect(await visuallyHidden(caption)).toBe(true);
+
+    // Barras «Por severidad»: el color y el nombre de cada severidad, con radio 7 y largo proporcional.
+    const severity = page.getByRole('region', { name: 'Por severidad' });
+    const fills: number[] = [];
+    for (const [sev, token, count] of [
+      ['critica', '--crit', analytics.bySeverity.critica],
+      ['relevante', '--rel', analytics.bySeverity.relevante],
+      ['ordinaria', '--ord', analytics.bySeverity.ordinaria],
+    ] as const) {
+      const row = severity.getByRole('listitem').filter({ has: page.locator(`.sev[data-severity="${sev}"]`) });
+      await expect(row.locator('.sev'), `${width} ${sev}`).toHaveText(SEVERITY_TEXT[sev]!);
+      await expect(row.locator('.sev')).toBeVisible();
+      await expect(row.getByText(`${SEVERITY_TEXT[sev]}: ${count}`, { exact: true })).toBeVisible();
+      const fill = row.locator('.an-fill');
+      const look = await fill.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          color: style.backgroundColor,
+          radius: style.borderRadius,
+          width: element.getBoundingClientRect().width,
+        };
+      });
+      expect(look.color, `${width} ${sev}`).toBe(t[token]);
+      expect(look.radius, `${width} ${sev}`).toBe('7px');
+      fills.push(look.width);
+    }
+    const most = Math.max(...Object.values(analytics.bySeverity));
+    const counts = [analytics.bySeverity.critica, analytics.bySeverity.relevante, analytics.bySeverity.ordinaria];
+    counts.forEach((count, index) =>
+      expect(Math.abs(fills[index]! - (fills[0]! * count) / most), `${width} largo ${index}`).toBeLessThanOrEqual(1),
+    );
+    // Barras «Por tipo»: una sola serie en un solo color, con radio 7, de mayor a menor.
+    const types = page.getByRole('region', { name: 'Por tipo' }).locator('.an-fill');
+    await expect(types).toHaveCount(analytics.byType.length);
+    const typeLooks = await types.evaluateAll((all) =>
+      all.map((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderRadius}`;
+      }),
+    );
+    expect(new Set(typeLooks)).toEqual(new Set([`${t['--chart-line']} 7px`]));
+
+    // Tablas con el estilo de la cola (R20): encabezado de 44 px en --panel2 con letra de 12 px en --muted.
+    for (const name of ['Top 10', 'Reincidentes']) {
+      const region = page.getByRole('region', { name });
+      const heads = await region.locator('th').evaluateAll((cells) =>
+        cells.map((cell) => {
+          const style = getComputedStyle(cell);
+          return `${style.backgroundColor} ${style.fontSize} ${style.fontWeight} ${style.color} ${Math.round(cell.getBoundingClientRect().height)}`;
+        }),
+      );
+      expect(new Set(heads), `${width} ${name}`).toEqual(new Set([`${t['--panel2']} 12px 500 ${t['--muted']} 44`]));
+      await expect(region.locator('.cell-label').first(), `${width} ${name}`).toBeHidden();
+    }
+  }
+
+  // Por debajo de 37rem, «Top 10» y «Reincidentes» en filas etiquetadas, sin desbordes.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settled(page, '/analytics');
+  for (const name of ['Top 10', 'Reincidentes']) {
+    const region = page.getByRole('region', { name });
+    await expect(region.locator('thead')).toHaveCSS('position', 'absolute');
+    await expect(region.getByRole('cell').first().locator('.cell-label')).toBeVisible();
+  }
+  const order: number[] = [];
+  for (const [, locator] of analyticsBlocks(page)) order.push((await locator.boundingBox())!.y);
+  expect(order, '390: orden de las tarjetas').toEqual([...order].sort((a, b) => a - b));
+  expect(await horizontalOverflow(page)).toEqual([]);
+});
+
+/** Secciones de Administración: nombre, destino y descripción de cada enlace (R27). */
+const ADMIN_SECTIONS = [
+  ['Usuarios y roles', '#sec-usuarios', 'Altas, bajas y permisos'],
+  ['Catálogo de severidad', '#sec-catalogo', 'Severidad y protocolo por tipo'],
+  ['Auditoría', '#sec-auditoria', 'Quién hizo qué y cuándo'],
+  ['Conciliación con Tive', '#sec-conciliacion', 'Recuperar alertas faltantes'],
+] as const;
+
+test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que se ajusta, contenido en tarjetas y «Volver al listado» de 44 px', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, '/admin', { role: 'admin' });
+  const t = (
+    await resolveTokens(page, {
+      '--panel': '',
+      '--panel2': '',
+      '--line': '',
+      '--selected': '',
+      '--outline': '',
+      '--muted': '',
+    })
+  ).actual;
+  const card = `${t['--panel']} 1px solid ${t['--line']} 12px`;
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${root}/admin`);
+    await settled(page, '/admin');
+    await expect(page.getByRole('heading', { level: 1 }), `${width}`).toHaveText(['Administración']);
+
+    // Grupo segmentado horizontal: --panel2 y radio 10, enlaces de 44 px con su destino y su descripción.
+    const nav = page.getByRole('navigation', { name: 'Secciones de administración' });
+    expect(
+      await nav.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderRadius} ${style.display} ${style.flexWrap}`;
+      }),
+      `${width} grupo`,
+    ).toBe(`${t['--panel2']} 10px flex wrap`);
+    const links = nav.getByRole('link');
+    await expect(links).toHaveCount(ADMIN_SECTIONS.length);
+    for (const [index, [name, href, description]] of ADMIN_SECTIONS.entries()) {
+      const link = links.nth(index);
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toContainText(name);
+      await expect(link).toContainText(description);
+      expect((await link.boundingBox())!.height, `${width} ${name}`).toBeGreaterThanOrEqual(43.5);
+    }
+    // Una fila a 1440 y 1024 px; a 390 px se ajusta en varias, sin desbordes.
+    const rows = await rowsOf(links);
+    if (width >= 1024) expect(rows, `${width} filas del grupo`).toEqual([4]);
+    else expect(rows.length, `${width} filas del grupo`).toBeGreaterThan(1);
+    expect(await horizontalOverflow(page), `${width}`).toEqual([]);
+
+    // Cada sección: su enlace con aria-current y --selected, y el contenido en una tarjeta.
+    for (const [index, [name, href]] of ADMIN_SECTIONS.entries()) {
+      await links.nth(index).click();
+      const content = page.locator(href);
+      await expect(content, `${width} ${name}`).toBeVisible();
+      await expect(links.nth(index)).toHaveAttribute('aria-current', 'page');
+      await expect(nav.locator('[aria-current]')).toHaveCount(1);
+      expect(
+        await links.nth(index).evaluate((element) => getComputedStyle(element).backgroundColor),
+        `${width} ${name} seleccionado`,
+      ).toBe(t['--selected']);
+      expect(await cardLook(content), `${width} ${name} en tarjeta`).toBe(card);
+      if (href === '#sec-catalogo') {
+        await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+        const heads = await content.locator('th').evaluateAll((cells) =>
+          cells
+            .filter((cell) => cell.getBoundingClientRect().width > 1)
+            .map((cell) => {
+              const style = getComputedStyle(cell);
+              return `${style.backgroundColor} ${style.fontSize} ${style.color} ${Math.round(cell.getBoundingClientRect().height)}`;
+            }),
+        );
+        if (width >= 1024)
+          expect(new Set(heads), `${width} encabezado del catálogo`).toEqual(
+            new Set([`${t['--panel2']} 12px ${t['--muted']} 44`]),
+          );
+      }
+      if (href === '#sec-auditoria')
+        await expect(page.getByRole('cell', { name: 'Resolución de incidencia' })).toBeVisible();
+    }
+
+    // «Volver al listado»: botón secundario de 44 px por debajo de 1280 px.
+    const back = page.getByRole('button', { name: 'Volver al listado' });
+    if (width >= 1280) await expect(back).toBeHidden();
+    else {
+      await expect(back).toBeVisible();
+      const look = await back.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopColor} ${style.borderRadius} ${element.getBoundingClientRect().height}`;
+      });
+      expect(look, `${width} Volver al listado`).toBe(`rgba(0, 0, 0, 0) 1px ${t['--outline']} 10px 44`);
+    }
+  }
+});
+
+/**
+ * Lo que una tarjeta corta: descendientes que salen de su caja de relleno y textos que su caja recorta. Ignora lo
+ * oculto, lo que solo leen los lectores de pantalla (`.sr` o recortado con `inset(50%)`) y lo que vive dentro de un
+ * contenedor con desplazamiento propio.
+ */
+async function clippedInside(card: ReturnType<Page['locator']>): Promise<string[]> {
+  return card.evaluate((root) => {
+    const found: string[] = [];
+    const outer = root.getBoundingClientRect();
+    const frame = getComputedStyle(root);
+    const left = outer.left + parseFloat(frame.borderLeftWidth);
+    const right = outer.right - parseFloat(frame.borderRightWidth);
+    for (const element of root.querySelectorAll<HTMLElement>('*')) {
+      if (element.closest('.sr, [aria-hidden="true"]') !== null) continue;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      let hidden: HTMLElement | null = element;
+      while (hidden !== null && hidden !== root && getComputedStyle(hidden).clipPath !== 'inset(50%)')
+        hidden = hidden.parentElement;
+      if (hidden !== null && hidden !== root) continue;
+      let scroller = element.parentElement;
+      while (
+        scroller !== null &&
+        scroller !== root &&
+        !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowX)
+      )
+        scroller = scroller.parentElement;
+      if (scroller !== null && scroller !== root) continue;
+      const name = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}`;
+      if (box.left < left - 1 || box.right > right + 1)
+        found.push(`${name} sale de la tarjeta (${Math.round(box.left - left)}, ${Math.round(box.right - right)})`);
+      if (['hidden', 'clip'].includes(style.overflowX) && element.scrollWidth - element.clientWidth > 1)
+        found.push(`${name} recorta ${element.scrollWidth - element.clientWidth} px de su texto`);
+      for (const node of element.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim() === '') continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        if (text.left < left - 1 || text.right > right + 1)
+          found.push(`el texto «${node.textContent?.trim()}» de ${name} sale de la tarjeta`);
+      }
+    }
+    return found;
+  });
+}
+
+test('R27 (#25): la tarjeta de Auditoría no recorta el campo de búsqueda ni los valores a 320 px con letra de 20 px', async ({
+  page,
+}) => {
+  await open(page, '/admin#sec-auditoria', { width: 320, height: 640, role: 'admin' });
+  await settled(page, '/admin');
+  await page.evaluate(() => (document.documentElement.style.fontSize = '20px'));
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const card = page.locator('#sec-auditoria');
+  await expect(card.getByRole('cell', { name: 'Resolución de incidencia' })).toBeVisible();
+  await expect(card.getByRole('searchbox', { name: 'Usuario, acción o incidencia' })).toBeVisible();
+  expect(await clippedInside(card)).toEqual([]);
+  expect(await horizontalOverflow(page)).toEqual([]);
+});
+
+/** Tamaños de letra computados, en px, de cada elemento del localizador. */
+async function fontSizes(locator: ReturnType<Page['locator']>): Promise<number[]> {
+  return locator.evaluateAll((all) => all.map((element) => parseFloat(getComputedStyle(element).fontSize)));
+}
+
+test('R28 (#25): muro a 1920 × 1080, 1536 × 864 y 1440 × 900 con la escala de sala, el reloj en la primera fila, cinco KPIs en una fila, una sola vista y CLS ≤ 0,10', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const state = window as unknown as { __cls: number };
+    state.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>)
+        if (!entry.hadRecentInput) state.__cls += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  const problems: string[] = [];
+  const measured: string[] = [];
+  for (const [width, height] of [
+    [1920, 1080],
+    [1536, 864],
+    [1440, 900],
+  ] as const) {
+    await fresh(page);
+    await open(page, '/muro', { width, height });
+    const key = `${width} × ${height}`;
+    await expect(page.locator('.wall .kpi')).toHaveCount(5);
+    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+    const critical = page.getByRole('region', { name: 'Críticas abiertas' });
+    await expect(critical.getByRole('listitem')).not.toHaveCount(0);
+    const events = page.getByRole('region', { name: 'Últimos eventos' }).getByRole('listitem');
+    await expect(events).not.toHaveCount(0);
+    // La línea de estado llena: es la que empujaba el reloj a una segunda fila (H3 y H4 de la revisión).
+    const status = page.getByRole('status', { name: 'Estado del webhook' });
+    await expect(status).toContainText('último evento hace');
+    await expect(page.getByText('Actualizando datos', { exact: true })).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // A pantalla completa: sin barra lateral ni navegación «Vistas».
+    await expect(page.locator('.app-sidebar')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Vistas' })).toHaveCount(0);
+
+    const minimums: Array<[string, ReturnType<Page['locator']>, number]> = [
+      ['«Centro de monitoreo»', page.getByRole('heading', { level: 1, name: 'Centro de monitoreo' }), 24],
+      ['títulos de panel', page.locator('.wall h2'), 24],
+      ['estado de conexión', status, 20],
+      ['reloj', page.locator('.clock time'), 48],
+      ['cifras', page.locator('.wall .kpi dd.mono'), 56],
+      ['etiquetas de KPI', page.locator('.wall .kpi dt'), 20],
+      ['nota de KPI', page.locator('.wall .kpi dd.hint'), 20],
+      ['tipo de evento', critical.getByRole('heading', { level: 3 }), 24],
+      ['identificador y espera', critical.getByRole('listitem').locator('.mono'), 20],
+      ['dispositivo y estado', critical.getByRole('listitem').locator('p'), 20],
+      ['leyenda', page.getByRole('list', { name: 'Leyenda de severidad' }).getByRole('listitem'), 20],
+      ['últimos eventos', events, 20],
+    ];
+    for (const [name, locator, minimum] of minimums) {
+      const sizes = await fontSizes(locator);
+      if (sizes.length === 0) problems.push(`${key} ${name}: sin elementos`);
+      else if (Math.min(...sizes) < minimum) problems.push(`${key} ${name}: ${Math.min(...sizes)} px < ${minimum}`);
+    }
+    problems.push(...(await offScale(page)).map((entry) => `${key} fuera de la escala de R5: ${entry}`));
+    // El reloj comparte fila con el título, a la derecha; nunca baja bajo la línea de estado.
+    const header = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return { title: box('.wall h1'), clock: box('.clock'), wall: box('.wall'), summary: box('.summary') };
+    });
+    if (header.clock.top >= header.title.bottom)
+      problems.push(`${key}: el reloj baja a una segunda fila (${header.clock.top} ≥ ${header.title.bottom})`);
+    if (Math.abs(header.clock.right - header.wall.right) > 1)
+      problems.push(`${key}: el reloj no queda a la derecha (${header.clock.right} ≠ ${header.wall.right})`);
+    // La línea de estado no separa sus partes: «· último evento…» sigue al texto del estado o abre la segunda línea.
+    const parts = await status.evaluate((pill) => {
+      const text = document.createRange();
+      text.selectNodeContents(pill.querySelector(':scope > span:not(.wh-dot):not(.wh-time)')!);
+      const main = text.getBoundingClientRect();
+      const time = pill.querySelector(':scope > .wh-time')!.getBoundingClientRect();
+      const dot = pill.querySelector(':scope > .wh-dot')!.getBoundingClientRect();
+      return { main: main.right, top: main.top, time: time.left, timeTop: time.top, dot: dot.left };
+    });
+    if (Math.abs(parts.timeTop - parts.top) < 4 ? parts.time - parts.main > 12 : Math.abs(parts.time - parts.dot) > 1)
+      problems.push(`${key}: la línea de estado separa sus partes (${parts.main} → ${parts.time})`);
+    // Cinco tarjetas en una fila y una sola vista: el documento no se desplaza.
+    const rows = await rowsOf(page.locator('.wall .kpi'));
+    if (rows.join() !== '5') problems.push(`${key}: KPIs en filas ${rows.join(' + ')}`);
+    if (
+      (await cardLook(page.locator('.wall .kpi').first())) !==
+      (await cardLook(page.getByRole('region', { name: 'Últimos eventos' })))
+    )
+      problems.push(`${key}: las tarjetas de KPI no tienen el aspecto común`);
+    const scroll = await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      width: document.documentElement.scrollWidth,
+    }));
+    if (scroll.height > height) problems.push(`${key}: el documento mide ${scroll.height} px de alto`);
+    if (scroll.width > width) problems.push(`${key}: el documento mide ${scroll.width} px de ancho`);
+    // Estabilidad de la carga (R34), con la línea de estado ya llena.
+    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+    measured.push(`${key}: ${cls.toFixed(4)}`);
+    if (cls > 0.1) problems.push(`${key}: CLS ${cls.toFixed(4)}`);
+  }
+  test.info().annotations.push({ type: 'CLS', description: measured.join('; ') });
+  expect(problems, measured.join(' | ')).toEqual([]);
+});
+
+/** Antigüedad de la más antigua sin atender que el muro muestra como `12345:06` (8 caracteres, N1). */
+async function withLongOldest(page: Page) {
+  const openedAt = new Date(Date.parse(now) - (12345 * 60 + 6) * 1000).toISOString();
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/kpis',
+    (route) =>
+      route.fulfill({
+        json: {
+          openCount: 2,
+          criticalCount: 1,
+          criticalUnattendedCount: 1,
+          relevantCount: 1,
+          ordinaryCount: 0,
+          resolvedInShiftCount: 2,
+          oldestUnattended: { id, openedAt, elapsedMinutes: 12345, targetMinutes: 5, overTarget: true },
+        },
+      }),
+  );
+}
+
+test('R28 (#25): las cinco cifras del muro comparten tamaño y caben enteras, también con 8 caracteres, de 320 a 1440 px', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const problems: string[] = [];
+  for (const [long, setup] of [
+    [false, undefined],
+    [true, withLongOldest],
+  ] as const) {
+    for (const [width, height] of [
+      [320, 640],
+      [360, 800],
+      [768, 1024],
+      [1280, 800],
+      [1440, 900],
+    ] as const) {
+      await fresh(page);
+      await open(page, '/muro', { width, height }, setup);
+      const figures = page.locator('.wall .kpi dd.mono');
+      await expect(figures).toHaveCount(5);
+      if (long) await expect(figures.nth(3)).toHaveText('12345:06');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const key = `${width}${long ? ' 12345:06' : ''}`;
+      problems.push(...(await brokenTexts(page, '.wall .kpi dd.mono')).map((entry) => `${key}: ${entry}`));
+      const sizes = await fontSizes(figures);
+      if (new Set(sizes).size !== 1) problems.push(`${key}: tamaños distintos ${sizes.join(', ')}`);
+      if (sizes.some((size) => !TYPE_SCALE.includes(size))) problems.push(`${key}: fuera de la escala ${sizes}`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+/** Las tres severidades abiertas y con ubicación, para tener un pin de cada una (R29). */
+async function pinsForAll(page: Page) {
+  const all = rows.map((row) => ({ ...row, simulation: false }));
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents',
+    (route) => route.fulfill({ json: { items: all, nextCursor: null } }),
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/telemetry'),
+    (route) => {
+      const index = all.findIndex((row) => route.request().url().includes(row.id));
+      return route.fulfill({
+        json: {
+          from: now,
+          to: now,
+          points: [],
+          truncated: false,
+          location: { latitude: 19.3 + index * 0.2, longitude: -99.3 + index * 0.2, address: null, entryTime: now },
+        },
+      });
+    },
+  );
+}
+
+test('R29 (#25): pines con contorno opaco de 2 px en --pin-halo y 3:1 frente a la tesela y al contorno, en Modo muro y Guardia · Mapa, al alternar el tema', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const tile = 'rgb(220, 229, 216)';
+  const problems: string[] = [];
+  for (const [view, width, height] of [
+    ['Modo muro', 1920, 1080],
+    ['Guardia · Mapa', 390, 844],
+  ] as const) {
+    await fresh(page);
+    await open(page, view === 'Modo muro' ? '/muro' : '/', { width, height }, pinsForAll);
+    if (view === 'Guardia · Mapa')
+      await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Mapa' }).click();
+    const pins = page.locator('.leaflet-overlay-pane path');
+    await expect(pins).toHaveCount(3);
+    for (const theme of ['dark', 'light'] as const) {
+      if (theme === 'light') {
+        // Sin recargar: el muro no tiene selector de tema, así que se cambia `data-theme` como lo hace el selector.
+        if (view === 'Modo muro')
+          await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+        else await toggleTheme(page, 'light');
+      }
+      const t = (await resolveTokens(page, { '--pin-halo': '', '--crit': '', '--rel': '', '--ord': '' })).actual;
+      await expect
+        .poll(() => pins.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke)), `${view} ${theme}`)
+        .toEqual(Array(3).fill(t['--pin-halo']));
+      const looks = await pins.evaluateAll((paths) =>
+        paths.map((path) => {
+          const style = getComputedStyle(path);
+          return {
+            stroke: style.stroke,
+            fill: style.fill,
+            width: style.strokeWidth,
+            opacity: `${style.strokeOpacity} ${style.fillOpacity}`,
+          };
+        }),
+      );
+      expect(new Set(looks.map(({ fill }) => fill)), `${view} ${theme} rellenos`).toEqual(
+        new Set([t['--crit'], t['--rel'], t['--ord']]),
+      );
+      for (const { stroke, fill, width: line, opacity } of looks) {
+        const key = `${view} ${theme} ${fill}`;
+        if (line !== '2px') problems.push(`${key}: contorno de ${line}`);
+        if (opacity !== '1 1') problems.push(`${key}: opacidad ${opacity}`);
+        const outer = Math.max(contrastRatio(stroke, tile), contrastRatio(fill, tile));
+        if (outer < 3) problems.push(`${key}: ${outer.toFixed(2)} frente a la tesela`);
+        const inner = contrastRatio(fill, stroke);
+        if (inner < 3) problems.push(`${key}: ${inner.toFixed(2)} frente al contorno`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+/** Abre Guardia · Mapa a 390 × 844 con un pin de cada severidad (R29). */
+async function guardMap(page: Page) {
+  await open(page, '/', { width: 390, height: 844 }, pinsForAll);
+  await page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link', { name: 'Mapa' }).click();
+  await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(3);
+}
+
+test('R29 (#25): al cambiar el tema, Guardia · Mapa repinta los pines y conserva el zoom y el encuadre del usuario', async ({
+  page,
+}) => {
+  await guardMap(page);
+  const pins = page.locator('.leaflet-overlay-pane path');
+  // El encuadre es dónde caen los pines en la pantalla: cambia con el zoom y con el desplazamiento.
+  const view = () =>
+    pins.evaluateAll((paths) =>
+      paths
+        .map((path) => {
+          const box = path.getBoundingClientRect();
+          return `${Math.round(box.x + box.width / 2)},${Math.round(box.y + box.height / 2)}`;
+        })
+        .sort(),
+    );
+  const fitted = await view();
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(view).not.toEqual(fitted);
+  await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
+  let zoomed = await view();
+  await expect
+    .poll(async () => {
+      const next = await view();
+      const same = next.join() === zoomed.join();
+      zoomed = next;
+      return same;
+    })
+    .toBe(true);
+
+  await toggleTheme(page, 'light');
+  const t = (await resolveTokens(page, { '--pin-halo': '', '--crit': '', '--rel': '', '--ord': '' })).actual;
+  await expect
+    .poll(() => pins.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke)))
+    .toEqual(Array(3).fill(t['--pin-halo']));
+  expect(new Set(await pins.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).fill)))).toEqual(
+    new Set([t['--crit'], t['--rel'], t['--ord']]),
+  );
+  expect(await view(), 'el tema no reencuadra el mapa').toEqual(zoomed);
+});
+
+test('R6 (#25): con movimiento reducido, Guardia · Mapa muestra las teselas sin fundido, como el muro', async ({
+  page,
+}) => {
+  await guardMap(page);
+  const loaded = page.locator('.leaflet-tile-loaded');
+  await expect(loaded.first()).toBeVisible();
+  // El reloj de la prueba está fijo: un fundido por JavaScript no avanzaría y dejaría las teselas en gris.
+  expect(
+    await loaded.evaluateAll((tiles) => [...new Set(tiles.map((tile) => getComputedStyle(tile).opacity))]),
+  ).toEqual(['1']);
+});
+
+test('R30 (#25): Guardia a 390 px con tarjetas de radio 12, la etiqueta común, «Atender» primario y «Ver detalle» de 44 px, la pestaña activa en --selected y una sola barra fija inferior', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  for (const theme of ['dark', 'light'] as const) {
+    await fresh(page);
+    await open(page, '/', { width: 390, height: 844, theme, role: 'monitorista' });
+    const guard = page.getByRole('region', { name: 'Guardia' });
+    const cards = guard.locator('.cards > li');
+    await expect(cards.first()).toBeVisible();
+    await expect(guard.getByRole('button', { name: 'Atender' })).not.toHaveCount(0);
+    const t = (
+      await resolveTokens(page, {
+        '--panel': '',
+        '--line': '',
+        '--outline': '',
+        '--accent': '',
+        '--on-accent': '',
+        '--selected': '',
+      })
+    ).actual;
+    // Sin barra inferior del shell: solo la navegación de Guardia queda fija abajo.
+    expect(await fixedAtBottom(page), theme).toEqual(['Guardia móvil']);
+    // El aviso y las tarjetas, con el aspecto de tarjeta común.
+    const card = `${t['--panel']} 1px solid ${t['--line']} 12px`;
+    for (const look of await cards.evaluateAll((all) =>
+      all.map((element) => {
+        const style = getComputedStyle(element);
+        return `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor} ${style.borderRadius}`;
+      }),
+    ))
+      expect(look, `${theme} tarjeta`).toBe(card);
+    expect(await cardLook(guard.getByRole('status').filter({ hasText: 'sin atender' }))).toBe(card);
+    // La etiqueta de severidad de R4 en cada tarjeta con severidad.
+    expect(await cards.locator('.sev[data-severity]').count()).toBe(await cards.count());
+    // «Atender» primario y «Ver detalle» secundario, ambos de 44 px con la letra de los botones comunes.
+    const looks = async (locator: ReturnType<Page['locator']>) =>
+      locator.evaluateAll((all) =>
+        all.map((element) => {
+          const style = getComputedStyle(element);
+          return `${style.backgroundColor} ${style.color} ${style.borderTopWidth} ${style.borderTopColor} ${style.borderRadius} ${style.fontWeight} ${style.fontSize} ${Math.round(element.getBoundingClientRect().height)}`;
+        }),
+      );
+    for (const look of await looks(guard.getByRole('button', { name: 'Atender' })))
+      expect(look, `${theme} Atender`).toBe(
+        `${t['--accent']} ${t['--on-accent']} 1px ${t['--accent']} 10px 500 14px 44`,
+      );
+    const details = guard.getByRole('link', { name: /^Ver detalle/ });
+    await expect(details).toHaveCount(await cards.count());
+    const text = await page.evaluate(() => getComputedStyle(document.body).color);
+    for (const look of await looks(details))
+      expect(look, `${theme} Ver detalle`).toBe(`rgba(0, 0, 0, 0) ${text} 1px ${t['--outline']} 10px 500 14px 44`);
+    // Navegación inferior con iconos y texto, y la pestaña activa con el seleccionado común.
+    const tabs = page.getByRole('navigation', { name: 'Guardia móvil' }).getByRole('link');
+    await expect(tabs).toHaveText(['Alertas', 'Mapa', 'Histórico', 'Turno']);
+    await expect(tabs.locator('svg')).toHaveCount(4);
+    const current = page.getByRole('navigation', { name: 'Guardia móvil' }).locator('[aria-current="page"]');
+    await expect(current).toHaveText('Alertas');
+    await expect(current).toHaveCSS('background-color', t['--selected']!);
+    expect(await horizontalOverflow(page), theme).toEqual([]);
+  }
+});
+
+/** Caja, fondo de pantalla, título y ancho de un diálogo abierto (R31). */
+async function dialogLook(dialog: ReturnType<Page['locator']>) {
+  return dialog.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const backdrop = getComputedStyle(element, '::backdrop');
+    const title = getComputedStyle(element.querySelector('h2')!);
+    return {
+      box: `${style.backgroundColor} ${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor} ${style.borderRadius} ${backdrop.backgroundColor}`,
+      title: `${title.fontFamily} ${title.fontWeight} ${title.fontSize}/${title.lineHeight} ${title.color}`,
+      width: Math.round(element.getBoundingClientRect().width),
+    };
+  });
+}
+
+test('R31 (#25): diálogos de sesión y de cierre guiado como tarjeta modal en --panel, borde --line, radio 14, el mismo título y --backdrop', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  for (const theme of ['dark', 'light'] as const) {
+    await fresh(page);
+    const data = await open(page, '/', { theme });
+    const t = (await resolveTokens(page, { '--panel': '', '--line': '', '--backdrop': '', '--text': '' })).actual;
+    const box = `${t['--panel']} 1px solid ${t['--line']} 14px ${t['--backdrop']}`;
+
+    // Sesión: se abre al expirar la sesión, con el foco en «Correo»; mide 440 px y Escape devuelve el foco.
+    data.identify('admin');
+    await page.goto(`${root}/admin`);
+    await page.route('**/api/reconciliation/run', (route) =>
+      route.fulfill({ json: { error: 'unauthorized' }, status: 401 }),
+    );
+    await page.getByRole('link', { name: /Conciliación con Tive/ }).click();
+    const reconcile = page.getByRole('button', { name: 'Conciliar ahora' });
+    await reconcile.focus();
+    await page.keyboard.press('Enter');
+    const session = page.getByRole('dialog', { name: 'Iniciar sesión' });
+    await expect(session.getByLabel('Correo')).toBeFocused();
+    const sessionLook = await dialogLook(session);
+    expect(sessionLook.box, `${theme} sesión`).toBe(box);
+    expect(sessionLook.width, `${theme} sesión`).toBe(440);
+    await page.keyboard.press('Escape');
+    await expect(session).toHaveCount(0);
+    await expect(reconcile).toBeFocused();
+
+    // Cierre guiado: abre con el foco en su título, conserva su ancho y Escape devuelve el foco.
+    data.identify('monitorista');
+    await page.goto(`${root}/incidents/${id}`);
+    const resolve = page.getByRole('button', { name: /^Resolver incidencia/ });
+    await resolve.click();
+    const guided = page.getByRole('dialog', { name: 'Resolver incidencia' });
+    await expect(guided.getByRole('heading', { name: 'Resolver incidencia' })).toBeFocused();
+    const guidedLook = await dialogLook(guided);
+    expect(guidedLook.box, `${theme} cierre guiado`).toBe(box);
+    expect(guidedLook.width, `${theme} cierre guiado`).toBe(768);
+    await page.keyboard.press('Escape');
+    await expect(guided).toHaveCount(0);
+    await expect(resolve).toBeFocused();
+
+    // El mismo título en los dos: 18/600 de la interfaz, en --text.
+    expect(sessionLook.title, theme).toBe(guidedLook.title);
+    expect(sessionLook.title, theme).toMatch(new RegExp(` 600 18px/24px ${t['--text']!.replace(/[()]/g, '\\$&')}$`));
   }
 });
