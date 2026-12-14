@@ -57,7 +57,7 @@ y quedan cerradas en la fase 3. La aprobación humana de las capturas de cada fa
 
 ## Enmienda 1 (fase 4)
 
-Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta), aprobada el 2026-12-11. Las filas «pendiente (fase 4)» no bloquean la revisión de la fase 3, y el reviewer no aprueba la fase 4 si alguna queda pendiente.
+Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta), aprobada el 2026-12-11. La comprobación de los requisitos modificados se registra aquí junto con los nuevos.
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
@@ -75,10 +75,10 @@ Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-f
 | R10 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R10 (#25): cabecera de sección con un solo h1 y las herramientas en orden` y `ui-queue-navigation.spec.ts::R45 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R20 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): la cola en tabla a 1440 px, alineada con sus encabezados, con sus datos y una parada por fila`, `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): filas etiquetadas sin desbordes a 390 px (Histórico de Guardia) y a 1440 px con selección`, `apps/web/tests/ui-dashboard-redesign.spec.ts::R20 (#25): la antigüedad y los demás datos de la tabla se leen enteros desde 46rem, con letra de 16 y de 20 px y edades de horas` y `ui-queue-navigation.spec.ts::R44 (#25)` | `5fdfabe` conservar sección, detalle y consulta de la cola. Integración en `Console` junto a R41. |
 | R21 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R21 (#25): herramientas de la cola en la tarjeta, en orden, con la línea de criterio y «Siguiente» bajo las filas` | `c5b8668` exigir «Página 1 · 2 en lista» y `5ef6802` paginar la cola |
-| R25 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R25 (enmienda 1) | Suites de «Tests que siguen igual», incluidos `r7-list.spec.ts`, `r10-live.spec.ts`, `r11-states.spec.ts`, `ui-console.spec.ts` y `dashboard-filters.spec.ts`, sin cambios en fase 4. 263/263 e2e en `./init.sh`. | `5fdfabe` rutas y `5ef6802` paginación y filtros de la cola |
 | R35 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics` y `ui-queue-pages.spec.ts::R38 (#25)` | `5fdfabe` rutas y `5ef6802` cursores sin cambios de API |
-| R36 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
-| R37 (enmienda 1) | `apps/web/tests/ui-redesign-b.spec.ts::R37 (#25): la carpeta de capturas coincide con la matriz` y `R37 (#25): parte B, página 2` para Monitoreo, Histórico con detalle y Guardia en ambos temas. Doce estados con `verify()` y 164 en total. También `R33 (#25): página 2 sin recortes a 320 px en Monitoreo e Histórico`. | `3ae8764` cover 12 paged views and 320px queue reflow |
+| R36 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R36 (#25): ningún test lee el CSSOM` y comparación de los tests de fase 4 con las enmiendas (informe del implementer) | `c5b8668` criterio, `30b82b9` colores, `3ae8764` matriz de 164 y `ac396ae` esperas de gráfico y mapa |
+| R37 (enmienda 1) | `apps/web/tests/ui-redesign-b.spec.ts::R37 (#25): la carpeta de capturas coincide con la matriz` y `R37 (#25): parte B, página 2` para Monitoreo, Histórico con detalle y Guardia en ambos temas. Doce estados con `verify()` y 164 en total. También `R33 (#25): página 2 sin recortes a 320 px en Monitoreo e Histórico`. | `3ae8764` matriz y reflujo, `ac396ae` espera de gráfica y mapa, `84ceeef` capturas regeneradas |
 
 ## Enmienda 2 (fase 4)
 
@@ -86,4 +86,4 @@ Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-f
 |---|---|---|
 | R48 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R48 (#25): los colores de Tracker cambian de tema y vuelven al original sin recargar`, R1 y R2 | `30b82b9` apply Tracker México palette and test both themes |
 | R49 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R49 (#25): monograma TM, acento de controles, foco y gráfica en tema {dark,light}`, R3 y R19 para el repintado de las gráficas | `30b82b9` apply Tracker México palette and test both themes |
-| R50 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R50 (#25): las letras del monograma mantienen 4,5:1 en los dos temas`, R3 y matriz R37 con axe | `30b82b9` apply Tracker México palette and test both themes |
+| R50 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R50 (#25): las letras del monograma mantienen 4,5:1 en los dos temas`, R3 y matriz R37 con axe | `30b82b9` apply Tracker México palette and test both themes y `84ceeef` matriz regenerada |

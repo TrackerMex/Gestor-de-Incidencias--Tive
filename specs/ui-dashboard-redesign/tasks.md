@@ -562,7 +562,7 @@ tags: [harness, spec]
   - subir a 164 la cuenta del test de la carpeta de capturas (R37).
 
   Rojo: faltan 12 PNG.
-- [ ] (2) Comprobaciones en verde:
+- [x] (2) Comprobaciones en verde:
   - `verify()` en los 12 estados: axe sin `serious` ni `critical` y sin desbordes (R32, R33);
   - `R33 (#25)` a 320 px con la página 2 en Monitoreo y en Histórico;
   - `R34 (#25)`: el CLS de Monitoreo e Histórico no cambia;
