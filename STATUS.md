@@ -163,9 +163,9 @@ revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `
 **2026-12-14** — #25 fase 3 aprobada por el reviewer en la tercera ronda (d7db767): el estado del
 webhook en el muro ya no se corta con letra de 18 o 20 px (H12, test R33), las capturas de los mapas
 salen enteras (`verify()` fija el tamaño del mapa durante la captura) y `./init.sh` pasa en verde con
-242 e2e. El humano pidió subir los cambios, pero GitHub rechazó el push (403): la cuenta AlexisSM377
-solo tiene permiso de lectura en `TrackerMex/Gestor-de-Incidencias--Tive`. Todo sigue en local: `main`
-va 57 commits por delante de `origin/main` y las ramas de #25 no existen en el remoto.
+242 e2e. A petición del humano, y tras recibir permiso de escritura en `TrackerMex`, se subieron a
+GitHub `main` (57 commits, con #21, #23 y #24 cerradas) y las ramas de #25:
+`TIV-25-ui-dashboard-redesign`, `TIV-25-fase-3` y la enmienda 1 como `TIV-25-enmienda-1`.
 **Sigue**: el humano aprueba las 89 capturas de la fase 3 y decide si el hueco del muro a 360 px se
 queda o se corrige en la fase 4; después, merge de la fase 3, fusión de la enmienda 1 y fase 4
 (paginación de la cola y filtros sin cambio de ruta). Por decidir: #26 antes que #22 (recomendado) y
