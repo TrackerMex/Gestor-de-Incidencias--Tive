@@ -29,3 +29,9 @@ Registro de las aprobaciones humanas de capturas por fase (R37) y de las excepci
 
 - Revisión aprobada en tercera ronda (`d7db767`). 89 capturas modificadas frente a `d8e2d88`.
 - El 2026-12-14, tras acceder a la vista previa de `fc81b7b`, el usuario respondió «si termina todo el rediseño» a la propuesta de cerrar la fase 3 y fusionar las ramas intermedias. Se registra su conformidad para continuar. No consta una inspección individual de las 89 imágenes.
+
+## Fase 4 — Cola paginada, detalle y paleta
+
+- La matriz de `84ceeef` contiene 164 capturas, incluidas las 12 nuevas de la segunda página en Monitoreo, Histórico y Guardia. El generador de `ac396ae` espera a que se vean la gráfica y las teselas del detalle. El usuario tuvo acceso a la galería y a la vista previa en su túnel SSH.
+- **Aprobación visual del usuario, 2026-12-14.** Ante la pregunta sobre la matriz de 164, los 12 estados nuevos y la integración tras la revisión técnica, el usuario respondió «Sí, apruebo las capturas y el merge a main tras la revisión técnica».
+- La autorización de integración en `main` queda condicionada al resultado favorable de la revisión independiente.
