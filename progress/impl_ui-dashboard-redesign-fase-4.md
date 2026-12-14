@@ -40,3 +40,12 @@ El código de la aplicación es el de `5ef6802`. Durante las pruebas, `ac396ae` 
 ## Para el reviewer
 
 Ejecutar `./init.sh` independientemente sobre la entrega, incluido el generador de `ac396ae`, y revisar la matriz de 164 capturas. La aprobación visual humana se registra por separado. No se añadieron variables de configuración de la aplicación.
+
+## Correcciones tras la revisión, ronda 1
+
+**H1 · R25, R41, R43 · `66b8ed9`.** La respuesta de un salto solicitado con J se aplicaba aunque se hubiera desmontado la cola o cambiado la selección durante la espera. El identificador de petición protegía los cambios de consulta, pero salir de la sección y cambiar solo el detalle no lanzan otra petición de lista que lo invalidara.
+
+- Se reprodujo con la sonda de la revisión sobre `c8b21d3`. Cuatro de los cinco destinos se sobrescribían. El filtro Críticas sí se conservaba.
+- Antes de corregir el componente fallaron los seis casos nuevos `R25 R41 R43 (#25)` de `apps/web/tests/ui-queue-pages.spec.ts`. Retienen el GET de paginación y comprueban J seguido de Histórico, Analítica, Atrás o clic de fila, K seguido de clic y «Siguiente» seguido de clic con foco. Verifican el destino, la página confirmada al permanecer en la cola y, con botón, el foco de la fila elegida.
+- La limpieza del efecto de la selección descarta la paginación en curso cuando cambia la incidencia o se desmonta la consola. Se comprueba la vigencia del salto antes de navegar y después de esperar al DOM para mover el foco. La recarga completa mantiene su ciclo independiente. No cambian el marcado, los estilos, el contrato HTTP ni los módulos de rutas.
+- Con la corrección, la sonda de revisión sobre el build nuevo mantuvo los cinco destinos y pasaron los 17 e2e dirigidos de rutas y paginación, incluidos los seis casos nuevos.
