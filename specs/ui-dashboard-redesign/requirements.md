@@ -587,3 +587,311 @@ tags: [harness, spec]
 ## Aprobación
 
 - [x] Aprobado por humano (fecha: 2026-12-09)
+
+## Enmienda 1 (2026-12-11): cola paginada y filtros sin cambio de ruta
+
+> Pedida por el humano al aprobar las capturas de la fase 2: «en la cola de atención realiza una paginación y aparte noté que al aplicar los filtros me devuelve a la ruta /?view=critical».
+> Se implementa como **fase 4** (PR 4), después de cerrar la fase 3. La feature sigue `in_progress` hasta cerrar la fase 4.
+> R1–R37, aprobados el 2026-12-09, conservan su id y su texto. Esta enmienda añade R38–R47 y modifica solo lo que indica [Requisitos aprobados que modifica](#requisitos-aprobados-que-modifica).
+> El diseño está en [design.md § Enmienda 1](design.md#enmienda-1-cola-paginada-y-filtros-sin-cambio-de-ruta), y las tareas en [tasks.md § Fase 4](tasks.md#fase-4--enmienda-1-pr-4).
+> Los requisitos dan por aprobadas las recomendaciones de las [preguntas E1](#preguntas-para-el-humano-enmienda-1). Si el humano elige otra opción, `spec_author` ajusta los requisitos afectados antes de implementar.
+
+### Diagnóstico de partida
+
+Comprobado en el código de `d8e2d88`. El detalle, con rutas y líneas, está en [design.md § Diagnóstico](design.md#diagnóstico).
+
+**Paginación**
+- **API:** `GET /api/dashboard/incidents` pagina por conjunto de claves:
+  - orden `opened_at DESC, id DESC`;
+  - `limit` de 1 a 100, 25 por defecto;
+  - `nextCursor` opaco, ligado al estado y a la huella de los filtros, que incluye el usuario de «Mías»;
+  - no da el total ni un cursor hacia atrás.
+
+  *Corrige al leader:* `operator.routes.ts`, `drizzle-operator-store.ts` y `operations-cursor.ts` paginan otra cosa: las operaciones de una incidencia.
+- **Cola:** pide `limit=25`. «Siguiente» **añade** la página siguiente a la lista. Cualquier señal SSE, «Actualizar ahora» o «Reintentar» vuelve a pedir la lista sin cursor y la deja en las 25 primeras filas. Hoy el operador no puede quedarse en la página 2 de una cola viva.
+- **Conteos:** los de las vistas guardadas (`viewCounts`, `loadCounts()`) y el KPI «Abiertas» dan `openCount`, que solo cuenta abiertas y en progreso. La cola lista todos los estados por defecto, y las resueltas en Histórico. Esos conteos no sirven como total.
+- **Referencia:** *corrige al leader.* `dashboard-design.dc.html` sí trae paginación: «Rows per page» (10, 20, 30), «Page 1 of 1» y dos botones de icono de 36 px. La spec aprobada la dejó fuera porque la API no da el total.
+- **Precedente:** Auditoría ya pagina con una pila de cursores y la navegación «Páginas de auditoría», con «Anterior» y «Siguiente».
+
+**Filtros que devuelven a `/?…`**
+- **Confirmado el diagnóstico del leader:**
+  - `basePath()` solo devuelve `/history` si la ruta es exactamente `/history`;
+  - `syncUrl()` navega a `currentPath()`;
+  - con el detalle abierto, `setFilter`, `setView`, `applyFilters`, `clearFilters` y también el Enter de la búsqueda llevan a `/?…` y cierran el detalle.
+- **Además, abrir una incidencia ya pierde los filtros.**
+  - El clic de la fila y J/K navegan a `/incidents/:id` sin la consulta. Solo la selección automática y la píldora de #19 la conservan.
+  - `App.svelte` monta otra instancia de `Console` para el detalle, que vuelve a cargar la cola sin filtros.
+  - Secuencia probable del humano: `/?view=critical` → abre una fila → `/incidents/:id`, con la cola en «Todas» → pulsa «Críticas» → `/?view=critical`, sin detalle.
+- **El detalle no sabe de qué sección viene:** `App.svelte` le pasa `history={false}` siempre.
+  - Al abrir una fila de Histórico, la página ya se presenta como Monitoreo: el `h1`, «Vistas» y las herramientas de la cola.
+  - Desde el detalle solo se pueden cambiar la vista guardada y la búsqueda. «Filtrar por estado» y «Filtros avanzados» solo se pintan en Histórico.
+- **«Volver al listado»** navega a `/`, sin consulta ni sección.
+- **A ≤ 480 px no pasa.** Guardia envuelve la navegación de su Histórico con `guardHistoryChange` y vuelve con `history.back()`.
+- **Origen:** `basePath()` viene de `ea280fc` (2026-12-08), y el clic y J/K sin consulta son anteriores a #25. No es una regresión de #25.
+
+### Requisitos nuevos
+
+#### Cola paginada
+
+- **R38**: WHEN la cola de Monitoreo, de Histórico o de Guardia · Histórico tiene más de una página, THE SYSTEM SHALL mostrar bajo las filas la navegación «Páginas de la cola», con los botones «Anterior» y «Siguiente», y presentar una página cada vez (pregunta E1-1).
+  - **Más de una página:** la actual es la 2 o posterior, o la respuesta trae `nextCursor`.
+  - **Página:** hasta 25 filas, con `limit=25` como hoy (pregunta E1-2).
+  - **«Siguiente»:**
+    - sustituye las filas por las de la página siguiente, pedida con el `nextCursor` de la actual;
+    - deshabilitado sin `nextCursor`.
+  - **«Anterior»:**
+    - sustituye las filas por las de la página anterior, pedida con el mismo cursor con que se pidió esa página (pila de cursores, como en Auditoría);
+    - deshabilitado en la página 1.
+  - **Una sola página:** sin navegación, como hoy no hay «Siguiente».
+  - **Peticiones:**
+    - cambiar de página pide solo `GET /api/dashboard/incidents`, con los mismos filtros, `limit=25` y `cursor` (sin `cursor` en la página 1);
+    - no vuelve a pedir los KPIs, los conteos de las vistas ni la gráfica.
+  - **Mientras carga la página pedida:**
+    - siguen las filas anteriores;
+    - los dos botones llevan `aria-disabled="true"`, y otra pulsación no pide nada.
+  - **Sustituye** a «Siguiente», que hoy añade filas (`more()`).
+  - **Verificación:** e2e `R38 (#25)`, con `/api/dashboard/incidents` simulado en tres páginas de 25, 25 y 10 filas.
+    - Página 1: 25 filas, «Anterior» deshabilitado y «Siguiente» habilitado.
+    - Tras «Siguiente»:
+      - hay una sola petición, con `cursor` igual al `nextCursor` anterior, los mismos filtros y `limit=25`;
+      - ninguna a `/api/dashboard/kpis` ni a `/api/analytics`;
+      - quedan 25 filas, y la primera es la primera de la página 2.
+    - Página 3: 10 filas y «Siguiente» deshabilitado. «Anterior» vuelve a la 2 con el primer cursor, y después a la 1 sin `cursor`.
+    - Con la respuesta retenida, dos pulsaciones de «Siguiente» hacen una sola petición.
+    - Con una sola página no hay navegación. `r7-list.spec.ts` sigue en verde sin cambios.
+- **R39**: WHILE la cola tiene más de una página, THE SYSTEM SHALL empezar la línea de criterio (`role="status"`) con «Página N ·». Por ejemplo, «Página 2 · 25 en lista · vista Críticas».
+  - **Una sola página:** la línea no cambia («2 en lista»).
+  - **Sin total:** no se muestra «de N» ni el número de páginas (pregunta E1-3).
+  - **Anuncio:** la línea de criterio ya es una región viva y anuncia el cambio de página. «Página N» no se repite en la navegación.
+  - **Foco:** WHEN la página cambia con «Anterior» o «Siguiente», THE SYSTEM SHALL:
+    - dar el foco a la primera fila de la página nueva;
+    - dejarla entera dentro de la ventana, sin animación con movimiento reducido.
+  - **Sin `aria-current`:** la navegación no tiene una lista de páginas que marcar. La página actual es el texto de la línea de criterio.
+  - **Verificación:** e2e `R39 (#25)`.
+    - Comprueba el texto de la línea en las páginas 1, 2 y 3, y con una sola página.
+    - Tras «Siguiente» y tras «Anterior», la primera fila tiene el foco y su caja queda dentro de la ventana.
+    - La navegación se llama «Páginas de la cola», y ninguno de sus elementos lleva `aria-current`.
+- **R40**: WHEN se muestra la navegación «Páginas de la cola», THE SYSTEM SHALL presentarla con el catálogo de R16, en ambos temas (pregunta E1-1).
+  - **Botones:** «Anterior» y «Siguiente» son botones secundarios:
+    - 44 px de alto como mínimo;
+    - un chevron de 16 px (`aria-hidden`) y el texto visible;
+    - separados 8 px;
+    - deshabilitados con opacidad 0,5.
+  - **Posición:**
+    - a la derecha de la línea de criterio;
+    - «Siguiente» es el último elemento, a 32 px o menos del borde derecho de la tarjeta, como hoy;
+    - si no caben en una línea (filas etiquetadas, cola junto al detalle o Guardia · Histórico), la navegación pasa a una segunda línea, alineada a la derecha.
+  - **Sin desbordes:** ni desplazamiento horizontal ni recortes de 320 a 1920 px (R33), y axe sin hallazgos `serious` ni `critical` (R32).
+  - **Verificación:** e2e `R40 (#25)` en ambos temas.
+    - Anchos: 360 px (Guardia · Histórico), 768, 1280 y 1440 px, y también a 1440 px con el detalle abierto.
+    - Comprueba:
+      - el alto de 44 px, el borde `--outline` y el fondo transparente;
+      - la opacidad 0,5 del botón deshabilitado;
+      - la posición de «Siguiente»;
+      - que no se solapa con la línea de criterio y que no hay desbordes.
+    - Las capturas nuevas de R37 lo muestran.
+- **R41**: WHILE el operador sigue en la misma sección y con la misma consulta, THE SYSTEM SHALL conservar la página de la cola (pregunta E1-4):
+  - al abrir una incidencia (fila, J/K, «Nueva incidencia» o selección automática);
+  - al pasar a otra incidencia;
+  - al volver a la lista con «Volver al listado» o con «Atrás» del navegador.
+
+  Detalles:
+  - **Vuelve a la página 1:**
+    - al cambiar la vista guardada, la búsqueda, el estado o los filtros avanzados, como #9 R7;
+    - al cambiar de sección o entrar desde «Vistas»;
+    - al recargar el navegador;
+    - al ir con «Atrás» o «Adelante» a otra consulta.
+  - **La página no va en la URL.**
+  - **Verificación:** e2e `R41 (#25)`.
+    - A 1440 px, en la página 2:
+      - abrir una fila y después otra con J: la cola sigue en «Página 2»;
+      - con «Atrás» hasta la lista, sigue en la 2.
+    - A 1024 px, abrir una fila y pulsar «Volver al listado»: «Página 2».
+    - Cambiar la vista guardada, recargar o entrar desde «Vistas»: «Página 1» y una petición sin `cursor`.
+- **R42**: WHEN una señal SSE, «Actualizar ahora» o «Reintentar» recarga la cola en la página N ≥ 2, THE SYSTEM SHALL volver a pedir la página N con el mismo cursor, mantener «Página N» y no volver a la página 1.
+  - **Altas:** las incidencias nuevas, más recientes, entran en la página 1. En Monitoreo, un alta que no está en la página visible muestra «Nueva incidencia» (#19 R5) sin cambiar de página.
+  - **Página vacía:** IF la página N ≥ 2 recargada vuelve sin filas, THEN THE SYSTEM SHALL mostrar la página N − 1, y así hasta la página 1.
+  - **Cursor rechazado:** IF la API responde `400` a la petición de la página N ≥ 2, THEN THE SYSTEM SHALL volver a la página 1. Puede pasar con «Mías» si cambia la sesión.
+  - **Sin cambios:** los KPIs, los conteos y la gráfica se recargan con la señal, como hoy.
+  - **Verificación:** e2e `R42 (#25)`. En la página 2:
+    - una señal SSE y «Actualizar ahora» piden la lista con el cursor de la página 2, y la línea sigue en «Página 2»;
+    - con la lista en error, «Reintentar» pide el mismo cursor;
+    - si la página 2 recargada vuelve vacía, se pide la página 1 y la línea dice «Página 1»;
+    - con un `400`, se pide la página 1;
+    - en Monitoreo, un alta en la página 1 muestra «Nueva incidencia», y la cola sigue en la 2.
+- **R43**: WHEN se pulsa J con la incidencia abierta en la última fila de la página N y hay `nextCursor`, THE SYSTEM SHALL cargar la página N + 1 y abrir su primera fila (pregunta E1-5).
+
+  WHEN se pulsa K con la incidencia abierta en la primera fila de la página N ≥ 2, THE SYSTEM SHALL cargar la página N − 1 y abrir su última fila.
+  - **En los extremos,** J en la última fila de la última página y K en la primera de la página 1 no hacen nada. Hoy J vuelve a la primera fila.
+  - **Dentro de una página,** J y K no cambian. Sin incidencia abierta, J abre la primera fila de la página actual.
+  - **La fila abierta** se marca y se trae a la vista como en R23.
+  - **Mientras carga la página,** otra J o K no pide nada.
+  - **Verificación:** e2e `R43 (#25)` a 1440 px, con tres páginas simuladas.
+    - Con la última fila de la página 1 abierta, J pide la página 2, abre su primera fila y la línea dice «Página 2».
+    - K vuelve a la página 1 y abre su última fila.
+    - J no cambia la URL en la última fila de la página 3, y K tampoco en la primera de la página 1.
+    - Tres J seguidas en el borde hacen una sola petición.
+    - `ui-console.spec.ts` (J/K) y `R23 (#25)` (J/K a 1280 × 720) siguen en verde sin cambios.
+
+#### Filtros sin cambio de ruta
+
+- **R44**: WHEN se abre una incidencia desde la cola, THE SYSTEM SHALL navegar a `/incidents/:id` seguido de la consulta actual de la cola y, si la cola es la de Histórico, de `section=history` (pregunta E1-7).
+  - **Formas de abrirla:** clic o Enter en la fila, J/K, «Nueva incidencia» o la selección automática de #19.
+  - **Consulta de la cola:** los parámetros que hoy escribe `currentPath()`: `status`, `view`, `alertType`, `severity`, `deviceId`, `shipmentId`, `q`, `fromDay` y `toDay`.
+  - **Sin consulta** (Monitoreo sin filtros), la URL sigue siendo exactamente `/incidents/:id`.
+  - **El `href` de `a.q-row`** es esa misma URL, para que abrirla en otra pestaña conserve el contexto.
+  - **A ≤ 480 px no cambia:** Guardia guarda el regreso y vuelve con `history.back()` (#17).
+  - **Verificación:** e2e `R44 (#25)`.
+    - Desde `/history?status=resolved&view=critical`, el clic en una fila lleva a `/incidents/:id?status=resolved&view=critical&section=history`. El `href` de la fila es igual.
+    - Desde `/?view=critical`, J abre `/incidents/:id?view=critical`.
+    - Desde `/`, el clic y J abren `/incidents/:id` exacto.
+    - `console-triage-fixes.spec.ts`, `prototype-extras-console.spec.ts`, `ui-console.spec.ts` y `R20 (#25)` siguen en verde sin cambios.
+- **R45**: WHILE el detalle está abierto con `section=history` a más de 480 px, THE SYSTEM SHALL presentarlo dentro de Histórico:
+  - el `h1` «Histórico» en la cabecera de sección;
+  - «Histórico» con `aria-current="page"` en «Vistas», y «Monitoreo» sin él;
+  - a ≥ 1280 px, la cola junto al detalle con las herramientas de Histórico: «Filtrar por estado» y «Filtros avanzados»;
+  - sin la selección visual de altas de #19, que es solo de Monitoreo, como en `/history`.
+
+  Sin `section`, o con otro valor, el detalle sigue en Monitoreo como hoy. A ≤ 480 px, el título y la navegación de Guardia no cambian.
+  - **Verificación:**
+    - e2e `R45 (#25)` a 1440 px: al abrir desde Histórico, comprueba el título, `aria-current` y las herramientas. `/incidents/:id` directo y con `section=otra` siguen en Monitoreo;
+    - `R8 (#25)` y `R10 (#25)` en verde sin cambios.
+- **R46**: WHEN, con una incidencia abierta en el detalle, el operador cambia la vista guardada, busca con Enter, cambia el estado o aplica o limpia los filtros avanzados, THE SYSTEM SHALL (pregunta E1-6):
+  - mantener abierto el detalle de esa incidencia, en la misma sección;
+  - cambiar la URL a `/incidents/:id?<consulta nueva>`, con `section=history` si corresponde, en una entrada nueva del historial;
+  - recargar la cola desde la página 1 con los filtros nuevos.
+
+  Detalles:
+  - **Nunca** lleva a `/?…` ni a `/history?…` desde el detalle por un cambio de filtro.
+  - **«Atrás»** del navegador recupera la consulta anterior con el mismo detalle.
+  - **Incidencia fuera de la cola:** IF la incidencia abierta no cumple los filtros nuevos o no está en la página visible, THEN THE SYSTEM SHALL:
+    - mantener su detalle;
+    - no marcar ninguna fila (#21 R9);
+    - no mostrar la franja «Incidencia seleccionada», como hoy (H6 de la fase 2);
+    - con J, abrir la primera fila de la página. K no hace nada.
+  - **Verificación:** e2e `R46 (#25)` a 1440 px.
+    - Desde `/incidents/:id?view=critical`, «Todas» lleva a `/incidents/:id`, con la región «Detalle» de la misma incidencia visible.
+    - En el detalle de Histórico, «Resueltas», la búsqueda con Enter, «Aplicar filtros» y «Limpiar» dejan la ruta en `/incidents/:id`, con `section=history` y la consulta esperada.
+    - En ningún paso la URL es `/` ni `/history`.
+    - «Atrás» devuelve la consulta anterior con el mismo detalle.
+    - Con una vista que excluye la incidencia abierta:
+      - el detalle sigue visible;
+      - ninguna fila lleva `aria-current`;
+      - J abre la primera fila y K no cambia la URL.
+- **R47**: WHEN se pulsa «Volver al listado» entre 481 y 1279 px, THE SYSTEM SHALL ir a la sección de origen (`/` o `/history`) con la misma consulta y en la misma página (R41).
+  - **Sin consulta ni sección,** va a `/`, como hoy.
+  - **A ≤ 480 px no cambia:** vuelve con `history.back()` (#17).
+  - **Verificación:**
+    - e2e `R47 (#25)` a 1024 px:
+      - desde `/history?status=resolved` en la página 2, vuelve a `/history?status=resolved` con «Página 2»;
+      - desde `/?view=critical`, vuelve a `/?view=critical`;
+      - desde `/incidents/:id` directo, vuelve a `/`;
+    - `r12-keyboard.spec.ts` en verde sin cambios.
+
+### Requisitos aprobados que modifica
+
+| Requisito | Texto aprobado | Con la enmienda 1 |
+|---|---|---|
+| R8 | Monitoreo (`/`), activa también en `/incidents/:id` | Activa en `/incidents/:id`, salvo con `section=history` a más de 480 px, donde se activa Histórico (R45) |
+| R10 | [Títulos de sección](design.md#títulos-de-sección): `/incidents/:id` → Monitoreo | `/incidents/:id` con `section=history` a más de 480 px → Histórico (R45) |
+| R20 | Cada fila «apunta a `/incidents/:id`» | Apunta a `/incidents/:id` más la consulta de la cola y, en Histórico, `section=history` (R44). En Monitoreo sin filtros sigue siendo `/incidents/:id` exacto |
+| R21 | Bajo las filas, a la derecha, «Siguiente» | A la derecha, la navegación «Páginas de la cola», con «Anterior» y «Siguiente» (R38, R40). Con más de una página, la línea de criterio empieza con «Página N ·» (R39) |
+| R25 | Conservar sin cambios «los filtros combinables y su URL», «las vistas guardadas con sus conteos y la paginación por cursor» y «la navegación al detalle y los atajos J/K/A/C y "/"» | La paginación por cursor pasa de añadir filas a páginas (R38–R43). La URL del detalle lleva la consulta y la sección (R44–R47). J/K cruzan de página (R43). El resto de R25 no cambia |
+| R35 | La lógica de `apps/web/src/lib/` no cambia, salvo módulos nuevos de presentación | Además se admiten dos módulos nuevos de presentación, con unitarios: `lib/queue-pages.ts` (pila de cursores) y `lib/queue-url.ts` (rutas de la cola y del detalle). La API sigue sin cambios (pregunta E1-3). No hay rutas `/api/**` nuevas: cambiar de página usa la lista de siempre con `cursor` |
+| R36 | Cambios de expectativa solo de [Tests que cambian](design.md#tests-que-cambian) | Además, los de [Tests que cambian (enmienda 1)](design.md#tests-que-cambian-enmienda-1) |
+| R37 | Matriz de 152 estados, con cierre en tres fases | Matriz de 164 estados, con los 12 de [Capturas nuevas (enmienda 1)](design.md#capturas-nuevas-enmienda-1). La fase 4 se cierra cuando el humano aprueba sus capturas |
+| Fuera de alcance | «Filas por página, "Page X of Y" y ordenar por columna» | Entra la paginación con «Anterior», «Siguiente» y «Página N». Siguen fuera el selector de filas por página, el total («de Y») y ordenar por columna |
+
+- **Compatibles, sin cambio de texto:**
+  - #9 R7: «al cambiar de filtro vuelve a la primera página […] permite ir a la página siguiente si existe `nextCursor`»;
+  - #11 R7: «`J` selecciona la siguiente incidencia de la cola».
+
+  La vuelta de J a la primera fila al final de la lista no estaba especificada, y R43 la retira.
+- **Cierre de la feature:** la feature pasa a `done` tras la fase 4. El ajuste de la spec de #22 (pregunta 11) se redacta al cerrar la fase 4 y cuenta 164 estados en la matriz.
+
+### Precondiciones de la fase 4
+
+- Fase 3 cerrada (reviewer y capturas aprobadas) y fusionada en `TIV-25-ui-dashboard-redesign`.
+- Enmienda 1 aprobada, con las preguntas E1-1 a E1-7 respondidas.
+- Sub-rama `TIV-25-fase-4`, creada desde `TIV-25-ui-dashboard-redesign` después de fusionar la fase 3.
+
+### Fuera de alcance de la enmienda 1
+
+- **Cambios en la API:** total, cursor hacia atrás y `limit` distinto de 25. Entran solo si el humano elige (b) en E1-2 o E1-3.
+- **Controles de página:** selector de filas por página, saltar a una página, primera y última página.
+- **La página en la URL**, salvo E1-4 (b).
+- **Otras listas:**
+  - Guardia · Alertas, que carga todas las abiertas sin páginas (`loadOpenIncidents`);
+  - Modo muro;
+  - Top 10 y Reincidentes de Analítica;
+  - Auditoría, que ya pagina.
+- **Avisos y detalle:**
+  - un aviso de altas nuevas en Histórico, que no tiene píldora;
+  - la franja «Incidencia seleccionada» para una incidencia que no está en la página (H6).
+- **Ordenar por columna.**
+
+### Preguntas para el humano (enmienda 1)
+
+- **E1-1 · Estilo de la paginación.**
+  - (a) «Anterior» y «Siguiente», con «Página N» en la línea de criterio, como en Auditoría (R38–R40).
+  - (b) Páginas numeradas. Sin el total, solo se podrían numerar las páginas ya visitadas y la siguiente.
+  - (c) Seguir añadiendo filas con «Siguiente», y corregir solo que la señal SSE las recorte.
+
+  *Recomendación:* (a).
+  - Es lo que pidió el humano, cabe a 360 px y repite un patrón que ya existe en la app.
+  - (b) muestra números de páginas que el operador no puede elegir.
+  - (c) no es paginación y hace crecer la lista sin límite.
+
+  Cualquiera de las tres vale para Monitoreo, Histórico y Guardia · Histórico, que usan el mismo componente.
+- **E1-2 · Tamaño de página.**
+  - (a) 25 filas fijas, como hoy, sin selector.
+  - (b) Selector «Filas por página» con 25, 50 y 100 (la API admite hasta 100), recordado en el navegador.
+
+  *Recomendación:* (a).
+  - 25 filas ya ocupan más de una pantalla en escritorio.
+  - Cada señal SSE recarga la página entera, y la API resuelve el catálogo fila por fila: 100 filas multiplican el coste.
+
+  La referencia trae el selector. Con (b), R38 y R40 lo añaden y hay capturas nuevas.
+- **E1-3 · Total («1–25 de N»).**
+  - (a) Sin total. R35 no cambia.
+  - (b) Relajar R35 con alcance acotado: un campo aditivo `total` en `GET /api/dashboard/incidents`, con un `COUNT(*)` de los mismos filtros. Toca `list-incidents.use-case.ts`, `dashboard-ports.ts`, `drizzle-dashboard-repository.ts`, el contrato de #9 y #14 y sus tests.
+  - (c) Reutilizar `viewCounts` y `loadCounts()`. No sirve: dan `openCount`, que solo cuenta abiertas y en progreso. La cola lista todos los estados por defecto, y solo resueltas en Histórico.
+
+  *Recomendación:* (a).
+  - El total de una cola viva cambia con cada alta y no ayuda a decidir qué atender.
+  - (b) añade un `COUNT`, con la unión lateral de la búsqueda por dirección, a cada petición y a cada señal SSE, y cambia la API dentro de una feature de presentación. Si el humano lo quiere, mejor como feature aparte.
+- **E1-4 · ¿La página va en la URL?**
+  - (a) No. Se conserva mientras el operador siga en la sección y la consulta, también al abrir y cerrar el detalle. Recargar o cambiar de consulta vuelve a la página 1 (R41).
+  - (b) Sí, como `page=N` y el cursor.
+
+  *Recomendación:* (a). En una cola viva, el enlace a la página 3 muestra otras incidencias minutos después. Con (b):
+  - la URL lleva un cursor opaco de unos 120 caracteres;
+  - «Anterior» no funciona tras recargar, porque se pierde la pila;
+  - un enlace con «Mías» lleva un cursor inválido para otra persona, porque la huella del cursor incluye el usuario.
+- **E1-5 · J/K en el borde de una página.**
+  - (a) Cruzan de página (R43).
+  - (b) Se quedan en la página: en la última fila, J vuelve a la primera de la página, como hoy; en la primera, K no hace nada.
+
+  *Recomendación:* (a). J y K sirven para recorrer la cola con el teclado (#11 R7). Con (b), el operador llega a la fila 25 y vuelve sin aviso a la 1, y puede creer que ya revisó toda la cola.
+- **E1-6 · Filtros con el detalle abierto.**
+  - (a) El detalle sigue abierto, en la misma sección, y solo cambia la cola (R46).
+  - (b) El detalle se cierra, y el operador se queda en su sección con los filtros nuevos (`/history?…` o `/?…`).
+
+  *Recomendación:* (a).
+  - Con una incidencia abierta, el operador busca otras del mismo rastreador o envío sin perder la que atiende.
+  - La selección automática y la píldora de #19 ya conservan la consulta con el detalle abierto.
+  - La fase 2 ya acepta un detalle cuya incidencia no está en la cola (H6).
+
+  (b) también evita el salto de sección, pero obliga a volver a abrir la incidencia.
+- **E1-7 · ¿Cómo sabe el detalle de qué sección viene?**
+  - (a) Con el parámetro `section=history` en la URL del detalle (R44, R45).
+  - (b) Con una ruta nueva, `/history/incidents/:id`.
+  - (c) Solo con el estado del historial del navegador (`history.state`).
+
+  *Recomendación:* (a). Sobrevive a la recarga y a abrir el enlace en otra pestaña, y no cambia las rutas.
+  - (b) contradice «las rutas no cambian» de R8, cambia el `href` de las filas que miden los tests y exige que el servidor estático sirva la SPA en una ruta anidada.
+  - (c) se pierde al copiar el enlace.
+
+### Aprobación de la enmienda 1
+
+- [x] El humano aprueba la enmienda 1 (fecha: 2026-12-11). Respuesta del humano: «si apruebo la enmienta», a la pregunta del leader «¿Apruebas la enmienda 1 con estas 7 recomendaciones, o quieres cambiar alguna, por ejemplo el selector de filas o el total?». Quedan aceptadas las recomendaciones (a) de E1-1 a E1-7: «Anterior» y «Siguiente» con «Página N», 25 filas fijas sin selector, sin total y sin cambios en la API, la página fuera de la URL, J/K que cruzan de página, el detalle abierto al filtrar y `section=history` en la URL del detalle.
