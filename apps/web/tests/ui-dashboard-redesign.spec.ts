@@ -69,20 +69,22 @@ const DARK: Record<string, string> = {
   '--content': '#0c0c0e',
   '--panel': '#111113',
   '--panel2': '#18181b',
-  '--hover': '#1c1c1f',
-  '--selected': '#27272a',
+  '--hover': '#211b2a',
+  '--selected': '#2c2237',
   '--line': '#232327',
   '--outline': '#2e2e33',
   '--line2': '#71717a',
   '--text': '#fafafa',
   '--muted': '#a1a1aa',
   '--subtle': '#8f8f98',
-  '--accent': '#e4e4e7',
-  '--on-accent': '#0a0a0a',
-  '--focus': '#a1a1aa',
+  '--accent': '#80be48',
+  '--on-accent': '#171224',
+  '--brand-bg': '#80be48',
+  '--brand-text': '#4d2d6c',
+  '--focus': '#cdb7f6',
   '--count-bg': '#3f3f46',
-  '--chart-line': '#e4e4e7',
-  '--chart-fill': 'rgb(228 228 231 / 35%)',
+  '--chart-line': '#cdb7f6',
+  '--chart-fill': 'rgb(205 183 246 / 35%)',
   '--pin-halo': '#0a0a0a',
   '--backdrop': 'rgb(0 0 0 / 60%)',
   '--map': '#111113',
@@ -103,20 +105,22 @@ const LIGHT: Record<string, string> = {
   '--content': '#fafafa',
   '--panel': '#ffffff',
   '--panel2': '#f4f4f5',
-  '--hover': '#ececef',
-  '--selected': '#e4e4e7',
+  '--hover': '#f1edf7',
+  '--selected': '#eae4f3',
   '--line': '#e4e4e7',
   '--outline': '#d4d4d8',
   '--line2': '#71717a',
   '--text': '#09090b',
   '--muted': '#52525b',
   '--subtle': '#63636b',
-  '--accent': '#18181b',
-  '--on-accent': '#fafafa',
-  '--focus': '#52525b',
+  '--accent': '#4d2d6c',
+  '--on-accent': '#ffffff',
+  '--brand-bg': '#4d2d6c',
+  '--brand-text': '#80be48',
+  '--focus': '#5c498d',
   '--count-bg': '#d4d4d8',
-  '--chart-line': '#3f3f46',
-  '--chart-fill': 'rgb(63 63 70 / 22%)',
+  '--chart-line': '#5c498d',
+  '--chart-fill': 'rgb(92 73 141 / 22%)',
   '--pin-halo': '#ffffff',
   '--backdrop': 'rgb(9 9 11 / 40%)',
   '--map': '#f4f4f5',
@@ -197,6 +201,58 @@ test('R2 (#25): tokens del tema claro y respuesta al puntero', async ({ page }) 
   const { actual, wanted } = await resolveTokens(page, LIGHT);
   expect(actual).toEqual(wanted);
   await pointer();
+});
+
+test('R48 (#25): los colores de Tracker cambian de tema y vuelven al original sin recargar', async ({ page }) => {
+  await open(page, '/');
+  for (const theme of ['light', 'dark'] as const) {
+    await toggleTheme(page, theme);
+    const { actual, wanted } = await resolveTokens(page, theme === 'dark' ? DARK : LIGHT);
+    expect(actual).toEqual(wanted);
+    expect(await page.evaluate(() => localStorage.getItem('tive.theme'))).toBe(theme);
+  }
+});
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`R49 (#25): monograma TM, acento de controles, foco y gráfica en tema ${theme}`, async ({ page }) => {
+    await open(page, '/login', { theme });
+    const { wanted } = await resolveTokens(page, theme === 'dark' ? DARK : LIGHT);
+    const mark = async (selector: string) => {
+      const logo = page.locator(selector);
+      await expect(logo).toHaveText('TM');
+      await expect(logo).toHaveCSS('color', wanted['--brand-text']!);
+      await expect(logo).toHaveCSS('background-color', wanted['--brand-bg']!);
+    };
+    await mark('.brand-mark');
+    const submit = page.getByRole('button', { name: 'Entrar' });
+    const back = page.getByRole('link', { name: 'Volver al tablero público →' });
+    for (const current of [theme, theme === 'dark' ? 'light' : 'dark'] as const) {
+      if (current !== theme) await toggleTheme(page, current);
+      const { wanted: t } = await resolveTokens(page, current === 'dark' ? DARK : LIGHT);
+      await expect(submit).toHaveCSS('background-color', t['--accent']!);
+      await expect(submit).toHaveCSS('color', t['--on-accent']!);
+      await expect(back).toHaveCSS('color', t['--accent']!);
+      await submit.focus();
+      await page.keyboard.press('Tab');
+      await expect(back).toBeFocused();
+      await expect(back).toHaveCSS('outline-color', t['--focus']!);
+    }
+    await page.goto(root + '/');
+    await mark('.brand-mark');
+    const canvas = 'section[aria-label="Incidencias por hora"] canvas';
+    await expect.poll(() => canvasPixels(page, canvas, wanted['--chart-line']!)).toBeGreaterThan(40);
+    await page.goto(root + '/muro');
+    await mark('.wall-header .logo');
+  });
+}
+
+test('R50 (#25): las letras del monograma mantienen 4,5:1 en los dos temas', async ({ page }) => {
+  await open(page, '/');
+  for (const theme of ['dark', 'light'] as const) {
+    if (theme === 'light') await toggleTheme(page, theme);
+    const { actual } = await resolveTokens(page, { '--brand-text': '', '--brand-bg': '' });
+    expect(contrastRatio(actual['--brand-text']!, actual['--brand-bg']!)).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test('R3 (#25): contraste de los pares de token en ambos temas', async ({ page }) => {

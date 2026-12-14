@@ -1,21 +1,23 @@
 @import 'tailwindcss';
 
-/* Tokens semánticos de #25 (base grafito). Los nombres de #20 conservan su papel; los nuevos van al final de
+/* Tokens semánticos de #25 (base grafito y marca Tracker México GPS). Los nombres de #20 conservan su papel; los nuevos van al final de
    cada bloque. Severidad, estado e inválido conservan los valores de #20. La capa de primitivos es de #22. */
 :root,
 [data-theme='dark'] {
   --bg: #0a0a0a;
   --panel: #111113;
   --panel2: #18181b;
-  --hover: #1c1c1f;
-  --selected: #27272a;
+  --hover: #211b2a;
+  --selected: #2c2237;
   --line: #232327;
   --line2: #71717a;
   --text: #fafafa;
   --muted: #a1a1aa;
-  --accent: #e4e4e7;
-  --on-accent: #0a0a0a;
-  --focus: #a1a1aa;
+  --accent: #80be48;
+  --on-accent: #171224;
+  --brand-bg: var(--accent);
+  --brand-text: #4d2d6c;
+  --focus: #cdb7f6;
   --crit: #ffb4b4;
   --crit-bg: #431d24;
   --rel: #f8d685;
@@ -32,8 +34,8 @@
   --outline: #2e2e33;
   --subtle: #8f8f98;
   --count-bg: #3f3f46;
-  --chart-line: #e4e4e7;
-  --chart-fill: rgb(228 228 231 / 35%);
+  --chart-line: #cdb7f6;
+  --chart-fill: rgb(205 183 246 / 35%);
   --pin-halo: #0a0a0a;
   --backdrop: rgb(0 0 0 / 60%);
   color-scheme: dark;
@@ -43,15 +45,17 @@
   --bg: #f1f1f3;
   --panel: #ffffff;
   --panel2: #f4f4f5;
-  --hover: #ececef;
-  --selected: #e4e4e7;
+  --hover: #f1edf7;
+  --selected: #eae4f3;
   --line: #e4e4e7;
   --line2: #71717a;
   --text: #09090b;
   --muted: #52525b;
-  --accent: #18181b;
-  --on-accent: #fafafa;
-  --focus: #52525b;
+  --accent: #4d2d6c;
+  --on-accent: #ffffff;
+  --brand-bg: var(--accent);
+  --brand-text: #80be48;
+  --focus: #5c498d;
   --crit: #831d27;
   --crit-bg: #fce8e6;
   --rel: #6a4600;
@@ -68,8 +72,8 @@
   --outline: #d4d4d8;
   --subtle: #63636b;
   --count-bg: #d4d4d8;
-  --chart-line: #3f3f46;
-  --chart-fill: rgb(63 63 70 / 22%);
+  --chart-line: #5c498d;
+  --chart-fill: rgb(92 73 141 / 22%);
   --pin-halo: #ffffff;
   --backdrop: rgb(9 9 11 / 40%);
   color-scheme: light;
@@ -202,8 +206,8 @@ td {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-field);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--brand-bg);
+  color: var(--brand-text);
   display: flex;
   align-items: center;
   justify-content: center;
