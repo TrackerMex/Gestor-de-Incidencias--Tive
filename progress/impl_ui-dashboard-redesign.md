@@ -24,3 +24,8 @@ Registro de las aprobaciones humanas de capturas por fase (R37) y de las excepci
   - **Detalle (H6 de la revisión):** salta 58 px (CLS 0,059, dentro de 0,10) cuando la incidencia abierta no está en la cola.
 - **R34 (`CLS_PENDING`):** salen de la lista 390 `/history`, 1440 `/`, 1440 detalle y 1440 `/history` (`c24ee6e`), todas ≤ 0,10 (peor ≈ 0,056). Quedan solo 390 `/analytics` y 1440 `/analytics` hasta R26 (fase 3).
 - **Pedidos nuevos del humano en la misma respuesta:** paginación en la cola de atención y el fallo «al aplicar los filtros me devuelve a la ruta `/?view=critical`». Van como enmienda 1 de la spec (fase 4), con aprobación humana propia antes de implementarse.
+
+## Fase 3 — Resto de pantallas
+
+- Revisión aprobada en tercera ronda (`d7db767`). 89 capturas modificadas frente a `d8e2d88`.
+- El 2026-12-14, tras acceder a la vista previa de `fc81b7b`, el usuario respondió «si termina todo el rediseño» a la propuesta de cerrar la fase 3 y fusionar las ramas intermedias. Se registra su conformidad para continuar. No consta una inspección individual de las 89 imágenes.

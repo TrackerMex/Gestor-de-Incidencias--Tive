@@ -7,6 +7,11 @@
 
 ## Sesión en curso
 
+### 2026-12-14 · Continuación de TIV-25
+
+El usuario autoriza cerrar la fase 3 y completar el rediseño. Integrar fase 3 y enmienda 1, implementar R38–R47 y revisar la paleta de Tracker México GPS como enmienda a R1–R3.
+
+
 ```
 feature: ui-dashboard-redesign
 id: 25 (TIV-25)

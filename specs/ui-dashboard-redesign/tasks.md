@@ -400,13 +400,13 @@ tags: [harness, spec]
 
 - [x] (1) Escribir `R35 (#25)`. Recoge las rutas `/api/**` pedidas al cargar Monitoreo y abrir una incidencia, y las compara con la lista de hoy más `/api/analytics`. Rojo: la gráfica aún no existe (pasa a verde en la fase 2).
 - [x] (2) Comprobar en cada PR que `git diff --name-only main...HEAD -- apps/api packages` sale vacío y que `apps/web/src/lib/` solo añade `theme-colors.ts`.
-- [ ] (3) `./init.sh` completo del implementer y del reviewer en cada fase.
+- [x] (3) `./init.sh` completo del implementer y del reviewer en cada fase.
 
 ### R36 — cambios de expectativa acotados
 
 - [x] (1) El test de la fase 1 (sin CSSOM) más la revisión del diff de `apps/web/tests/` contra [Tests que cambian](design.md#tests-que-cambian).
 - [x] (2) Cada cambio de expectativa se anota en la evidencia con su fila de la tabla.
-- [ ] (3) El reviewer rechaza cualquier cambio fuera de la tabla.
+- [x] (3) El reviewer rechaza cualquier cambio fuera de la tabla.
 
 ### R37 — evidencia y aprobación
 
