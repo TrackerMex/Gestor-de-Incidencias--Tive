@@ -9,6 +9,8 @@
 
 ### 2026-12-14 · Continuación de TIV-25
 
+Fase 4 iniciada en TIV-25-fase-4 desde b3f4016. El usuario aprobó la enmienda 2 para integrar la paleta de Tracker México GPS. PostgreSQL 18 local en Docker sin privilegios, Node 26 y pnpm 12 disponibles. El procesador carece de BMI2 para Oxfmt, se comprueba la ejecución bajo emulación.
+
 El usuario autoriza cerrar la fase 3 y completar el rediseño. Integrar fase 3 y enmienda 1, implementar R38–R47 y revisar la paleta de Tracker México GPS como enmienda a R1–R3.
 
 

@@ -576,3 +576,9 @@ tags: [harness, spec]
 - [ ] Revisión del reviewer.
 - [ ] Aprobación humana de los 12 estados nuevos y de la matriz de 164, anotada con fase y fecha en `progress/impl_ui-dashboard-redesign.md`.
 - [ ] Después, el cierre de la feature según R37: `docs/design/maqueta.md` y el ajuste de la spec de #22, con 164 estados.
+
+### Enmienda 2 · Identidad de marca
+
+- [ ] R48. Verificar los tokens en los dos temas e integrar la tabla aprobada.
+- [ ] R49. Verificar los tres monogramas, controles y gráficas al cambiar el tema.
+- [ ] R50. Comprobar el contraste del monograma y los pares de R3, regenerar la matriz de 164 estados y revisarla.

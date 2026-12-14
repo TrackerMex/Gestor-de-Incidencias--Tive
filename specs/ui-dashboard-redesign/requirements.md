@@ -895,3 +895,61 @@ Comprobado en el código de `d8e2d88`. El detalle, con rutas y líneas, está en
 ### Aprobación de la enmienda 1
 
 - [x] El humano aprueba la enmienda 1 (fecha: 2026-12-11). Respuesta del humano: «si apruebo la enmienta», a la pregunta del leader «¿Apruebas la enmienda 1 con estas 7 recomendaciones, o quieres cambiar alguna, por ejemplo el selector de filas o el total?». Quedan aceptadas las recomendaciones (a) de E1-1 a E1-7: «Anterior» y «Siguiente» con «Página N», 25 filas fijas sin selector, sin total y sin cambios en la API, la página fuera de la URL, J/K que cruzan de página, el detalle abierto al filtrar y `section=history` en la URL del detalle.
+
+## Enmienda 2 · Paleta Tracker México GPS (2026-12-14)
+
+La [portada de Tracker México GPS](https://www.trackermex.com/) carga la [hoja de estilos](https://www.trackermex.com/css/style.css?16) que define morado `#4d2d6c` en `.morado`, verde `#80be48` en `.verde` y violeta `#5c498d` en bordes de formularios. Se adopta el verde de la clase de marca en lugar del tono puntual de interacción `#81bf4b`. El verde sobre blanco da 2,24:1. Se reserva para fondos oscuros o para el monograma sobre morado.
+
+- **R48**. WHEN se carga o alterna el tema, THE SYSTEM SHALL aplicar la tabla siguiente en `apps/web/src/app.css`. Sustituye solo estas entradas de R1–R2 y añade dos tokens de marca. Se mantienen las superficies grafito y claras, la persistencia, las dimensiones y todos los colores de estado y severidad de R4 y R29.
+- **R49**. WHILE se muestra el monograma TM en la cabecera, acceso o Modo muro, THE SYSTEM SHALL usar `--brand-bg` y `--brand-text`. Los botones primarios y enlaces usan el acento del tema. El foco y las gráficas siguen sus tokens al alternar tema sin recargar. La marca no se usa para codificar severidad.
+- **R50**. WHILE se usa cualquiera de los temas, THE SYSTEM SHALL mantener todos los pares y umbrales de R3, exigir 4,5:1 para las letras TM y pasar la matriz R32–R37 sin nuevas excepciones. Se admite en R36 actualizar exclusivamente las expectativas de los colores modificados y las capturas correspondientes. Las pruebas conservan sus R-ids y umbrales.
+
+| Token | Oscuro | Claro |
+|---|---|---|
+| `--accent` | `#80be48` | `#4d2d6c` |
+| `--on-accent` | `#171224` | `#ffffff` |
+| `--brand-bg` | `#80be48` | `#4d2d6c` |
+| `--brand-text` | `#4d2d6c` | `#80be48` |
+| `--focus`, `--chart-line` | `#cdb7f6` | `#5c498d` |
+| `--chart-fill` | `rgb(205 183 246 / 35%)` | `rgb(92 73 141 / 22%)` |
+| `--hover` | `#211b2a` | `#f1edf7` |
+| `--selected` | `#2c2237` | `#eae4f3` |
+
+La lavanda y los fondos de interacción son adaptaciones para el tablero. El texto oscuro `#171224` procede también de la hoja del sitio.
+
+### Contraste calculado antes de implementar
+
+Razones de luminancia relativa sRGB. En cada celda se indica oscuro / claro. Los seis fondos siguen el orden de R3.
+
+| Primer plano | bg | content | panel | panel2 | hover | selected |
+|---|---|---|---|---|---|---|
+| text | 18,97 / 17,64 | 18,72 / 19,06 | 18,07 / 19,90 | 16,97 / 18,10 | 16,03 / 17,24 | 14,46 / 16,00 |
+| muted | 7,72 / 6,85 | 7,63 / 7,41 | 7,36 / 7,73 | 6,91 / 7,03 | 6,53 / 6,70 | 5,89 / 6,22 |
+| subtle | 6,18 / 5,28 | 6,10 / 5,70 | 5,88 / 5,95 | 5,53 / 5,42 | 5,22 / 5,16 | 4,71 / 4,79 |
+| accent | 8,84 / 9,76 | 8,73 / 10,55 | 8,42 / 11,01 | 7,91 / 10,02 | 7,47 / 9,54 | 6,74 / 8,85 |
+| crit | 11,73 / 8,58 | 11,58 / 9,27 | 11,17 / 9,68 | 10,49 / 8,80 | 9,91 / 8,39 | 8,94 / 7,78 |
+| rel | 14,09 / 7,48 | 13,91 / 8,08 | 13,43 / 8,44 | 12,61 / 7,68 | 11,91 / 7,31 | 10,75 / 6,79 |
+| ord | 14,24 / 7,01 | 14,06 / 7,57 | 13,56 / 7,90 | 12,74 / 7,19 | 12,04 / 6,85 | 10,86 / 6,36 |
+| ok | 15,18 / 7,16 | 14,98 / 7,73 | 14,46 / 8,07 | 13,58 / 7,34 | 12,83 / 6,99 | 11,57 / 6,49 |
+| line2 | 4,10 / 4,28 | 4,04 / 4,63 | 3,90 / 4,83 | 3,67 / 4,40 | 3,46 / 4,19 | 3,12 / 3,89 |
+| invalid-border | 8,00 / 8,58 | 7,89 / 9,27 | 7,62 / 9,68 | 7,16 / 8,80 | 6,76 / 8,39 | 6,10 / 7,78 |
+| focus | 11,03 / 6,67 | 10,89 / 7,20 | 10,51 / 7,52 | 9,87 / 6,84 | 9,32 / 6,52 | 8,41 / 6,05 |
+
+| Par | Oscuro | Claro |
+|---|---|---|
+| crit, rel, ord, ok sobre su fondo | 8,64 · 9,58 · 9,20 · 8,68 | 8,21 · 7,48 · 6,88 · 7,29 |
+| on-accent sobre accent | 8,16 | 11,01 |
+| text sobre count-bg | 10,01 | 13,46 |
+| brand-text sobre brand-bg | 4,92 | 4,92 |
+| chart-line sobre panel | 10,51 | 7,52 |
+| Pin crit, rel, ord frente a su halo | 11,73 · 14,09 · 14,24 | 9,68 · 8,44 · 7,90 |
+| Rellenos frente a tesela #dce5d8 | 1,31 · 1,09 · 1,08 | 7,48 · 6,53 · 6,11 |
+| Halo frente a tesela | 15,31 | 1,29 |
+
+R3 comprueba el mayor contraste exterior entre relleno y halo por pin. La barra de selección usa las columnas selected y panel de accent. El contraste mínimo de texto es 4,71:1 y el de controles es 3,12:1.
+
+### Verificación prevista
+
+En `ui-dashboard-redesign.spec.ts`, R48 comprueba los valores resueltos junto a R1 y R2. R49 inspecciona el monograma en las tres vistas y los cambios de tema en controles y gráficas. R50 amplía la prueba de pares de R3 con el monograma. Regenerar la matriz con axe y someterla a revisión técnica y aprobación visual humana.
+
+- [x] Aprobado por humano (enmienda 2, R48–R50) el 2026-12-14. Respuesta textual del usuario en la sesión de Codex «Sí, apruebo la enmienda 2 y su integración». Esta aprobación permite actualizar los colores en los 164 estados. La aprobación visual final de R37 se registra por separado.
