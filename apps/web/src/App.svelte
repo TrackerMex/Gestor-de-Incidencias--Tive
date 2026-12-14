@@ -37,6 +37,7 @@
   let guardReturn = $state<string | null>(null);
   const guardUrl = $derived(isHistoryPath() ? guardHref(href, 'historico') : href);
   let reloadToken = $state(0);
+  let queueVisit = $state(0);
   let adminTick = $state(0);
   let streamStatus: StreamStatus = $state('conectado');
   let email = $state('');
@@ -184,6 +185,18 @@
     return new URL(href).pathname === '/history';
   }
 
+  function queueSection(): 'history' | 'monitor' {
+    if (isHistoryPath()) return 'history';
+    if (!mobile && detailId() !== null && new URL(href).searchParams.get('section') === 'history') return 'history';
+    return 'monitor';
+  }
+
+  // Entrar desde «Vistas» reinicia la página incluso si se elige la misma sección (#25 R41).
+  function enterQueue(path: '/' | '/history'): void {
+    queueVisit += 1;
+    navigate(path);
+  }
+
   function isAnalyticsPath(): boolean {
     return new URL(href).pathname === '/analytics';
   }
@@ -200,9 +213,8 @@
   function sectionTitle(): string {
     if (isAnalyticsPath()) return 'Analítica de incidencias';
     if (isAdminPath()) return 'Administración';
-    if (detailId() !== null) return 'Monitoreo';
-    if (mobile) return 'Guardia';
-    return isHistoryPath() ? 'Histórico' : 'Monitoreo';
+    if (mobile && detailId() === null) return 'Guardia';
+    return queueSection() === 'history' ? 'Histórico' : 'Monitoreo';
   }
 
   /** Cierra el panel «Vistas» con Escape y devuelve el foco a su botón (#25 R11). */
@@ -337,19 +349,21 @@
           <a
             href="/"
             class="nav-item"
-            aria-current={isActivePath('/') || detailId() !== null ? 'page' : undefined}
+            aria-current={isActivePath('/') || (detailId() !== null && queueSection() === 'monitor')
+              ? 'page'
+              : undefined}
             onclick={(e) => {
               e.preventDefault();
-              navigate('/');
+              enterQueue('/');
             }}>{@render navIcon('monitor')}Monitoreo</a
           >
           <a
             href="/history"
             class="nav-item"
-            aria-current={isHistoryPath() ? 'page' : undefined}
+            aria-current={queueSection() === 'history' ? 'page' : undefined}
             onclick={(e) => {
               e.preventDefault();
-              navigate('/history');
+              enterQueue('/history');
             }}>{@render navIcon('history')}Histórico</a
           >
           <a
@@ -611,35 +625,25 @@
             <Admin onNavigate={navigate} refreshToken={adminTick} />
           {:else if isAnalyticsPath()}
             <Analytics />
-          {:else if detailId() !== null}
-            {@const currentId = detailId()}
-            {#if currentId !== null}
-              <Console
-                filter={filterFromUrl()}
-                search={searchFromUrl()}
-                {reloadToken}
-                selectedId={currentId}
-                onNavigate={navigate}
-                history={false}
-                presentation={mobile ? 'detail-only' : 'full'}
-                onDetailBack={mobile ? backFromGuardDetail : undefined}
-              />
-            {/if}
-          {:else if mobile}
+          {:else if mobile && detailId() === null}
             <GuardMobile href={guardUrl} actor={session.user} onNavigate={navigate} {reloadToken} {streamStatus}>
               {#snippet history(input)}
                 <Console filter="" {...input} selectedId={null} history presentation="history-only" />
               {/snippet}
             </GuardMobile>
           {:else}
-            <Console
-              filter={filterFromUrl()}
-              search={searchFromUrl()}
-              {reloadToken}
-              selectedId={null}
-              onNavigate={navigate}
-              history={isHistoryPath()}
-            />
+            {#key mobile ? 'detail-only' : queueSection() + queueVisit}
+              <Console
+                filter={filterFromUrl()}
+                search={searchFromUrl()}
+                {reloadToken}
+                selectedId={detailId()}
+                onNavigate={navigate}
+                history={queueSection() === 'history'}
+                presentation={mobile ? 'detail-only' : 'full'}
+                onDetailBack={mobile ? backFromGuardDetail : undefined}
+              />
+            {/key}
           {/if}
         </div>
       </main>
