@@ -53,6 +53,9 @@ function matrix(): string[] {
   for (const [w, h] of summarySizes) both(`monitoreo-resumen-${w}x${h}`);
   both('monitoreo-detalle-1280x720');
   for (const [w, h] of viewsSizes) both(`vistas-abierto-${w}x${h}`);
+  for (const [w, h] of pageSizes) both(`monitoreo-pagina-2-${w}x${h}`);
+  both('historico-detalle-pagina-2-1440x900');
+  for (const [w, h] of phoneSizes) both(`guardia-historico-pagina-2-${w}x${h}`);
   return names;
 }
 
@@ -68,6 +71,12 @@ const summarySizes = [
 const viewsSizes = [
   [390, 844],
   [1024, 768],
+] as const;
+
+const pageSizes = [
+  [768, 1024],
+  [1280, 720],
+  [1440, 900],
 ] as const;
 
 /** La parte B muestra la cola en casi todos sus estados: se excluye solo la regla de A-01. */
@@ -94,7 +103,7 @@ test.afterAll(async () => {
 
 test('R37 (#25): la carpeta de capturas coincide con la matriz', async () => {
   const expected = matrix();
-  expect(expected).toHaveLength(152);
+  expect(expected).toHaveLength(164);
   const present = (await readdir(shots)).filter((name) => name.endsWith('.png')).sort();
   expect(present).toEqual(expected.sort());
 });
@@ -220,4 +229,103 @@ for (const [width, height] of closeSizes) {
       await verify(page, `cierre-guiado-${width}-${theme}`);
     });
   }
+}
+
+/** Datos abreviados de la enmienda 1. La fila con mapa y lecturas solo aparece en la segunda página. */
+async function pagedQueue(page: Page, theme: (typeof themes)[number], lastPage: 2 | 3) {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+  await fixture(page, theme);
+  const items = rows.filter((row) => !row.simulation);
+  const otherPage = (prefix: string) => items.map((row) => ({ ...row, id: prefix + row.id.slice(1) }));
+  await page.route(
+    (url) => url.pathname === '/api/dashboard/incidents' && url.searchParams.get('limit') === '25',
+    (route) => {
+      const cursor = new URL(route.request().url()).searchParams.get('cursor');
+      if (cursor === null) return route.fulfill({ json: { items: otherPage('a'), nextCursor: 'segunda' } });
+      if (cursor === 'segunda')
+        return route.fulfill({ json: { items, nextCursor: lastPage === 3 ? 'tercera' : null } });
+      if (cursor === 'tercera' && lastPage === 3)
+        return route.fulfill({ json: { items: otherPage('b'), nextCursor: null } });
+      return route.fulfill({ status: 400, json: { error: 'invalid_cursor' } });
+    },
+  );
+}
+
+async function secondPage(page: Page, route: string) {
+  await page.goto(root + route);
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await expect(page.locator('.q-foot [role="status"]')).toHaveText(/^Página 2 ·/);
+  await expect(page.getByRole('link', { name: id })).toBeVisible();
+  const pages = page.getByRole('navigation', { name: 'Páginas de la cola' });
+  await expect(pages.getByRole('button', { name: 'Anterior' })).toBeEnabled();
+  await settle(page);
+  return pages;
+}
+
+const guardHistory = '/?guard=historico&status=';
+
+for (const theme of themes) {
+  test(`R37 (#25): parte B, página 2 de Monitoreo ${theme}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await pagedQueue(page, theme, 3);
+    for (const [width, height] of pageSizes) {
+      await page.setViewportSize({ width, height });
+      const pages = await secondPage(page, '/');
+      await expect(pages.getByRole('button', { name: 'Siguiente' })).toBeEnabled();
+      await expect(page.locator('.q-head')).toBeVisible({ visible: width >= 1280 });
+      await verify(page, `monitoreo-pagina-2-${width}x${height}-${theme}`);
+    }
+  });
+
+  test(`R37 (#25): parte B, página 2 de Histórico con detalle y Guardia ${theme}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await pagedQueue(page, theme, 2);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const pages = await secondPage(page, '/history');
+    const row = page.getByRole('link', { name: id });
+    await row.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Histórico' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Filtrar por estado' })).toBeVisible();
+    await expect(row).toHaveAttribute('aria-current', 'page');
+    await expect(pages.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    await expect(page.locator('.uplot canvas').first()).toBeVisible();
+    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+    await settle(page);
+    await verify(page, `historico-detalle-pagina-2-1440x900-${theme}`);
+
+    for (const [width, height] of phoneSizes) {
+      await page.setViewportSize({ width, height });
+      const nav = await secondPage(page, guardHistory);
+      const status = await page.locator('.q-foot [role="status"]').boundingBox();
+      expect((await nav.boundingBox())!.y).toBeGreaterThanOrEqual(status!.y + status!.height - 1);
+      await verify(page, `guardia-historico-pagina-2-${width}x${height}-${theme}`);
+    }
+  });
+
+  test(`R33 (#25): página 2 sin recortes a 320 px en Monitoreo e Histórico ${theme}`, async ({ page }) => {
+    await pagedQueue(page, theme, 3);
+    // A ≤480 px Guardia sustituye Monitoreo. En escritorio probamos la cola a 320 px de ancho
+    // y en móvil el documento real de Guardia · Histórico a 320 px de ventana.
+    for (const route of ['/', '/history', guardHistory]) {
+      const mobile = route === guardHistory;
+      await page.setViewportSize({ width: mobile ? 320 : 768, height: 640 });
+      await secondPage(page, route);
+      const queue = page.locator('.col-queue');
+      if (!mobile) await queue.evaluate((el) => (el.style.width = '320px'));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+      const clipped = await queue.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [...el.querySelectorAll<HTMLElement>('.q-rows, .q-row, .q-foot, .q-foot *')]
+          .filter((part) => {
+            const rect = part.getBoundingClientRect();
+            return (
+              rect.width > 0 &&
+              (part.scrollWidth > part.clientWidth + 1 || rect.left < box.left - 1 || rect.right > box.right + 1)
+            );
+          })
+          .map((part) => part.outerHTML.slice(0, 100));
+      });
+      expect(clipped, route).toEqual([]);
+    }
+  });
 }
