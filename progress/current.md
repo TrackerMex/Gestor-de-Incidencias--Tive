@@ -11,7 +11,7 @@
 
 Fase 4 iniciada en TIV-25-fase-4 desde b3f4016. El usuario aprobó la enmienda 2 para integrar la paleta de Tracker México GPS. PostgreSQL 18 local en Docker sin privilegios, Node 26 y pnpm 12 disponibles. El procesador carece de BMI2 para Oxfmt, se verificó Oxfmt 0.82.0 bajo QEMU para usar el mismo binario.
 
-El usuario autoriza cerrar la fase 3 y completar el rediseño. Integrar fase 3 y enmienda 1, implementar R38–R47 y revisar la paleta de Tracker México GPS como enmienda a R1–R3.
+El 14 de diciembre se implementaron la navegación y los filtros (`5fdfabe`), la cola por páginas (`5ef6802`) y la identidad de Tracker México GPS (`30b82b9`). Las comprobaciones específicas pasaron, incluidos los 12 estados nuevos. La inspección visual detectó una gráfica aún en carga y teselas transparentes por el reloj fijo. Se ajustó la espera del generador en `ac396ae` y se verificaron las imágenes de 1440 px en ambos temas. El primer pase completo se interrumpió por la pérdida del servicio temporal de PostgreSQL. Se reinició Docker sin privilegios como servicio del usuario y se está repitiendo la verificación. Siguen la revisión independiente y la aprobación visual de la fase 4.
 
 ```
 feature: ui-dashboard-redesign
@@ -28,7 +28,7 @@ plan:
 estado: in_progress
 bloqueos: —
 spec_author: done (spec aprobada por humano el 2026-12-09, doce recomendaciones aceptadas, dependencia @fontsource/inter autorizada)
-implementer: fases 1, 2 y 3 done (progress/impl_ui-dashboard-redesign-fase-{1,2,3}.md)
+implementer: fases 1–3 terminadas y fase 4 en verificación
 reviewer: fases 1, 2 y 3 approved (progress/review_ui-dashboard-redesign-fase-{1,2,3}.md)
 aprobaciones: progress/impl_ui-dashboard-redesign.md
 ```
