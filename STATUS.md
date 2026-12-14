@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
-**Última actualización**: 2026-12-11
+**Última actualización**: 2026-12-14
 **Features completadas**: 22/27 (`feature_list.json`)
-**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) en implementación; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) aprobada el 2026-12-11, se implementa como fase 4 tras la fase 3) · **spec_ready**: 3 (#27 `elevenlabs-unit-voice`: spec aprobada el 2026-12-11 con las once recomendaciones, voz Carlos Garza y Flash v2.5; se implementa al cerrar #25 · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) aprobada por el reviewer en la tercera ronda (d7db767), a la espera de que el humano apruebe sus 89 capturas; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) aprobada el 2026-12-11, se implementa como fase 4 tras la fase 3) · **spec_ready**: 3 (#27 `elevenlabs-unit-voice`: spec aprobada el 2026-12-11 con las once recomendaciones, voz Carlos Garza y Flash v2.5; se implementa al cerrar #25 · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
 **En producción**: no
 
 ---
@@ -160,12 +160,16 @@ revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `
 
 ## Última sesión
 
-**2026-12-07** — Se revisó la documentación del webhook y la API de Tive, se definió el stack y la
-estrategia (webhook + API con conciliación), se instaló el entorno local (gh, Node 26, pnpm 12, uv,
-graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
-al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
-agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #20 `ui-redesign` cerrada (2026-12-08), capturas aprobadas por el humano. Solo queda #4 fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales; webhook solo en Omnisource), que espera VPS, DNS y permisos. Falta el push cuando el humano lo autorice.
+**2026-12-14** — #25 fase 3 aprobada por el reviewer en la tercera ronda (d7db767): el estado del
+webhook en el muro ya no se corta con letra de 18 o 20 px (H12, test R33), las capturas de los mapas
+salen enteras (`verify()` fija el tamaño del mapa durante la captura) y `./init.sh` pasa en verde con
+242 e2e. El humano pidió subir los cambios, pero GitHub rechazó el push (403): la cuenta AlexisSM377
+solo tiene permiso de lectura en `TrackerMex/Gestor-de-Incidencias--Tive`. Todo sigue en local: `main`
+va 57 commits por delante de `origin/main` y las ramas de #25 no existen en el remoto.
+**Sigue**: el humano aprueba las 89 capturas de la fase 3 y decide si el hueco del muro a 360 px se
+queda o se corrige en la fase 4; después, merge de la fase 3, fusión de la enmienda 1 y fase 4
+(paginación de la cola y filtros sin cambio de ruta). Por decidir: #26 antes que #22 (recomendado) y
+la observación O1 dentro de #26. #4 fase 2 sigue esperando VPS, DNS y permisos.
 
 ---
 

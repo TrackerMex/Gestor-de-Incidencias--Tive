@@ -14,7 +14,7 @@ inicio: 2026-12-09
 plan:
   - fase 1 (tokens y estructura): hecha. Reviewer aprobado en la segunda ronda (d2d8a2e), capturas aprobadas por el humano el 2026-12-10 (fb1688f), merge 337c698
   - fase 2 (Monitoreo, Histórico y detalle): hecha. Reviewer aprobado en la segunda ronda (1140506), capturas aprobadas por el humano el 2026-12-11 (8d9fadd), merge 6f076a9
-  - fase 3 (resto de pantallas y cierre transversal): implementer en la sub-rama TIV-25-fase-3, reviewer, capturas del humano, merge
+  - fase 3 (resto de pantallas y cierre transversal): implementer hecho en la sub-rama TIV-25-fase-3; reviewer aprobado en la tercera ronda (d7db767); falta que el humano apruebe las 89 capturas y el merge
   - enmienda 1 (pedida por el humano el 2026-12-11): paginación de la cola de atención y aplicar filtros sin volver a /?view=…; redactada por spec_author (25604d4) y aprobada por el humano el 2026-12-11 con las recomendaciones (a) de E1-1 a E1-7 (90c96f3), ambos en la rama worktree-agent-a65b4227e2345443b, que se fusiona en TIV-25-ui-dashboard-redesign tras la fase 3
   - fase 4 (enmienda 1, R38–R47): sub-rama TIV-25-fase-4 desde TIV-25-ui-dashboard-redesign con la fase 3 y la enmienda fusionadas; implementer, reviewer, capturas del humano, merge
   - al cerrar: spec_author redacta el ajuste de la spec de #22 (pregunta 11)
@@ -22,10 +22,22 @@ plan:
 estado: in_progress
 bloqueos: —
 spec_author: done (spec aprobada por humano el 2026-12-09, doce recomendaciones aceptadas, dependencia @fontsource/inter autorizada)
-implementer: fases 1 y 2 done (progress/impl_ui-dashboard-redesign-fase-{1,2}.md); fase 3 en curso
-reviewer: fases 1 y 2 approved (progress/review_ui-dashboard-redesign-fase-{1,2}.md); fase 3 pendiente
+implementer: fases 1, 2 y 3 done (progress/impl_ui-dashboard-redesign-fase-{1,2,3}.md)
+reviewer: fases 1, 2 y 3 approved (progress/review_ui-dashboard-redesign-fase-{1,2,3}.md)
 aprobaciones: progress/impl_ui-dashboard-redesign.md
 ```
+
+### Nota del leader (2026-12-14): dónde quedamos
+
+- **Fase 3 de #25:** el reviewer la aprobó en la tercera ronda (`progress/review_ui-dashboard-redesign-fase-3.md`, d7db767). La segunda ronda rechazó H12 (el estado «· último evento hace N s» del muro se cortaba con letra de 20 px entre 1024–1127 y 1440–1599 px). El implementer lo corrigió (4b37ade, test R33), estabilizó la captura de los mapas (83cc4ea: `verify()` fija el tamaño de cada `.leaflet-container`, de 4/40 capturas a medias a 0/40) y regeneró `muro-390x844-dark` (8dea509). `./init.sh` en verde con 242 e2e.
+- **Esperando al humano:**
+  1. aprobar las 89 capturas de la fase 3 (las que cambian entre d8e2d88 y d7db767 en `apps/web/tests/screenshots/ui-redesign/`);
+  2. decidir si el hueco de ~74 px entre el estado del webhook y el reloj del muro a 360 px (y las tarjetas de KPI altas) se queda o se corrige en la fase 4;
+  3. decidir si #26 va antes que #22 (recomendado: el fallo se ve en el detalle de la incidencia y no depende del design-system).
+- **Observaciones no bloqueantes del reviewer:** O1, dos cambios de tamaño de ventana seguidos sin pausa dejan el mapa de `OpenAlertsMap.svelte` descentrado 113–137 px o sin pin (viene de #17; propuesta: resolverlo dentro de #26). O2, con letra de 20 px a 1440 px la hora puede partirse entre «5» y «s» (un espacio duro lo arregla; candidato para la fase 4).
+- **Al aprobar las capturas:** anotar la aprobación en `progress/impl_ui-dashboard-redesign.md`, merge `--no-ff` de `TIV-25-fase-3` en `TIV-25-ui-dashboard-redesign`, fusionar la enmienda 1 (`worktree-agent-a65b4227e2345443b`; en GitHub irá como `TIV-25-enmienda-1`) y abrir `TIV-25-fase-4`.
+- **Push pendiente (2026-12-14):** el humano pidió subir los cambios y GitHub respondió 403; la cuenta AlexisSM377 tiene solo `pull` en `TrackerMex/Gestor-de-Incidencias--Tive`. Por subir cuando haya permiso: `main` (57 commits por delante de `origin/main`, con #21, #23 y #24 cerradas; avance rápido), `TIV-25-ui-dashboard-redesign`, `TIV-25-fase-3` y la enmienda 1 como `TIV-25-enmienda-1`. Las sub-ramas de las fases 1 y 2 y las de #21, #23 y #24 ya están contenidas en esas ramas.
+- **Fuera del repo:** diagrama de arquitectura y diagrama de flujo de la app publicados como artefactos privados del humano. Pendientes sueltos: el texto «1 pasos» del catálogo, sacar los puertos de los e2e del rango efímero y los tests del candado de conciliación que usan la base local.
 
 ### Decisión del humano (2026-12-11): #27 elevenlabs-unit-voice
 
