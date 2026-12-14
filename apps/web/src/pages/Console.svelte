@@ -169,11 +169,8 @@
   const items = $derived.by(() => (view.kind === 'ready' ? view.page.items : view.items));
 
   // Una respuesta tardía, incluido un reintento con otro cursor, nunca sustituye la consulta actual.
-  async function requestPage(target: QueuePages, change: boolean): Promise<IncidentPage | null> {
-    const id = ++requestId;
+  async function requestPage(target: QueuePages, id: number): Promise<IncidentPage | null> {
     const previous = items;
-    paging = change;
-    if (!change) view = { kind: 'loading', items: previous };
     const params = apiParams(applied);
     params.set('limit', '25');
     try {
@@ -202,15 +199,15 @@
       }
     } catch {
       if (id === requestId) view = { kind: 'error', message: 'No se pudo cargar · Reintentar', items: previous };
-    } finally {
-      if (id === requestId) paging = false;
     }
     return null;
   }
 
   async function load(): Promise<void> {
     const token = seen;
-    await requestPage(pages, false);
+    paging = false;
+    view = { kind: 'loading', items };
+    await requestPage(pages, ++requestId);
     if (token !== seen) return;
     try {
       if (viewChip === 'mine' && session.user === null) {
@@ -292,21 +289,40 @@
     onNavigate(detailPath(row.id));
   }
 
+  // La intención de cambiar de página pertenece a la selección y la cola de origen.
+  // Al salir o elegir otra fila, conservar la página confirmada y descartar el salto pendiente.
+  $effect(() => {
+    void selectedId;
+    return () => {
+      if (paging) {
+        requestId += 1;
+        paging = false;
+      }
+    };
+  });
+
   async function changePage(direction: Direction, keyboard = false): Promise<void> {
     if (paging || view.kind !== 'ready') return;
     const target = adjacentPage(pages, direction, view.page.nextCursor);
     if (!target) return;
-    const page = await requestPage(target, true);
-    if (!page) return;
-    if (keyboard) {
-      const row = page.items.at(direction === 'next' ? 0 : -1);
-      if (row && pages === target) openRow(row);
-      return;
+    const id = ++requestId;
+    paging = true;
+    try {
+      const page = await requestPage(target, id);
+      if (!page || id !== requestId) return;
+      if (keyboard) {
+        const row = page.items.at(direction === 'next' ? 0 : -1);
+        if (row && pages === target) openRow(row);
+        return;
+      }
+      await tick();
+      if (id !== requestId) return;
+      const first = queueRowsEl?.querySelector<HTMLElement>('a.q-row');
+      first?.focus({ preventScroll: true });
+      reveal(first);
+    } finally {
+      if (id === requestId) paging = false;
     }
-    await tick();
-    const first = queueRowsEl?.querySelector<HTMLElement>('a.q-row');
-    first?.focus({ preventScroll: true });
-    reveal(first);
   }
 
   function selectedItem(): IncidentSummary | null {

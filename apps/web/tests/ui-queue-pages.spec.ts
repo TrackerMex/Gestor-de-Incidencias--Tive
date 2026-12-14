@@ -274,3 +274,57 @@ test('R43 (#25): J y K cruzan el borde de la página', async ({ page }) => {
   await expect(page).toHaveURL(root + '/incidents/' + rowId(60));
   expect(cursors()).toEqual(['c1', null, 'c1', 'c2']);
 });
+
+for (const [action, destination] of [
+  ['j', 'history'],
+  ['j', 'analytics'],
+  ['j', 'back'],
+  ['j', 'row'],
+  ['k', 'row'],
+  ['next', 'row'],
+] as const) {
+  test(`R25 R41 R43 (#25): ${action} en vuelo respeta la navegación posterior a ${destination}`, async ({ page }) => {
+    const { links, next, status, control } = await setup(page);
+    await page.goto(root + '/');
+    const backwards = action === 'k';
+    if (backwards) {
+      await next.click();
+      await expect(status).toContainText('Página 2');
+    }
+    if (action !== 'next') await (backwards ? links.first() : links.last()).click();
+
+    // Retener una única petición de paginación. La nueva sección puede cargar su propia lista.
+    const gate = Promise.withResolvers<void>();
+    control.hold = gate.promise;
+    const requested = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/dashboard/incidents');
+    if (action === 'next') await next.click();
+    else await page.keyboard.press(action);
+    const request = await requested;
+    delete control.hold;
+    expect(new URL(request.url()).searchParams.get('cursor')).toBe(backwards ? null : 'c1');
+
+    if (destination === 'row') await links.nth(1).click();
+    else if (destination === 'back') await page.goBack();
+    else await page.locator(`.vistas-nav a[href="/${destination}"]`).click();
+    const expected =
+      destination === 'row'
+        ? '/incidents/' + rowId(backwards ? 27 : 2)
+        : destination === 'back'
+          ? '/'
+          : '/' + destination;
+    await expect(page).toHaveURL(root + expected);
+    if (action === 'next') await links.nth(1).focus();
+    gate.resolve();
+    const response = await request.response();
+    await response?.finished();
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    expect(page.url()).toBe(root + expected);
+    if (destination === 'row' || destination === 'back') {
+      await expect(status).toContainText(backwards ? 'Página 2' : 'Página 1');
+      await expect(next).toBeEnabled();
+    }
+    if (action === 'next') await expect(links.nth(1)).toBeFocused();
+  });
+}
