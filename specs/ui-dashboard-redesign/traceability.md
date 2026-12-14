@@ -78,4 +78,12 @@ Filas de la [enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-f
 | R25 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
 | R35 (enmienda 1) | `apps/web/tests/ui-dashboard-redesign.spec.ts::R35 (#25): Monitoreo pide las mismas rutas de la API que en #20, más /api/analytics` y `ui-queue-pages.spec.ts::R38 (#25)` | `5fdfabe` rutas y `5ef6802` cursores sin cambios de API |
 | R36 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
-| R37 (enmienda 1) | pendiente (fase 4) | pendiente (fase 4) |
+| R37 (enmienda 1) | `apps/web/tests/ui-redesign-b.spec.ts::R37 (#25): la carpeta de capturas coincide con la matriz` y `R37 (#25): parte B, página 2` para Monitoreo, Histórico con detalle y Guardia en ambos temas. Doce estados con `verify()` y 164 en total. También `R33 (#25): página 2 sin recortes a 320 px en Monitoreo e Histórico`. | `3ae8764` cover 12 paged views and 320px queue reflow |
+
+## Enmienda 2 (fase 4)
+
+| Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
+|---|---|---|
+| R48 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R48 (#25): los colores de Tracker cambian de tema y vuelven al original sin recargar`, R1 y R2 | `30b82b9` apply Tracker México palette and test both themes |
+| R49 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R49 (#25): monograma TM, acento de controles, foco y gráfica en tema {dark,light}`, R3 y R19 para el repintado de las gráficas | `30b82b9` apply Tracker México palette and test both themes |
+| R50 | `apps/web/tests/ui-dashboard-redesign.spec.ts::R50 (#25): las letras del monograma mantienen 4,5:1 en los dos temas`, R3 y matriz R37 con axe | `30b82b9` apply Tracker México palette and test both themes |

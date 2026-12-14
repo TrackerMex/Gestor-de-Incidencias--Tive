@@ -557,7 +557,7 @@ tags: [harness, spec]
 
 ### R21, R25 y R32–R37 sobre la fase 4
 
-- [ ] (1) Capturas y comprobaciones transversales en rojo:
+- [x] (1) Capturas y comprobaciones transversales en rojo:
   - generar en `ui-redesign-b.spec.ts` los 12 estados de [Capturas nuevas (enmienda 1)](design.md#capturas-nuevas-enmienda-1), con su ruta propia de `/api/dashboard/incidents`;
   - subir a 164 la cuenta del test de la carpeta de capturas (R37).
 
@@ -579,6 +579,6 @@ tags: [harness, spec]
 
 ### Enmienda 2 · Identidad de marca
 
-- [ ] R48. Verificar los tokens en los dos temas e integrar la tabla aprobada.
-- [ ] R49. Verificar los tres monogramas, controles y gráficas al cambiar el tema.
+- [x] R48. Verificar los tokens en los dos temas e integrar la tabla aprobada.
+- [x] R49. Verificar los tres monogramas, controles y gráficas al cambiar el tema.
 - [ ] R50. Comprobar el contraste del monograma y los pares de R3, regenerar la matriz de 164 estados y revisarla.
