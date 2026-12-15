@@ -331,3 +331,21 @@ diagnóstico: el primer init detectó el contrato de #5 R12. Se movió la orques
 ```
 
 [Implementación](impl_tive-alert-presets.md) · [Revisión](review_tive-alert-presets.md) · [Operación](../docs/tive/auditoria-presets.md)
+
+
+## 2026-12-15 · TIV-29 Supervisión de alertas Tive
+
+
+```
+feature: tive-alert-supervision (#29)
+inicio: 2026-12-15 · fase 2 desde 8c25805
+plan: 13:10 · implementar R1–R12, probar con datos simulados y verificar en revisión independiente
+agentes lanzados: spec_author, dominio, ejecución, interfaz
+estado: done
+spec_author: aprobado el 15 de diciembre por el usuario
+implementer: 7191661 · pruebas focalizadas en verde, verificación completa en entorno aislado con datos sintéticos
+reviewer: aprobado sobre 8b2cc73. Las dos verificaciones completas pasaron 1.169 pruebas.
+verificación: se corrigió el nombre accesible de resultados en 796dfa0 y la sincronización de una prueba de #25 en fd0983a. Se reiniciaron las dos suites completas.
+```
+
+[Implementación](impl_tive-alert-supervision.md) · [Revisión](review_tive-alert-supervision.md) · [Guía](../docs/tive/supervision.md)

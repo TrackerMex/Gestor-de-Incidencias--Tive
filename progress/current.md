@@ -8,14 +8,10 @@
 ## Sesión en curso
 
 ```
-feature: tive-alert-supervision (#29)
-inicio: 2026-12-15 · fase 2 desde 8c25805
-plan: 13:10 · implementar R1–R12, probar con datos simulados y verificar en revisión independiente
-agentes lanzados: spec_author, dominio, ejecución, interfaz
-estado: in_progress
-spec_author: aprobado el 15 de diciembre por el usuario
-implementer: 7191661 · pruebas focalizadas en verde, verificación completa en entorno aislado con datos sintéticos
-reviewer: revisión independiente en curso en un segundo árbol de trabajo
+feature: —
+inicio: —
+agentes lanzados: —
+estado: sin sesión activa
 ```
 
 ---
