@@ -139,13 +139,12 @@ export async function inspect(
     return { rows, forbidden, complete: !result.errors.length && rows.length === result.rows.length };
   }
   async function load() {
-    progress({ phase: 'inventory', done: 0, total: 3 });
+    progress({ phase: 'inventory', done: 0, total: null });
     const presets = await read('Presets', '/AlertPresets');
-    progress({ phase: 'inventory', done: 1, total: 3 });
+    progress({ phase: 'inventory', done: 1, total: 3 + presets.rows.length });
     const devices = await read('Dispositivos', '/Devices');
-    progress({ phase: 'inventory', done: 2, total: 3 });
+    progress({ phase: 'inventory', done: 2, total: 3 + presets.rows.length });
     const shipments = await read('Envíos', '/Shipments');
-    progress({ phase: 'inventory', done: 3, total: 3 });
     prioritize(devices.rows, shipments.rows);
     const input: Input = {
       endMs,
@@ -161,8 +160,12 @@ export async function inspect(
       deniedPresets: new Set(),
     };
     if (devices.forbidden) {
-      for (const s of shipments.rows)
-        if (Array.isArray(s.deviceIds)) for (const key of s.deviceIds) input.deniedDevices.add(String(key));
+      const seen = new Set(input.devices.map((d) => id(d.deviceId)));
+      for (const row of [...input.shipments, ...input.shipments.flatMap(legs)]) {
+        if (Array.isArray(row.deviceIds)) {
+          for (const key of row.deviceIds) if (!seen.has(id(key))) input.deniedDevices.add(String(key));
+        }
+      }
     }
     return { input, queues: pending(input), offset: 0, forbiddenInventory: presets.forbidden };
   }
@@ -216,8 +219,9 @@ export async function inspect(
   // desplaza los índices de los siguientes lotes, ni repite observaciones.
   const pendingLabels: string[] = [];
   async function batch(phase: Phase, kinds: Kind[]) {
-    const total = kinds.reduce((n, k) => n + queues[k].length, 0);
-    let done = kinds.reduce((n, k) => n + Math.min(offset, queues[k].length), 0);
+    const listings = phase === 'inventory' ? 3 : 0;
+    const total = kinds.reduce((n, k) => n + queues[k].length, listings);
+    let done = kinds.reduce((n, k) => n + Math.min(offset, queues[k].length), listings);
     progress({ phase, done, total });
     for (const kind of kinds) {
       for (const index of queues[kind].slice(offset, offset + batchSize)) {
@@ -232,9 +236,10 @@ export async function inspect(
   await batch('coverage', ['shipment', 'device']);
   await batch('alerts', ['shipmentAlerts', 'deviceAlerts']);
   if (forbiddenInventory) {
+    const seen = new Set(input.presets.map((p) => id(p.id)));
     for (const entity of [...input.devices, ...input.shipments.flatMap(legs)]) {
       if (Array.isArray(entity.alertPresetIds))
-        for (const key of entity.alertPresetIds) input.deniedPresets.add(String(key));
+        for (const key of entity.alertPresetIds) if (!seen.has(id(key))) input.deniedPresets.add(String(key));
     }
   }
   await authorize();
