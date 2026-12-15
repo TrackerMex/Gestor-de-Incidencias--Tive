@@ -217,3 +217,64 @@ test('R9: exige hora Created exacta dentro de ventana, IDs y presets distintos s
   );
   assert.ok(report.alerts.insufficient >= 2);
 });
+
+test('R7 R8: una denegación de detalle no borra reglas verificadas de un tramo hermano', () => {
+  const report = project(
+    input({
+      devices: [unit],
+      shipments: [shipment('A', [], { shipmentLegs: [{ alertPresetIds: [sample.id] }, {}] })],
+      deniedShipments: new Set(['A']),
+    }),
+  );
+  assert.deepEqual(
+    report.legs.map((l) => l.segment.transit.light.status),
+    ['covered', 'denied'],
+  );
+});
+
+test('R8: un vínculo ambiguo entre varios dispositivos y tramos no activa una falta conjunta', () => {
+  const report = project(
+    input({
+      devices: [unit, { ...unit, deviceId: 'second' }],
+      shipments: [
+        shipment('A', [], {
+          deviceIds: ['machine', 'second'],
+          shipmentLegs: [{ alertPresetIds: [], startDateTimeUtc: '2026-01-02T09:00:00Z' }, { alertPresetIds: [] }],
+        }),
+      ],
+    }),
+  );
+  assert.ok(report.legs.every((l) => !l.priority && l.combined.origin.battery.status === 'unknown'));
+});
+
+test('R8: varios tramos simultáneos de la misma unidad dejan la etapa actual por verificar', () => {
+  const report = project(
+    input({
+      devices: [unit],
+      shipments: [
+        shipment('A', [], {
+          shipmentLegs: [
+            { alertPresetIds: [], startDateTimeUtc: '2026-01-02T09:00:00Z' },
+            { alertPresetIds: [], startDateTimeUtc: '2026-01-02T10:00:00Z' },
+          ],
+        }),
+      ],
+    }),
+  );
+  assert.ok(report.legs.every((l) => !l.priority && l.stage === null));
+});
+
+test('R9: alertas contradictorias con distinta referencia de envío no forman grupos', () => {
+  const time = '2026-01-02T01:00:00Z';
+  const report = project(
+    input({
+      shipments: [shipment('Viaje', [])],
+      shipmentAlerts: [
+        event('a', 1, time, { publicShipmentId: 'Otro' }),
+        event('b', 2, time, { publicShipmentId: 'Otro' }),
+      ],
+    }),
+  );
+  assert.equal(report.duplicates.length, 0);
+  assert.equal(report.alerts.insufficient, 2);
+});
