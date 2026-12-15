@@ -642,7 +642,7 @@ test('R6 (#25): espaciado de la escala en las tarjetas de KPI de Analítica y en
   await page.goto(`${root}/admin`);
   await settled(page, '/admin');
   const sections = page.getByRole('navigation', { name: 'Secciones de administración' }).getByRole('link');
-  await expect(sections).toHaveCount(4);
+  await expect(sections).toHaveCount(5);
   for (const [name, value] of await spacing(sections, [
     'padding-top',
     'padding-right',
@@ -2547,6 +2547,7 @@ const ADMIN_SECTIONS = [
   ['Catálogo de severidad', '#sec-catalogo', 'Severidad y protocolo por tipo'],
   ['Auditoría', '#sec-auditoria', 'Quién hizo qué y cuándo'],
   ['Conciliación con Tive', '#sec-conciliacion', 'Recuperar alertas faltantes'],
+  ['Supervisión de alertas Tive', '#sec-supervision', 'Cobertura y duplicados'],
 ] as const;
 
 test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que se ajusta, contenido en tarjetas y «Volver al listado» de 44 px', async ({
@@ -2595,7 +2596,7 @@ test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que
     }
     // Una fila a 1440 y 1024 px; a 390 px se ajusta en varias, sin desbordes.
     const rows = await rowsOf(links);
-    if (width >= 1024) expect(rows, `${width} filas del grupo`).toEqual([4]);
+    if (width >= 1024) expect(rows, `${width} filas del grupo`).toEqual([5]);
     else expect(rows.length, `${width} filas del grupo`).toBeGreaterThan(1);
     expect(await horizontalOverflow(page), `${width}`).toEqual([]);
 
