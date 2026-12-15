@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-15
 **Features completadas**: 24/29 (`feature_list.json`)
-**Pendientes**: 2 (#26 y #29) · **in_progress**: 0 · **spec_ready**: 3 (#4, #22 y #27)
+**Pendientes**: 1 (#26) · **in_progress**: 0 · **spec_ready**: 4 (#4, #22, #27 y #29)
 **En producción**: no
 
 ---
@@ -91,7 +91,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
 | 27 | `elevenlabs-unit-voice` | TIV-27 | P2 | spec_ready | Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad (DeviceName de Tive), severidad y tipo; si ElevenLabs falla, la voz del navegador |
 | 28 | `tive-alert-presets` | TIV-28 | P1 | ✅ done | Auditoría de presets de Tive y cobertura por cuenta, dispositivo y tramo |
-| 29 | `tive-alert-supervision` | TIV-29 | P1 | pending | Supervisión de alertas de Tive en Administración |
+| 29 | `tive-alert-supervision` | TIV-29 | P1 | spec_ready | Supervisión de alertas de Tive en Administración |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -142,7 +142,7 @@ Ver también `progress/analisis_prototipo.md` (prototipo previo sobre Wialon).
 
 #28 completada en la rama de trabajo. La [auditoría de solo lectura](docs/tive/auditoria-presets.md) permite consultar presets, asignaciones y alertas por cuenta. La auditoría real se ejecutó con OAuth. Los informes se conservan fuera del repositorio.
 
-#29 pendiente de aprobación humana. La [especificación de fase 2](specs/tive-alert-supervision/requirements.md) propone seleccionar cuentas y revisar la cobertura y posibles duplicados desde Administración.
+#29 aprobada por el usuario. La [especificación de fase 2](specs/tive-alert-supervision/requirements.md) propone seleccionar cuentas y revisar la cobertura y posibles duplicados desde Administración.
 
 #1 `project-foundation` terminada (2026-12-07): monorepo pnpm (Node 26, pnpm 12), `apps/api` con Hono y
 Clean Architecture, `GET /health` (200/503 con timeout `HEALTH_DB_TIMEOUT_MS`), Postgres 18 en Docker

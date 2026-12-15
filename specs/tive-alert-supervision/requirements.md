@@ -1,6 +1,6 @@
 ---
 feature: "tive-alert-supervision"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
@@ -31,4 +31,4 @@ Fase 2 de [[../tive-alert-presets/requirements|la auditoría de presets]]. El ad
 
 ## Aprobación
 
-- [ ] Aprobado por humano (fecha: ____-__-__)
+- [x] Aprobado por humano (fecha: 2026-12-15)

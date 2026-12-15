@@ -552,7 +552,7 @@
     "id": 29,
     "name": "tive-alert-supervision",
     "issue": "TIV-29",
-    "status": "pending",
+    "status": "spec_ready",
     "priority": "P1",
     "description": "Fase 2. Supervisión de alertas Tive en Administración, con auditoría manual de solo lectura y resultados aislados por cuenta.",
     "acceptance_criteria": [

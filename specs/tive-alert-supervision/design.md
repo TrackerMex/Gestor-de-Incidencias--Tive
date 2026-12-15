@@ -1,6 +1,6 @@
 ---
 feature: "tive-alert-supervision"
-status: draft
+status: approved
 tags: [harness, spec]
 ---
 
