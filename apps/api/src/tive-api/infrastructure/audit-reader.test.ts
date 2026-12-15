@@ -167,3 +167,32 @@ test('R4: conserva el total anunciado si falta en la página siguiente', async (
     requests: 3,
   });
 });
+
+test('R3 R5 (#29): fija la ventana de la ejecución y conserva Retry-After por cuenta y ruta', async () => {
+  const { reader, calls } = setup(
+    new Response(null, { status: 429, headers: { 'Retry-After': '300' } }),
+    Response.json({ data: [] }),
+    Response.json({ data: [] }),
+  );
+  const end = Date.UTC(2025, 11, 30);
+  const result = await reader.read('/Devices/a/alerts', '24', end);
+  assert.equal(result.retryAt, Date.UTC(2026, 0, 2, 0, 5));
+  assert.deepEqual(await reader.read('/Devices/b/alerts', '24', end), { ...result, requests: 0 });
+  assert.equal(calls.length, 2);
+  assert.equal((await reader.read('/Devices/b/alerts', '25', end)).errors.length, 0);
+  assert.equal((await reader.read('/Shipments/a/alerts', '24', end)).errors.length, 0);
+  for (const [url] of calls.slice(1)) {
+    const page = new URL(url);
+    assert.equal(page.searchParams.get('Start'), '2025-12-29T00:00:00.000Z');
+    assert.equal(page.searchParams.get('End'), '2025-12-30T00:00:00.000Z');
+  }
+});
+test('R11 (#29): cancela páginas pendientes al revocar la sesión', async () => {
+  const { reader, calls } = setup(
+    Response.json({ data: [{ id: 1 }], next: 'page2' }),
+    Response.json({ data: [{ id: 2 }] }),
+  );
+  const result = await reader.read('/Devices', '24', Date.now(), async () => calls.length < 2);
+  assert.equal(calls.length, 2);
+  assert.ok(result.errors.length);
+});
