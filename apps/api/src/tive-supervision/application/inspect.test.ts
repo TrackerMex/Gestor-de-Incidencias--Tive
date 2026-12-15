@@ -129,3 +129,23 @@ test('R11 (#29): acceso perdido cancela lecturas pendientes y los errores no fil
   await assert.rejects(inspect(fixture.reader, '1', end, noop, async () => !fixture.calls.length));
   assert.equal(fixture.calls.length, 1);
 });
+
+test('R5 (#29): una denegación en otra página o tramo conserva las asignaciones verificadas', async () => {
+  const { reader } = setup({
+    '/AlertPresets': { ...ok({ id: 1 }), errors: ['http_403'] },
+    '/AlertPresets/1': ok({ id: 1 }),
+    '/Devices': { ...ok({ deviceId: 'known', alertPresetIds: [1, 2] }), errors: ['http_403'] },
+    '/Shipments': ok({
+      publicShipmentId: 's',
+      deviceIds: ['known', 'missing'],
+      shipmentLegs: [{ alertPresetIds: [1] }, {}],
+    }),
+    '/Shipments/s': failed('http_403'),
+  });
+  const { input, denied, useful } = await inspect(reader, '1', end, noop, valid);
+  assert.equal(denied, false);
+  assert.equal(useful, true);
+  assert.deepEqual([...input.deniedDevices], ['missing']);
+  assert.deepEqual([...input.deniedPresets], ['2']);
+  assert.deepEqual((input.shipments[0]?.shipmentLegs as Row[])[0]?.alertPresetIds, [1]);
+});
