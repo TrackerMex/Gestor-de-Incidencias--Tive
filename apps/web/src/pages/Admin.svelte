@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import { onDestroy } from 'svelte';
   import {
     ApiError,
@@ -162,7 +163,7 @@
     draftSeverity = entry.severity;
     draftSteps = entry.protocolSteps.join('\n');
     draftTarget = String(entry.responseTargetMinutes);
-    draftLabel = entry.label;
+    draftLabel = alertLabel(entry.alertType, entry.label);
     confirm = null;
     formError = null;
   }
@@ -177,7 +178,10 @@
     const target = Number(draftTarget);
     try {
       await updateCatalogEntry(entry.alertType, {
-        label: draftLabel.trim() === '' ? entry.label : draftLabel.trim(),
+        label:
+          draftLabel.trim() === '' || draftLabel.trim() === alertLabel(entry.alertType, entry.label)
+            ? entry.label
+            : draftLabel.trim(),
         severity: draftSeverity,
         protocolSteps: steps,
         responseTargetMinutes: target,
@@ -298,7 +302,7 @@
                     <tr role="row">
                       <td role="cell"
                         ><span class="cell-label" aria-hidden="true">Tipo de alerta (Tive)</span><div class="cell-value"
-                          ><span>{entry.label}</span><br /><span class="mono admin-code">{entry.alertType}</span></div
+                          ><span>{alertLabel(entry.alertType, entry.label)}</span></div
                         ></td
                       >
                       <td role="cell"
@@ -541,8 +545,7 @@
     margin: 0;
     color: var(--muted);
   }
-  .admin-note,
-  .admin-code {
+  .admin-note {
     color: var(--muted);
   }
   .admin-note-warn {
@@ -554,9 +557,8 @@
   .catalog-table {
     margin-inline: calc(-1 * var(--bleed));
   }
-  /* En modo tabla, el tipo de Tive y «Editar» no se parten a mitad de palabra (R33). */
+  /* En modo tabla, «Editar» no se parte a mitad de palabra (R33). */
   @container (width > 37rem) {
-    .catalog-table .admin-code,
     .catalog-table td button {
       overflow-wrap: normal;
       white-space: nowrap;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import { onMount, untrack } from 'svelte';
   import OpenAlertsMap from '@/components/OpenAlertsMap.svelte';
   import WebhookIndicator from '@/components/WebhookIndicator.svelte';
@@ -112,7 +113,7 @@
                 >{item.alertId ?? item.id}</span
               ><span class="mono">{duration(item.openedAt, now)}</span></div
             >
-            <h3>{item.alertType ?? 'Tipo de alerta no disponible'}</h3>
+            <h3>{item.alertType ? alertLabel(item.alertType) : 'Tipo de alerta no disponible'}</h3>
             <p>{item.deviceId} · {attentionLabel(item)}</p>
           </li>
         {/each}
@@ -140,7 +141,7 @@
           <li>
             <time class="mono" datetime={entry.at}>{entry.time}</time>
             {#if entry.simulation}<strong>Simulación ·</strong>{/if}
-            {entry.kind === 'closed' ? 'Condición cerrada' : (entry.type ?? 'Nueva incidencia')}
+            {entry.kind === 'closed' ? 'Condición cerrada' : entry.type ? alertLabel(entry.type) : 'Nueva incidencia'}
             {#if entry.deviceId}
               · {entry.deviceId}{/if}
           </li>

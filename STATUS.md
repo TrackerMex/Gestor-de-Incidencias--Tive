@@ -142,7 +142,7 @@ Ver también `progress/analisis_prototipo.md` (prototipo previo sobre Wialon).
 
 #28 completada en la rama de trabajo. La [auditoría de solo lectura](docs/tive/auditoria-presets.md) permite consultar presets, asignaciones y alertas por cuenta. La auditoría real se ejecutó con OAuth. Los informes se conservan fuera del repositorio.
 
-#29 completada en la rama de trabajo. La [guía de supervisión](docs/tive/supervision.md) describe cómo revisar presets, cobertura y posibles duplicados por cuenta desde Administración.
+#29 completada en la rama de trabajo. La interfaz y los avisos de voz muestran los tipos de alerta en español. La [guía de supervisión](docs/tive/supervision.md) describe cómo revisar presets, cobertura y posibles duplicados por cuenta desde Administración.
 
 #1 `project-foundation` terminada (2026-12-07): monorepo pnpm (Node 26, pnpm 12), `apps/api` con Hono y
 Clean Architecture, `GET /health` (200/503 con timeout `HEALTH_DB_TIMEOUT_MS`), Postgres 18 en Docker
@@ -167,6 +167,8 @@ revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `
 ---
 
 ## Última sesión
+
+**2026-12-15** — TIV-29 permite buscar por nombre en español o código de Tive en Presets y Posibles duplicados.
 
 **2026-12-15** — TIV-29 completada y [aprobada en revisión independiente](progress/review_tive-alert-supervision.md) sobre `8b2cc73`. Dos ejecuciones de 1.169 pruebas en verde. La rama local incluye la fase 1. Queda la revisión visual del usuario y decidir la integración en main.
 

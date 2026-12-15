@@ -1,3 +1,4 @@
+import { alertLabel } from './alert-label.ts';
 import type { AlertSeverity } from './types.ts';
 
 export interface AnnouncementInput {
@@ -26,7 +27,7 @@ export function composeAnnouncement(input: AnnouncementInput): Announcement | nu
   if (input.severity === null) return null;
   const severity = SEVERITY_VOICE[input.severity] ?? null;
   if (severity === null) return null;
-  const type = input.alertTypeLabel ?? 'Tipo no disponible';
+  const type = input.alertTypeLabel ? alertLabel(input.alertTypeLabel) : 'Tipo no disponible';
   const text = `Nueva incidencia ${severity}. ${type}. Dispositivo ${input.deviceId}.`;
   return { text, voiceText: text };
 }

@@ -60,7 +60,7 @@ for (const [width, height] of [
       await evidence('admin-usuarios');
       const sections = page.getByRole('navigation', { name: 'Secciones de administración' });
       await sections.getByRole('link', { name: /Catálogo de severidad/ }).click();
-      await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+      await expect(page.getByRole('cell', { name: /Llegada o salida del envío/ })).toBeVisible();
       await evidence('admin-catalogo');
       await sections.getByRole('link', { name: /Auditoría/ }).click();
       await expect(page.getByRole('cell', { name: 'Resolución de incidencia' })).toBeVisible();

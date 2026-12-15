@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import { onMount, untrack, type Snippet } from 'svelte';
   import OpenAlertsMap from '@/components/OpenAlertsMap.svelte';
   import {
@@ -62,7 +63,7 @@
   });
   function typeLabel(alertType: string | null): string | null {
     if (alertType === null) return null;
-    return catalogLabels[alertType] ?? alertType;
+    return alertLabel(alertType, catalogLabels[alertType]);
   }
   const priority = (item: IncidentSummary): number =>
     item.severity === 'critica' ? Number(item.status !== 'open') : 2;

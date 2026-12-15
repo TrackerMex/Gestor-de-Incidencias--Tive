@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import uPlot from 'uplot';
   import GuidedCloseDialog from '@/components/GuidedCloseDialog.svelte';
   import 'uplot/dist/uPlot.min.css';
@@ -366,7 +367,7 @@
   /** Nombre legible del tipo de alerta según el catálogo (#12). */
   const typeLabel = (alertType: string | null): string => {
     if (alertType === null) return 'Sin tipo';
-    return catalog.find((e) => e.alertType === alertType)?.label ?? alertType;
+    return alertLabel(alertType, catalog.find((e) => e.alertType === alertType)?.label);
   };
 
   /** Duración `H h MM m` (o `M:SS` bajo la hora) y nota de meta. */

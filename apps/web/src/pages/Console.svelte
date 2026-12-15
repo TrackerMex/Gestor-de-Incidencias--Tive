@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel, alertCode } from '@/lib/alert-label.ts';
   import { tick, untrack } from 'svelte';
   import {
     ApiError,
@@ -98,7 +99,8 @@
     const params = new URLSearchParams(value.startsWith('?') ? value.slice(1) : value);
     statusFromUrl = params.get('status') ?? '';
     viewChip = params.get('view') ?? 'all';
-    alertType = params.get('alertType') ?? '';
+    const code = params.get('alertType') ?? '';
+    alertType = alertLabel(code, catalogLabels[code]);
     severity = params.get('severity') ?? '';
     deviceId = params.get('deviceId') ?? '';
     shipmentId = params.get('shipmentId') ?? '';
@@ -126,7 +128,10 @@
     const params = new URLSearchParams();
     if (statusFromUrl !== '') params.set('status', statusFromUrl);
     if (viewChip !== 'all') params.set('view', viewChip);
-    if (alertType.trim() !== '') params.set('alertType', alertType.trim());
+    if (alertType.trim() !== '') {
+      const previous = new URLSearchParams(applied).get('alertType');
+      params.set('alertType', alertCode(alertType, catalogLabels, previous));
+    }
     if (severity !== '') params.set('severity', severity);
     if (deviceId.trim() !== '') params.set('deviceId', deviceId.trim());
     if (shipmentId.trim() !== '') params.set('shipmentId', shipmentId.trim());
@@ -508,7 +513,7 @@
 
   function typeLabel(alertType: string | null): string {
     if (alertType === null) return 'Sin tipo';
-    return catalogLabels[alertType] ?? alertType;
+    return alertLabel(alertType, catalogLabels[alertType]);
   }
 
   // Recarga por filtro, token SSE o primera carga.
@@ -747,7 +752,12 @@
               <form aria-label="Filtros combinables" class="q-advanced" onsubmit={applyFilters}>
                 <details>
                   <summary>Filtros avanzados</summary>
-                  <label>Tipo de alerta <input name="alertType" bind:value={alertType} placeholder="TEMP_HIGH" /></label
+                  <label
+                    >Tipo de alerta <input
+                      name="alertType"
+                      bind:value={alertType}
+                      placeholder="Temperatura alta"
+                    /></label
                   >
                   <label
                     >Severidad

@@ -13,6 +13,8 @@ Abre **Administración → Supervisión de alertas Tive** o entra en `/admin/sup
 
 ## Cómo interpretar la evidencia
 
+En **Presets** y **Posibles duplicados** puedes buscar por el nombre en español o por el código de Tive. Por ejemplo, `perimetro` y `LocationPerimeter` encuentran «Perímetro de ubicación». La búsqueda admite palabras sin acentos.
+
 | Vista | Qué revisar |
 |---|---|
 | Presets | Compara umbrales, demoras, etapas de activación, avisos y cantidades de destinatarios entre listado y detalle. «Sin dato» indica una omisión. |

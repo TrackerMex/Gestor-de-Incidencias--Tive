@@ -18,7 +18,29 @@ function snapshot(): Run {
   const stage = { battery: finding, light: finding };
   const evidence = { origin: stage, transit: stage, destination: stage };
   const report: Report = {
-    presets: [],
+    presets: [
+      {
+        alias: 'P1',
+        name: 'Control',
+        detail: null,
+        list: {
+          assignees: 1,
+          notifyWhenActive: true,
+          notifyAllCollaborators: false,
+          triggers: ['ShipmentStopped', 'LocationPerimeter'].map((type) => ({
+            type,
+            triggerUnit: 'Miles',
+            triggerValue: 2,
+            intervalDelay: 1,
+            intervalDelayUnit: 'Minutes',
+            isActiveAtOrigin: true,
+            isActiveInTransit: true,
+            isActiveAtDestination: true,
+            enabled: true,
+          })),
+        },
+      },
+    ],
     devices: [{ device: 'Unidad 221', evidence }],
     legs: [
       {
@@ -105,6 +127,18 @@ for (const theme of ['light', 'dark'] as const)
       await section.getByRole('button', { name: /^Posibles duplicados/ }).click();
       await expect(section.getByText(/Viaje 001/).first()).toBeVisible();
       const search = section.getByRole('searchbox', { name: 'Buscar' });
+      await search.fill('cambios de luz');
+      await expect(section.getByText('Cambios de luz')).toBeVisible();
+      await search.fill('LightChanges');
+      await expect(section.getByText('Cambios de luz')).toBeVisible();
+      await search.clear();
+      await section.getByRole('button', { name: /^Presets/ }).click();
+      await search.fill('perimetro');
+      await section.getByText('P1 · Control').click();
+      await expect(section.getByText('Perímetro de ubicación')).toBeVisible();
+      await expect(section.getByText('Envío detenido')).toBeVisible();
+      await expect(section.getByText('Demora · 1 minuto', { exact: true })).toHaveCount(2);
+      await expect(section).not.toContainText(/ShipmentStopped|LocationPerimeter|LightChanges/);
       await search.fill('imposible');
       await expect(section.getByText(/Sin coincidencias/).first()).toBeVisible();
       await section.getByRole('button', { name: /^Norte Sin acceso/ }).click();

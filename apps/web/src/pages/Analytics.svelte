@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import HourlyChart from '@/components/HourlyChart.svelte';
   import { getAnalytics, type AnalyticsSummary } from '@/lib/api.ts';
   import { formatMxDate, formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
@@ -176,7 +177,7 @@
           <ul class="an-bars">
             {#each s.byType as row (`${row.alertType}`)}
               <li>
-                <span class="an-bar-name">{row.label}</span>
+                <span class="an-bar-name">{alertLabel(row.alertType ?? row.label, row.label)}</span>
                 <span class="mono an-bar-value">{row.count}</span>
                 <span class="an-track" aria-hidden="true"
                   ><span class="an-fill" style:width={`${(100 * row.count) / typeMax}%`}></span></span
@@ -190,7 +191,7 @@
               <thead><tr><th>Tipo</th><th>Incidencias</th></tr></thead>
               <tbody>
                 {#each s.byType as row (`${row.alertType}`)}
-                  <tr><td>{row.alertType ?? 'Sin tipo'}</td><td>{row.count}</td></tr>
+                  <tr><td>{row.alertType ? alertLabel(row.alertType) : 'Sin tipo'}</td><td>{row.count}</td></tr>
                 {/each}
               </tbody>
             </table>
@@ -261,7 +262,7 @@
                     >
                     <td role="cell"
                       ><span class="cell-label" aria-hidden="true">Tipo</span><span class="cell-value"
-                        >{row.alertType ?? 'Sin tipo'}</span
+                        >{row.alertType ? alertLabel(row.alertType) : 'Sin tipo'}</span
                       ></td
                     >
                     <td role="cell"
@@ -318,7 +319,7 @@
                     >
                     <td role="cell"
                       ><span class="cell-label" aria-hidden="true">Tipo</span><span class="cell-value"
-                        >{row.alertType ?? 'Sin tipo'}</span
+                        >{row.alertType ? alertLabel(row.alertType) : 'Sin tipo'}</span
                       ></td
                     >
                     <td role="cell"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import type { BoardNotice } from '@/lib/audio-board.svelte.ts';
 
   interface Props {
@@ -19,7 +20,9 @@
         : 'ordinaria'}
   <div role="status" aria-label="Último aviso" class="audio-notice" data-severity={sevKey}>
     <p class="notice-text">
-      Nueva incidencia {notice.severity}. {notice.alertTypeLabel ?? 'Tipo no disponible'}. Dispositivo {notice.deviceId}.
+      Nueva incidencia {notice.severity}. {notice.alertTypeLabel
+        ? alertLabel(notice.alertTypeLabel)
+        : 'Tipo no disponible'}. Dispositivo {notice.deviceId}.
     </p>
     {#if notice.degraded !== null}<p class="notice-degraded">{notice.degraded}</p>{/if}
     <div class="notice-row">

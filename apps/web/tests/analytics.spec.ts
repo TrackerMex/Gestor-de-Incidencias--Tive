@@ -110,7 +110,10 @@ test.describe('R8: Analítica pública sin sesión', () => {
     await expect(page.getByText('Dispositivos reincidentes: 0')).toBeVisible();
     await expect(page.getByRole('heading', { name: /Evolución por hora/ })).toBeVisible();
     await expect(page.getByText('Hora de México').first()).toBeVisible();
-    await expect(page.getByText('Temperatura alta')).toBeVisible();
+    const types = page.getByRole('region', { name: 'Por tipo' });
+    await expect(types.getByRole('list').getByText('Temperatura alta')).toBeVisible();
+    await expect(types.getByRole('cell', { name: 'Temperatura alta' })).toHaveCount(1);
+    await expect(page.getByText('TEMP_HIGH')).toHaveCount(0);
     await expect(page.getByText('Crítica: 2')).toBeVisible();
     await expect(page.getByText('Sin reincidentes en el periodo')).toBeVisible();
     await page.getByRole('button', { name: 'Hoy' }).click();

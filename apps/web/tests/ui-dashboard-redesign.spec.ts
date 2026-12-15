@@ -404,7 +404,7 @@ test('R4 (#25): severidad y atención con nombre visible y aspecto único', asyn
     .getByRole('navigation', { name: 'Secciones de administración' })
     .getByRole('link', { name: /Catálogo de severidad/ })
     .click();
-  await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /Llegada o salida del envío/ })).toBeVisible();
   await collect('Catálogo');
   data.identify(null);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -2238,7 +2238,10 @@ test('R33 (#25): el catálogo de Administración no parte «Editar» ni los tipo
       .click();
     await expect(page.getByRole('button', { name: 'Editar' }).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    expect(await brokenTexts(page, '.catalog-table .admin-code, .catalog-table td button'), `${width}`).toEqual([]);
+    const types = '.catalog-table td:first-child .cell-value > span';
+    await expect(page.locator(types)).toHaveCount(3);
+    await expect(page.locator('.catalog-table')).not.toContainText(/ShipmentArriveDepart|ShipmentStopped/);
+    expect(await brokenTexts(page, types + ', .catalog-table td button'), `${width}`).toEqual([]);
   }
 });
 
@@ -2613,7 +2616,7 @@ test('R27 (#25): Administración con su h1, secciones en un grupo segmentado que
       ).toBe(t['--selected']);
       expect(await cardLook(content), `${width} ${name} en tarjeta`).toBe(card);
       if (href === '#sec-catalogo') {
-        await expect(page.getByRole('cell', { name: /ShipmentArriveDepart/ })).toBeVisible();
+        await expect(page.getByRole('cell', { name: /Llegada o salida del envío/ })).toBeVisible();
         const heads = await content.locator('th').evaluateAll((cells) =>
           cells
             .filter((cell) => cell.getBoundingClientRect().width > 1)

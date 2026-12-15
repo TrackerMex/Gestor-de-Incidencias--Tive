@@ -74,7 +74,7 @@ test.describe('R9: administración del catálogo', () => {
       .click();
     await expect(page.getByRole('heading', { name: 'Catálogo de severidad' })).toBeVisible();
     await expect(page.getByText(/pendiente/i).first()).toBeVisible();
-    const row = page.locator('tr', { hasText: 'temperature' });
+    const row = page.locator('tr', { hasText: 'Temperatura' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await row.getByLabel('Severidad').selectOption('ordinaria');
     await row.getByLabel('Pasos del protocolo (uno por línea)').fill('Paso nuevo 1\nPaso nuevo 2');
@@ -86,7 +86,7 @@ test.describe('R9: administración del catálogo', () => {
       .getByRole('navigation', { name: 'Secciones de administración' })
       .getByRole('link', { name: 'Catálogo de severidad' })
       .click();
-    await expect(page.locator('tr', { hasText: 'temperature' }).getByText('Ordinaria')).toBeVisible();
+    await expect(page.locator('tr', { hasText: 'Temperatura' }).getByText('Ordinaria')).toBeVisible();
     const stored = await queryDb(
       dbUrl,
       `SELECT severity, response_target_minutes, is_default_pending FROM alert_catalog WHERE alert_type = 'temperature'`,
@@ -114,7 +114,7 @@ test.describe('R9: administración del catálogo', () => {
       .getByRole('navigation', { name: 'Secciones de administración' })
       .getByRole('link', { name: 'Catálogo de severidad' })
       .click();
-    const row = page.locator('tr', { hasText: 'temperature' });
+    const row = page.locator('tr', { hasText: 'Temperatura' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await page.route('**/api/alert-catalog/**', async (route) => {
       if (route.request().method() === 'PUT') {
@@ -135,7 +135,7 @@ test.describe('R9: administración del catálogo', () => {
       .getByRole('navigation', { name: 'Secciones de administración' })
       .getByRole('link', { name: 'Catálogo de severidad' })
       .click();
-    const row = page.locator('tr', { hasText: 'temperature' });
+    const row = page.locator('tr', { hasText: 'Temperatura' });
     await row.getByRole('button', { name: 'Editar' }).click();
     await page.route('**/api/alert-catalog/**', async (route) => {
       if (route.request().method() === 'PUT') {

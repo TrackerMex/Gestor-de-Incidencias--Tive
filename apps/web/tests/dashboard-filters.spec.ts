@@ -86,9 +86,12 @@ test.describe('R3: filtros, vistas y KPIs en el Histórico', () => {
     await expect(page.getByText('dev-a')).toHaveCount(0);
     await page.getByText('Filtros avanzados').click();
     await page.getByLabel('Dispositivo').fill('dev-a');
+    await page.getByLabel('Tipo de alerta').fill('Temperatura alta');
     await page.getByLabel('Buscar').fill('');
     await page.getByRole('button', { name: 'Aplicar filtros' }).click();
     await expect(page).toHaveURL(/deviceId=dev-a/);
+    await expect(page).toHaveURL(/alertType=TEMP_HIGH/);
+    await expect(page.getByLabel('Tipo de alerta')).toHaveValue('Temperatura alta');
     await expect(page.getByText('dev-a')).toBeVisible();
   });
 });

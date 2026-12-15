@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel, alertUnit, searchText } from '@/lib/alert-label.ts';
   import type { Evidence, Report, Settings, Stage, Status } from '@/lib/supervision-types.ts';
   import {
     coverageNames,
@@ -37,9 +38,9 @@
   });
   const legCount = $derived(countLegs(report.legs));
   let urgent = $derived(new Set(report.legs.filter((l) => l.priority).map((l) => l.shipment)).size);
-  let needle = $derived(query.trim().toLocaleLowerCase('es'));
+  let needle = $derived(searchText(query));
   function matches(...parts: string[]) {
-    return parts.some((part) => part.toLocaleLowerCase('es').includes(needle));
+    return parts.some((part) => searchText(part).includes(needle));
   }
   function statusMatches(row: Evidence, step: Stage | null) {
     if (!condition) return true;
@@ -59,10 +60,18 @@
   const devices = $derived(report.devices.filter((d) => matches(d.device) && statusMatches(d.evidence, stage)));
   const presets = $derived(
     report.presets.filter((p) =>
-      matches(p.name, p.alias, ...[...p.list.triggers, ...(p.detail?.triggers ?? [])].map((t) => t.type ?? '')),
+      matches(
+        p.name,
+        p.alias,
+        ...[...p.list.triggers, ...(p.detail?.triggers ?? [])].flatMap((t) =>
+          t.type ? [t.type, alertLabel(t.type)] : [],
+        ),
+      ),
     ),
   );
-  const groups = $derived(report.duplicates.filter((g) => matches(g.shipment, g.device, g.type, ...g.presets)));
+  const groups = $derived(
+    report.duplicates.filter((g) => matches(g.shipment, g.device, g.type, alertLabel(g.type), ...g.presets)),
+  );
   const found = $derived(
     { legs: legs.length, devices: devices.length, presets: presets.length, duplicates: groups.length }[panel],
   );
@@ -118,9 +127,12 @@
       <p>Notificar a todos · {valueText(settings.notifyAllCollaborators)}</p>
       {#each settings.triggers as trigger}
         <div class="trigger">
-          <strong>{trigger.type ?? 'Tipo por verificar'}</strong>
-          <p>Umbral · {valueText(trigger.triggerValue)} {trigger.triggerUnit ?? ''}</p>
-          <p>Demora · {valueText(trigger.intervalDelay)} {trigger.intervalDelayUnit ?? ''}</p>
+          <strong>{trigger.type ? alertLabel(trigger.type) : 'Tipo por verificar'}</strong>
+          <p>Umbral · {valueText(trigger.triggerValue)} {alertUnit(trigger.triggerUnit, trigger.triggerValue)}</p>
+          <p
+            >Demora · {valueText(trigger.intervalDelay)}
+            {alertUnit(trigger.intervalDelayUnit, trigger.intervalDelay)}</p
+          >
           <p>Habilitado · {valueText(trigger.enabled)}</p>
           <p>Origen · {valueText(trigger.isActiveAtOrigin)}</p>
           <p>Tránsito · {valueText(trigger.isActiveInTransit)}</p>
@@ -297,7 +309,7 @@
                 <strong>{group.shipment} · {group.device}</strong>
                 <span class="mono" title={group.created}>{formatMxDateTime(group.created)}</span>
               </span>
-              <span class="identity"><strong>{group.type}</strong><span>{group.count} alertas</span></span>
+              <span class="identity"><strong>{alertLabel(group.type)}</strong><span>{group.count} alertas</span></span>
               <span>{group.presets.join(' · ')}</span>
             </article>
           {/each}

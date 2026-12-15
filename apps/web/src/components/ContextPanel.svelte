@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
   import { getIncident, getTelemetry } from '@/lib/api.ts';
@@ -143,7 +144,7 @@
                 <span
                   >{phase.isClosed ? 'Cierre' : 'Apertura'} · {phase.alertType === null
                     ? 'sin tipo'
-                    : (alertLabels[phase.alertType] ?? phase.alertType)}</span
+                    : alertLabel(phase.alertType, alertLabels[phase.alertType])}</span
                 >
                 <span class="mono">
                   · {phase.occurredAt === null ? 'sin fecha' : formatMxDateTime(phase.occurredAt)}</span

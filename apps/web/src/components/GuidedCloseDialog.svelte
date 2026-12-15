@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alertLabel } from '@/lib/alert-label.ts';
   import { tick, untrack } from 'svelte';
   import { ApiError, postResolve, type ActionReceipt, type SessionUser } from '@/lib/api.ts';
   import { formatMxDateTime } from '@/lib/format-mx.ts';
@@ -189,7 +190,9 @@
       <header>
         <h2 id={`${id}-title`} class="dialog-title" bind:this={title} tabindex="-1">Resolver incidencia</h2>
         <p class="mono">
-          {incident.alertId ?? incident.id} · {incident.alertType ?? 'Tipo no disponible'} · {incident.deviceId}
+          {incident.alertId ?? incident.id} · {incident.alertType
+            ? alertLabel(incident.alertType)
+            : 'Tipo no disponible'} · {incident.deviceId}
           · <time datetime={incident.openedAt}>{formatMxDateTime(incident.openedAt)}</time> · Hora de México
         </p>
       </header>
