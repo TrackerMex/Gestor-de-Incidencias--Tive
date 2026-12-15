@@ -547,5 +547,21 @@
       "Solo lecturas, salvo la autenticación OAuth. Sin modificar Tive ni generar incidencias"
     ],
     "files_affected": ["apps/api/src/verification/", "apps/api/src/tive-api/", "docs/tive/"]
+  },
+  {
+    "id": 29,
+    "name": "tive-alert-supervision",
+    "issue": "TIV-29",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Fase 2. Supervisión de alertas Tive en Administración, con auditoría manual de solo lectura y resultados aislados por cuenta.",
+    "acceptance_criteria": [
+      "Solo administradores pueden seleccionar una o más cuentas para auditar, sin cambiar la cuenta operativa",
+      "Mostrar inventario y configuración de presets, cobertura por dispositivo y tramo, y envíos activos sin reglas",
+      "Detectar posibles duplicados REST en 24 horas con evidencia por cuenta, dispositivo, envío, tipo y hora de creación",
+      "Distinguir datos incompletos, autorización denegada y ausencia verificada, con progreso y última consulta por cuenta",
+      "Conservar la privacidad, accesibilidad y temas del tablero sin modificar alertas ni generar incidencias"
+    ],
+    "files_affected": ["apps/api/src/", "apps/web/src/", "apps/web/tests/", "docs/tive/"]
   }
 ]

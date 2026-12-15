@@ -8,10 +8,12 @@
 ## Sesión en curso
 
 ```
-feature: —
-inicio: —
-agentes lanzados: —
-estado: sin sesión activa
+feature: tive-alert-supervision (#29)
+inicio: 2026-12-15 · fase 2 desde 8c25805
+plan: especificar la supervisión de solo lectura en Administración sobre la auditoría de #28
+agentes lanzados: spec_author
+estado: pending
+spec_author: borrador de 12 requisitos listo para revisión humana. Sin implementación.
 ```
 
 ---
