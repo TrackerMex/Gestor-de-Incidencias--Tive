@@ -900,9 +900,9 @@ Comprobado en el código de `d8e2d88`. El detalle, con rutas y líneas, está en
 
 La [portada de Tracker México GPS](https://www.trackermex.com/) carga la [hoja de estilos](https://www.trackermex.com/css/style.css?16) que define morado `#4d2d6c` en `.morado`, verde `#80be48` en `.verde` y violeta `#5c498d` en bordes de formularios. Se adopta el verde de la clase de marca en lugar del tono puntual de interacción `#81bf4b`. El verde sobre blanco da 2,24:1. Se reserva para fondos oscuros o para el monograma sobre morado.
 
-- **R48**. WHEN se carga o alterna el tema, THE SYSTEM SHALL aplicar la tabla siguiente en `apps/web/src/app.css`. Sustituye solo estas entradas de R1–R2 y añade dos tokens de marca. Se mantienen las superficies grafito y claras, la persistencia, las dimensiones y todos los colores de estado y severidad de R4 y R29.
-- **R49**. WHILE se muestra el monograma TM en la cabecera, acceso o Modo muro, THE SYSTEM SHALL usar `--brand-bg` y `--brand-text`. Los botones primarios y enlaces usan el acento del tema. El foco y las gráficas siguen sus tokens al alternar tema sin recargar. La marca no se usa para codificar severidad.
-- **R50**. WHILE se usa cualquiera de los temas, THE SYSTEM SHALL mantener todos los pares y umbrales de R3, exigir 4,5:1 para las letras TM y pasar la matriz R32–R37 sin nuevas excepciones. Se admite en R36 actualizar exclusivamente las expectativas de los colores modificados y las capturas correspondientes. Las pruebas conservan sus R-ids y umbrales.
+- **R48**: WHEN se carga o alterna el tema, THE SYSTEM SHALL aplicar la tabla siguiente en `apps/web/src/app.css`. Sustituye solo estas entradas de R1–R2 y añade dos tokens de marca. Se mantienen las superficies grafito y claras, la persistencia, las dimensiones y todos los colores de estado y severidad de R4 y R29.
+- **R49**: WHILE se muestra el monograma TM en la cabecera, acceso o Modo muro, THE SYSTEM SHALL usar `--brand-bg` y `--brand-text`. Los botones primarios y enlaces usan el acento del tema. El foco y las gráficas siguen sus tokens al alternar tema sin recargar. La marca no se usa para codificar severidad.
+- **R50**: WHILE se usa cualquiera de los temas, THE SYSTEM SHALL mantener todos los pares y umbrales de R3, exigir 4,5:1 para las letras TM y pasar la matriz R32–R37 sin nuevas excepciones. Se admite en R36 actualizar exclusivamente las expectativas de los colores modificados y las capturas correspondientes. Las pruebas conservan sus R-ids y umbrales.
 
 | Token | Oscuro | Claro |
 |---|---|---|
