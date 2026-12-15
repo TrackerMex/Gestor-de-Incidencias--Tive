@@ -312,3 +312,22 @@ A petición del humano se leyó la cuenta Omnisource con el transporte de solo l
 El [registro de aprobaciones](impl_ui-dashboard-redesign.md) reúne las cuatro fases. Tras integrar la fase 3 y la enmienda 1 se completaron navegación y filtros (`5fdfabe`), paginación (`5ef6802`) e identidad de Tracker México GPS (`30b82b9`). La matriz de 164 capturas (`84ceeef`) incluye 12 estados nuevos y se verificó la carga de gráfica y mapa en `ac396ae`. El 14 de diciembre el usuario aprobó la galería (`b6948b7`) y autorizó integrar en main y subir las ramas a GitHub tras la aprobación técnica.
 
 La primera revisión detectó que un salto de página podía anular una navegación posterior. La corrección `66b8ed9` descarta esas respuestas tardías e incluye seis casos de regresión. El [implementador](impl_ui-dashboard-redesign-fase-4.md) y la [revisión independiente](review_ui-dashboard-redesign-fase-4.md) aprobaron la verificación con Node 26, pnpm 12, PostgreSQL 18 local y Oxfmt 0.82 bajo QEMU por falta de BMI2 en el procesador. Se reservaron puertos únicamente en la red aislada de pruebas. Revisión final en `96c203d`. Se normalizó el formato de los identificadores R48–R50 para la validación de cierre (`4894501`). Se preparó una propuesta para actualizar la especificación de #22 sin iniciar esa tarea. Sigue #27 según la decisión del 11 de diciembre.
+
+
+## 2026-12-15 · TIV-28 fase 1
+
+
+```
+feature: tive-alert-presets
+id: 28
+inicio: 2026-12-15 · análisis desde main 721c4b6
+plan: 10:40 · implementar R1–R10 con pruebas aisladas y revisión independiente
+estado: done
+datos reales: el usuario configurará OAuth y avisará para listar las cuentas. Sin consultas reales ni cambios en Tive.
+spec_author: borrador terminado en specs/tive-alert-presets/requirements.md, aprobado por el usuario el 2026-12-15
+implementer: R1–R10 integrados, pruebas focalizadas en verde. Verificación completa en verde (1.134 pruebas).
+reviewer: aprobado sobre 05335f2, 1.134 pruebas en verde
+diagnóstico: el primer init detectó el contrato de #5 R12. Se movió la orquestación a verification/application y se verificó el aislamiento sin modificar pruebas existentes.
+```
+
+[Implementación](impl_tive-alert-presets.md) · [Revisión](review_tive-alert-presets.md) · [Operación](../docs/tive/auditoria-presets.md)

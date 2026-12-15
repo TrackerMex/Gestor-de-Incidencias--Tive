@@ -535,7 +535,7 @@
     "id": 28,
     "name": "tive-alert-presets",
     "issue": "TIV-28",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P1",
     "description": "Primera etapa de supervisión de reglas de Tive. Auditar en modo de solo lectura la cobertura de alertas por cuenta, dispositivo y tramo de envío. Preparar el selector administrativo y la futura detección híbrida con deduplicación.",
     "acceptance_criteria": [
