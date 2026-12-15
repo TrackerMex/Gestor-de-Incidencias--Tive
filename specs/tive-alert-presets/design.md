@@ -51,7 +51,7 @@ tags: [harness, spec]
 ## Archivos afectados
 
 - `apps/api/src/tive-api/domain/` define los contratos y las reglas puras de clasificación.
-- `apps/api/src/tive-api/application/` coordina las lecturas mediante puertos y prepara los resultados por cuenta.
+- `apps/api/src/verification/application/` coordina las lecturas mediante puertos y prepara los resultados por cuenta.
 - `apps/api/src/tive-api/infrastructure/` adapta OAuth, HTTP y paginación.
 - `apps/api/src/verification/` compone la CLI y la salida local. Los tests usan transporte, reloj, archivos y datos simulados, sin red, secretos reales ni base de datos.
 - `docs/tive/` documenta ejecución, límites y lectura de resultados.
