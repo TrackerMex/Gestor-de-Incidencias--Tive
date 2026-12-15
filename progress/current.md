@@ -7,6 +7,10 @@
 
 ## Sesión en curso
 
+### 2026-12-15 · 09:46 · Revisión final de TIV-25
+
+El implementador entregó `84c44c1` con la corrección de navegación tardía `66b8ed9` y 1111 pruebas en verde. El usuario aprobó las 164 capturas y autorizó integrar en main y actualizar GitHub tras la aprobación técnica. Se recuperó el entorno de verificación local. Se comprobarán los seis casos de respuesta tardía, la matriz, la trazabilidad y la ejecución independiente de `./init.sh` antes de cerrar.
+
 ### 2026-12-14 · Continuación de TIV-25
 
 Fase 4 iniciada en TIV-25-fase-4 desde b3f4016. El usuario aprobó la enmienda 2 para integrar la paleta de Tracker México GPS. PostgreSQL 18 local en Docker sin privilegios, Node 26 y pnpm 12 disponibles. El procesador carece de BMI2 para Oxfmt, se verificó Oxfmt 0.82.0 bajo QEMU para usar el mismo binario.
