@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tracker México GPS · Propuesta de monitoreo</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f5f6fa;
+        --card: #fff;
+        --ink: #211e32;
+        --sub: #706f82;
+        --edge: #e6e5ed;
+        --accent: #62378c;
+        --tint: #f4eefb;
+        --red: #c32c48;
+        --rose: #fff0f2;
+        --gold: #995508;
+        --sand: #fff5df;
+        --green: #247054;
+        --mint: #e6f7ee;
+        --blue: #3464b9;
+        --ice: #eaf2ff;
+      }
+      .dark {
+        color-scheme: dark;
+        --bg: #14141e;
+        --card: #20202e;
+        --ink: #f9f7ff;
+        --sub: #b3b1c7;
+        --edge: #373747;
+        --accent: #cba4ff;
+        --tint: #372949;
+        --red: #ff97a9;
+        --rose: #422536;
+        --gold: #ffc577;
+        --sand: #433526;
+        --green: #90dfad;
+        --mint: #1c3d34;
+        --blue: #99bfff;
+        --ice: #253751;
+      }
+      body {
+        margin: 0;
+        font:
+          14px Inter,
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0;
+      }
+      button:hover,
+      select:hover {
+        filter: brightness(0.96);
+        box-shadow: inset 0 0 0 1px #9772be66;
+      }
+      :focus-visible {
+        outline: 3px solid #a881d7;
+        outline-offset: 2px;
+      }
+      svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 27px;
+        letter-spacing: -1px;
+      }
+      h2 {
+        font-size: 17px;
+        letter-spacing: -0.5px;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      small,
+      .muted {
+        color: var(--sub);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .flex,
+      .between {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      aside {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 216px;
+        padding: 28px 16px 20px;
+        background: linear-gradient(160deg, #311c4c, #21182f 60%, #251833);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        z-index: 2;
+      }
+      .brand {
+        white-space: nowrap;
+        margin: 0 4px 40px;
+        font-size: 15px;
+        letter-spacing: -0.4px;
+        font-weight: 700;
+      }
+      .brand small {
+        display: block;
+        color: #d3c5e2;
+        letter-spacing: 2.3px;
+        font-size: 9px;
+        margin-top: 3px;
+      }
+      .logo {
+        flex-shrink: 0;
+        border-radius: 12px;
+        background: #80be48;
+        color: #241532;
+        letter-spacing: -1px;
+        font-size: 17px;
+        font-weight: 800;
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+      }
+      nav {
+        display: grid;
+        gap: 5px;
+      }
+      nav button,
+      aside .theme {
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 13px 12px;
+        color: #d7cbe5;
+        font-weight: 500;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+      nav button.active {
+        background: #ffffff1c;
+        color: white;
+        box-shadow: inset 3px 0 #a2db66;
+      }
+      nav button.active svg {
+        color: #a2db66;
+      }
+      nav em {
+        margin-left: auto;
+        background: #ffffff20;
+        padding: 2px 7px;
+        font:
+          600 11px Inter,
+          sans-serif;
+        border-radius: 6px;
+      }
+      .eyebrow {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: var(--sub);
+      }
+      aside .eyebrow {
+        color: #ab98c2;
+        margin: 0 12px 13px;
+      }
+      aside footer {
+        margin-top: auto;
+        display: grid;
+        gap: 12px;
+      }
+      .user {
+        border-top: 1px solid #ffffff24;
+        padding: 20px 5px 0;
+        font-size: 13px;
+      }
+      .avatar {
+        border-radius: 50%;
+        background: #e5d4fc;
+        color: #4d2d6c;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+      }
+      .user small {
+        color: #c2b0d2;
+        display: block;
+      }
+      main {
+        margin-left: 216px;
+        padding: 0 clamp(20px, 2.3vw, 44px) 30px;
+        max-width: 1900px;
+      }
+      header {
+        height: 70px;
+        border-bottom: 1px solid var(--edge);
+        font-size: 13px;
+      }
+      .live,
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        border-radius: 7px;
+        padding: 5px 8px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .live,
+      .ok {
+        background: var(--mint);
+        color: var(--green);
+      }
+      .live:before,
+      .badge:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .critical {
+        color: var(--red);
+        background: var(--rose);
+      }
+      .warn {
+        color: var(--gold);
+        background: var(--sand);
+      }
+      .normal {
+        color: var(--blue);
+        background: var(--ice);
+      }
+      .outline,
+      select,
+      .primary {
+        padding: 10px 14px;
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        background: var(--card);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .primary {
+        background: #4d2d6c;
+        color: white;
+        border-color: transparent;
+      }
+      .dark .primary {
+        background: #9ad461;
+        color: #20152c;
+      }
+      .intro {
+        margin: 25px 0 22px;
+      }
+      .intro p {
+        margin-top: 6px;
+        font-size: 13px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        box-shadow: 0 3px 6px #28153b03;
+      }
+      .stat {
+        padding: 18px;
+        position: relative;
+        display: block;
+        text-align: left;
+        overflow: hidden;
+      }
+      .stat .flex {
+        font-weight: 500;
+        font-size: 13px;
+        gap: 9px;
+      }
+      .icon {
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        width: 35px;
+        height: 35px;
+        flex-shrink: 0;
+      }
+      .purple {
+        color: var(--accent);
+        background: var(--tint);
+      }
+      .stat strong {
+        display: block;
+        font-size: 30px;
+        margin: 10px 0 3px;
+        letter-spacing: -1px;
+      }
+      .spark {
+        position: absolute;
+        right: 13px;
+        bottom: 36px;
+        width: 38%;
+        height: 36px;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 31%);
+        gap: 18px;
+        align-items: start;
+      }
+      .queue {
+        overflow: hidden;
+      }
+      .pad {
+        padding: 20px;
+      }
+      .search {
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 9px 12px;
+        gap: 6px;
+        color: var(--sub);
+        width: 46%;
+      }
+      .search input {
+        font-size: 12px;
+        width: 100%;
+        color: var(--ink);
+      }
+      .tabs {
+        display: flex;
+        gap: 18px;
+        padding: 0 20px;
+        overflow: auto;
+      }
+      .tabs button {
+        padding: 0 0 14px;
+        border-bottom: 2px solid transparent;
+        font-size: 12px;
+        white-space: nowrap;
+        color: var(--sub);
+        font-weight: 500;
+      }
+      .tabs .active {
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .row {
+        width: 100%;
+        border-top: 1px solid var(--edge);
+        display: grid;
+        grid-template-columns: minmax(0, 1.75fr) 1fr 0.95fr 0.65fr;
+        gap: 12px;
+        text-align: left;
+        padding: 16px 18px;
+        align-items: center;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .row.head {
+        background: var(--bg);
+        color: var(--sub);
+        font-size: 11px;
+        font-weight: 500;
+        padding-block: 11px;
+      }
+      .row.selected {
+        background: var(--tint);
+        box-shadow: inset 3px 0 var(--accent);
+      }
+      .row b {
+        font-weight: 600;
+        display: block;
+      }
+      .row small {
+        display: block;
+        margin-top: 3px;
+        font-size: 11px;
+      }
+      .row > span:last-child {
+        text-align: right;
+      }
+      .row .badge {
+        justify-self: start;
+      }
+      .row .flex {
+        gap: 11px;
+      }
+      .foot {
+        border-top: 1px solid var(--edge);
+        padding: 14px 20px;
+      }
+      .detail {
+        overflow: hidden;
+      }
+      .detail h2 {
+        font-size: 21px;
+        margin: 14px 0 6px;
+      }
+      .detail .muted {
+        font-size: 13px;
+      }
+      .route {
+        position: relative;
+        margin: 18px 0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #eaeaf0;
+        color: #322743;
+      }
+      .route svg {
+        width: 100%;
+        height: 125px;
+      }
+      .route .between {
+        position: absolute;
+        inset: auto 9px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .route span {
+        background: #fffffff5;
+        padding: 5px 7px;
+        border-radius: 5px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px 10px;
+        margin: 16px 0 20px;
+      }
+      .fields b {
+        display: block;
+        margin-top: 4px;
+        font-size: 13px;
+      }
+      .timeline {
+        border-top: 1px solid var(--edge);
+        padding-top: 17px;
+      }
+      .step {
+        position: relative;
+        display: flex;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 12px;
+        align-items: baseline;
+      }
+      .step:before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px var(--tint);
+        margin-left: 4px;
+      }
+      .step time {
+        margin-left: auto;
+        color: var(--sub);
+      }
+      .actions {
+        display: flex;
+        gap: 9px;
+        margin-top: 22px;
+      }
+      .actions button {
+        flex: 1;
+      }
+      .empty {
+        text-align: center;
+        padding: 50px 20px;
+        color: var(--sub);
+      }
+      .bars {
+        display: flex;
+        gap: 3%;
+        height: 210px;
+        align-items: end;
+        margin: 28px 0 40px;
+        border-bottom: 1px solid var(--edge);
+      }
+      .bars div {
+        background: var(--accent);
+        border-radius: 6px 6px 0 0;
+        position: relative;
+        flex: 1;
+      }
+      .bars small,
+      .bars b {
+        position: absolute;
+        bottom: -25px;
+        width: 100%;
+        text-align: center;
+      }
+      .bars b {
+        bottom: 100%;
+        padding: 4px;
+      }
+      .account {
+        padding: 18px 4px;
+        border-top: 1px solid var(--edge);
+        flex-wrap: wrap;
+      }
+      #back {
+        display: none;
+      }
+      .mobile {
+        display: none;
+      }
+      @media (max-width: 1250px) {
+        aside {
+          width: 78px;
+          padding: 24px 10px;
+        }
+        .brand {
+          margin: 0 auto 34px;
+        }
+        aside .eyebrow,
+        aside .words,
+        nav em {
+          display: none;
+        }
+        nav button,
+        aside .theme,
+        .user {
+          justify-content: center;
+        }
+        main {
+          margin-left: 78px;
+        }
+        .stat {
+          padding: 14px;
+        }
+        .row {
+          font-size: 12px;
+          gap: 8px;
+          padding: 15px 12px;
+        }
+      }
+      @media (max-width: 1050px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        .detail {
+          display: none;
+        }
+        .show .detail {
+          display: block;
+        }
+        .show .queue {
+          display: none;
+        }
+        #back {
+          display: inline-flex;
+          margin-bottom: 16px;
+        }
+        .cards {
+          gap: 9px;
+        }
+        .spark {
+          width: 28%;
+        }
+        .stat .flex {
+          font-size: 12px;
+        }
+        .stat small {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 760px) {
+        aside {
+          inset: auto 0 0;
+          width: 100%;
+          padding: 6px 8px 10px;
+          display: block;
+        }
+        nav {
+          display: flex;
+          justify-content: space-around;
+          gap: 0;
+        }
+        nav button {
+          flex-direction: column;
+          padding: 8px;
+          gap: 4px;
+          font-size: 10px;
+        }
+        nav .words {
+          display: block;
+        }
+        nav button.active {
+          box-shadow: none;
+        }
+        aside footer,
+        .brand,
+        .desktop {
+          display: none;
+        }
+        .mobile {
+          display: flex;
+        }
+        main {
+          margin: 0;
+          padding: 0 14px 95px;
+        }
+        header {
+          height: 55px;
+        }
+        .intro {
+          margin: 19px 0 15px;
+        }
+        .intro p {
+          font-size: 12px;
+        }
+        h1 {
+          font-size: 23px;
+        }
+        .cards {
+          grid-template-columns: 1fr 1fr;
+          margin-bottom: 14px;
+        }
+        .stat {
+          padding: 12px;
+        }
+        .stat .icon {
+          width: 26px;
+          height: 26px;
+        }
+        .stat strong {
+          font-size: 24px;
+          margin: 6px 0 0;
+        }
+        .stat .flex {
+          gap: 6px;
+        }
+        .spark {
+          bottom: 30px;
+        }
+        .pad {
+          padding: 15px;
+        }
+        .queue .pad {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        .search {
+          width: 100%;
+        }
+        .tabs {
+          gap: 14px;
+          padding: 0 15px;
+        }
+        .row {
+          grid-template-columns: 1fr auto;
+          gap: 6px;
+          padding: 14px;
+        }
+        .row.head,
+        .row .device {
+          display: none;
+        }
+        .row .badge {
+          justify-self: end;
+        }
+        .row > span:last-child {
+          grid-column: 2;
+          grid-row: 2;
+        }
+        .row .flex {
+          grid-row: span 2;
+        }
+        .row .icon {
+          width: 30px;
+          height: 30px;
+        }
+        .row b {
+          font-size: 13px;
+        }
+        .row small {
+          max-width: 42vw;
+        }
+        .intro select {
+          max-width: 100px;
+          padding: 9px 5px;
+          font-size: 12px;
+        }
+        .bars small {
+          font-size: 10px;
+        }
+        .card {
+          border-radius: 13px;
+        }
+        .live {
+          font-size: 10px;
+        }
+        .account {
+          font-size: 12px;
+        }
+        .mobile.logo {
+          display: grid;
+          width: 32px;
+          height: 32px;
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 760px) {
+        .intro {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .intro select {
+          max-width: none;
+        }
+        .intro p {
+          font-size: 11px;
+        }
+        .intro h1 {
+          font-size: 21px;
+        }
+        .stat {
+          padding: 10px;
+        }
+        .stat .flex {
+          font-size: 11px;
+        }
+        .stat small {
+          font-size: 10px;
+        }
+        .tabs {
+          gap: 12px;
+        }
+        .tabs button {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 370px) {
+        .intro select {
+          width: 100%;
+        }
+        .tabs {
+          padding-inline: 9px;
+          gap: 9px;
+        }
+        .tabs button {
+          font-size: 10px;
+        }
+        .spark {
+          width: 24%;
+        }
+        .stat .icon {
+          width: 21px;
+        }
+        .stat .flex {
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <div class="brand flex"
+        ><span class="logo">TM</span><div class="words">Tracker México<small>GPS · TIVE</small></div></div
+      >
+      <div class="eyebrow">Espacio de trabajo</div>
+      <nav aria-label="Secciones"></nav>
+      <footer
+        ><button class="theme" aria-label="Cambiar tema" onclick="theme()"></button>
+        <div class="user flex"
+          ><span class="avatar">AM</span><div class="words">Ana Martínez<small>Supervisora</small></div></div
+        ></footer
+      >
+    </aside>
+    <main>
+      <header class="between"
+        ><div class="flex"
+          ><span class="mobile logo">TM</span><span class="desktop muted">Operaciones　 /</span><b id="crumb"></b></div
+        ><div class="flex"
+          ><span class="live">Datos de ejemplo</span><small class="desktop">14:32 · Hora de México</small
+          ><button class="desktop outline" onclick="location.reload()" title="Reiniciar datos de ejemplo"
+            >Reiniciar demo</button
+          ><button class="mobile theme" aria-label="Cambiar tema" onclick="theme()"></button></div
+      ></header>
+      <div class="intro between"
+        ><div><h1 id="title"></h1><p class="muted" id="subtitle"></p></div
+        ><select title="Filtrar por cuenta" aria-label="Cuenta" id="account" onchange="pickAccount(this.value)"></select
+      ></div>
+      <div id="cards" class="cards"></div>
+      <section id="workspace" class="workspace"></section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const paths = {
+        monitor: 'M2 12h5l3-9 4 18 3-9h5',
+        history: 'M3 4v6h6 M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2',
+        chart: 'M4 20v-7m8 7V4m8 16V9',
+        shield: 'M12 2 3 6v6q1 7 9 10 8-3 9-10V6z M8 12l3 3 5-6',
+        moon: 'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+        sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1 1m14 14 1 1M4 20l1-1M19 5l1-1',
+        bell: 'M4 17h16l-2-4V9a6 6 0 1 0-12 0v4zM10 20q2 3 4 0',
+        alert: 'M11 4q1-2 2 0l9 15q1 2-2 2H4q-3 0-2-2ZM12 9v5m0 3v.2',
+        clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+        check: 'M21 11v1a9 9 0 1 1-6-9M9 11l3 3 9-10',
+        search: 'M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5',
+        truck:
+          'M2 16V5h12v11H8 M14 9h4l4 5v2h-2M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M20 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+        pin: 'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+        temp: 'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0M12 10v8',
+        battery: 'M2 6h17v12H2zM22 10v4M6 10v4',
+        arrow: 'M5 12h14m-6-6 6 6-6 6',
+        back: 'M19 12H5m6 6-6-6 6-6',
+      };
+      function icon(key, size = 19) {
+        return (
+          '<svg aria-hidden="true" width="' +
+          size +
+          '" height="' +
+          size +
+          '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' +
+          paths[key] +
+          '"/></svg>'
+        );
+      }
+      const pages = ['Monitoreo', 'Histórico', 'Analítica', 'Supervisión'],
+        accounts = ['Todas las cuentas', 'Centro', 'Norte', 'Pacífico', 'Bajío', 'Golfo'];
+      const kinds = [
+        'Envío detenido',
+        'Perímetro de ubicación',
+        'Temperatura alta',
+        'Batería baja',
+        'Cambios de luz',
+        'Desvío de ruta',
+        'Llegada o salida del envío',
+        'Impacto',
+      ];
+      const symbols = ['truck', 'pin', 'temp', 'battery', 'sun', 'pin', 'truck', 'alert'];
+      const cities = [
+        'Querétaro',
+        'Monterrey',
+        'Guadalajara',
+        'León',
+        'Veracruz',
+        'San Luis Potosí',
+        'Puebla',
+        'Toluca',
+      ];
+      const severity = ['Crítica', 'Relevante', 'Ordinaria'],
+        tones = ['critical', 'warn', 'normal'];
+      const rows = [0, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 6, 0, 3, 4, 1, 6, 2, 0, 5, 1, 3, 2, 6, 5, 3, 4, 7].map((k, i) => ({
+        id: 4829 - i,
+        k,
+        name: kinds[k],
+        city: cities[i % 8],
+        dest: cities[(i + 2) % 8],
+        device: 'TV-' + (9204 - i * 17),
+        account: (i % 5) + 1,
+        severity: i < 3 ? 0 : i < 9 ? 1 : 2,
+        age:
+          [28, 21, 15, 13, 11, 9, 8, 7, 6, 5, 4, 3][i] ||
+          [39, 48, 64, 74, 96, 115, 132, 148, 169, 191, 215, 270, 304, 351, 389, 422][i - 12],
+        state: i >= 12 ? 2 : [2, 5, 7, 8].includes(i) ? 1 : 0,
+      }));
+      let page = 0,
+        account = 0,
+        filter = 0,
+        selected = 4829,
+        query = '',
+        limit = 6;
+      $('account').innerHTML = accounts
+        .map((a, i) => '<option value="' + i + '">' + (i === 0 && innerWidth <= 760 ? 'Todas' : a) + '</option>')
+        .join('');
+      function theme(change = true) {
+        if (change) document.body.classList.toggle('dark');
+        const dark = document.body.classList.contains('dark');
+        document
+          .querySelectorAll('.theme')
+          .forEach(
+            (el) =>
+              (el.innerHTML =
+                icon(dark ? 'sun' : 'moon') +
+                '<span class="words desktop">Modo ' +
+                (dark ? 'claro' : 'oscuro') +
+                '</span>'),
+          );
+      }
+      function gotoPage(n, f = 0) {
+        page = n;
+        filter = f;
+        query = '';
+        limit = 6;
+        selected = null;
+        render();
+      }
+      function pickAccount(a) {
+        account = Number(a);
+        $('account').value = account;
+        gotoPage(page);
+      }
+      function scope() {
+        return rows.filter((r) => !account || account === r.account);
+      }
+      function badge(i) {
+        return '<span class="badge ' + tones[i] + '">' + severity[i] + '</span>';
+      }
+      function spark(i) {
+        const d = [
+          '0,31 10,28 20,15 30,20 40,10 50,13 60,5 70,9 80,3 90,8 100,5',
+          '0,29 12,27 25,14 37,23 50,21 62,7 74,18 85,10 100,13',
+          '0,22 10,12 20,18 30,17 40,25 50,18 60,22 70,9 80,14 90,11 100,4',
+          '0,30 10,27 20,28 30,19 40,22 50,13 60,16 70,7 80,10 90,3 100,4',
+        ][i];
+        return (
+          '<svg class="spark" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" style="color:var(--' +
+          ['accent', 'red', 'gold', 'green'][i] +
+          ')"><defs><linearGradient id="g' +
+          i +
+          '" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="0,40 ' +
+          d +
+          ' 100,40" fill="url(#g' +
+          i +
+          ')"/><polyline points="' +
+          d +
+          '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>'
+        );
+      }
+      function render() {
+        document.querySelector('nav').innerHTML = pages
+          .map(
+            (p, i) =>
+              '<button aria-label="' +
+              p +
+              '" class="' +
+              (i === page ? 'active' : '') +
+              '" onclick="gotoPage(' +
+              i +
+              ')">' +
+              icon(['monitor', 'history', 'chart', 'shield'][i]) +
+              '<span class="words">' +
+              p +
+              '</span>' +
+              (i === 0 ? '<em>' + scope().filter((r) => r.state !== 2).length + '</em>' : '') +
+              '</button>',
+          )
+          .join('');
+        $('crumb').textContent = pages[page];
+        $('title').textContent = [
+          'Centro de monitoreo',
+          'Histórico de alertas',
+          'Actividad del turno',
+          'Supervisión por cuenta',
+        ][page];
+        $('subtitle').textContent = [
+          'Martes 15 de diciembre · Turno de 06:00 a 18:00',
+          'Incidencias resueltas en el turno',
+          'Distribución y evolución de las alertas',
+          'Cobertura de reglas de batería y luz',
+        ][page];
+        const open = scope().filter((r) => r.state < 2),
+          crit = open.filter((r) => !r.severity),
+          wait = open.filter((r) => !r.state),
+          done = scope().length - open.length;
+        $('cards').style.display = page === 3 ? 'none' : '';
+        $('cards').innerHTML = [
+          ['Abiertas', open.length, open.length - wait.length + ' en atención', 'bell', 'purple', 0, 0],
+          ['Críticas', crit.length, crit.filter((r) => !r.state).length + ' sin atender', 'alert', 'critical', 0, 1],
+          [
+            'Sin atender',
+            wait.length,
+            wait.length ? 'Hasta ' + Math.max(...wait.map((r) => r.age)) + ' min de espera' : 'Todo al día',
+            'clock',
+            'warn',
+            0,
+            2,
+          ],
+          ['Resueltas', done, 'Durante el turno', 'check', 'ok', 1, 0],
+        ]
+          .map(
+            ([label, count, note, s, c, p, f], i) =>
+              '<button class="card stat" onclick="gotoPage(' +
+              p +
+              ',' +
+              f +
+              ')"><span class="flex"><span class="icon ' +
+              c +
+              '">' +
+              icon(s) +
+              '</span>' +
+              label +
+              '</span><strong>' +
+              count +
+              '</strong><small>' +
+              note +
+              '</small>' +
+              spark(i) +
+              '</button>',
+          )
+          .join('');
+        const w = $('workspace');
+        w.className = page < 2 ? 'workspace' : '';
+        if (page === 3) {
+          w.innerHTML =
+            '<article class="card pad"><h2>Cuentas de Tive</h2><p class="muted" style="margin:8px 0 22px">Selecciona una cuenta para revisar sus alertas abiertas.</p>' +
+            accounts
+              .map((a, i) =>
+                !i || (account && account !== i)
+                  ? ''
+                  : '<div class="account between"><div class="flex"><span class="icon purple">' +
+                    icon('shield') +
+                    '</span><b>' +
+                    a +
+                    '</b></div><span class="badge ' +
+                    (i % 2 ? 'warn' : 'ok') +
+                    '">' +
+                    (i % 2 ? 'Sin regla de luz' : 'Reglas identificadas') +
+                    '</span><button class="outline" onclick="page=0;pickAccount(' +
+                    i +
+                    ')">Ver alertas ' +
+                    icon('arrow', 15) +
+                    '</button></div>',
+              )
+              .join('') +
+            '</article>';
+          return;
+        }
+        if (page === 2) {
+          const counts = Array(9).fill(0);
+          scope().forEach((r) => counts[Math.floor((872 - r.age) / 60) - 6]++);
+          w.innerHTML =
+            '<article class="card pad"><h2>Incidencias por hora</h2><div class="bars">' +
+            counts
+              .map(
+                (n, i) =>
+                  '<div style="height:' +
+                  (n / Math.max(1, ...counts)) * 95 +
+                  '%"><b>' +
+                  n +
+                  '</b><small>' +
+                  (i + 6) +
+                  ' h</small></div>',
+              )
+              .join('') +
+            '</div><h2 style="padding:16px 0">Por tipo de alerta</h2>' +
+            kinds
+              .map((k, i) => [k, scope().filter((r) => r.k === i).length])
+              .filter((a) => a[1])
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, n]) => '<div class="account between">' + k + '<b>' + n + '</b></div>')
+              .join('') +
+            '</article>';
+          return;
+        }
+        w.innerHTML =
+          '<article class="card queue"><div class="pad between"><h2>' +
+          (page ? 'Alertas resueltas' : 'Cola de atención') +
+          '</h2><label class="search flex">' +
+          icon('search', 16) +
+          '<input id="search" aria-label="Buscar alertas" type="search" placeholder="Buscar alerta, envío o unidad" oninput="query=this.value;limit=6;renderQueue()"></label></div><div class="tabs" id="tabs"></div><div id="list"></div></article><article class="card pad detail" id="detail"></article>';
+        $('search').value = query;
+        renderQueue();
+      }
+      const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      function renderQueue() {
+        const data = scope().filter(
+          (r) =>
+            (page ? r.state === 2 : r.state !== 2) &&
+            norm([r.name, r.city, r.dest, r.device, 'ENV-' + r.id, accounts[r.account]].join(' ')).includes(
+              norm(query.trim()),
+            ),
+        );
+        const matches = (r, i) => !i || (i === 1 && !r.severity) || (i === 2 && !r.state) || (i === 3 && r.state === 1);
+        const visible = data.filter((r) => matches(r, filter));
+        $('tabs').innerHTML = (page ? ['Todas', 'Críticas'] : ['Todas', 'Críticas', 'Sin atender', 'En atención'])
+          .map(
+            (t, i) =>
+              '<button class="' +
+              (i === filter ? 'active' : '') +
+              '" onclick="filter=' +
+              i +
+              ';limit=6;renderQueue()">' +
+              t +
+              ' ' +
+              data.filter((r) => matches(r, i)).length +
+              '</button>',
+          )
+          .join('');
+        if (!visible.slice(0, limit).some((r) => r.id === selected)) selected = visible[0]?.id;
+        $('list').innerHTML =
+          '<div class="row head"><span>Incidencia</span><span>Unidad</span><span>Severidad</span><span>Hora</span></div>' +
+          visible
+            .slice(0, limit)
+            .map(
+              (r) =>
+                '<button aria-pressed="' +
+                (selected === r.id) +
+                '" class="row ' +
+                (selected === r.id ? 'selected' : '') +
+                '" onclick="choose(' +
+                r.id +
+                ')"><span class="flex"><span class="icon ' +
+                tones[r.severity] +
+                '">' +
+                icon(symbols[r.k], 18) +
+                '</span><span><b>' +
+                r.name +
+                '</b><small>' +
+                r.city +
+                ' · ENV-' +
+                r.id +
+                '</small></span></span><span class="device">' +
+                r.device +
+                '<small>' +
+                accounts[r.account] +
+                '</small></span>' +
+                badge(r.severity) +
+                '<span>' +
+                time(r.age) +
+                '<small>' +
+                (r.state === 2 ? 'Resuelta' : r.state ? 'En atención' : 'Pendiente') +
+                '</small></span></button>',
+            )
+            .join('') +
+          (visible.length
+            ? '<div class="foot between"><small>' +
+              Math.min(limit, visible.length) +
+              ' de ' +
+              visible.length +
+              ' alertas</small>' +
+              (visible.length > limit
+                ? '<button onclick="limit+=6;renderQueue()">Ver más ' + icon('arrow', 15) + '</button>'
+                : '') +
+              '</div>'
+            : '<p class="empty">No hay alertas con estos filtros.</p>');
+        detail(visible.find((r) => r.id === selected));
+      }
+      function time(age) {
+        return new Date((872 - age) * 60000).toISOString().slice(11, 16);
+      }
+      function choose(id) {
+        selected = id;
+        renderQueue();
+        $('workspace').classList.add('show');
+        if (innerWidth <= 1050) {
+          $('workspace').scrollIntoView();
+          $('back').focus();
+        }
+      }
+      function action(state) {
+        const r = rows.find((r) => r.id === selected);
+        r.state = state;
+        r.changed = true;
+        render();
+      }
+      function route(r) {
+        return (
+          '<div class="route"><svg viewBox="0 0 340 130" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Trayecto ilustrativo"><defs><pattern id="streets" width="50" height="32" patternTransform="rotate(-22)" patternUnits="userSpaceOnUse"><path d="M0 0H50V32H0Z M18 0v32" fill="none" stroke="#fafaff" stroke-width="3"/></pattern></defs><path d="M0 5L64 0 91 32 23 54 0 39ZM232 0L276 21 340 19V0M285 85L340 65V130H260Z" fill="#cce4d8"/><path d="M92 -5Q60 27 110 50T126 140" stroke="#b7d9ef" stroke-width="11" fill="none"/><rect width="340" height="130" fill="url(#streets)"/><path d="M-5 90L110 46 210 90 360 28M150 -5L189 130M0 25L340 103" fill="none" stroke="white" stroke-width="7"/><path d="M38 82L79 66 119 74 168 55 206 64 244 36 296 43" fill="none" stroke="#62378c" stroke-width="4" stroke-linejoin="round"/><circle cx="38" cy="82" r="6" fill="white" stroke="#62378c" stroke-width="3"/><circle cx="296" cy="43" r="6" fill="#62378c" stroke="white" stroke-width="3"/><circle cx="168" cy="55" r="21" fill="#62378c" opacity=".15"/><circle cx="168" cy="55" r="13" fill="#4d2d6c" stroke="white" stroke-width="3"/><path d="M161 56l14-7-6 14-2-6z" fill="white"/></svg><div class="between"><span>' +
+          r.city +
+          '</span><span>' +
+          r.dest +
+          '</span></div></div>'
+        );
+      }
+      function detail(r) {
+        $('detail').innerHTML = !r
+          ? '<p class="empty">Sin alerta seleccionada</p>'
+          : '<button id="back" onclick="document.getElementById(\'workspace\').classList.remove(\'show\')">' +
+            icon('back', 16) +
+            ' Volver a la lista</button><div class="between"><span class="eyebrow">Detalle del envío</span>' +
+            badge(r.severity) +
+            '</div><h2>' +
+            r.name +
+            '</h2><div class="muted">ENV-' +
+            r.id +
+            '　·　' +
+            r.device +
+            '</div>' +
+            route(r) +
+            '<div class="fields">' +
+            [
+              ['Cuenta', accounts[r.account]],
+              ['Estado', ['Sin atender', 'En atención', 'Resuelta'][r.state]],
+              ['Ubicación', r.city],
+              ['Responsable', r.state ? 'Ana Martínez' : 'Sin asignar'],
+            ]
+              .map(([a, b]) => '<div><small>' + a + '</small><b>' + b + '</b></div>')
+              .join('') +
+            '</div><div class="timeline"><h3>Actividad del envío</h3>' +
+            (r.state
+              ? '<div class="step">' +
+                (r.state === 1 ? 'Atención iniciada' : 'Incidencia resuelta') +
+                '<time>' +
+                (r.changed ? '14:32' : time(r.age - 3)) +
+                '</time></div>'
+              : '') +
+            '<div class="step">Alerta recibida<time>' +
+            time(r.age) +
+            '</time></div><div class="step">Salida registrada<time>' +
+            time(r.age + 45) +
+            '</time></div></div><div class="actions">' +
+            (r.state === 2
+              ? '<button class="outline" onclick="gotoPage(0)">Volver a monitoreo</button>'
+              : '<button class="primary" onclick="action(' +
+                (r.state ? 2 : 1) +
+                ')">' +
+                icon('check', 17) +
+                (r.state ? 'Resolver incidencia' : 'Atender incidencia') +
+                '</button>') +
+            '</div>';
+      }
+      theme(false);
+      render();
+    </script>
+  </body>
+</html>

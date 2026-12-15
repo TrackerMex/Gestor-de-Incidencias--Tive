@@ -355,3 +355,7 @@ verificación: se corrigió el nombre accesible de resultados en 796dfa0 y la si
 Se tradujeron los 29 activadores de supervisión y las categorías del catálogo en la web y los avisos de voz. Se mantienen las claves originales para consultar Tive y las etiquetas personalizadas del catálogo. La búsqueda de supervisión acepta nombres en español sin acentos y códigos originales. Se actualizó la guía con un ejemplo y una captura de datos simulados.
 
 Verificación dirigida con compilación web, comprobación de tipos, 107 pruebas unitarias y Playwright en supervisión, catálogo, filtros, analítica y vistas adaptables. Las pruebas de datos usaron una base temporal aislada.
+
+## 2026-12-15 · Propuesta visual para Monitoreo
+
+[Maqueta interactiva](../docs/design/propuesta.html) con datos ficticios, selección de cuenta, atención de alertas, histórico, analítica y supervisión. Se verificaron los temas y la interacción en Chromium a 320, 390, 1024 y 1440 px. Pendiente de revisión visual del usuario antes de especificar cambios al producto.
