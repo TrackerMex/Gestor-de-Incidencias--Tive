@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-15
 **Features completadas**: 24/29 (`feature_list.json`)
-**Pendientes**: 1 (#26) · **in_progress**: 0 · **spec_ready**: 4 (#4, #22, #27 y #29)
+**Pendientes**: 1 (#26) · **in_progress**: 1 (#29) · **spec_ready**: 3 (#4, #22 y #27)
 **En producción**: no
 
 ---
@@ -91,7 +91,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
 | 27 | `elevenlabs-unit-voice` | TIV-27 | P2 | spec_ready | Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad (DeviceName de Tive), severidad y tipo; si ElevenLabs falla, la voz del navegador |
 | 28 | `tive-alert-presets` | TIV-28 | P1 | ✅ done | Auditoría de presets de Tive y cobertura por cuenta, dispositivo y tramo |
-| 29 | `tive-alert-supervision` | TIV-29 | P1 | spec_ready | Supervisión de alertas de Tive en Administración |
+| 29 | `tive-alert-supervision` | TIV-29 | P1 | in_progress | Supervisión de alertas de Tive en Administración |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.

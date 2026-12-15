@@ -10,10 +10,10 @@
 ```
 feature: tive-alert-supervision (#29)
 inicio: 2026-12-15 · fase 2 desde 8c25805
-plan: especificar la supervisión de solo lectura en Administración sobre la auditoría de #28
-agentes lanzados: spec_author
-estado: pending
-spec_author: borrador de 12 requisitos listo para revisión humana. Sin implementación.
+plan: 13:10 · implementar R1–R12, probar con datos simulados y verificar en revisión independiente
+agentes lanzados: spec_author, dominio, ejecución, interfaz
+estado: in_progress
+spec_author: aprobado el 15 de diciembre por el usuario
 ```
 
 ---
