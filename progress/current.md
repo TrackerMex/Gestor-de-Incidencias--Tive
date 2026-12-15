@@ -14,6 +14,8 @@ plan: 13:10 · implementar R1–R12, probar con datos simulados y verificar en r
 agentes lanzados: spec_author, dominio, ejecución, interfaz
 estado: in_progress
 spec_author: aprobado el 15 de diciembre por el usuario
+implementer: 7191661 · pruebas focalizadas en verde, verificación completa en entorno aislado con datos sintéticos
+reviewer: revisión independiente en curso en un segundo árbol de trabajo
 ```
 
 ---
