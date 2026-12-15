@@ -96,7 +96,7 @@ function indexRules(data: Input) {
     return { alias, name, list: settings(list), detail: detail ? settings(detail) : null };
   });
   function evaluate(value: unknown, denied: boolean) {
-    if (denied) return matrix(() => finding('denied', 'Acceso denegado'));
+    if (denied && !Array.isArray(value)) return matrix(() => finding('denied', 'Acceso denegado'));
     if (!Array.isArray(value)) return matrix(() => finding('unknown', 'Asignación sin verificar'));
     if (!value.length) return matrix(() => finding('missing', 'Sin asignaciones explícitas'));
     const keys = Array.from(new Set(value.map(id)));
@@ -166,9 +166,13 @@ export function project(data: Input): Report {
     const raw = s.shipmentLegs ?? s.legs;
     const segments = Array.isArray(raw) && raw.length ? raw.map(record) : [];
     const denied = !!ref && data.deniedShipments.has(ref);
+    const activeByDevice = new Map<string, Leg>();
     for (const [j, l] of (segments.length ? segments : [{} as Row]).entries()) {
       const stage = segments.length ? currentStage(s, l, segments.length === 1, data.endMs) : null;
-      const ids = l.deviceIds ?? s.deviceIds;
+      // Con varios tramos y varias unidades la lista global no identifica qué unidad recorrió cada tramo.
+      const globalIds = s.deviceIds;
+      const ambiguous = segments.length > 1 && Array.isArray(globalIds) && globalIds.length > 1;
+      const ids = l.deviceIds ?? (id(l.deviceId) ? [l.deviceId] : ambiguous ? undefined : globalIds);
       const keys = Array.isArray(ids) && ids.length ? new Set(ids.map(id)) : [undefined];
       const segment = evaluate(l.alertPresetIds, denied);
       for (const key of keys) {
@@ -181,7 +185,7 @@ export function project(data: Input): Report {
         const priority =
           stage !== null &&
           (combined[stage].battery.status === 'missing' || combined[stage].light.status === 'missing');
-        legs.push({
+        const entry: Leg = {
           shipment,
           leg: segments.length ? 'Tramo ' + (j + 1) : 'Tramo sin verificar',
           device: unit?.device ?? key ?? 'Sin identificar',
@@ -191,7 +195,18 @@ export function project(data: Input): Report {
           segment,
           combined,
           priority,
-        });
+        };
+        if (key && stage) {
+          const previous = activeByDevice.get(key);
+          if (previous) {
+            // Dos tramos aparentemente abiertos en paralelo impiden afirmar la etapa actual.
+            previous.stage = null;
+            previous.priority = false;
+            entry.stage = null;
+            entry.priority = false;
+          } else activeByDevice.set(key, entry);
+        }
+        legs.push(entry);
       }
     }
   });
@@ -222,7 +237,9 @@ function event(row: Row, refs: Map<string, string>) {
   const created = createdAt(row);
   const device = id(row.deviceId);
   const internal = id(row.shipmentId);
-  const shipment = id(row.publicShipmentId) ?? (internal && refs.get(internal));
+  const listed = internal && refs.get(internal);
+  const shipment = id(row.publicShipmentId) ?? listed;
+  if (listed && shipment !== listed) return;
   const type = id(trigger.type);
   const preset = id(trigger.alertPresetId);
   if (!device || !shipment || !type || !preset || !created || !/^[A-Za-z][a-zA-Z0-9]{0,79}$/.test(type)) return;
