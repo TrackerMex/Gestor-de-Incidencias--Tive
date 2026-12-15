@@ -8,10 +8,13 @@
 ## Sesión en curso
 
 ```
-feature: —
-inicio: —
-agentes lanzados: —
-estado: sin sesión activa
+feature: tive-alert-presets
+id: 28
+inicio: 2026-12-15 · análisis desde main 721c4b6
+plan: auditar evidencia local, estimar el selector por cuenta y preparar el borrador de la primera etapa
+estado: pending
+bloqueos: el servidor conserva credenciales de ejemplo. No hay consulta real ni cambios en Tive.
+spec_author: borrador terminado en specs/tive-alert-presets/requirements.md, pendiente de aprobación humana
 ```
 
 ---

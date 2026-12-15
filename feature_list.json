@@ -530,5 +530,22 @@
       "docs/conventions.md",
       ".env.example"
     ]
+  },
+  {
+    "id": 28,
+    "name": "tive-alert-presets",
+    "issue": "TIV-28",
+    "status": "pending",
+    "priority": "P1",
+    "description": "Primera etapa de supervisión de reglas de Tive. Auditar en modo de solo lectura la cobertura de alertas por cuenta, dispositivo y tramo de envío. Preparar el selector administrativo y la futura detección híbrida con deduplicación.",
+    "acceptance_criteria": [
+      "Enumerar las cuentas accesibles y auditar solo las seleccionadas explícitamente sin cambiar la cuenta operativa",
+      "Inventariar presets y comparar los diez nombres de referencia en la cuenta que corresponda",
+      "Distinguir reglas asignadas, ausencia de asignación, datos incompletos y cobertura efectiva desconocida por dispositivo y tramo",
+      "Informar de dispositivos sin cobertura demostrable de batería y luz, y de alertas con origen identificable",
+      "Emitir un informe por cuenta con evidencias anonimizadas, límites, errores y preguntas sin resolver",
+      "Solo lecturas, salvo la autenticación OAuth. Sin modificar Tive ni generar incidencias"
+    ],
+    "files_affected": ["apps/api/src/verification/", "apps/api/src/tive-api/", "docs/tive/"]
   }
 ]
