@@ -134,7 +134,7 @@
 <div class="report">
   <div role="group" aria-label="Indicadores" class="metrics">
     {#each panels as key}
-      <button class="btn metric" aria-label={titles[key]} aria-pressed={panel === key} onclick={() => open(key)}>
+      <button class="btn metric" aria-pressed={panel === key} onclick={() => open(key)}>
         <span>{titles[key]}</span>
         <strong class="mono">{counts[key]}</strong>
         <span class="meta">

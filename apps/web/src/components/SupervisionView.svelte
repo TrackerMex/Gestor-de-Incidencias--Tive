@@ -192,7 +192,6 @@
       {@const name = names.get(item.key) ?? 'Cuenta'}
       <button
         class="btn item"
-        aria-label={'Ver ' + name}
         aria-pressed={item.key === current}
         onclick={() => {
           current = item.key;
