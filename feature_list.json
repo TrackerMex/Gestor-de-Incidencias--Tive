@@ -563,5 +563,40 @@
       "Conservar la privacidad, accesibilidad y temas del tablero sin modificar alertas ni generar incidencias"
     ],
     "files_affected": ["apps/api/src/", "apps/web/src/", "apps/web/tests/", "docs/tive/"]
+  },
+  {
+    "id": 30,
+    "name": "modo-muro-tablero",
+    "status": "pending",
+    "priority": "P2",
+    "description": "Tablero público de llegadas y salidas bajo los KPIs del Modo muro, con filtros y giro split-flap. El webhook es la fuente principal. La conciliación recupera movimientos omitidos a partir de las fechas reales de cada tramo en la API de Tive. Ambas fuentes actualizan una sola fila por movimiento en PostgreSQL y el muro recibe cambios por SSE. Prioridad P2 provisional.",
+    "acceptance_criteria": [
+      "Las alertas de llegada y salida recibidas por webhook se guardan con su tipo, envío, dispositivo, hora de ocurrencia y estado abierto o cerrado",
+      "Recuperar llegadas y salidas de tramos activos y completados aunque no exista alerta, sin usar fechas programadas ni ETA como movimientos reales",
+      "Conservar una fila por movimiento ante reintentos, cambios de estado y entregas de ambas fuentes en cualquier orden, sin mezclar cuentas ni tramos",
+      "Identificar movimientos sin alerta y mostrar la última conciliación correcta. Una caída de la API conserva los datos y el flujo por webhook",
+      "El respaldo por tramo no crea incidencias, avisos de voz ni cambios de KPI. El muro público solo consulta datos locales autorizados",
+      "El muro muestra dos listados, Llegadas y Salidas, que se actualizan en vivo sin recargar la página",
+      "Los listados se filtran por tipo, estado, dispositivo y rango de fechas en hora de México, y los filtros son combinables y operables con teclado",
+      "Al cambiar una fila, las letras giran tipo split-flap. Con movimiento reducido el cambio es inmediato",
+      "La franja de KPIs del muro conserva sus valores y su posición arriba del tablero",
+      "A 1920×1080 el tablero muestra filas sin desplazar la página. Sin desplazamiento horizontal de 360 a 1920 px",
+      "Si el canal en vivo se cae, el muro lo indica y conserva la última lista conocida",
+      "Unitarios, integración y e2e en verde, sin red. Lint y typecheck en verde"
+    ],
+    "files_affected": [
+      "apps/web/src/pages/Wall.svelte",
+      "apps/web/src/lib/room-data.ts",
+      "apps/web/src/app.css",
+      "apps/api/src/alert-catalog/domain/alert-catalog-initial.ts",
+      "apps/api/src/dashboard/",
+      "apps/api/src/processing/",
+      "apps/api/src/reconciliation/",
+      "apps/api/src/tive-api/",
+      "apps/api/src/db/schema.ts",
+      "apps/api/drizzle/",
+      "apps/web/src/components/",
+      "apps/web/tests/"
+    ]
   }
 ]

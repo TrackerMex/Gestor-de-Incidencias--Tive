@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
 **Última actualización**: 2026-12-15
-**Features completadas**: 25/29 (`feature_list.json`)
-**Pendientes**: 1 (#26) · **in_progress**: 0 · **spec_ready**: 3 (#4, #22 y #27)
+**Features completadas**: 25/30 (`feature_list.json`)
+**Pendientes**: 2 (#26 y #30) · **in_progress**: 0 · **spec_ready**: 3 (#4, #22 y #27)
 **En producción**: no
 
 ---
@@ -140,6 +140,8 @@ Ver también `progress/analisis_prototipo.md` (prototipo previo sobre Wialon).
 
 ## Estado actual
 
+#30 [Modo muro de llegadas y salidas](specs/modo-muro-tablero/requirements.md) en borrador con webhook principal y respaldo REST por tramo. Faltan muestras reales de #4, decisiones de producto y aprobación humana.
+
 #28 completada en la rama de trabajo. La [auditoría de solo lectura](docs/tive/auditoria-presets.md) permite consultar presets, asignaciones y alertas por cuenta. La auditoría real se ejecutó con OAuth. Los informes se conservan fuera del repositorio.
 
 #29 completada en la rama de trabajo. La interfaz y los avisos de voz muestran los tipos de alerta en español. La [guía de supervisión](docs/tive/supervision.md) describe cómo revisar presets, cobertura y posibles duplicados por cuenta desde Administración.
@@ -168,7 +170,13 @@ revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `
 
 ## Última sesión
 
+**2026-12-15** — #30. La suscripción coincide con el destino HTTPS de #4. No hay entregas originales locales. La parada coincide con la API y su firma se validó localmente. El primer intento devolvió 403 por cuenta no autorizada. El receptor del VPS admite solo la cuenta de prueba y el evento pertenece a la operativa. Falta validar llegadas y salidas.
+
+**2026-12-15** — El usuario eligió el enfoque híbrido para #30. El borrador R1–R23 propone reutilizar la conciliación de #7 y mostrar una fila por movimiento. Queda validar los webhooks con #4 y resolver las decisiones de la especificación antes de la aprobación humana.
+
 **2026-12-15** — TIV-29 permite buscar por nombre en español o código de Tive en Presets y Posibles duplicados.
+
+**2026-12-15** — Se incorporó el plan a #30 con ocho criterios y 17 requisitos. En 76 viajes se revisaron 335 alertas REST con 20 llegadas y ninguna salida. En la revisión posterior, ninguno de los 378 equipos ni de los 123 tramos referenciaba el preset de salida. Dos webhooks estaban habilitados para alertas. Falta validar ambos sentidos en los webhooks de #4.
 
 **2026-12-15** — TIV-29 completada y [aprobada en revisión independiente](progress/review_tive-alert-supervision.md) sobre `8b2cc73`. Dos ejecuciones de 1.169 pruebas en verde. La rama local incluye la fase 1. Queda la revisión visual del usuario y decidir la integración en main.
 

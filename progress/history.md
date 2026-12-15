@@ -367,3 +367,51 @@ Tras descartar la primera dirección visual, se preparó [Radar](../docs/design/
 ## 2026-12-15 · Propuesta de cola de atención
 
 La [tercera maqueta](../docs/design/cola.html) mantiene la distribución de Monitoreo e incorpora el detalle de Radar, con 250 incidencias abiertas ficticias. En modo Auto ajusta el tamaño de página a las filas completas que caben en la cola. En Chromium a 1440 × 900 se verificaron 8 filas con gráfica, 11 con la gráfica contraída y 17 en vista ampliada. También se probaron la agrupación, la resolución individual, los filtros, la entrada de alertas simuladas y la recuperación de posición en pantallas de 320 a 1920 px. La propuesta queda pendiente de valoración y no modifica la aplicación.
+
+## 2026-12-15 · #30 · Modo muro del tablero
+
+Se registró `wall-dashboard` en estado `pending`. El archivo `modo_muro_tablero_plan.md` no está disponible en este entorno. Se solicitó una copia para extraer los criterios de aceptación y preparar la especificación.
+
+### Validación del plan de #30 · 2026-12-15
+
+Se recibió el plan y se adoptó el nombre `modo-muro-tablero`. Se conservó #30 porque #28 corresponde a `tive-alert-presets`. Se añadieron ocho criterios, [R1–R17](../specs/modo-muro-tablero/requirements.md), diseño preliminar, tareas y trazabilidad. P2 provisional. Queda pendiente confirmar ambos webhooks con #4, resolver las decisiones del borrador y obtener aprobación humana.
+
+### #30 · Revisión de payloads locales · 2026-12-15
+
+En una consulta de solo lectura, `tive_events_raw` estaba vacía. Las 1.155 lecturas y las 77 filas de alertas procedían de API. De estas últimas, 47 eran LocationPerimeter, 28 ShipmentStopped y dos ShipmentArriveDepart de envíos distintos. Ambas tenían un detalle con `value` vacío, motivos Created y Closed y estado cerrado. No se puede deducir el sentido. [mapAlert](../apps/api/src/tive-api/infrastructure/http-tive-api-client.ts) selecciona campos antes de [guardar la alerta](../apps/api/src/reconciliation/domain/reconciliation-rest-mapper.ts). Sigue pendiente validar el webhook de cada sentido con #4.
+
+### #30 · Contraste REST · 2026-12-15
+
+Tras autenticar, se consultaron por GET los dos viajes locales. Las dos alertas de movimiento tienen `trigger.alertOn = Arrival` y nombre de dispositivo. El mapeo REST omite ambos campos. Se anotaron los [resultados anonimizados](../specs/modo-muro-tablero/requirements.md) y la distinción entre identificadores. Sin escrituras en Tive ni en PostgreSQL. Pendiente obtener evidencia de webhook con #4.
+
+### #30 · Ampliación REST del 2026-12-15
+
+Se revisaron 335 alertas de 76 viajes de la cuenta operativa. Hubo 20 llegadas en 19 viajes y ninguna alerta de salida. El preset con Departure no figuraba en los tramos. [Alcance y límites de la consulta](../specs/modo-muro-tablero/requirements.md). Solo autenticación y GET. Falta comprobar la cobertura efectiva y los webhooks de #4.
+
+### #30 · Cobertura de salida y suscripciones · 2026-12-15
+
+La [segunda revisión de la cuenta](../specs/modo-muro-tablero/requirements.md) encontró cero asignaciones de salida en 378 dispositivos y 123 tramos. Los dos webhooks reciben alertas según su configuración. La entrega local sigue sin verificarse. Solo autenticación, GET y lectura de PostgreSQL. No se enviaron eventos.
+
+### #30 · Decisión de respaldo REST · 2026-12-15
+
+El usuario confirmó el uso de webhooks y conciliación por fechas reales del tramo. Se revisó la identidad de los tramos con dos GET y se actualizó el borrador con R18–R23, tareas TDD y trazabilidad. El diseño contempla viajes completados sin checkpoint de incidencias y deduplicación en ambos órdenes. Sin cambios de aplicación. Faltan muestras de #4 y aprobación humana.
+
+### #30 · Verificación del destino del webhook · 2026-12-15
+
+Se comprobó en lectura la configuración POST JSON de #4. El destino coincide, TLS es válido y HEAD no permite concluir el estado de POST. No hay capturas locales. Se localizaron llegadas REST recientes para contrastar con Recent Requests. La estructura real, la firma y la persistencia siguen sin validar. Sin envíos de prueba ni cambios externos.
+
+### #30 · Muestra de parada · 2026-12-15
+
+Se correlacionó una parada cerrada con REST y se documentaron las diferencias de identificación sin guardar el cuerpo. Diez pruebas locales del receptor en verde. Se reprodujo la selección del ID anidado con valores ficticios. Falta el detalle de la respuesta 403. Sin reenvíos.
+
+### #30 · Firma de la muestra de parada · 2026-12-15
+
+El verificador de #3 aceptó el JSON aportado con la cabecera correspondiente y rechazó una copia con un espacio añadido. Prueba local sin reenvío. No se guardaron el cuerpo ni la firma en el repositorio. Falta identificar el servicio que respondió 403.
+
+### #30 · Respuesta del primer intento · 2026-12-15
+
+El 403 informó «Cuenta no autorizada». La suscripción de Tive incluye la cuenta operativa local. El receptor de esta versión no emite ese mensaje. Queda pendiente la correlación en el entorno desplegado. Sin cambios de permisos ni reenvíos.
+
+### #30 · Diagnóstico del 403 · 2026-12-15
+
+El código del VPS aportado por el usuario rechaza la cuenta operativa antes de guardar la alerta. Tive confirmó en lectura que el webhook incluye tanto la cuenta de prueba como la operativa. El servicio desplegado limita la recepción a la primera. Sin cambios de configuración ni reenvío.
