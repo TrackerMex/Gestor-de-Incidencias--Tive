@@ -860,3 +860,7 @@ Se añaden a [Tests que cambian](#tests-que-cambian) para R36.
 | RE5 | `section` en enlaces antiguos o con otro valor | Se ignora; Monitoreo |
 | RE6 | Choque con la fase 3 en `App.svelte` (diálogo de sesión, R31) y en `ui-dashboard-redesign.spec.ts` | La fase 4 empieza después de fusionar la fase 3, en una sub-rama nueva |
 | RE7 | El presupuesto de 30 tabulaciones de `r12-keyboard` | La navegación va después de las filas y no añade paradas antes de «Abiertas» ni de la fila |
+
+## Enmienda 2 · Identidad de Tracker México GPS
+
+Para R1–R3 prevalece la [tabla de R48–R50](requirements.md#enmienda-2--paleta-tracker-méxico-gps-2026-12-14). Las variables se resuelven en la raíz por tema y los componentes reutilizan los tokens semánticos. La matriz mantiene los 164 estados de la fase 4. Los 152 estados de referencia admiten los cambios de color de la enmienda aprobada. Los cambios de geometría siguen acotados por la enmienda 1.

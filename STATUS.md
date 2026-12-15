@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
-**Última actualización**: 2026-12-14
-**Features completadas**: 22/27 (`feature_list.json`)
-**Pendientes**: 1 (#26 `context-panel-live-refresh`: registrada el 2026-12-11, va después de #25; sin spec) · **in_progress**: 1 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09; fases 1 (tokens y estructura) y 2 (Monitoreo, Histórico y detalle) fusionadas con capturas aprobadas el 2026-12-10 y el 2026-12-11; fase 3 (resto de pantallas y cierre) aprobada por el reviewer en la tercera ronda (d7db767), a la espera de que el humano apruebe sus 89 capturas; enmienda 1 (paginación de la cola y filtros que no cambian de ruta) aprobada el 2026-12-11, se implementa como fase 4 tras la fase 3) · **spec_ready**: 3 (#27 `elevenlabs-unit-voice`: spec aprobada el 2026-12-11 con las once recomendaciones, voz Carlos Garza y Flash v2.5; se implementa al cerrar #25 · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Última actualización**: 2026-12-15
+**Features completadas**: 23/27 (`feature_list.json`)
+**Pendientes**: 1 (#26) · **in_progress**: 0 · **spec_ready**: 3 (#4, #22 y #27)
 **En producción**: no
 
 ---
@@ -87,7 +87,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 22 | `design-system` | TIV-22 | P2 | spec_ready | Ordena el design system sin cambiar el aspecto: regresión visual, tokens en capas con puente `@theme`, adopción de tokens, componentes base y reglas |
 | 23 | `alias-and-format` | TIV-23 | P2 | ✅ done | Alias `@/` en web y API (con hook de resolución para Node) y formateo con Oxfmt en el estilo actual, con check en `init.sh` |
 | 24 | `tive-location-mapping` | TIV-24 | P1 | done | La ubicación no carga: corrige la traducción de la ubicación anidada de la API REST de Tive (lecturas y «Consultar en Tive») y recupera las lecturas guardadas sin ubicación |
-| 25 | `ui-dashboard-redesign` | TIV-25 | P1 | in_progress | Rediseño de toda la app con la estructura del dashboard de referencia: barra lateral, tarjetas de KPIs, gráfica y tabla; grafito con colores de severidad, tema oscuro y claro |
+| 25 | `ui-dashboard-redesign` | TIV-25 | P1 | ✅ done | Tablero en dos temas con identidad de Tracker México GPS, paginación y filtros que conservan la incidencia abierta |
 | 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
 | 27 | `elevenlabs-unit-voice` | TIV-27 | P2 | spec_ready | Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad (DeviceName de Tive), severidad y tipo; si ElevenLabs falla, la voz del navegador |
 
@@ -154,22 +154,17 @@ por tipo de alerta, editable solo por el admin y visible en la cola, el detalle 
 recupera por la API lo que el webhook no entregó, sin duplicar, con un candado exclusivo y la vista de Administración. #10 `alert-status-sync` terminada:
 Atender y Resolver se sincronizan con Tive mediante un outbox con reintentos; resolución guiada; observaciones solo locales. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
-#5 `tive-api-client`. El resto de features están en `pending`.
+#5 `tive-api-client`. El recuento vigente figura al inicio de este documento.
+
+#25 `ui-dashboard-redesign` completada el 2026-12-15. La cola conserva página y sección al abrir una incidencia. Las respuestas tardías respetan la selección más reciente. La [referencia visual](specs/ui-dashboard-redesign/requirements.md) cubre ambos temas con los colores de Tracker México GPS. El usuario aprobó las 164 capturas.
 
 ---
 
 ## Última sesión
 
-**2026-12-14** — #25 fase 3 aprobada por el reviewer en la tercera ronda (d7db767): el estado del
-webhook en el muro ya no se corta con letra de 18 o 20 px (H12, test R33), las capturas de los mapas
-salen enteras (`verify()` fija el tamaño del mapa durante la captura) y `./init.sh` pasa en verde con
-242 e2e. A petición del humano, y tras recibir permiso de escritura en `TrackerMex`, se subieron a
-GitHub `main` (57 commits, con #21, #23 y #24 cerradas) y las ramas de #25:
-`TIV-25-ui-dashboard-redesign`, `TIV-25-fase-3` y la enmienda 1 como `TIV-25-enmienda-1`.
-**Sigue**: el humano aprueba las 89 capturas de la fase 3 y decide si el hueco del muro a 360 px se
-queda o se corrige en la fase 4; después, merge de la fase 3, fusión de la enmienda 1 y fase 4
-(paginación de la cola y filtros sin cambio de ruta). Por decidir: #26 antes que #22 (recomendado) y
-la observación O1 dentro de #26. #4 fase 2 sigue esperando VPS, DNS y permisos.
+**2026-12-15** — Cierre de TIV-25 tras la [revisión independiente](progress/review_ui-dashboard-redesign-fase-4.md) (`96c203d`). Se comprobó la corrección de navegación y se verificaron la compilación, las pruebas de navegador e integración, el formato y los tipos.
+
+Sigue #27 según la decisión del 11 de diciembre. La [propuesta de ajuste para #22](specs/ui-dashboard-redesign/ajuste-propuesto-22.md) requiere aprobación antes de iniciar esa tarea. Queda por priorizar #26 respecto de #22. La fase 2 de #4 sigue esperando VPS, DNS y permisos.
 
 ---
 

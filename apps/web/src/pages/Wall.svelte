@@ -196,8 +196,8 @@
     inline-size: 3rem;
     block-size: 3rem;
     border-radius: var(--radius-panel);
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--brand-bg);
+    color: var(--brand-text);
     font-weight: 600;
   }
   .wall-status {

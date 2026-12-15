@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import {
+    ApiError,
     getAnalytics,
     getCatalog,
     getIncidents,
@@ -10,6 +11,8 @@
     type DashboardKpis,
     type IncidentPage,
   } from '@/lib/api.ts';
+  import { adjacentPage, recoverPage, type Direction, type QueuePages } from '@/lib/queue-pages.ts';
+  import { incidentPath, normalizeQueueSearch, queuePath } from '@/lib/queue-url.ts';
   import { LatestRequest } from '@/lib/latest-request.ts';
   import { isEditableTarget, resolveShortcut } from '@/lib/shortcuts.ts';
   import { formatMxDateTime, mxDayEndUtc, mxDayStartUtc } from '@/lib/format-mx.ts';
@@ -51,7 +54,12 @@
 
   let view: State = $state({ kind: 'loading', items: [] });
   let requestId = 0;
-  let seen = $state({ search: '∅', token: -1 });
+  let seen = { search: '∅', token: -1 };
+  let pages = $state.raw<QueuePages>([null]);
+  let paging = $state(false);
+  const paginated = $derived.by(() => view.kind === 'ready' && (pages.length > 1 || view.page.nextCursor !== null));
+  // No confundir los filtros aplicados con los campos aún sin enviar.
+  const applied = $derived(normalizeQueueSearch(search || (filter ? '?status=' + filter : '')));
 
   // Filtros combinables: estado clásico + vistas + búsqueda + rango MX.
   let viewChip = $state('all');
@@ -99,39 +107,22 @@
     toDay = params.get('toDay') ?? '';
   }
 
-  function listParams(cursor: string | null): URLSearchParams {
-    const params = new URLSearchParams();
-    const status = statusFromUrl;
-    if (status !== '') params.set('status', status);
-    if (viewChip !== 'all') params.set('view', viewChip);
-    if (alertType.trim() !== '') params.set('alertType', alertType.trim());
-    if (severity !== '') params.set('severity', severity);
-    if (deviceId.trim() !== '') params.set('deviceId', deviceId.trim());
-    if (shipmentId.trim() !== '') params.set('shipmentId', shipmentId.trim());
-    if (q.trim() !== '') params.set('q', q.trim());
-    if (fromDay !== '') params.set('from', mxDayStartUtc(fromDay));
-    if (toDay !== '') params.set('to', mxDayEndUtc(toDay));
-    params.set('limit', '25');
-    if (cursor !== null) params.set('cursor', cursor);
+  function apiParams(query: string): URLSearchParams {
+    const params = new URLSearchParams(query);
+    const from = params.get('fromDay');
+    const to = params.get('toDay');
+    params.delete('fromDay');
+    params.delete('toDay');
+    if (from) params.set('from', mxDayStartUtc(from));
+    if (to) params.set('to', mxDayEndUtc(to));
     return params;
   }
 
-  function kpiParams(): URLSearchParams {
-    const params = listParams(null);
-    params.delete('limit');
-    params.delete('cursor');
-    return params;
+  function detailPath(id: string): string {
+    return presentation === 'full' ? incidentPath(id, applied, history) : '/incidents/' + id;
   }
 
-  function exportParams(): URLSearchParams {
-    return kpiParams();
-  }
-
-  function basePath(): string {
-    return window.location.pathname === '/history' ? '/history' : '/';
-  }
-
-  function currentPath(): string {
+  function draftSearch(): string {
     const params = new URLSearchParams();
     if (statusFromUrl !== '') params.set('status', statusFromUrl);
     if (viewChip !== 'all') params.set('view', viewChip);
@@ -142,8 +133,20 @@
     if (q.trim() !== '') params.set('q', q.trim());
     if (fromDay !== '') params.set('fromDay', fromDay);
     if (toDay !== '') params.set('toDay', toDay);
-    const query = params.toString();
-    return query === '' ? basePath() : `${basePath()}?${query}`;
+    return params.toString();
+  }
+
+  function criterion(): string {
+    const params = new URLSearchParams(applied);
+    const parts = [];
+    if (paginated) parts.push('Página ' + pages.length);
+    parts.push(items.length + ' en lista');
+    const selectedView = params.get('view');
+    if (selectedView) parts.push('vista ' + (VIEWS.find(([v]) => v === selectedView)?.[1] ?? selectedView));
+    if (params.has('q')) parts.push('con búsqueda');
+    const status = params.get('status');
+    if (status) parts.push('estado ' + (FILTERS.find(([v]) => v === status)?.[1] ?? status));
+    return parts.join(' · ');
   }
 
   function ageText(item: IncidentSummary): { text: string; late: boolean; title: string } {
@@ -163,48 +166,73 @@
     return { text: 'Sin atender', taken: false };
   }
 
-  function previousItems(): IncidentSummary[] {
-    if (view.kind === 'ready') return [...view.page.items];
-    return [...view.items];
+  const items = $derived.by(() => (view.kind === 'ready' ? view.page.items : view.items));
+
+  // Una respuesta tardía, incluido un reintento con otro cursor, nunca sustituye la consulta actual.
+  async function requestPage(target: QueuePages, id: number): Promise<IncidentPage | null> {
+    const previous = items;
+    const params = apiParams(applied);
+    params.set('limit', '25');
+    try {
+      while (id === requestId) {
+        const cursor = target.at(-1);
+        if (cursor) params.set('cursor', cursor);
+        else params.delete('cursor');
+        let page: IncidentPage;
+        try {
+          page = await getIncidents(params);
+        } catch (error) {
+          const first = error instanceof ApiError && error.status === 400 ? recoverPage(target, 'rejected') : null;
+          if (!first) throw error;
+          target = first;
+          continue;
+        }
+        if (id !== requestId) return null;
+        const fallback = page.items.length === 0 ? recoverPage(target, 'empty') : null;
+        if (fallback) {
+          target = fallback;
+          continue;
+        }
+        pages = target;
+        view = { kind: 'ready', page };
+        return page;
+      }
+    } catch {
+      if (id === requestId) view = { kind: 'error', message: 'No se pudo cargar · Reintentar', items: previous };
+    }
+    return null;
   }
 
-  const items: IncidentSummary[] = $derived.by(() => {
-    if (view.kind === 'ready') return view.page.items;
-    return view.items;
-  });
-
-  async function load(cursor: string | null, append: boolean): Promise<void> {
-    const id = ++requestId;
-    const params = listParams(cursor);
-    const previous = previousItems();
-    if (!append) view = { kind: 'loading', items: previous };
-    try {
-      const page = await getIncidents(params);
-      if (id !== requestId) return; // Respuesta tardía: no reemplaza el filtro actual.
-      view = {
-        kind: 'ready',
-        page: append ? { items: [...previous, ...page.items], nextCursor: page.nextCursor } : page,
-      };
-    } catch {
-      if (id !== requestId) return;
-      view = { kind: 'error', message: 'No se pudo cargar · Reintentar', items: previous };
-    }
+  async function load(): Promise<void> {
+    const token = seen;
+    paging = false;
+    view = { kind: 'loading', items };
+    await requestPage(pages, ++requestId);
+    if (token !== seen) return;
     try {
       if (viewChip === 'mine' && session.user === null) {
         kpis = null;
         kpisError = 'Inicia sesión para ver Mis incidencias';
       } else {
-        kpis = await getKpis(kpiParams());
+        const summary = await getKpis(apiParams(applied));
+        if (token !== seen) return;
+        kpis = summary;
         kpisError = null;
       }
     } catch {
+      if (token !== seen) return;
       kpisError = 'No se pudieron cargar los KPIs';
     }
     void loadCounts();
   }
 
   function syncUrl(): void {
-    onNavigate(currentPath());
+    const query = draftSearch();
+    onNavigate(
+      selectedId !== null && presentation === 'full'
+        ? incidentPath(selectedId, query, history)
+        : queuePath(query, history),
+    );
   }
 
   function setFilter(next: string): void {
@@ -240,7 +268,7 @@
     exportError = null;
     exporting = true;
     try {
-      const { truncated } = await downloadExport(exportParams());
+      const { truncated } = await downloadExport(apiParams(draftSearch()));
       exportNotice = truncated ? 'Exportación truncada a las 5000 más recientes' : 'Exportación descargada';
     } catch (error) {
       exportError =
@@ -253,12 +281,47 @@
   }
 
   function retry(): void {
-    void load(null, false);
+    void load();
   }
 
-  function more(): void {
-    if (view.kind === 'ready' && view.page.nextCursor !== null) {
-      void load(view.page.nextCursor, true);
+  function openRow(row: IncidentSummary): void {
+    revealId = row.id;
+    onNavigate(detailPath(row.id));
+  }
+
+  // La intención de cambiar de página pertenece a la selección y la cola de origen.
+  // Al salir o elegir otra fila, conservar la página confirmada y descartar el salto pendiente.
+  $effect(() => {
+    void selectedId;
+    return () => {
+      if (paging) {
+        requestId += 1;
+        paging = false;
+      }
+    };
+  });
+
+  async function changePage(direction: Direction, keyboard = false): Promise<void> {
+    if (paging || view.kind !== 'ready') return;
+    const target = adjacentPage(pages, direction, view.page.nextCursor);
+    if (!target) return;
+    const id = ++requestId;
+    paging = true;
+    try {
+      const page = await requestPage(target, id);
+      if (!page || id !== requestId) return;
+      if (keyboard) {
+        const row = page.items.at(direction === 'next' ? 0 : -1);
+        if (row && pages === target) openRow(row);
+        return;
+      }
+      await tick();
+      if (id !== requestId) return;
+      const first = queueRowsEl?.querySelector<HTMLElement>('a.q-row');
+      first?.focus({ preventScroll: true });
+      reveal(first);
+    } finally {
+      if (id === requestId) paging = false;
     }
   }
 
@@ -334,7 +397,7 @@
       pending = null;
       highlightId = null;
       pillId = null;
-      onNavigate(`/incidents/${decision.incidentId}${window.location.search}`, { replace: true });
+      onNavigate(detailPath(decision.incidentId), { replace: true });
     } else if (decision.kind === 'highlight') {
       highlightId = decision.incidentId;
       pillId = null;
@@ -368,24 +431,12 @@
     });
     if (action === null || (presentation === 'detail-only' && action !== 'attend' && action !== 'open-resolve')) return;
     event.preventDefault();
-    if (action === 'next') {
-      const ids = items.map((item) => item.id);
-      const next =
-        selectedId === null
-          ? ids[0]
-          : (ids[(ids.indexOf(selectedId) + 1) % Math.max(ids.length, 1)] as string | undefined);
-      if (next !== undefined) {
-        revealId = next;
-        onNavigate(`/incidents/${next}`);
-      }
-    } else if (action === 'prev') {
-      const ids = items.map((item) => item.id);
-      const index = ids.indexOf(selectedId ?? '');
-      const prev = index > 0 ? ids[index - 1] : undefined;
-      if (prev !== undefined) {
-        revealId = prev;
-        onNavigate(`/incidents/${prev}`);
-      }
+    if (action === 'next' || action === 'prev') {
+      if (paging) return;
+      const index = items.findIndex((item) => item.id === selectedId);
+      const row = items[index + (action === 'next' ? 1 : -1)];
+      if (row) openRow(row);
+      else if (index >= 0) void changePage(action, true);
     } else if (action === 'focus-search') {
       const input = document.getElementById('cola-buscar');
       const details = input?.closest('details');
@@ -404,10 +455,13 @@
     const current = selectedId;
     if (current === null || current !== revealId) return;
     revealId = null;
-    const row = queueRowsEl?.querySelector<HTMLElement>('a.q-row[aria-current="page"]');
+    reveal(queueRowsEl?.querySelector<HTMLElement>('a.q-row[aria-current="page"]'));
+  });
+
+  function reveal(row: HTMLElement | null | undefined): void {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
-  });
+  }
 
   // Etiquetas legibles del catálogo (#12) para títulos y filas.
   $effect(() => {
@@ -427,7 +481,7 @@
   async function loadCounts(): Promise<void> {
     const id = ++countsRequestId;
     const logged = session.user !== null;
-    const base = kpiParams();
+    const base = apiParams(applied);
     base.delete('view');
     const results = await Promise.all(
       VIEWS.map(async ([value]) => {
@@ -460,16 +514,16 @@
   // Recarga por filtro, token SSE o primera carga.
   $effect(() => {
     if (presentation === 'detail-only') return;
-    const currentSearch = search;
-    const currentFilter = filter;
-    const currentToken = reloadToken;
-    // `filter` es el estado clásico (?status=) para compatibilidad con #11.
-    const combined = currentSearch !== '' ? currentSearch : currentFilter !== '' ? `?status=${currentFilter}` : '';
-    if (combined !== seen.search || currentToken !== seen.token) {
-      seen = { search: combined, token: currentToken };
-      parseSearch(combined);
-      void load(null, false);
-    }
+    const changed = applied !== seen.search;
+    if (!changed && reloadToken === seen.token) return;
+    seen = { search: applied, token: reloadToken };
+    untrack(() => {
+      if (changed) {
+        pages = [null];
+        parseSearch(applied);
+      }
+      void load();
+    });
   });
 
   // Suscripción visual a altas SSE (R4–R5): solo en Monitoreo.
@@ -577,7 +631,7 @@
     const id = pillId;
     pillId = null;
     highlightId = null;
-    if (id !== null) onNavigate(`/incidents/${id}${window.location.search}`);
+    if (id !== null) onNavigate(detailPath(id));
   }
 </script>
 
@@ -747,13 +801,13 @@
                     {@const owner = ownerOf(item)}
                     <li>
                       <a
-                        href={`/incidents/${item.id}`}
+                        href={detailPath(item.id)}
                         class={`q-row${highlightId === item.id ? ' new-arrival' : ''}`}
                         aria-label={item.id}
                         aria-current={selectedId === item.id ? 'page' : undefined}
                         onclick={(e) => {
                           e.preventDefault();
-                          onNavigate(`/incidents/${item.id}`);
+                          onNavigate(detailPath(item.id));
                         }}
                       >
                         <span class="row-top cell-sev">
@@ -813,17 +867,51 @@
           {/if}
           <div class="q-foot">
             <p class="active-criterion" role="status">
-              {#if view.kind === 'ready'}
-                {items.length} en lista{#if viewChip !== 'all'}
-                  · vista {VIEWS.find(([v]) => v === viewChip)?.[1] ?? viewChip}{/if}{#if q.trim() !== ''}
-                  · con búsqueda{/if}{#if statusFromUrl !== ''}
-                  · estado {FILTERS.find(([v]) => v === statusFromUrl)?.[1] ?? statusFromUrl}{/if}
-              {:else}
-                Criterio aplicado a la cola
-              {/if}
+              {view.kind === 'ready' ? criterion() : 'Criterio aplicado a la cola'}
             </p>
-            {#if items.length > 0 && view.kind === 'ready' && view.page.nextCursor !== null}
-              <button type="button" class="btn" onclick={more}>Siguiente</button>
+            {#if paginated && view.kind === 'ready'}
+              <nav aria-label="Páginas de la cola">
+                <button
+                  type="button"
+                  class="btn"
+                  disabled={pages.length === 1}
+                  aria-disabled={paging || undefined}
+                  onclick={() => changePage('prev')}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg
+                  >
+                  Anterior
+                </button>
+                <button
+                  type="button"
+                  class="btn"
+                  disabled={view.page.nextCursor === null}
+                  aria-disabled={paging || undefined}
+                  onclick={() => changePage('next')}
+                >
+                  Siguiente
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg
+                  >
+                </button>
+              </nav>
             {/if}
           </div>
         </section>
@@ -850,7 +938,11 @@
                  detalle solo (Guardia) la cola no se carga y no hay franja que esperar. -->
             <div class="sel-strip-slot" aria-hidden="true"></div>
           {/if}
-          <Detail id={selectedId} {reloadToken} onBack={onDetailBack ?? (() => onNavigate('/'))} />
+          <Detail
+            id={selectedId}
+            {reloadToken}
+            onBack={onDetailBack ?? (() => onNavigate(queuePath(applied, history)))}
+          />
         {/key}
       </section>
     {/if}
@@ -1059,7 +1151,11 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .q-foot .btn {
+  .q-foot nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
     margin-left: auto;
   }
   /* Vacío en un recuadro de borde discontinuo (C-25). */

@@ -451,7 +451,7 @@
     "id": 25,
     "name": "ui-dashboard-redesign",
     "issue": "TIV-25",
-    "status": "in_progress",
+    "status": "done",
     "priority": "P1",
     "description": "Rediseño de toda la app con la estructura del dashboard de referencia que aportó el humano (barra lateral, cabecera, tarjetas de indicadores, gráfica y tabla): specs/ui-dashboard-redesign/reference/referencia-humano.png y el diseño publicado en https://claude.ai/artifact/AnfAzrY4DDw4cJhzyuVAt4 (fuente en specs/ui-dashboard-redesign/reference/dashboard-design.dc.html). Decisiones del humano (2026-12-09): (1) alcance: toda la app (Monitoreo, Histórico, Analítica, Guardia móvil, Modo muro, Admin y Login); (2) base grafito del diseño conservando los colores de severidad y de estado, con el contraste de #20; (3) tema oscuro según el diseño y variante clara equivalente, manteniendo el selector de tema; (4) orden: después de cerrar #24 tive-location-mapping y antes de implementar #22 design-system, cuya fase 0 tomará sus referencias sobre el nuevo aspecto (su spec necesitará un ajuste aprobado por el humano). Sustituye el aspecto aprobado en #20; no cambia la API ni la lógica.",
     "acceptance_criteria": [
@@ -461,6 +461,8 @@
       "Tema oscuro y claro con el selector actual",
       "Se mantienen la accesibilidad y el comportamiento responsive de #20 (teclado, foco, objetivos táctiles, tamaño de letra del usuario, movimiento reducido, móvil)",
       "Sin cambios en la API ni en la lógica; e2e, unitarios, lint y typecheck en verde",
+      "La cola muestra hasta 25 filas por página y los filtros mantienen el detalle y su sección",
+      "Ambos temas incorporan la paleta de Tracker México GPS y conservan los colores de severidad",
       "Capturas nuevas de cada pantalla aprobadas por el humano"
     ],
     "files_affected": [
@@ -468,6 +470,7 @@
       "apps/web/src/App.svelte",
       "apps/web/src/components/",
       "apps/web/src/pages/",
+      "apps/web/src/lib/",
       "apps/web/tests/",
       "docs/"
     ]
