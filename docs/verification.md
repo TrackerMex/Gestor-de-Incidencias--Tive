@@ -76,3 +76,15 @@ Ver [ejecución e interpretación](tive/auditoria-presets.md). Para ejecutar ún
   tests automáticos exigidos por la disciplina TDD.
 - Si alguna verificación falla, documenta por qué en `progress/impl_<feature>.md`
   antes de reportar al leader.
+
+### TIV-29 · Supervisión de alertas Tive
+
+Los casos de navegador usan la [guía de supervisión](tive/supervision.md) como referencia funcional y simulan las respuestas de las cuentas. Desde la raíz, con las dependencias y Chromium instalados, ejecuta las comprobaciones focalizadas en Bash.
+
+```bash
+(cd apps/api && node --import=../../tooling/alias-hook.ts --test src/tive-supervision/*/*.test.ts src/tive-api/infrastructure/audit-reader.test.ts)
+(cd apps/web && node --import=../../tooling/alias-hook.ts --test src/lib/supervision.test.ts)
+(cd apps/web && pnpm build && pnpm exec playwright test tive-supervision.spec.ts)
+```
+
+Para comprobar la autorización local, verifica el acceso por URL directa como administrador, monitorista y visitante. Para probar el aislamiento utiliza dos sesiones del mismo administrador con cuentas de prueba distintas. Al salir, los datos de la sesión anterior deben desaparecer.

@@ -19,7 +19,7 @@ tags: [harness, spec]
 | R9 | `apps/api/src/tive-supervision/domain/project.test.ts::R9: agrupa doce alertas en seis pares y deduplica la misma alerta observada por dos fuentes` | `6f62251 feat(tive): project coverage by stage and exact REST alert groups (R6,R7,R8,R9)` |
 | R10 | `apps/web/tests/tive-supervision.spec.ts::R2 R5 R10 R12 selección por teclado, búsqueda y aislamiento 360 light` | `7191661 feat(web): supervise account coverage and duplicate alerts in administration (R1,R2,R4,R5,R6,R7,R8,R9,R10,R11,R12)` |
 | R11 | `apps/api/src/tive-supervision/infrastructure/supervision.routes.test.ts::R11 role lost during work discards reports and stops pending accounts` | `14efcb0 feat(tive): scope read-only runs and progress to admin sessions (R1,R2,R3,R4,R5,R11)` |
-| R12 | `apps/web/tests/tive-supervision.spec.ts::R2 R5 R10 R12 selección por teclado, búsqueda y aislamiento 360 light` | `7191661 feat(web): supervise account coverage and duplicate alerts in administration (R1,R2,R4,R5,R6,R7,R8,R9,R10,R11,R12)` |
+| R12 | `apps/web/tests/tive-supervision.spec.ts::R2 R5 R10 R12 selección por teclado, búsqueda y aislamiento 360 light` | `7191661 feat(web): supervise account coverage and duplicate alerts in administration (R1,R2,R4,R5,R6,R7,R8,R9,R10,R11,R12)` y `796dfa0 fix(web): include status and counts in accessible supervision names (R12)` |
 
 Regla: el reviewer no aprueba si alguna fila queda "pendiente".
 Convención de commit: `feat(<scope>): <desc> (R1,R2)`.
