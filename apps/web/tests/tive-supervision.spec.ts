@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { startWeb } from './helpers/servers.ts';
@@ -99,14 +100,16 @@ for (const theme of ['light', 'dark'] as const)
       await expect(start).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(section.getByText('Sin acceso', { exact: true }).first()).toBeVisible();
-      await section.getByRole('button', { name: 'Posibles duplicados', exact: true }).click();
+      const scan = await new AxeBuilder({ page }).include('#sec-supervision').analyze();
+      expect(scan.violations.map((item) => item.id)).toEqual([]);
+      await section.getByRole('button', { name: /^Posibles duplicados/ }).click();
       await expect(section.getByText(/Viaje 001/).first()).toBeVisible();
       const search = section.getByRole('searchbox', { name: 'Buscar' });
       await search.fill('imposible');
       await expect(section.getByText(/Sin coincidencias/).first()).toBeVisible();
-      await section.getByRole('button', { name: 'Ver Norte', exact: true }).click();
+      await section.getByRole('button', { name: /^Norte Sin acceso/ }).click();
       await expect(section.getByText(/Viaje 001/)).toHaveCount(0);
-      await section.getByRole('button', { name: 'Ver Costa', exact: true }).click();
+      await section.getByRole('button', { name: /^Costa Completa/ }).click();
       await expect(search).toHaveValue('');
       expect(requests).toEqual([accounts.map((a) => a.key)]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
