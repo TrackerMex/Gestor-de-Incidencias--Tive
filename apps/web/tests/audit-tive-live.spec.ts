@@ -157,16 +157,18 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
       .map((v) => `${v.id}:${v.impact}:${v.nodes.length}`);
   }
 
-  test('R5: admin ve Auditoría como cuarta sección con tabla en hora de México', async ({ page }) => {
+  test('R5: admin ve Auditoría y las cinco secciones con tabla en hora de México', async ({ page }) => {
     await stable(page);
     await loginAs(page, 'admin@example.com', 'admin-12345678');
     await page.goto(`http://127.0.0.1:${WEB_PORT}/admin`);
     const nav = page.getByRole('navigation', { name: 'Secciones de administración' });
+    await expect(nav.getByRole('link')).toHaveCount(5);
     const links = await nav.getByRole('link').allTextContents();
     expect(links.findIndex((t) => t.includes('Usuarios y roles'))).toBe(0);
     expect(links.findIndex((t) => t.includes('Catálogo de severidad'))).toBe(1);
     expect(links.findIndex((t) => t.includes('Auditoría'))).toBe(2);
     expect(links.findIndex((t) => t.includes('Conciliación'))).toBe(3);
+    expect(links.findIndex((t) => t.includes('Supervisión de alertas Tive'))).toBe(4);
     await openAuditoria(page);
     await expect(page.getByLabel('Usuario, acción o incidencia')).toBeVisible();
     const head = page.getByRole('table').getByRole('columnheader');
