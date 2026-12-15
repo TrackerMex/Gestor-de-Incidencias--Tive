@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Request } from '@playwright/test';
 import path from 'node:path';
 import { startWeb } from './helpers/servers.ts';
 import { fixture, rows, id } from './helpers/visual/fixture.ts';
@@ -22,7 +22,13 @@ async function setup(page: Page, theme: 'light' | 'dark' = 'dark') {
   await fixture(page, theme);
   const requests: URLSearchParams[] = [];
   const extra: string[] = [];
-  const control: { hold?: Promise<void>; status?: number; empty?: boolean; one?: boolean } = {};
+  const control: {
+    hold?: Promise<void>;
+    intercepted?: (request: Request) => void;
+    status?: number;
+    empty?: boolean;
+    one?: boolean;
+  } = {};
   page.on('request', (r) => {
     const { pathname } = new URL(r.url());
     if (['/api/dashboard/kpis', '/api/analytics'].includes(pathname)) extra.push(pathname);
@@ -32,7 +38,11 @@ async function setup(page: Page, theme: 'light' | 'dark' = 'dark') {
     async (route) => {
       const params = new URL(route.request().url()).searchParams;
       requests.push(params);
-      await control.hold;
+      // El evento de red puede adelantarse al interceptor. Confirmar la captura
+      // de la barrera aquí antes de permitir que el test la retire.
+      const hold = control.hold;
+      control.intercepted?.(route.request());
+      await hold;
       const cursor = params.get('cursor');
       if (cursor && control.status) return route.fulfill({ status: control.status, json: { code: 'http' } });
       const first = cursor === 'c2' ? 51 : cursor === 'c1' ? 26 : 1;
@@ -296,10 +306,12 @@ for (const [action, destination] of [
     // Retener una única petición de paginación. La nueva sección puede cargar su propia lista.
     const gate = Promise.withResolvers<void>();
     control.hold = gate.promise;
-    const requested = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/dashboard/incidents');
+    const requested = Promise.withResolvers<Request>();
+    control.intercepted = requested.resolve;
     if (action === 'next') await next.click();
     else await page.keyboard.press(action);
-    const request = await requested;
+    const request = await requested.promise;
+    delete control.intercepted;
     delete control.hold;
     expect(new URL(request.url()).searchParams.get('cursor')).toBe(backwards ? null : 'c1');
 
