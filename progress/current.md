@@ -11,10 +11,12 @@
 feature: tive-alert-presets
 id: 28
 inicio: 2026-12-15 · análisis desde main 721c4b6
-plan: auditar evidencia local, estimar el selector por cuenta y preparar el borrador de la primera etapa
-estado: pending
+plan: 10:40 · implementar R1–R10 con pruebas aisladas y revisión independiente
+estado: in_progress
 bloqueos: el servidor conserva credenciales de ejemplo. No hay consulta real ni cambios en Tive.
-spec_author: borrador terminado en specs/tive-alert-presets/requirements.md, pendiente de aprobación humana
+spec_author: borrador terminado en specs/tive-alert-presets/requirements.md, aprobado por el usuario el 2026-12-15
+implementer: R1–R10 integrados, pruebas focalizadas en verde. Verificación completa en curso.
+diagnóstico: el primer init detectó el contrato de #5 R12. Se movió la orquestación a verification/application y se verificó el aislamiento sin modificar pruebas existentes.
 ```
 
 ---
