@@ -363,3 +363,7 @@ Verificación dirigida con compilación web, comprobación de tipos, 107 pruebas
 ## 2026-12-15 · Segunda propuesta de monitoreo
 
 Tras descartar la primera dirección visual, se preparó [Radar](../docs/design/radar.html), una maqueta autónoma para revisar alertas y recorridos ilustrativos. En Chromium se comprobaron la búsqueda, la selección de cuenta, el zoom, los temas y la atención simulada a 320, 390, 1024 y 1440 px. Pendiente de valoración del usuario. La interfaz operativa sigue sin cambios.
+
+## 2026-12-15 · Propuesta de cola de atención
+
+La [tercera maqueta](../docs/design/cola.html) mantiene la distribución de Monitoreo e incorpora el detalle de Radar, con 250 incidencias abiertas ficticias. En modo Auto ajusta el tamaño de página a las filas completas que caben en la cola. En Chromium a 1440 × 900 se verificaron 8 filas con gráfica, 11 con la gráfica contraída y 17 en vista ampliada. También se probaron la agrupación, la resolución individual, los filtros, la entrada de alertas simuladas y la recuperación de posición en pantallas de 320 a 1920 px. La propuesta queda pendiente de valoración y no modifica la aplicación.
