@@ -1,0 +1,1662 @@
+<!doctype html>
+<html lang="es-MX"
+  ><head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tracker México GPS · Radar de operaciones</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #1d1c2c;
+        --sub: #696977;
+        --line: #e5e5ec;
+        --violet: #6434b5;
+        --mint: #bbf570;
+        --board: #fff;
+        --wash: #f6f6fa;
+        --sel: #f2edff;
+        --top: #191925;
+        --shadow: 0 12px 40px #18132818, 0 1px 4px #18132813;
+      }
+      body {
+        margin: 0;
+        background: var(--wash);
+        color: var(--ink);
+        font:
+          14px Inter,
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      body.night {
+        color-scheme: dark;
+        --ink: #fafafc;
+        --sub: #b2b3c5;
+        --line: #38394b;
+        --violet: #c8a9ff;
+        --board: #222330;
+        --wash: #191a25;
+        --sel: #383052;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: -1px;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button,
+      .line,
+      .spread,
+      .pill {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      button {
+        justify-content: center;
+        padding: 0;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #9674fa;
+        outline-offset: 2px;
+      }
+      button:hover,
+      select:hover {
+        filter: brightness(0.94);
+        box-shadow: inset 0 0 0 100px #8c73d415;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      svg {
+        flex: none;
+        display: block;
+      }
+      small,
+      .muted {
+        font-size: 12px;
+        color: var(--sub);
+        line-height: 1.55;
+      }
+      header {
+        height: 72px;
+        color: #fff;
+        background: var(--top);
+        padding: 0 28px;
+        position: relative;
+        z-index: 6;
+      }
+      .brand {
+        font-size: 19px;
+        letter-spacing: -0.9px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .brand small {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #d2d2e2;
+        margin-top: 4px;
+        font-weight: 500;
+      }
+      nav {
+        display: flex;
+        align-self: stretch;
+        gap: 22px;
+        margin: 0 auto 0 4vw;
+      }
+      nav button {
+        font-weight: 500;
+        color: #bbbcca;
+        padding: 0 4px;
+        position: relative;
+        font-size: 13px;
+      }
+      nav button.active {
+        color: white;
+      }
+      nav button.active:after {
+        content: '';
+        background: var(--mint);
+        height: 3px;
+        position: absolute;
+        inset: auto 0 0;
+        border-radius: 3px 3px 0 0;
+      }
+      nav button.active svg {
+        color: var(--mint);
+      }
+      header .tools {
+        gap: 18px;
+      }
+      header .tools button {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ffffff0e;
+      }
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        background: #e4d8ff;
+        color: #4d2387;
+        border-radius: 50%;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .demo {
+        font-size: 11px;
+        letter-spacing: 0.2px;
+        gap: 7px;
+        color: #c6c8d8;
+      }
+      .demo:before,
+      .dot {
+        display: inline-block;
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--mint);
+        flex: none;
+      }
+      main {
+        height: calc(100dvh - 72px);
+        display: grid;
+        grid-template-columns: clamp(372px, 30vw, 490px) 1fr;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        background: var(--board);
+        min-height: 0;
+        box-shadow: 8px 0 26px #14122b0c;
+        z-index: 2;
+      }
+      .intro {
+        padding: 26px 23px 0;
+      }
+      .count {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--violet);
+        background: var(--sel);
+        border-radius: 8px;
+        padding: 4px 9px;
+      }
+      select {
+        font-size: 12px;
+        max-width: 146px;
+        padding: 8px 9px;
+        background: var(--wash);
+        border-radius: 9px;
+        border: 1px solid var(--line);
+      }
+      .search {
+        margin: 20px 0 15px;
+        padding: 11px 13px;
+        background: var(--wash);
+        border-radius: 10px;
+        color: var(--sub);
+        border: 1px solid var(--line);
+      }
+      .search input {
+        width: 100%;
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .search:focus-within {
+        outline: 2px solid var(--violet);
+      }
+      .search input:focus {
+        outline: 0;
+      }
+      kbd {
+        background: var(--board);
+        border: 1px solid var(--line);
+        font: 12px monospace;
+        border-radius: 5px;
+        padding: 2px 6px;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        padding: 0 0 18px;
+      }
+      .tabs button {
+        flex: auto;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 8px 3px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .tabs button.active {
+        color: white;
+        background: #282635;
+        border-color: #282635;
+      }
+      .night .tabs .active {
+        background: var(--sel);
+        border-color: var(--violet);
+      }
+      .tabs span {
+        opacity: 0.82;
+        font-size: 11px;
+      }
+      #rows {
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #8883 transparent;
+        border-top: 1px solid var(--line);
+        flex: 1;
+      }
+      .inc {
+        width: 100%;
+        display: flex;
+        gap: 14px;
+        padding: 20px 22px;
+        text-align: left;
+        justify-content: flex-start;
+        border-bottom: 1px solid var(--line);
+        align-items: flex-start;
+      }
+      .inc.selected {
+        background: var(--sel);
+        box-shadow: inset 4px 0 var(--violet);
+      }
+      .inc .text {
+        flex: 1;
+        min-width: 0;
+      }
+      .inc .event {
+        display: block;
+        font-size: 15px;
+        letter-spacing: -0.35px;
+        font-weight: 600;
+        margin: 8px 0 6px;
+        line-height: 1.3;
+      }
+      .inc small {
+        display: block;
+        font-size: 11.5px;
+      }
+      .inc time {
+        color: var(--sub);
+        font-size: 11px;
+      }
+      .tag {
+        font-weight: 600;
+        font-size: 11px;
+        color: var(--color);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tag .dot {
+        background: currentColor;
+      }
+      .badge {
+        width: 39px;
+        height: 39px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: color-mix(in srgb, var(--color) 10%, var(--board));
+        color: var(--color);
+        border-radius: 12px;
+      }
+      .sev0 {
+        --color: #cf3356;
+      }
+      .sev1 {
+        --color: #ad6006;
+      }
+      .sev2 {
+        --color: #396abb;
+      }
+      .night .sev0 {
+        --color: #ff93aa;
+      }
+      .night .sev1 {
+        --color: #ffc361;
+      }
+      .night .sev2 {
+        --color: #82c7ff;
+      }
+      aside footer {
+        border-top: 1px solid var(--line);
+        padding: 15px 22px;
+        font-size: 11px;
+        color: var(--sub);
+      }
+      #stage {
+        position: relative;
+        overflow: hidden;
+        background: var(--wash);
+        isolation: isolate;
+      }
+      canvas {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      .float {
+        position: absolute;
+        background: var(--board);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 5px;
+      }
+      #views {
+        top: 22px;
+        left: 24px;
+        gap: 3px;
+      }
+      #views button {
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 10px 15px;
+        color: var(--sub);
+        gap: 7px;
+      }
+      #views .active {
+        background: var(--sel);
+        color: var(--violet);
+      }
+      #zoom {
+        right: 22px;
+        top: 22px;
+        display: grid;
+        gap: 4px;
+      }
+      #zoom button {
+        width: 37px;
+        height: 37px;
+        border-radius: 8px;
+      }
+      #zoom button:last-child {
+        border-top: 1px solid var(--line);
+      }
+      #pin {
+        position: absolute;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform: translate(-50%, -100%);
+        padding-bottom: 4px;
+      }
+      #pin b {
+        background: #201f30;
+        color: white;
+        box-shadow: var(--shadow);
+        font-size: 12px;
+        padding: 9px 13px;
+        border-radius: 10px;
+        white-space: nowrap;
+        margin-bottom: 9px;
+        position: relative;
+      }
+      #pin b:after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: calc(50% - 6px);
+        border: 6px solid transparent;
+        border-top-color: #201f30;
+      }
+      #pin .truck {
+        background: #6739bf;
+        color: white;
+        border: 3px solid white;
+        width: 47px;
+        height: 47px;
+        display: grid;
+        place-items: center;
+        border-radius: 50% 50% 50% 6px;
+        transform: rotate(-45deg);
+        box-shadow: var(--shadow);
+      }
+      #pin svg {
+        transform: rotate(45deg);
+      }
+      #panel {
+        position: absolute;
+        bottom: 24px;
+        left: clamp(20px, 3vw, 48px);
+        right: clamp(20px, 3vw, 48px);
+        max-width: 1020px;
+        margin: auto;
+        background: var(--board);
+        border-radius: 20px;
+        box-shadow: 0 10px 46px #16152e26;
+        padding: 23px 26px;
+      }
+      .label {
+        font-size: 10px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: var(--sub);
+      }
+      #panel h2 {
+        margin-top: 6px;
+      }
+      #panel .primary,
+      dialog .primary {
+        background: #4d2d6c;
+        color: white;
+        font-size: 13px;
+        padding: 14px 20px;
+        border-radius: 11px;
+        font-weight: 600;
+      }
+      .night #panel .primary,
+      .night dialog .primary {
+        background: var(--mint);
+        color: #19250a;
+      }
+      #metrics {
+        display: grid;
+        grid-template-columns: 1.2fr 1.3fr 1fr 1fr;
+        gap: 10px;
+        border-bottom: 1px solid var(--line);
+        padding: 21px 0;
+      }
+      .metric + .metric {
+        border-left: 1px solid var(--line);
+        padding-left: 18px;
+      }
+      .metric b {
+        display: block;
+        font-size: 15px;
+        margin-top: 5px;
+        font-weight: 600;
+        letter-spacing: -0.4px;
+      }
+      .metric small {
+        gap: 6px;
+      }
+      .bottom {
+        padding-top: 17px;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      .link {
+        font-size: 12px;
+        color: var(--violet);
+        font-weight: 600;
+      }
+      .empty {
+        padding: 45px 22px;
+        text-align: center;
+        color: var(--sub);
+      }
+      #timeline {
+        background: var(--wash);
+        height: 100%;
+        padding: 100px 7% 300px;
+        overflow: auto;
+      }
+      .record {
+        background: var(--board);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        margin-top: 12px;
+        padding: 14px 20px;
+        font-size: 13px;
+      }
+      #board {
+        position: fixed;
+        inset: 72px 0 0;
+        background: var(--wash);
+        overflow: auto;
+        padding: 36px max(5%, calc((100% - 1100px) / 2));
+        z-index: 4;
+      }
+      .chart {
+        padding: 24px;
+        border-radius: 16px;
+        background: var(--board);
+        margin: 20px 0;
+      }
+      .chart .spread {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      progress {
+        accent-color: var(--violet);
+        width: 44%;
+        height: 13px;
+      }
+      dialog {
+        border: 0;
+        padding: 26px;
+        border-radius: 18px;
+        background: var(--board);
+        color: var(--ink);
+        width: min(400px, 90%);
+        box-shadow: var(--shadow);
+      }
+      dialog::backdrop {
+        background: #14132177;
+        backdrop-filter: blur(4px);
+      }
+      dialog p {
+        margin: 16px 0 24px;
+        line-height: 1.6;
+      }
+      .mobile,
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1120px) {
+        nav {
+          gap: 12px;
+          margin-left: 2vw;
+        }
+        nav button {
+          font-size: 12px;
+        }
+        header {
+          padding: 0 18px;
+        }
+        header .tools {
+          gap: 8px;
+        }
+        .demo {
+          font-size: 10px;
+        }
+        #panel {
+          padding: 18px;
+          left: 16px;
+          right: 16px;
+          bottom: 16px;
+        }
+        .metric + .metric {
+          padding-left: 10px;
+        }
+        .metric b {
+          font-size: 13px;
+        }
+        #metrics {
+          gap: 4px;
+        }
+        #panel h2 {
+          font-size: 17px;
+        }
+        #panel .primary {
+          padding: 12px;
+        }
+        .metric svg {
+          display: none;
+        }
+      }
+      @media (max-width: 960px) {
+        header nav svg,
+        .avatar {
+          display: none;
+        }
+        main {
+          grid-template-columns: 340px 1fr;
+        }
+        #metrics {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          padding: 13px 0;
+        }
+        .metric:nth-child(odd) {
+          border-left: none;
+          padding: 0;
+        }
+        #panel h2 {
+          font-size: 16px;
+        }
+        #panel .primary {
+          font-size: 12px;
+        }
+        #panel .primary svg,
+        .bottom .line svg {
+          display: none;
+        }
+        .intro,
+        .inc {
+          padding-inline: 15px;
+        }
+        .inc {
+          gap: 10px;
+        }
+        .bottom {
+          font-size: 11px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 790px) {
+        header {
+          height: 60px;
+          padding: 0 14px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .brand svg {
+          width: 32px;
+        }
+        nav {
+          position: fixed;
+          inset: auto 0 0;
+          margin: 0;
+          background: var(--top);
+          height: 62px;
+          justify-content: space-evenly;
+          gap: 0;
+        }
+        nav button {
+          flex-direction: column;
+          gap: 5px;
+          font-size: 10px;
+        }
+        header nav svg {
+          display: block;
+        }
+        main {
+          height: calc(100dvh - 122px);
+          display: block;
+        }
+        aside,
+        #stage {
+          height: 100%;
+        }
+        #stage {
+          display: none;
+        }
+        .opened #stage {
+          display: block;
+        }
+        .opened aside {
+          display: none;
+        }
+        .mobile {
+          display: flex !important;
+        }
+        #views {
+          top: 12px;
+          left: 10px;
+        }
+        #views button {
+          padding: 9px;
+          font-size: 11px;
+        }
+        #zoom {
+          top: 12px;
+          right: 10px;
+        }
+        #zoom button {
+          width: 30px;
+          height: 30px;
+        }
+        #panel {
+          padding: 16px;
+          inset: auto 10px 10px;
+        }
+        #panel .primary {
+          font-size: 11px;
+          padding: 11px;
+          white-space: nowrap;
+        }
+        .bottom {
+          gap: 6px;
+          padding-top: 12px;
+        }
+        .bottom .link {
+          flex: none;
+        }
+        .intro {
+          padding-top: 17px;
+        }
+        .tabs button {
+          font-size: 11px;
+        }
+        #board {
+          inset: 60px 0 62px;
+          padding: 22px 14px;
+        }
+        .chart {
+          padding: 14px;
+        }
+        .chart .spread {
+          font-size: 12px;
+        }
+        .demo {
+          font-size: 10px;
+        }
+        .search {
+          margin: 14px 0;
+        }
+        kbd {
+          display: none;
+        }
+        aside footer {
+          padding: 10px 15px;
+        }
+      }
+      @media (max-height: 700px) {
+        #metrics {
+          padding: 9px 0;
+        }
+        .bottom {
+          padding-top: 10px;
+        }
+        #panel {
+          padding: 13px;
+        }
+        #pin b {
+          display: none;
+        }
+        #zoom button {
+          height: 29px;
+        }
+        #timeline {
+          padding-top: 72px;
+        }
+      }
+      #legend {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: var(--base);
+        padding: 7px 12px;
+        background: var(--board);
+        border-radius: 30px;
+        font-size: 11px;
+        color: var(--sub);
+        white-space: nowrap;
+        box-shadow: var(--shadow);
+        gap: 14px;
+      }
+      #legend span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #legend span:first-child:before,
+      #legend span:nth-child(2):before {
+        content: '';
+        width: 18px;
+        border-top: 3px solid var(--violet);
+      }
+      #legend span:nth-child(2):before {
+        border-top-style: dashed;
+      }
+      #legend span:last-child {
+        border-left: 1px solid var(--line);
+        padding-left: 12px;
+      }
+      @media (max-width: 790px) {
+        #legend {
+          font-size: 10px;
+          gap: 8px;
+        }
+        #legend span:last-child {
+          padding-left: 8px;
+        }
+        .intro select {
+          max-width: 134px;
+        }
+        .label {
+          font-size: 9px;
+          letter-spacing: 1px;
+        }
+      }
+      @media (max-height: 690px) {
+        #legend {
+          display: none;
+        }
+      }
+    </style></head
+  >
+  <body>
+    <header class="spread">
+      <div class="brand line"
+        ><svg width="39" height="40" viewBox="0 0 40 40">
+          <path d="M3 8h34L23 34l-5-9 5-9H8Z" fill="#bbf570" />
+          <path d="M8 21h6l6 12h-6Z" fill="#c4a4ff" /></svg
+        ><div>Tracker<small>MÉXICO GPS</small></div></div
+      >
+      <nav aria-label="Secciones"></nav>
+      <div class="tools line"
+        ><span class="demo line">Simulación</span
+        ><button id="theme" title="Cambiar tema" aria-label="Cambiar tema"></button
+        ><button id="reset" title="Reiniciar simulación" aria-label="Reiniciar simulación"></button
+        ><span class="avatar">AM</span></div
+      >
+    </header>
+    <main>
+      <aside>
+        <div class="intro">
+          <div class="spread"
+            ><div class="line"><h1>Alertas</h1><span id="count" class="count"></span></div
+            ><select id="account" aria-label="Cuenta"></select
+          ></div>
+          <label class="search line"
+            ><span id="glass"></span
+            ><input type="search" id="query" placeholder="Buscar envío, alerta o ubicación" aria-label="Buscar" /><kbd
+              >/</kbd
+            ></label
+          >
+          <div class="tabs" id="filters"></div
+        ></div>
+        <div id="rows"></div>
+        <footer class="spread"><span>15 dic 2026 · Hora de México</span><b>14:32</b></footer>
+      </aside>
+      <section id="stage" aria-label="Detalle de la alerta">
+        <canvas aria-label="Mapa ilustrativo del trayecto"></canvas>
+        <div id="pin"></div
+        ><div id="legend" class="line"><span>Recorrido</span><span>Pendiente</span><span>Mapa ilustrativo</span></div>
+        <div id="timeline" hidden></div>
+        <div class="float line" id="views"></div>
+        <div class="float" id="zoom"></div>
+        <article id="panel"></article>
+      </section>
+    </main>
+    <section id="board" hidden></section>
+    <dialog
+      ><h2>Resolver incidencia</h2><p></p
+      ><div class="spread"
+        ><button id="cancel">Cancelar</button><button class="primary" id="resolve">Confirmar resolución</button></div
+      ></dialog
+    >
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const paths = {
+        monitor: 'M2 12h5l3-9 4 18 3-9h5',
+        history: 'M3 4v6h6 M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2',
+        chart: 'M4 20v-7m8 7V4m8 16V9',
+        shield: 'M12 2 3 6v6q1 7 9 10 8-3 9-10V6z M8 12l3 3 5-6',
+        moon: 'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+        sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1 1m14 14 1 1M4 20l1-1M19 5l1-1',
+        bell: 'M4 17h16l-2-4V9a6 6 0 1 0-12 0v4zM10 20q2 3 4 0',
+        alert: 'M11 4q1-2 2 0l9 15q1 2-2 2H4q-3 0-2-2ZM12 9v5m0 3v.2',
+        clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+        check: 'M21 11v1a9 9 0 1 1-6-9M9 11l3 3 9-10',
+        search: 'M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5',
+        truck:
+          'M2 16V5h12v11H8 M14 9h4l4 5v2h-2M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M20 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+        pin: 'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+        temp: 'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0M12 10v8',
+        battery: 'M2 6h17v12H2zM22 10v4M6 10v4',
+        arrow: 'M5 12h14m-6-6 6 6-6 6',
+        back: 'M19 12H5m6 6-6-6 6-6',
+      };
+      function icon(key, size = 19) {
+        return (
+          '<svg aria-hidden="true" width="' +
+          size +
+          '" height="' +
+          size +
+          '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' +
+          paths[key] +
+          '"/></svg>'
+        );
+      }
+      Object.assign(paths, {
+        map: 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2Zm6-2v15m6-12v15',
+        plus: 'M4 12h16M12 4v16',
+        minus: 'M4 12h16',
+        focus: 'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v4m0 14v4M1 12h4m14 0h4M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+        layers: 'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5',
+        box: 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+        pause: 'M8 5v14m8-14v14',
+      });
+      const names = [
+        'Envío detenido',
+        'Temperatura alta',
+        'Desvío de ruta',
+        'Perímetro de ubicación',
+        'Batería baja',
+        'Cambios de luz',
+        'Impacto',
+        'Llegada o salida del envío',
+      ];
+      const symbols = ['truck', 'temp', 'map', 'pin', 'battery', 'sun', 'alert', 'box'];
+      const accounts = ['Todas las cuentas', 'Centro', 'Norte', 'Occidente', 'Bajío', 'Sureste'];
+      const cities = [
+        [
+          'Ciudad de México',
+          'Querétaro',
+          'San Juan del Río',
+          'Tepeji del Río',
+          'Palmillas',
+          'Polotitlán',
+          'Amealco',
+          'San Gil',
+          'Tequisquiapan',
+          '57',
+        ],
+        [
+          'Saltillo',
+          'Monterrey',
+          'Santa Catarina',
+          'Ramos Arizpe',
+          'García',
+          'Los Fierros',
+          'Arteaga',
+          'La Huasteca',
+          'San Pedro',
+          '40',
+        ],
+        [
+          'León',
+          'Guadalajara',
+          'Tepatitlán',
+          'Lagos de Moreno',
+          'Jalostotitlán',
+          'San Miguel',
+          'Arandas',
+          'Zapotlanejo',
+          'Acatic',
+          '80',
+        ],
+        ['Celaya', 'León', 'Irapuato', 'Villagrán', 'Salamanca', 'Cortazar', 'Pénjamo', 'Silao', 'Romita', '45'],
+        ['Veracruz', 'Puebla', 'Orizaba', 'Córdoba', 'Fortín', 'Amatlán', 'Zongolica', 'Nogales', 'Río Blanco', '150'],
+      ];
+      const sev = ['Crítica', 'Relevante', 'Ordinaria'];
+      const records = [0, 1, 2, 3, 4, 5, 6, 7, 0, 4, 3, 7, 2, 6, 1, 0].map((k, i) => ({
+        id: 4829 - i,
+        k,
+        acct: (i % 5) + 1,
+        c: cities[i % 5],
+        level: i < 3 ? 0 : i < 8 ? 1 : 2,
+        age: [28, 22, 16, 14, 11, 9, 8, 6, 5, 3, 2, 1, 43, 55, 67, 86][i],
+        status: i >= 12 ? 2 : [2, 5, 7].includes(i) ? 1 : 0,
+        unit: 'TV-' + (9042 - i * 17),
+        temp: k === 1 ? '12.8' : (4.2 + 0.2 * i).toFixed(1),
+        battery: k === 4 ? 9 : 86 - i * 3,
+      }));
+      let section = 0,
+        mode = 0,
+        selected = 4829,
+        activity = false,
+        dark = false,
+        scale = 1,
+        dx = 0,
+        dy = 0;
+      const current = () => records.find((r) => r.id === selected);
+      const filtered = () => records.filter((r) => !+$('account').value || r.acct === +$('account').value);
+      const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      function badge(r) {
+        return '<span class="tag"><i class="dot"></i>' + sev[r.level] + '</span>';
+      }
+      function hour(n) {
+        return new Date((872 - n) * 60000).toISOString().slice(11, 16);
+      }
+      function openSection(n) {
+        section = n;
+        document.body.classList.remove('opened');
+        document.querySelector('nav').innerHTML = ['Monitoreo', 'Histórico', 'Analítica', 'Supervisión']
+          .map(
+            (label, i) =>
+              '<button class="' +
+              (section === i ? 'active' : '') +
+              '" onclick="openSection(' +
+              i +
+              ')">' +
+              icon(['monitor', 'history', 'chart', 'shield'][i], 17) +
+              label +
+              '</button>',
+          )
+          .join('');
+        $('board').hidden = n === 0;
+        document.querySelector('main').hidden = n !== 0;
+        if (!n) {
+          refresh();
+          return;
+        }
+        const rows = filtered(),
+          done = rows.filter((r) => r.status === 2);
+        const header =
+          '<div class="spread"><h1>' +
+          ['', 'Histórico', 'Analítica', 'Supervisión'][n] +
+          '</h1><button class="link" onclick="openSection(0)">' +
+          icon('back', 16) +
+          ' Monitoreo</button></div>';
+        let content = '';
+        if (n === 1)
+          content =
+            '<h2>Incidencias resueltas · ' +
+            done.length +
+            '</h2>' +
+            done
+              .map(
+                (r) =>
+                  '<div class="spread"><div><b>' +
+                  names[r.k] +
+                  '</b><p class="muted">ENV-' +
+                  r.id +
+                  ' · ' +
+                  r.c[2] +
+                  '</p></div><span>' +
+                  (r.resolved ? '14:32' : hour(r.age - 10)) +
+                  '</span></div>',
+              )
+              .join('');
+        if (n === 2)
+          content =
+            '<h2>Alertas por tipo</h2>' +
+            names
+              .map((name, i) => [name, rows.filter((r) => r.k === i).length])
+              .sort((a, b) => b[1] - a[1])
+              .map(
+                ([name, value]) =>
+                  '<div class="spread"><span>' +
+                  name +
+                  '</span><progress aria-label="' +
+                  name +
+                  '" max="' +
+                  Math.max(1, rows.length) +
+                  '" value="' +
+                  value +
+                  '"></progress><b>' +
+                  value +
+                  '</b></div>',
+              )
+              .join('');
+        if (n === 3)
+          content =
+            '<h2>Estado por cuenta</h2>' +
+            accounts
+              .slice(1)
+              .map(
+                (a, i) =>
+                  '<div class="spread"><b>' +
+                  a +
+                  '</b><span>' +
+                  records.filter((r) => r.acct === i + 1 && r.status < 2).length +
+                  ' abiertas</span><button class="link" onclick="filterAccount(' +
+                  (i + 1) +
+                  ')">Ver alertas ' +
+                  icon('arrow', 14) +
+                  '</button></div>',
+              )
+              .join('');
+        $('board').innerHTML =
+          header +
+          '<p class="muted" style="margin-top:10px">' +
+          (n === 3 ? 'Todas las cuentas' : accounts[+$('account').value]) +
+          ' · Datos de ejemplo</p><article class="chart">' +
+          content +
+          '</article>';
+      }
+      function filterAccount(a) {
+        $('account').value = a;
+        $('query').value = '';
+        mode = 0;
+        openSection(0);
+      }
+      function refresh() {
+        const q = norm($('query').value.trim()),
+          all = filtered().filter((r) => r.status < 2);
+        const found = all.filter((r) =>
+          norm([names[r.k], r.unit, 'ENV-' + r.id, ...r.c.slice(0, 3)].join(' ')).includes(q),
+        );
+        const groups = [found, found.filter((r) => r.level === 0), found.filter((r) => r.status === 0)];
+        const data = groups[mode];
+        if (!data.some((r) => r.id === selected)) {
+          selected = data[0]?.id;
+          recenter();
+        }
+        $('count').textContent = all.length;
+        $('filters').innerHTML = ['Todas', 'Críticas', 'Sin atender']
+          .map(
+            (name, i) =>
+              '<button class="' +
+              (mode === i ? 'active' : '') +
+              '" onclick="mode=' +
+              i +
+              ';refresh()">' +
+              name +
+              ' <span>' +
+              groups[i].length +
+              '</span></button>',
+          )
+          .join('');
+        $('rows').innerHTML =
+          data
+            .map(
+              (r) =>
+                '<button onclick="pick(' +
+                r.id +
+                ')" class="inc sev' +
+                r.level +
+                (r.id === selected ? ' selected' : '') +
+                '" aria-pressed="' +
+                (r.id === selected) +
+                '"><span class="badge">' +
+                icon(symbols[r.k], 20) +
+                '</span><span class="text"><span class="spread">' +
+                badge(r) +
+                '<time>hace ' +
+                r.age +
+                ' min</time></span><span class="event">' +
+                names[r.k] +
+                '</span><small>ENV-' +
+                r.id +
+                '　·　' +
+                r.c[2] +
+                (r.status === 1 ? '　·　En atención' : '') +
+                '</small></span></button>',
+            )
+            .join('') || '<p class="empty">No hay alertas con estos filtros.</p>';
+        if (!data.length) document.body.classList.remove('opened');
+        detail();
+      }
+      function pick(id) {
+        selected = id;
+        activity = false;
+        recenter();
+        document.body.classList.add('opened');
+        refresh();
+      }
+      function recenter() {
+        scale = 1;
+        dx = dy = 0;
+      }
+      function zoom(v) {
+        if (!v) recenter();
+        else scale = Math.max(0.75, Math.min(3, scale * v));
+        paint();
+      }
+      function detail() {
+        const r = current();
+        $('legend').hidden = $('pin').hidden = $('zoom').hidden = activity || !r;
+        $('timeline').hidden = !activity || !r;
+        document.querySelector('canvas').hidden = activity || !r;
+        $('views').hidden = !r;
+        if (!r) {
+          $('panel').innerHTML = '<p class="empty">Selecciona una alerta para ver el envío.</p>';
+          return;
+        }
+        $('views').innerHTML =
+          '<button class="mobile" aria-label="Volver a alertas" onclick="document.body.classList.remove(\'opened\')">' +
+          icon('back', 16) +
+          '</button>' +
+          ['Mapa', 'Actividad']
+            .map(
+              (t, i) =>
+                '<button class="' +
+                (i === Number(activity) ? 'active' : '') +
+                '" onclick="activity=' +
+                !!i +
+                ';detail()">' +
+                icon(i ? 'history' : 'map', 16) +
+                t +
+                '</button>',
+            )
+            .join('');
+        $('pin').innerHTML =
+          '<b>' +
+          r.unit +
+          '　·　' +
+          (r.k === 0 ? 'Detenido' : names[r.k]) +
+          '</b><div class="truck">' +
+          icon('truck', 24) +
+          '</div>';
+        $('timeline').innerHTML =
+          '<h2>Actividad · ENV-' +
+          r.id +
+          '</h2>' +
+          [
+            ...(r.status ? [[r.taken ? 0 : r.age - 2, 'Ana inició la atención']] : []),
+            [r.age, names[r.k]],
+            [r.age + 12, 'Lectura en ' + r.c[2]],
+            [r.age + 96, 'Salida de ' + r.c[0]],
+          ]
+            .map(([n, t]) => '<div class="record spread"><span>' + t + '</span><b>' + hour(n) + '</b></div>')
+            .join('');
+        $('panel').innerHTML =
+          '<div class="spread"><div><div class="label">ENV-' +
+          r.id +
+          '　/　' +
+          accounts[r.acct] +
+          ' · ' +
+          names[r.k] +
+          '</div><h2>' +
+          r.c[0] +
+          ' → ' +
+          r.c[1] +
+          '</h2></div><button class="primary" onclick="take()">' +
+          icon('check', 17) +
+          (r.status ? 'Resolver' : 'Atender') +
+          '</button></div><div id="metrics">' +
+          [
+            ['truck', 'Unidad', r.unit],
+            ['clock', 'Alerta', hour(r.age) + ' h'],
+            ['temp', 'Temperatura', r.temp + ' °C'],
+            ['battery', 'Batería', r.battery + ' %'],
+          ]
+            .map(
+              ([ic, n, v]) =>
+                '<div class="metric"><small class="line">' + icon(ic, 15) + n + '</small><b>' + v + '</b></div>',
+            )
+            .join('') +
+          '</div><div class="spread bottom"><span class="line">' +
+          icon('pin', 16) +
+          r.c[2] +
+          (r.status ? ' · En atención' : '') +
+          '</span><button class="link" onclick="activity=!activity;detail()">' +
+          (activity ? 'Ver mapa' : 'Ver actividad') +
+          icon('arrow', 14) +
+          '</button></div>';
+        if (!activity) paint();
+      }
+      function take() {
+        const r = current();
+        if (r.status === 0) {
+          r.status = 1;
+          r.taken = true;
+          if (mode === 2) mode = 0;
+          refresh();
+          return;
+        }
+        document.querySelector('dialog p').textContent =
+          'Se moverá la alerta «' + names[r.k] + '» de ENV-' + r.id + ' al histórico de la simulación.';
+        document.querySelector('dialog').showModal();
+      }
+      $('cancel').onclick = () => document.querySelector('dialog').close();
+      $('resolve').onclick = () => {
+        current().status = 2;
+        current().resolved = true;
+        $('cancel').click();
+        document.body.classList.remove('opened');
+        refresh();
+      };
+      $('account').innerHTML = accounts.map((n, i) => '<option value="' + i + '">' + n + '</option>').join('');
+      $('account').onchange = () => filterAccount($('account').value);
+      $('query').oninput = refresh;
+      $('glass').innerHTML = icon('search', 18);
+      $('reset').innerHTML = icon('history', 17);
+      $('reset').onclick = () => location.reload();
+      $('theme').innerHTML = icon('moon', 18);
+      $('theme').onclick = () => {
+        dark = !dark;
+        document.body.classList.toggle('night', dark);
+        $('theme').innerHTML = icon(dark ? 'sun' : 'moon', 18);
+        paint();
+      };
+      $('zoom').innerHTML = [
+        ['plus', 1.25, 'Acercar'],
+        ['minus', 0.8, 'Alejar'],
+        ['focus', 0, 'Centrar envío'],
+      ]
+        .map(
+          ([symbol, n, label]) =>
+            '<button title="' +
+            label +
+            '" aria-label="' +
+            label +
+            '" onclick="zoom(' +
+            n +
+            ')">' +
+            icon(symbol, 17) +
+            '</button>',
+        )
+        .join('');
+      document.addEventListener('keydown', (e) => {
+        if (section || document.querySelector('dialog').open) return;
+        if (e.key === '/' && document.activeElement !== $('query')) {
+          e.preventDefault();
+          document.body.classList.remove('opened');
+          $('query').focus();
+        }
+        if (e.key === 'Escape') document.body.classList.remove('opened');
+      });
+      // Cartografía de demostración. Las líneas y posiciones son ilustrativas.
+      const canvas = document.querySelector('canvas'),
+        ctx = canvas.getContext('2d');
+      let drag = null,
+        frame = 0;
+      function paint() {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);
+      }
+      function draw() {
+        const r = current(),
+          w = canvas.clientWidth,
+          h = canvas.clientHeight;
+        if (!w || !h || !r) return;
+        const pixel = Math.min(2, devicePixelRatio),
+          usable = h - $('panel').offsetHeight - 32;
+        canvas.width = w * pixel;
+        canvas.height = h * pixel;
+        ctx.scale(pixel, pixel);
+        $('legend').style.setProperty('--base', $('panel').offsetHeight + (innerWidth <= 790 ? 20 : 36) + 'px');
+        const x = w * 0.48 + dx,
+          y = usable * 0.52 + dy,
+          k = Math.min(w / 900, usable / 478) * scale;
+        $('pin').style.left = x + 'px';
+        $('pin').style.top = y + 'px';
+        const pick = (a, b) => (dark ? b : a);
+        ctx.fillStyle = pick('#ebece7', '#202733');
+        ctx.fillRect(0, 0, w, h);
+        ctx.translate(x, y);
+        ctx.scale(k, k);
+        let seed = 79 + r.acct * 12;
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const path = (points) => {
+          ctx.beginPath();
+          points.forEach(([u, v], i) => (i ? ctx.lineTo(u, v) : ctx.moveTo(u, v)));
+        };
+        const stroke = (c, width) => {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        };
+        const fill = (c) => {
+          ctx.fillStyle = c;
+          ctx.fill();
+        };
+        ctx.lineJoin = ctx.lineCap = 'round';
+        function region(a, b, rx, ry, color, levels = 0) {
+          const points = [],
+            p = random() * 6,
+            t = random() * 8;
+          for (let i = 0; i <= 120; i++) {
+            const f = (i * Math.PI) / 60,
+              m =
+                1 +
+                0.16 * Math.sin(f * 3 + p) +
+                0.08 * Math.cos(f * 7 + t) +
+                0.035 * Math.sin(16 * f) +
+                0.025 * random();
+            points.push([Math.cos(f) * rx * m, Math.sin(f) * ry * m]);
+          }
+          ctx.save();
+          ctx.translate(a, b);
+          ctx.rotate(random() * 2);
+          path(points);
+          fill(color);
+          for (let i = 0; i < levels; i++) {
+            ctx.scale(0.92, 0.92);
+            path(points);
+            stroke(pick('#a5bba844', '#647d723d'), 0.85);
+          }
+          ctx.restore();
+        }
+        for (let i = 0; i < 90; i++)
+          region(
+            random() * 1550 - 775,
+            random() * 1000 - 450,
+            10 + random() * 90,
+            10 + random() * 40,
+            pick('#e3e8db', '#222c34'),
+          );
+        for (const [a, b, rx, ry] of [
+          [-420, -280, 250, 95],
+          [340, -255, 175, 129],
+          [130, -180, 90, 62],
+          [-300, 170, 150, 88],
+          [445, 88, 138, 76],
+          [30, 295, 180, 160],
+          [-45, -306, 90, 70],
+        ])
+          region(a, b, rx, ry, pick('#ccdfca', '#223b3a'), 14);
+        for (let i = 0; i < 48; i++)
+          region(
+            random() * 1100 - 500,
+            random() * 760 - 400,
+            10 + random() * 32,
+            12 + random() * 16,
+            pick('#b8d3b56b', '#30504d70'),
+          );
+        const river = [];
+        for (let j = -600; j < 650; j += 4)
+          river.push([137 + Math.sin(j / 56) * 22 + Math.sin(j / 18) * 11 + random() * 5 + j * 0.32, j]);
+        path(river);
+        stroke(pick('#9acde6', '#265b77'), 3);
+        region(109, -115, 32, 13, pick('#9acde6', '#265b77'));
+        function road(a, b, c, d, amount, width) {
+          const count = Math.ceil(Math.hypot(c - a, d - b) / 9),
+            pts = [];
+          let off = 0;
+          for (let i = 0; i <= count; i++) {
+            let t = i / count;
+            off = off * 0.83 + (random() - 0.5) * amount;
+            pts.push([a + t * (c - a) + off * Math.sin(t * Math.PI), b + t * (d - b) + off * Math.sin(t * Math.PI)]);
+          }
+          path(pts);
+          stroke(pick('#d1d3cd', '#343e50'), width + 1.5);
+          stroke(pick('#ffffff', '#455164'), width);
+        }
+        const towns = [
+          [-314, -100],
+          [319, 142],
+          [0, 0],
+          [208, 91],
+          [-162, -3],
+          [84, 152],
+          [-168, 179],
+          [-87, -120],
+          [282, -98],
+        ];
+        for (const [i, [a, b]] of towns.entries()) {
+          const rad = i < 2 ? 105 : i === 2 ? 77 : 36;
+          ctx.save();
+          ctx.translate(a, b);
+          ctx.rotate(random() - 0.5);
+          for (let n = 0; n < 8; n++) {
+            const tx = (random() - 0.5) * rad * 1.4,
+              ty = (random() - 0.5) * rad;
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate((random() - 0.5) * 0.9);
+            const l = rad * (0.33 + random() * 0.5);
+            ctx.fillStyle = pick('#dedfdd', '#303847');
+            ctx.fillRect(-l / 2, -l / 2, l, l);
+            for (let q = -l / 2; q < l / 2; q += 5 + random() * 3) {
+              path([
+                [q, -l / 2],
+                [q, l / 2],
+              ]);
+              stroke(pick('#f9faf9', '#435063'), 1.6);
+              path([
+                [-l / 2, q],
+                [l / 2, q],
+              ]);
+              stroke(pick('#f9faf9', '#435063'), 1.3);
+            }
+            ctx.restore();
+          }
+          ctx.restore();
+          for (let n = 0; n < 6; n++) {
+            const t = (n * Math.PI) / 3 + random() * 0.5;
+            road(a, b, a + Math.cos(t) * rad * 2.1, b + Math.sin(t) * rad * 2.1, 8, 2);
+          }
+        }
+        for (const [a, b] of [
+          [0, 4],
+          [0, 7],
+          [7, 2],
+          [7, 8],
+          [2, 8],
+          [0, 6],
+          [6, 5],
+          [1, 5],
+          [1, 8],
+          [4, 6],
+          [3, 8],
+          [3, 5],
+          [2, 5],
+          [2, 6],
+        ])
+          road(...towns[a], ...towns[b], 8, 3.5);
+        for (const [a, b, c, d] of [
+          [-720, -95, -314, -100],
+          [-314, -100, -241, -450],
+          [282, -98, 536, -288],
+          [282, -98, 654, 35],
+          [-168, 179, -550, 260],
+          [319, 142, 680, 338],
+          [319, 142, 650, -22],
+          [84, 152, -88, 490],
+        ])
+          road(a, b, c, d, 7, 5);
+        const start = [
+          [319, 142],
+          [297, 140],
+          [272, 122],
+          [252, 122],
+          [233, 105],
+          [208, 91],
+          [189, 88],
+          [157, 56],
+          [127, 56],
+          [94, 38],
+          [65, 41],
+          [47, 26],
+          [25, 24],
+          [0, 0],
+        ];
+        const end = [
+          [0, 0],
+          [-38, 7],
+          [-69, -4],
+          [-96, 0],
+          [-131, -8],
+          [-162, -3],
+          [-185, -16],
+          [-207, -49],
+          [-243, -54],
+          [-272, -79],
+          [-298, -81],
+          [-314, -100],
+        ];
+        path([...start, ...end]);
+        stroke(pick('white', '#191f2b'), 10);
+        stroke(pick('#bea1ee', '#71559c'), 6);
+        path(start);
+        stroke(pick('#6932c1', '#bc96ff'), 6);
+        ctx.setLineDash([7, 8]);
+        path(end);
+        stroke(pick('#6231ad', '#d9c0ff'), 4);
+        ctx.setLineDash([]);
+        for (const [px, py] of [
+          [280, 127],
+          [187, 86],
+          [84, 39],
+        ]) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(0.47);
+          path([
+            [4, -4],
+            [-2, 0],
+            [4, 4],
+          ]);
+          stroke('#fff', 2.4);
+          ctx.restore();
+        }
+        for (const p of [start[0], end.at(-1)]) {
+          ctx.beginPath();
+          ctx.arc(...p, 8, 0, 7);
+          fill('#fff');
+          stroke('#6735bc', 4);
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 37, 0, 7);
+        fill('#8951ee22');
+        stroke('#8858d060', 1);
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, 7);
+        fill('#7738c9');
+        stroke('#fff', 2);
+        function txt(s, x, y, size, bold) {
+          ctx.font = (bold ? '600 ' : '500 ') + size + 'px Inter,Arial,sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = pick('#f7f8f2', '#222a36');
+          ctx.strokeText(s, x, y);
+          ctx.fillStyle = pick(bold ? '#373746' : '#6e7776', bold ? '#f3f4f8' : '#a9b8c7');
+          ctx.fillText(s, x, y);
+        }
+        const small = w < 600;
+        for (let i = 8; i >= 0; i--) {
+          const [a, b] = towns[i];
+          if (small && i > 2) continue;
+          txt(
+            r.c[i === 0 ? 1 : i === 1 ? 0 : i],
+            a + (small && i === 1 ? -44 : 0),
+            b + (i === 0 ? -24 : i === 2 ? 38 : i === 1 ? 26 : -15),
+            Math.min(34, (i < 2 ? 16 : i === 2 ? 15 : 11) / Math.pow(k, 0.76)),
+            i < 3,
+          );
+        }
+        for (const [u, v] of [
+          [-219, -48],
+          [151, 52],
+          [345, -130],
+        ]) {
+          ctx.fillStyle = pick('#fff', '#323b46');
+          ctx.fillRect(u - 13, v - 9, 26, 18);
+          ctx.strokeStyle = '#b2b8b9';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(u - 13, v - 9, 26, 18);
+          txt(r.c[9], u, v, 10, false);
+        }
+      }
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        drag = [e.clientX - dx, e.clientY - dy];
+      };
+      canvas.onpointermove = (e) => {
+        if (drag) {
+          dx = e.clientX - drag[0];
+          dy = e.clientY - drag[1];
+          paint();
+        }
+      };
+      canvas.onlostpointercapture = () => (drag = null);
+      window.addEventListener('resize', paint);
+      openSection(0);
+    </script></body
+  ></html
+>

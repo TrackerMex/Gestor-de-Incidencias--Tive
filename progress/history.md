@@ -359,3 +359,7 @@ Verificación dirigida con compilación web, comprobación de tipos, 107 pruebas
 ## 2026-12-15 · Propuesta visual para Monitoreo
 
 [Maqueta interactiva](../docs/design/propuesta.html) con datos ficticios, selección de cuenta, atención de alertas, histórico, analítica y supervisión. Se verificaron los temas y la interacción en Chromium a 320, 390, 1024 y 1440 px. Pendiente de revisión visual del usuario antes de especificar cambios al producto.
+
+## 2026-12-15 · Segunda propuesta de monitoreo
+
+Tras descartar la primera dirección visual, se preparó [Radar](../docs/design/radar.html), una maqueta autónoma para revisar alertas y recorridos ilustrativos. En Chromium se comprobaron la búsqueda, la selección de cuenta, el zoom, los temas y la atención simulada a 320, 390, 1024 y 1440 px. Pendiente de valoración del usuario. La interfaz operativa sigue sin cambios.
