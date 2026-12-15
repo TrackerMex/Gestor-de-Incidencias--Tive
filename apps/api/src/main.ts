@@ -40,6 +40,7 @@ import { DrizzleOperatorStore } from './incidents/infrastructure/drizzle-operato
 import { DispatchOutboxJob, type DispatchResult } from './incidents/application/dispatch-outbox.use-case.ts';
 import { runOutboxLoop } from './incidents/infrastructure/outbox-consumer.ts';
 import { HttpTiveApiClient } from './tive-api/infrastructure/http-tive-api-client.ts';
+import { createAuditReader } from './tive-api/infrastructure/audit-reader.ts';
 import { loadReconciliationConfig } from './config/config.ts';
 import { RunReconciliationRound } from './reconciliation/application/run-reconciliation-round.use-case.ts';
 import { DrizzleCheckpointStore } from './reconciliation/infrastructure/drizzle-checkpoint-store.ts';
@@ -216,6 +217,12 @@ const outboxActive = tiveConfig !== undefined && !tiveReadOnly;
 // Instancia única del cliente de Tive (#5, R2 de #7): la comparten el
 // consumidor de #10 y la conciliación, con su caché de token y su límite.
 const tive = tiveConfig === undefined ? undefined : new HttpTiveApiClient({ config: tiveConfig });
+const clientId = process.env.TIVE_CLIENT_ID?.trim();
+const clientSecret = process.env.TIVE_CLIENT_SECRET?.trim();
+const supervisionReader =
+  clientId && clientSecret && clientId !== 'change-me' && clientSecret !== 'change-me'
+    ? createAuditReader({ clientId, clientSecret })
+    : undefined;
 let liveTimeoutMs: number | undefined;
 try {
   liveTimeoutMs = loadTiveLiveTimeout(process.env);
@@ -398,6 +405,7 @@ const server = serve(
         },
       },
       auth: authDeps,
+      supervision: supervisionReader,
       auditLog:
         authDeps === undefined
           ? undefined

@@ -1,3 +1,7 @@
+import { getCookie } from 'hono/cookie';
+import { SESSION_COOKIE } from './auth/infrastructure/auth.middleware.ts';
+import { createSupervisionRoutes } from './tive-supervision/infrastructure/supervision.routes.ts';
+import type { AuditReader } from './tive-api/domain/audit-contract.ts';
 import { Hono } from 'hono';
 import { createAuditLogRoutes, type AuditLogRouteDeps } from './auth/infrastructure/audit-log.routes.ts';
 import { createTiveLiveRoutes, type TiveLiveRouteDeps } from './incidents/infrastructure/tive-live.routes.ts';
@@ -37,6 +41,7 @@ import {
 } from './analytics/infrastructure/analytics.routes.ts';
 
 export interface AppDependencies {
+  readonly supervision?: AuditReader | undefined;
   readonly checkHealth: CheckHealth;
   readonly auditLog?: AuditLogRouteDeps | undefined;
   readonly tiveLive?: TiveLiveRouteDeps | undefined;
@@ -62,10 +67,17 @@ export interface AppDependencies {
 
 /** Construye la app HTTP con los casos de uso ya cableados (sin red ni base). */
 export function createApp(deps: AppDependencies): Hono {
+  const supervision = createSupervisionRoutes(deps.auth, deps.supervision);
   const app = new Hono()
+    .use('/api/auth/logout', async (c, next) => {
+      const token = getCookie(c, SESSION_COOKIE);
+      await next();
+      if (token && c.req.method === 'POST' && c.res.ok) supervision.clearSession(token);
+    })
     .route('/health', healthRoutes(deps.checkHealth))
     .route('/webhooks/tive', ingestionRoutes(deps.ingestion))
     .route('/api/admin/audit-log', createAuditLogRoutes(deps.auditLog))
+    .route('/api/admin/tive-supervision', supervision)
     .route('/api/incidents', createTiveLiveRoutes(deps.tiveLive));
   const withAuth =
     deps.auth === undefined

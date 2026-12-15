@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { AuthUser } from '@/auth/domain/auth-types.ts';
 import type { IssuedSession, SessionClaims, SessionService } from '@/auth/domain/auth-ports.ts';
 
@@ -13,7 +13,7 @@ const unb64u = (text: string): Buffer => Buffer.from(text, 'base64url');
 
 /**
  * Sesiones firmadas con HMAC-SHA256 (R2): `payload_b64.sig_b64` con
- * `{ sub, role, exp }`. Verificación en tiempo constante; expira por TTL.
+ * `{ sub, role, exp, sid }`. Verificación en tiempo constante; expira por TTL.
  * No incluye secretos en errores (nunca lanza).
  */
 export class HmacSessionService implements SessionService {
@@ -31,6 +31,7 @@ export class HmacSessionService implements SessionService {
     const payload = Buffer.from(
       JSON.stringify({
         sub: user.id,
+        sid: randomUUID(),
         role: user.role,
         exp: Math.floor(this.now() / 1000) + this.ttlSeconds,
       }),
