@@ -2,7 +2,7 @@
 
 **Última actualización**: 2026-12-15
 **Features completadas**: 23/28 (`feature_list.json`)
-**Pendientes**: 2 (#26 y #28) · **in_progress**: 0 · **spec_ready**: 3 (#4, #22 y #27)
+**Pendientes**: 1 (#26) · **in_progress**: 0 · **spec_ready**: 4 (#4, #22, #27 y #28)
 **En producción**: no
 
 ---
@@ -90,7 +90,7 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 25 | `ui-dashboard-redesign` | TIV-25 | P1 | ✅ done | Tablero en dos temas con identidad de Tracker México GPS, paginación y filtros que conservan la incidencia abierta |
 | 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
 | 27 | `elevenlabs-unit-voice` | TIV-27 | P2 | spec_ready | Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad (DeviceName de Tive), severidad y tipo; si ElevenLabs falla, la voz del navegador |
-| 28 | `tive-alert-presets` | TIV-28 | P1 | pending | Auditoría de presets de Tive y cobertura por cuenta, dispositivo y tramo |
+| 28 | `tive-alert-presets` | TIV-28 | P1 | spec_ready | Auditoría de presets de Tive y cobertura por cuenta, dispositivo y tramo |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -139,7 +139,7 @@ Ver también `progress/analisis_prototipo.md` (prototipo previo sobre Wialon).
 
 ## Estado actual
 
-#28 en análisis desde main. El [diagnóstico preliminar](progress/explore_tive-alert-presets.md) cubre la selección de cuentas y las limitaciones de las muestras. Falta la aprobación del borrador y el acceso OAuth para la auditoría real.
+#28 en análisis desde main. El [diagnóstico preliminar](progress/explore_tive-alert-presets.md) cubre la selección de cuentas y las limitaciones de las muestras. El usuario aprobó la fase 1. Falta el acceso OAuth para la auditoría real.
 
 #1 `project-foundation` terminada (2026-12-07): monorepo pnpm (Node 26, pnpm 12), `apps/api` con Hono y
 Clean Architecture, `GET /health` (200/503 con timeout `HEALTH_DB_TIMEOUT_MS`), Postgres 18 en Docker
@@ -165,7 +165,7 @@ revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `
 
 ## Última sesión
 
-**2026-12-15** — El usuario eligió comenzar #28 con una auditoría de solo lectura antes del selector de Administración, la detección híbrida y la gestión de presets. Se mantiene pendiente hasta la aprobación humana.
+**2026-12-15** — El usuario eligió comenzar #28 con una auditoría de solo lectura antes del selector de Administración, la detección híbrida y la gestión de presets. El usuario aprobó la especificación de la fase 1.
 
 **2026-12-15** — Cierre de TIV-25 tras la [revisión independiente](progress/review_ui-dashboard-redesign-fase-4.md) (`96c203d`). Se comprobó la corrección de navegación y se verificaron la compilación, las pruebas de navegador e integración, el formato y los tipos.
 
