@@ -6,7 +6,7 @@
 
 - 1D y 5A. Empezar con una auditoría de solo lectura. Después, avanzar hacia la supervisión visual y la administración de configuraciones.
 - 2C. Combinar alertas nativas y detección local sin duplicar incidencias. Antes de crear reglas, comparar en modo de observación los resultados internos con alertas recibidas y recuperadas por REST.
-- 3C. Seleccionar cuentas desde Administración. En la auditoría inicial la selección será explícita y temporal. La selección operativa y la visibilidad por usuario requieren un diseño separado.
+- 3C. Seleccionar desde Administración únicamente las cuentas que se auditan, con resultados separados por cuenta. La cuenta operativa se mantiene. En la primera etapa la selección será explícita y temporal desde la línea de comandos.
 - 4. Detectar posibles faltas de protección en dispositivos y envíos, incluidas las reglas de batería y luz.
 
 ## Evidencia disponible
@@ -31,9 +31,9 @@ El cliente actual solicita un token OAuth con `TIVE_CLIENT_ID` y `TIVE_CLIENT_SE
 | Auditoría inicial para una cuenta e informe | 1–2 jornadas |
 | Admitir selección explícita de varias cuentas en el informe | 0,5–1 jornada adicional |
 | Selector de Administración con consulta por cuenta y permisos | 1–2 jornadas adicionales |
-| Monitoreo simultáneo con aislamiento de datos, migración, conciliación y acciones | 5–10 jornadas adicionales, sujetas al diagnóstico |
 
-Estimación preliminar para una persona familiarizada con el proyecto, con acceso disponible y sin tiempos de aprobación o espera de eventos. No incluye el motor híbrido ni la edición remota. No es una medición de latencia.
+
+Total de 2,5 a 5 jornadas para la auditoría y el selector de Administración, sin monitoreo simultáneo. Estimación preliminar para una persona familiarizada con el proyecto, con acceso disponible y sin tiempos de aprobación o espera de eventos. No incluye el motor híbrido ni la edición remota. No es una medición de latencia.
 
 Para estimar el tiempo de ejecución, contar páginas de cuentas y sumar por cuenta las páginas de presets, dispositivos y envíos, más los detalles y consultas de alertas necesarios. Con una página de cada listado por cuenta y un detalle de preset en la cuenta de referencia, cinco cuentas implicarían 17 GET antes de consultar alertas, además de la autenticación. [Tive limita las solicitudes](https://developers.tive.com/docs/rate-limiting) por cuenta y endpoint, con excepciones por IP. Medir latencia, número de páginas y reintentos en la primera corrida antes de dimensionar la actualización periódica.
 
