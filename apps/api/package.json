@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=../../.env --import=../../tooling/alias-hook.ts src/main.ts",
     "webhook:demo": "node --env-file=../../.env --import=../../tooling/alias-hook.ts src/verification/webhook-live-send.ts",
+    "audit:presets": "node --env-file-if-exists=../../.env --import=../../tooling/alias-hook.ts src/verification/audit-presets.ts",
     "test": "node --import=../../tooling/alias-hook.ts --test 'src/**/!(*.integration).test.ts'",
     "test:integration": "node --env-file-if-exists=../../.env --import=../../tooling/alias-hook.ts --test --test-concurrency=1 'src/**/*.integration.test.ts'",
     "db:migrate": "node --env-file-if-exists=../../.env --import=../../tooling/alias-hook.ts src/db/migrate.ts",
