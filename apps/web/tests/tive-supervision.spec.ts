@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { startWeb } from './helpers/servers.ts';
 import { fixture } from './helpers/visual/fixture.ts';
-import type { Report, Run } from '../src/lib/supervision-types.ts';
+import type { Report, Run } from '@/lib/supervision-types.ts';
 
 const root = 'http://127.0.0.1:57429';
 let stop: () => Promise<void>;
