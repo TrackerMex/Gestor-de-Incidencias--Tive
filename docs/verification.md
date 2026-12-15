@@ -51,6 +51,10 @@ Esta es la regla central de verificación de este harness, no una sugerencia:
 
 ## Verificación por feature (a rellenar por el proyecto)
 
+### TIV-28 · Auditoría de presets
+
+Ver [ejecución e interpretación](tive/auditoria-presets.md). Para ejecutar únicamente las pruebas simuladas desde la raíz usa `cd apps/api && node --import=../../tooling/alias-hook.ts --test src/verification/{application/,}audit-*.test.ts src/tive-api/{domain,infrastructure}/audit-*.test.ts` en Bash.
+
 <!-- Cuando el proyecto tenga features concretas, añade aquí un bloque de
      verificación manual por feature (curl, comandos de CLI, pasos de UI),
      análogo a:

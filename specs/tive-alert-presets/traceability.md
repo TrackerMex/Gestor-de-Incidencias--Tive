@@ -8,7 +8,7 @@ tags: [harness, spec]
 
 | Requisito | Test (archivo::nombre) | Commit (hash + mensaje) |
 |---|---|---|
-| R1 | `apps/api/src/verification/audit-presets.test.ts::R1 R2 invalid flags never initiate requests` | `b58e9cb feat(tive): audit preset inventory and coverage by account in read-only mode (R1,R2,R3,R4,R5,R6,R7,R8,R9,R10)` |
+| R1 | `apps/api/src/verification/application/audit-accounts.test.ts::R1 without selection only lists accounts` | `b58e9cb feat(tive): audit preset inventory and coverage by account in read-only mode (R1,R2,R3,R4,R5,R6,R7,R8,R9,R10)` |
 | R2 | `apps/api/src/verification/application/audit-accounts.test.ts::R2 validate unique selections and isolate repeated preset IDs` | `b58e9cb feat(tive): audit preset inventory and coverage by account in read-only mode (R1,R2,R3,R4,R5,R6,R7,R8,R9,R10)` |
 | R3 | `apps/api/src/tive-api/infrastructure/audit-reader.test.ts::R3: rechaza rutas ajenas y cuentas inválidas antes de autenticar` | `b58e9cb feat(tive): audit preset inventory and coverage by account in read-only mode (R1,R2,R3,R4,R5,R6,R7,R8,R9,R10)` |
 | R4 | `apps/api/src/tive-api/infrastructure/audit-reader.test.ts::R4: reconstruye páginas en el origen autorizado y conserva resultados parciales` | `b58e9cb feat(tive): audit preset inventory and coverage by account in read-only mode (R1,R2,R3,R4,R5,R6,R7,R8,R9,R10)` |
