@@ -113,3 +113,26 @@ for (const theme of ['light', 'dark'] as const)
       expect(await section.getByRole('status').count()).toBeGreaterThan(0);
     });
   }
+
+test('R4 R11 la vista descarta una respuesta tardía después de salir de la sección', async ({ page }) => {
+  await open(page, 'light');
+  const region = page.locator('#sec-supervision');
+  await region.getByRole('checkbox', { name: 'Seleccionar todas' }).check();
+  let release: () => void = () => {};
+  const pending = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/admin/tive-supervision/runs', async (route) => {
+    await pending;
+    await route.fulfill({ json: snapshot() });
+  });
+  const start = region.getByRole('button', { name: 'Auditar selección' });
+  const request = page.waitForRequest((req) => req.url().endsWith('/tive-supervision/runs'));
+  await start.click();
+  await request;
+  await expect(start).toBeDisabled();
+  await page.getByRole('link', { name: /Usuarios y roles/ }).click();
+  await expect(region).toHaveCount(0);
+  release();
+  await page.getByRole('link', { name: /Supervisión de alertas Tive/ }).click();
+  await expect(region.getByRole('checkbox', { name: 'Seleccionar todas' })).not.toBeChecked();
+  await expect(region.getByText(/Viaje 001/)).toHaveCount(0);
+});
