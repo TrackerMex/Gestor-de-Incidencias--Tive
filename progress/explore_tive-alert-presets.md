@@ -39,4 +39,4 @@ Para estimar el tiempo de ejecución, contar páginas de cuentas y sumar por cue
 
 ## Próximo paso
 
-Aprobar el borrador y habilitar OAuth en el servidor sin compartir secretos por chat. Enumerar las cuentas autorizadas, confirmar la cuenta de los diez nombres y acotar la selección. Mantener aislados los resultados y anonimizar evidencias antes de conservarlas. La verificación de webhooks reales se coordina con #4 sin crear un segundo receptor.
+Aprobar el borrador y habilitar OAuth en el servidor sin compartir secretos por chat. Enumerar las cuentas autorizadas y buscar los diez nombres en las seleccionadas. Si varias coinciden o la evidencia es parcial, dejar la referencia pendiente de confirmación. Mantener aislados los resultados y anonimizar evidencias antes de conservarlas. La verificación de webhooks reales se coordina con #4 sin crear un segundo receptor.

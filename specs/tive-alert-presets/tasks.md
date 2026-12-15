@@ -43,7 +43,7 @@ Usar datos sintéticos y dobles locales en todos los casos, sin red.
 
 ## R6 — Referencia
 
-- [ ] (1) Escribir test que falla para R6 al comparar diez nombres, duplicados, diferencias y referencia omitida con inventario parcial o completo
+- [ ] (1) Escribir test que falla para R6 al comparar diez nombres, duplicados, diferencias y referencia inferida, empate y referencia omitida con inventario parcial o completo
 - [ ] (2) Implementación mínima que lo pasa
 - [ ] (3) Refactor con tests verdes
 
