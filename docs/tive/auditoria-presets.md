@@ -6,6 +6,18 @@ Usa esta herramienta para comprobar las asignaciones que Tive devuelve para cada
 
 Necesitas credenciales OAuth de cliente autorizadas por el titular de las cuentas. La herramienta lee `TIVE_CLIENT_ID` y `TIVE_CLIENT_SECRET` del entorno o del archivo local `.env`. El valor `change-me` detiene la ejecución antes de contactar a Tive. Deja `TIVE_ACCOUNT_ID` intacto.
 
+### Archivo privado en el servidor
+
+Para compartir la configuración entre sesiones del mismo usuario de Linux, guarda las dos variables en `~/.config/tive/auditoria.env`. Usa una asignación `NOMBRE=valor` por línea y permisos `600` en el archivo. El siguiente comando carga expresamente ese archivo y lista las cuentas en una terminal interactiva desde la raíz del proyecto. Las variables ya exportadas en el proceso tienen prioridad.
+
+```bash
+node --env-file="$HOME/.config/tive/auditoria.env" --import=./tooling/alias-hook.ts apps/api/src/verification/audit-presets.ts --list
+```
+
+Para auditar, sustituye `--list` por las opciones de selección de abajo. El script de pnpm solo carga el entorno y el archivo local `.env`.
+
+### Variables temporales en una terminal
+
 Para una sesión temporal en Bash, ejecuta los siguientes comandos en una terminal privada. Las entradas se leen sin eco. Evita registrar la sesión, activar trazas de shell o enviar estos valores por chat.
 
 ```bash
