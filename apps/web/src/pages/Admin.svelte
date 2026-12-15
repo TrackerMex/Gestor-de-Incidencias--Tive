@@ -10,6 +10,7 @@
     updateCatalogEntry,
     type ReconciliationStatusView,
   } from '@/lib/api.ts';
+  import SupervisionView from '@/components/SupervisionView.svelte';
   import AuditLogView from '@/components/AuditLogView.svelte';
   import { session } from '@/lib/auth.svelte.ts';
   import { SEVERITY_LABELS, type AlertCatalogEntry, type AlertSeverity } from '@/lib/types.ts';
@@ -26,9 +27,11 @@
     | { kind: 'forbidden' }
     | { kind: 'ready'; users: number; entries: AlertCatalogEntry[] };
 
-  type Section = 'usuarios' | 'catalogo' | 'auditoria' | 'conciliacion';
+  type Section = 'usuarios' | 'catalogo' | 'auditoria' | 'conciliacion' | 'supervision';
   const initialSection = (): Section => {
     try {
+      if (window.location.pathname.endsWith('/supervision') || window.location.hash === '#sec-supervision')
+        return 'supervision';
       if (window.location.pathname.endsWith('/auditoria')) return 'auditoria';
       if (window.location.hash === '#sec-auditoria') return 'auditoria';
     } catch {
@@ -237,6 +240,16 @@
             section = 'conciliacion';
           }}>Conciliación con Tive <span>Recuperar alertas faltantes</span></a
         >
+        {#if session.user?.role === 'admin'}
+          <a
+            href="#sec-supervision"
+            aria-current={section === 'supervision' ? 'page' : undefined}
+            onclick={(e) => {
+              e.preventDefault();
+              section = 'supervision';
+            }}>Supervisión de alertas Tive <span>Cobertura y duplicados</span></a
+          >
+        {/if}
       </nav>
       <div class="admin-main">
         {#if section === 'usuarios'}
@@ -346,6 +359,16 @@
               </table>
             </div>
           </section>
+        {:else if section === 'supervision'}
+          {#if session.user?.role === 'admin'}
+            <section id="sec-supervision" aria-label="Supervisión de alertas Tive" class="card admin-card">
+              {#key session.user}
+                <SupervisionView />
+              {/key}
+            </section>
+          {:else}
+            <p role="alert">Permisos insuficientes</p>
+          {/if}
         {:else if section === 'auditoria'}
           <div id="sec-auditoria" class="card admin-card">
             <AuditLogView actorId={auditActorId} canRead={auditCanRead} />
@@ -454,7 +477,9 @@
   }
   /* Grupo segmentado de R16 con dos líneas por enlace: la sección y su descripción. */
   .admin-sections > a {
-    flex: 1 1 12rem;
+    flex: 1 1 11rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
