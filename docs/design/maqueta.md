@@ -1,9 +1,22 @@
 # Maqueta de diseño del front
 
-La maqueta de referencia es el canvas de diseño **«Gestor de Incidencias — Rediseño Monitoreo»**:
+> **Referencia vigente: [`specs/ui-dashboard-redesign/`](../../specs/ui-dashboard-redesign/)** (#25, TIV-25, spec aprobada
+> el 2026-12-09). Desde #25, el aspecto del front lo fijan:
+>
+> - `requirements.md` y `design.md`: tokens de color y de tipo (Inter y IBM Plex Mono), radios, catálogo de controles,
+>   escala del Modo muro y presentación de cada pantalla;
+> - `reference/referencia-humano.png` y `reference/dashboard-design.dc.html`, la referencia visual de Monitoreo;
+> - la paleta de [Tracker México GPS](https://www.trackermex.com/) adaptada a dos temas según [R48–R50](../../specs/ui-dashboard-redesign/requirements.md#enmienda-2--paleta-tracker-méxico-gps-2026-12-14), con morado `#4d2d6c` y verde `#80be48` para la marca y colores propios para las alertas,
+> - la matriz de 164 capturas de `apps/web/tests/screenshots/ui-redesign/`, que muestra cada pantalla en los dos temas.
+>
+> **Esta maqueta queda como referencia histórica.** Documenta el diseño de #11–#20 y las decisiones de producto de
+> 2026-12-07, que siguen valiendo. Sus tokens visuales (paleta, IBM Plex Sans, radios de 6/8/4 px, KPIs de 26 px en
+> mono y acento azul) ya no son los del front. Si esta página y #25 no coinciden, gana #25.
+
+La maqueta histórica es el canvas de diseño **«Gestor de Incidencias — Rediseño Monitoreo»**:
 https://claude.ai/code/artifact/4b2eab62-727c-43b7-a9f5-75a2bb40106d
 
-Es **referencia visual**: estructura, jerarquía, colores, tipografía (IBM Plex Sans / Mono) y temas oscuro y claro.
+Fue **referencia visual**: estructura, jerarquía, colores, tipografía (IBM Plex Sans / Mono) y temas oscuro y claro.
 Las specs mandan. Si la maqueta y una spec aprobada no coinciden, gana la spec.
 
 ## Pantallas
@@ -28,7 +41,7 @@ Las specs mandan. Si la maqueta y una spec aprobada no coinciden, gana la spec.
 - **Mapa:** teselas de OpenStreetMap con atribución visible.
 - **Severidad** (crítica, relevante, ordinaria) y **protocolo:** vienen del catálogo editable de #12. Mientras #12 no exista, #11 no muestra severidad.
 
-## Tokens visuales (copiados de la maqueta)
+## Tokens visuales (copiados de la maqueta; históricos, sustituidos por los de #25)
 
 - **Fuentes:** IBM Plex Sans (400/500/600/700) para el texto; IBM Plex Mono (400/500/600) para IDs, horas, lecturas y contadores.
 - **Tema oscuro** (por defecto): bg `#0C0F13`, panel `#13171D`, panel2 `#191E26`, hover `#1C222B`, line `#252C36`, line2 `#343C49`, text `#E7EBF0`, muted `#9AA4B2`; crítica `#FF7D7D` sobre `rgba(255,92,92,.14)`; relevante `#F2B648` sobre `rgba(242,182,72,.13)`; ordinaria `#A3B4CA` sobre `rgba(157,176,200,.12)`; ok `#5BE08E` sobre `rgba(74,222,128,.12)`.

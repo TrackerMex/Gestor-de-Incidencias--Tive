@@ -354,6 +354,7 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.waitForTimeout(1200);
     expect(calls).toBe(1);
     await page.unrouteAll({ behavior: 'wait' });
+    await stubTiles(page);
     // Cambio de selección: el resultado de la anterior no contamina el detalle nuevo.
     await page.route('**/api/incidents/*/tive-live', async (route) => {
       if (route.request().url().includes(INC_LIVE)) {
@@ -412,6 +413,8 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     });
     // Detalle con consulta en vivo (contraste con Main.dc.html).
     await page.unrouteAll({ behavior: 'wait' });
+    // Teselas locales otra vez: `unrouteAll` también quitó las de `stable` (#25, H13 de la revisión de la fase 2).
+    await stubTiles(page);
     await page.route('**/api/incidents/*/tive-live', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LIVE_OK) });
     });
@@ -420,6 +423,12 @@ test.describe('R5 R12: auditoría y Tive en vivo en pantalla', () => {
     await page.getByRole('button', { name: 'Consultar en Tive' }).click();
     await expect(page.getByText('Resolución en Tive no disponible')).toBeVisible();
     expect(await axeSerious(page)).toEqual([]);
+    // Captura determinista: cada mapa con sus teselas locales pintadas, no «Cargando mapa…».
+    await expect(page.getByText('Cargando mapa…')).toHaveCount(0);
+    for (const map of await page.locator('.leaflet-container').all()) {
+      await expect(map.locator('.leaflet-tile-loaded').first()).toHaveCSS('opacity', '1');
+    }
+    await expect(page.locator('.leaflet-tile:not(.leaflet-tile-loaded)')).toHaveCount(0);
     await page.screenshot({
       path: path.join(shotsDir, 'detalle-tive-live.png'),
       animations: 'disabled',

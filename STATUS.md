@@ -1,8 +1,8 @@
 # Tive · Gestor de Incidencias — Status
 
-**Última actualización**: 2026-12-09
-**Features completadas**: 22/25 (`feature_list.json`)
-**Pendientes**: 0 · **in_progress**: 0 · **spec_ready**: 3 (#25 `ui-dashboard-redesign`: spec aprobada el 2026-12-09, se implementa ahora por fases · #22 `design-system`: spec aprobada el 2026-12-09; va después de #25 y su spec necesitará un ajuste aprobado por el humano · #4 `webhook-live-test`: fase 1 hecha e integrada; fase 2 en espera de VPS, DNS y permisos)
+**Última actualización**: 2026-12-15
+**Features completadas**: 23/27 (`feature_list.json`)
+**Pendientes**: 1 (#26) · **in_progress**: 0 · **spec_ready**: 3 (#4, #22 y #27)
 **En producción**: no
 
 ---
@@ -87,7 +87,9 @@ Cada feature está ligada a una issue del proyecto **Tive (TIV)** del Tablero IA
 | 22 | `design-system` | TIV-22 | P2 | spec_ready | Ordena el design system sin cambiar el aspecto: regresión visual, tokens en capas con puente `@theme`, adopción de tokens, componentes base y reglas |
 | 23 | `alias-and-format` | TIV-23 | P2 | ✅ done | Alias `@/` en web y API (con hook de resolución para Node) y formateo con Oxfmt en el estilo actual, con check en `init.sh` |
 | 24 | `tive-location-mapping` | TIV-24 | P1 | done | La ubicación no carga: corrige la traducción de la ubicación anidada de la API REST de Tive (lecturas y «Consultar en Tive») y recupera las lecturas guardadas sin ubicación |
-| 25 | `ui-dashboard-redesign` | TIV-25 | P1 | spec_ready | Rediseño de toda la app con la estructura del dashboard de referencia: barra lateral, tarjetas de KPIs, gráfica y tabla; grafito con colores de severidad, tema oscuro y claro |
+| 25 | `ui-dashboard-redesign` | TIV-25 | P1 | ✅ done | Tablero en dos temas con identidad de Tracker México GPS, paginación y filtros que conservan la incidencia abierta |
+| 26 | `context-panel-live-refresh` | TIV-26 | P1 | pending | El panel de contexto deja de recargar y recrear el mapa con cada señal de tiempo real, sin «Cargando mapa…» y sin que crezca la memoria |
+| 27 | `elevenlabs-unit-voice` | TIV-27 | P2 | spec_ready | Cada incidencia nueva del webhook se anuncia con voz de ElevenLabs diciendo la unidad (DeviceName de Tive), severidad y tipo; si ElevenLabs falla, la voz del navegador |
 
 Fases: **1–4** recibir datos reales de forma confiable · **5–8** no perder nada y procesarlo ·
 **9–11** que el equipo opere las incidencias.
@@ -152,18 +154,17 @@ por tipo de alerta, editable solo por el admin y visible en la cola, el detalle 
 recupera por la API lo que el webhook no entregó, sin duplicar, con un candado exclusivo y la vista de Administración. #10 `alert-status-sync` terminada:
 Atender y Resolver se sincronizan con Tive mediante un outbox con reintentos; resolución guiada; observaciones solo locales. La referencia de Tive vive en `docs/tive/` (webhook y API v3). Specs aprobadas (2026-12-07, tras una
 revisión cruzada en `progress/spec_crosscheck_2_3_5.md`): #2 `data-model`, #3 `webhook-receiver` y
-#5 `tive-api-client`. El resto de features están en `pending`.
+#5 `tive-api-client`. El recuento vigente figura al inicio de este documento.
+
+#25 `ui-dashboard-redesign` completada el 2026-12-15. La cola conserva página y sección al abrir una incidencia. Las respuestas tardías respetan la selección más reciente. La [referencia visual](specs/ui-dashboard-redesign/requirements.md) cubre ambos temas con los colores de Tracker México GPS. El usuario aprobó las 164 capturas.
 
 ---
 
 ## Última sesión
 
-**2026-12-07** — Se revisó la documentación del webhook y la API de Tive, se definió el stack y la
-estrategia (webhook + API con conciliación), se instaló el entorno local (gh, Node 26, pnpm 12, uv,
-graphify), se descartó el spike sin spec y se instaló el harness. Se cargaron las 11 features ligadas
-al Tablero IA. Se especificó, implementó (TDD, R1–R13), revisó y cerró #1 `project-foundation`; los
-agentes de herdr (OpenCode, Antigravity, Codex) se sumaron a la orquestación.
-**Sigue**: #20 `ui-redesign` cerrada (2026-12-08), capturas aprobadas por el humano. Solo queda #4 fase 2 (HTTPS en tive-test.trackersystem.tech, Run Test, 3 flujos reales; webhook solo en Omnisource), que espera VPS, DNS y permisos. Falta el push cuando el humano lo autorice.
+**2026-12-15** — Cierre de TIV-25 tras la [revisión independiente](progress/review_ui-dashboard-redesign-fase-4.md) (`96c203d`). Se comprobó la corrección de navegación y se verificaron la compilación, las pruebas de navegador e integración, el formato y los tipos.
+
+Sigue #27 según la decisión del 11 de diciembre. La [propuesta de ajuste para #22](specs/ui-dashboard-redesign/ajuste-propuesto-22.md) requiere aprobación antes de iniciar esa tarea. Queda por priorizar #26 respecto de #22. La fase 2 de #4 sigue esperando VPS, DNS y permisos.
 
 ---
 

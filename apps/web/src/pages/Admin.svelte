@@ -193,8 +193,7 @@
 
 <section aria-label="Administración" class="admin-page">
   <header class="admin-header">
-    <h1>Administración</h1>
-    <button class="ghost back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
+    <button class="btn back-btn" onclick={() => onNavigate('/')}>Volver al listado</button>
   </header>
 
   {#if view.kind === 'loading'}
@@ -202,12 +201,13 @@
   {:else if view.kind === 'forbidden'}
     <p role="alert">Permisos insuficientes</p>
   {:else}
-    <div class="admin-cols">
-      <nav aria-label="Secciones de administración">
+    <!-- R27: secciones en un grupo segmentado horizontal que se ajusta en varias líneas, y debajo el contenido
+         de la sección en una tarjeta. Los enlaces conservan `href`, `aria-current` y su descripción. -->
+    <div class="admin-body">
+      <nav aria-label="Secciones de administración" class="segmented admin-sections">
         <a
           href="#sec-usuarios"
           aria-current={section === 'usuarios' ? 'page' : undefined}
-          class:admin-active={section === 'usuarios'}
           onclick={(e) => {
             e.preventDefault();
             section = 'usuarios';
@@ -216,7 +216,6 @@
         <a
           href="#sec-catalogo"
           aria-current={section === 'catalogo' ? 'page' : undefined}
-          class:admin-active={section === 'catalogo'}
           onclick={(e) => {
             e.preventDefault();
             section = 'catalogo';
@@ -225,7 +224,6 @@
         <a
           href="#sec-auditoria"
           aria-current={section === 'auditoria' ? 'page' : undefined}
-          class:admin-active={section === 'auditoria'}
           onclick={(e) => {
             e.preventDefault();
             section = 'auditoria';
@@ -234,7 +232,6 @@
         <a
           href="#sec-conciliacion"
           aria-current={section === 'conciliacion' ? 'page' : undefined}
-          class:admin-active={section === 'conciliacion'}
           onclick={(e) => {
             e.preventDefault();
             section = 'conciliacion';
@@ -243,15 +240,15 @@
       </nav>
       <div class="admin-main">
         {#if section === 'usuarios'}
-          <section id="sec-usuarios" aria-label="Usuarios y roles">
+          <section id="sec-usuarios" aria-label="Usuarios y roles" class="card admin-card">
             <h2>Usuarios y roles</h2>
             <p class="mono">Usuarios: {view.users}</p>
             <div class="role-cards">
-              <div class="panel role-card">
+              <div class="role-card">
                 <h3>Monitorista</h3>
                 <p>Atiende y resuelve incidencias, añade observaciones y exporta a Excel.</p>
               </div>
-              <div class="panel role-card">
+              <div class="role-card">
                 <h3>Admin</h3>
                 <p>Gestiona usuarios y el catálogo de severidad, y concilia con Tive.</p>
               </div>
@@ -259,7 +256,7 @@
             <p class="admin-note">Cada cambio de rol, alta o baja queda en la auditoría.</p>
           </section>
         {:else if section === 'catalogo'}
-          <section id="sec-catalogo" aria-label="Catálogo de severidad">
+          <section id="sec-catalogo" aria-label="Catálogo de severidad" class="card admin-card admin-table-card">
             <h2>Catálogo de severidad</h2>
             <p role="note" class="admin-note-warn"
               >Tive no envía severidad. Estos valores iniciales son una propuesta y el admin los ajusta. Si la prueba en
@@ -267,7 +264,7 @@
             >
             {#if confirm !== null}<p role="status">{confirm}</p>{/if}
             {#if formError !== null}<p role="alert">{formError}</p>{/if}
-            <div class="panel adaptive-data catalog-table">
+            <div class="adaptive-data catalog-table">
               <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
               <table class="adaptive-table" role="table">
                 <!-- svelte-ignore a11y_no_redundant_roles (Preserva la semántica de tabla con display adaptativo) -->
@@ -293,8 +290,7 @@
                       >
                       <td role="cell"
                         ><span class="cell-label" aria-hidden="true">Severidad</span><div class="cell-value"
-                          ><span class={`sev sev-${entry.severity.toUpperCase()}`}
-                            >{SEVERITY_LABELS[entry.severity]}</span
+                          ><span class="sev" data-severity={entry.severity}>{SEVERITY_LABELS[entry.severity]}</span
                           ></div
                         ></td
                       >
@@ -330,14 +326,17 @@
                               >Meta de atención (minutos)
                               <input type="number" min="1" bind:value={draftTarget} />
                             </label>
-                            <button class="primary-action" onclick={() => void save(entry)}>Guardar</button>
+                            <button class="btn btn-primary primary-action" onclick={() => void save(entry)}
+                              >Guardar</button
+                            >
                             <button
+                              class="btn"
                               onclick={() => {
                                 editing = null;
                               }}>Cancelar</button
                             >
                           {:else}
-                            <button onclick={() => startEdit(entry)}>Editar</button>
+                            <button class="btn" onclick={() => startEdit(entry)}>Editar</button>
                           {/if}</div
                         ></td
                       >
@@ -348,18 +347,22 @@
             </div>
           </section>
         {:else if section === 'auditoria'}
-          <div id="sec-auditoria">
+          <div id="sec-auditoria" class="card admin-card">
             <AuditLogView actorId={auditActorId} canRead={auditCanRead} />
           </div>
         {:else}
-          <section id="sec-conciliacion" aria-label="Conciliación">
+          <section id="sec-conciliacion" aria-label="Conciliación" class="card admin-card">
             <h2>Conciliación · {MX_LABEL}</h2>
             {#if recon.kind === 'loading'}
               <p>Cargando conciliación…</p>
             {:else if recon.kind === 'error'}
-              <p>No se pudo cargar la conciliación · <button onclick={() => void loadRecon()}>Reintentar</button></p>
+              <p
+                >No se pudo cargar la conciliación · <button class="btn" onclick={() => void loadRecon()}
+                  >Reintentar</button
+                ></p
+              >
             {:else}
-              <div class="panel recon-card">
+              <div class="recon-block">
                 <p
                   >Compara las alertas de la API de Tive con las que llegaron por webhook y recupera las que falten.
                   Queda en la auditoría.</p
@@ -367,11 +370,11 @@
                 {#if recon.status.lastRun === null && !recon.status.running}
                   <p>Sin rondas registradas</p>
                 {/if}
-                <button class="primary-action" aria-disabled={reconBusy} onclick={() => void runNow()}
+                <button class="btn btn-primary primary-action" aria-disabled={reconBusy} onclick={() => void runNow()}
                   >Conciliar ahora</button
                 >
               </div>
-              <div class="panel recon-card">
+              <div class="recon-block recon-last">
                 <h3>Última ejecución</h3>
                 <p>{recon.status.running ? 'Ronda en curso' : 'Sin ronda en curso'}</p>
                 {#if recon.status.lastRun !== null}
@@ -421,81 +424,93 @@
 
 <style>
   .admin-page {
-    width: var(--shell-width);
-    margin: var(--space-4) auto var(--space-8);
+    min-width: 0;
   }
   .admin-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
+    gap: 8px;
+    margin-bottom: 16px;
   }
-  h1 {
-    margin: 0;
-    font:
-      600 var(--type-title) 'IBM Plex Sans',
-      sans-serif;
+  /* «Volver al listado» solo existe por debajo de 1280 px: sin él, la cabecera no ocupa sitio. */
+  @media (min-width: 1280px) {
+    .admin-header {
+      display: none;
+    }
   }
-  h2 {
-    margin: 0 0 var(--space-3);
-    font:
-      600 var(--type-section) 'IBM Plex Sans',
-      sans-serif;
-  }
-  .admin-cols {
+  /* Rejilla de tarjetas: 16 px entre bloques y 24 px desde 768 px (design.md, «Geometría»). */
+  .admin-body {
+    container: admin / inline-size;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
+    gap: 16px;
+    min-width: 0;
   }
-  nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-panel);
-    padding: var(--space-1);
-    background: var(--panel);
+  @media (min-width: 768px) {
+    .admin-body {
+      gap: 24px;
+    }
   }
-  nav a {
-    min-height: var(--touch-target);
-    display: block;
-    color: var(--text);
-    text-decoration: none;
-    border-radius: var(--radius-control);
-    padding: var(--space-2) var(--space-3);
+  /* Grupo segmentado de R16 con dos líneas por enlace: la sección y su descripción. */
+  .admin-sections > a {
+    flex: 1 1 12rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: var(--space-1) var(--space-3);
   }
-  nav a span {
-    display: block;
-    color: var(--muted);
+  .admin-sections a span {
     font-size: 0.8125rem;
-  }
-  nav a:hover {
-    background: var(--hover);
-  }
-  nav a.admin-active {
-    background: var(--selected);
-    box-shadow: inset 3px 0 0 var(--accent);
-    font-weight: 600;
+    line-height: 1.125rem;
+    font-weight: 400;
+    color: var(--muted);
   }
   .admin-main {
     min-width: 0;
   }
+  /* Contenido de cada sección en una tarjeta (R27). `--bleed` es su relleno horizontal: las tablas lo
+     anulan para ir a sangre, con el estilo de la cola (R20). */
+  .admin-card {
+    --bleed: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    padding: 20px var(--bleed);
+    overflow: clip;
+  }
+  @container admin (max-width: 35.99rem) {
+    .admin-card {
+      --bleed: 16px;
+      padding-block: 16px;
+    }
+  }
+  .admin-table-card {
+    padding-bottom: 0;
+  }
+  h2 {
+    margin: 0;
+    font: 600 var(--type-section) var(--font-ui);
+  }
+  .admin-card p {
+    margin: 0;
+  }
   .role-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--space-3);
+    gap: 12px;
   }
-  .role-card,
-  .recon-card {
-    padding: var(--space-4);
-    margin-bottom: var(--space-3);
+  .role-card {
+    padding: 16px;
+    background: var(--panel2);
+    border-radius: var(--radius-control);
   }
   .role-card h3,
-  .recon-card h3 {
+  .recon-block h3 {
     font-size: 1rem;
-    margin: 0 0 var(--space-1);
+    line-height: 1.5rem;
+    margin: 0 0 4px;
   }
   .role-card p {
     margin: 0;
@@ -508,39 +523,65 @@
   .admin-note-warn {
     background: var(--rel-bg);
     color: var(--rel);
-    padding: var(--space-3);
+    padding: 12px;
     border-radius: var(--radius-control);
+  }
+  .catalog-table {
+    margin-inline: calc(-1 * var(--bleed));
+  }
+  /* En modo tabla, el tipo de Tive y «Editar» no se parten a mitad de palabra (R33). */
+  @container (width > 37rem) {
+    .catalog-table .admin-code,
+    .catalog-table td button {
+      overflow-wrap: normal;
+      white-space: nowrap;
+    }
+    .catalog-table :is(th, td):first-child {
+      padding-inline-start: var(--bleed);
+    }
+    .catalog-table :is(th, td):last-child {
+      padding-inline-end: var(--bleed);
+    }
+  }
+  @container (max-width: 37rem) {
+    .catalog-table tr {
+      padding-inline: 8px;
+    }
   }
   .catalog-table label {
     display: grid;
-    gap: var(--space-1);
-    margin-bottom: var(--space-2);
+    gap: 4px;
+    margin-bottom: 8px;
   }
   .catalog-table :is(input, textarea, select) {
     width: 100%;
     min-width: 0;
   }
-  .recon-card {
+  .catalog-table .btn + .btn {
+    margin-inline-start: 8px;
+  }
+  .recon-block {
     display: grid;
-    gap: var(--space-2);
+    gap: 8px;
   }
-  .recon-card p {
-    margin: 0;
-  }
-  .recon-card button {
+  .recon-block button {
     justify-self: start;
+  }
+  .recon-last {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
   .recon-dl {
     display: grid;
-    gap: var(--space-2);
+    gap: 8px;
     margin: 0;
   }
   .recon-dl > div {
     border-top: 1px solid var(--line);
-    padding-top: var(--space-2);
+    padding-top: 8px;
     display: grid;
     grid-template-columns: minmax(5.75rem, 1fr) minmax(0, 3fr);
-    gap: var(--space-2);
+    gap: 8px;
   }
   .recon-dl dt {
     color: var(--muted);
@@ -548,28 +589,5 @@
   .recon-dl dd {
     margin: 0;
     overflow-wrap: anywhere;
-  }
-  @media (min-width: 768px) {
-    nav {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 1024px) {
-    .admin-cols {
-      grid-template-columns: clamp(12rem, 17vw, 16rem) minmax(0, 1fr);
-      align-items: start;
-    }
-    nav {
-      grid-template-columns: 1fr;
-      position: sticky;
-      top: var(--space-3);
-    }
-  }
-  @media (min-width: 1024px) {
-    h1 {
-      font:
-        600 var(--type-title-wide) 'IBM Plex Sans',
-        sans-serif;
-    }
   }
 </style>

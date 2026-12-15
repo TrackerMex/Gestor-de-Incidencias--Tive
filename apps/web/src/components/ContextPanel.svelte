@@ -7,19 +7,18 @@
   import type { AlertPhase, AlertSeverity } from '@/lib/types.ts';
 
   interface Props {
-    incidentId: string | null;
+    incidentId: string;
     reloadToken: number;
     alertLabels: Record<string, string>;
   }
   let { incidentId, reloadToken, alertLabels }: Props = $props();
 
   type View =
-    | { kind: 'idle' }
     | { kind: 'loading' }
     | { kind: 'ready'; location: Telemetry['location']; severity: AlertSeverity | null; phases: AlertPhase[] }
     | { kind: 'error' };
 
-  let view: View = $state({ kind: 'idle' });
+  let view: View = $state({ kind: 'loading' });
   let requestId = 0;
   let mapEl: HTMLElement | null = $state(null);
   let map: L.Map | null = null;
@@ -41,16 +40,6 @@
   $effect(() => {
     const currentId = incidentId;
     const token = reloadToken;
-    if (currentId === null) {
-      requestId += 1;
-      if (map !== null) {
-        map.remove();
-        map = null;
-      }
-      if (seen.id !== '' || seen.token !== token) seen = { id: '', token };
-      view = { kind: 'idle' };
-      return;
-    }
     if (currentId !== seen.id || token !== seen.token) {
       seen = { id: currentId, token };
       void load(currentId);
@@ -112,16 +101,10 @@
 </script>
 
 <section aria-label="Contexto" class="panel context">
-  {#if view.kind === 'idle'}
-    <p>Selecciona una incidencia de la cola para ver su ubicación.</p>
-  {:else if view.kind === 'loading'}
+  {#if view.kind === 'loading'}
     <p>Cargando mapa…</p>
   {:else if view.kind === 'error'}
-    <p
-      >No se pudo cargar el mapa · <button onclick={() => incidentId !== null && void load(incidentId)}
-        >Reintentar</button
-      ></p
-    >
+    <p>No se pudo cargar el mapa · <button onclick={() => void load(incidentId)}>Reintentar</button></p>
   {:else if view.location === null}
     <p>Ubicación no disponible</p>
   {:else}
@@ -187,7 +170,7 @@
   .context > p {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     padding: 16px 18px;
     margin: 0;
   }
@@ -199,27 +182,31 @@
     height: 240px;
     background: var(--map);
   }
+  /* Contexto de apilamiento propio para las capas de Leaflet (A-06, D-20), como en OpenAlertsMap:
+     la atribución y las coordenadas, hermanas posteriores, quedan por encima. */
   .map-leaf {
     height: 240px;
+    isolation: isolate;
+    z-index: 0;
   }
   .map-coords {
     position: absolute;
     left: 10px;
     bottom: 10px;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-label);
     background: var(--panel);
     border: 1px solid var(--line);
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .map-osm {
     position: absolute;
     right: 6px;
     bottom: 6px;
     padding: 1px 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-label);
     background: var(--panel);
-    font-size: 10px;
+    font-size: 0.75rem;
     color: var(--muted);
     text-decoration: none;
   }
@@ -232,7 +219,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     margin: 0;
     flex-wrap: wrap;
   }
@@ -250,7 +237,7 @@
   }
   .bitacora h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .bitacora ol {
@@ -264,13 +251,13 @@
     display: flex;
     gap: 12px;
     padding-bottom: 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .bitacora li:last-child {
     padding-bottom: 0;
   }
   .bitacora .mono {
-    font-size: 11px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .context button {
@@ -280,14 +267,14 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     border: 1px solid var(--line2);
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     cursor: pointer;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .context button:hover {
     background: var(--hover);
@@ -301,29 +288,23 @@
     background: var(--line2);
   }
   .context button {
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .context button:hover {
     background: var(--hover);
   }
   /* Leaflet crea el pin en tiempo de ejecución: selectores globales. */
+  /* Solo opacidad: la geometría no se anima (#25 R34). */
   :global(.pin-pulse) {
     animation: pin-pulse 2s ease-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
   }
   @keyframes pin-pulse {
     0% {
-      transform: scale(1);
       opacity: 1;
     }
-    70% {
-      transform: scale(2.2);
-      opacity: 0;
-    }
+    70%,
     100% {
-      transform: scale(2.2);
-      opacity: 0;
+      opacity: 0.25;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -19,6 +19,7 @@
   import TiveLivePanel from '@/components/TiveLivePanel.svelte';
   import { MX_LABEL, formatMxDateTime } from '@/lib/format-mx.ts';
   import { reconcileProtocolMarks } from '@/lib/protocol-marks.ts';
+  import { onThemeChange, themeColor } from '@/lib/theme-colors.ts';
   import {
     severityLabel,
     statusLabel,
@@ -413,15 +414,6 @@
     return 'ev-dot-muted';
   };
 
-  // Los ejes del canvas no resuelven var(--*): se leen una vez del documento.
-  const cssVar = (name: string, fallback: string): string => {
-    try {
-      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      return value === '' ? fallback : value;
-    } catch {
-      return fallback;
-    }
-  };
   $effect(() => {
     const points = telemetry()?.points ?? [];
     const el = chartEl;
@@ -445,8 +437,10 @@
             (_, i) => xs[Math.round((i * (xs.length - 1)) / (tickCount - 1))] as number,
           );
     const tooltip = tooltipEl;
-    const muted = cssVar('--muted', '#9aa4b2');
-    const hairline = cssVar('--line', '#252c36');
+    // El canvas no resuelve var(--*): los colores se leen de los tokens en cada dibujo y se
+    // vuelven a pintar al cambiar el tema, como en Analítica (#25 R1, R3).
+    const muted = () => themeColor('--muted');
+    const hairline = () => themeColor('--line');
     const tooltipPlugin = (): uPlot.Plugin => ({
       hooks: {
         setCursor: (u) => {
@@ -460,15 +454,18 @@
         },
       },
     });
+    // Ancho de la tarjeta, sin mínimo: a 320 px la tarjeta mide menos de 280 y un mínimo recortaría las
+    // lecturas más recientes (R33). 280 solo mientras la tarjeta aún no tiene ancho.
+    const fitWidth = () => (el.clientWidth > 0 ? el.clientWidth : 280);
     chart = new uPlot(
       {
-        width: Math.max(el.clientWidth, 280),
+        width: fitWidth(),
         height: 220,
         series: [
           {},
           {
             label: `${current.label} (${current.unit})`,
-            stroke: '#2563eb',
+            stroke: () => themeColor('--chart-line'),
             spanGaps: false,
             points: { show: false },
           },
@@ -492,7 +489,16 @@
       [xs, ys],
       el,
     );
+    const stopTheme = onThemeChange(() => chart?.redraw());
+    // La columna del detalle cambia de ancho con el layout y con el tamaño de letra: la gráfica la sigue.
+    const resize = new ResizeObserver(() => {
+      const width = fitWidth();
+      if (chart !== null && chart.width !== width) chart.setSize({ width, height: 220 });
+    });
+    resize.observe(el);
     return () => {
+      resize.disconnect();
+      stopTheme();
       chart?.destroy();
       chart = null;
     };
@@ -500,10 +506,11 @@
 </script>
 
 <section aria-label="Detalle de la incidencia" bind:this={detailFocus} tabindex="-1">
-  <button class="ghost back-btn" onclick={onBack}>Volver al listado</button>
+  <button class="btn back-btn" onclick={onBack}>Volver al listado</button>
 
   {#if view.kind === 'loading'}
-    <p>Cargando…</p>
+    <!-- Reserva el alto de la pantalla mientras carga, para que lo que va debajo no salte al llegar (R34). -->
+    <p class="det-loading">Cargando…</p>
   {:else if view.kind === 'notfound'}
     <p>Incidencia no encontrada</p>
   {:else if view.kind === 'error' && detail() === null}
@@ -517,35 +524,35 @@
       {#if refreshFailed}
         <div class="refresh-failed" role="status">
           <span>No se pudo actualizar el detalle. Se muestran los últimos datos recibidos.</span>
-          <button type="button" class="ghost" onclick={retry}>Reintentar</button>
+          <button type="button" class="btn" onclick={retry}>Reintentar</button>
         </div>
       {/if}
       <div class="det-head">
         <div class="det-title">
           <span class="det-top">
             {#if d.severity !== null}
-              <span class={`sev sev-${d.severity.toUpperCase()}`}>{severityLabel(d.severity)}</span>
+              <span class="sev" data-severity={d.severity}>{severityLabel(d.severity)}</span>
             {/if}
             <span class="mono det-id">ID {d.id}</span>
             <span class={ops?.attendedBy !== null && ops?.attendedBy !== undefined ? 'own-taken' : 'own-free'}
               >· {ops !== null ? opsStatusLabel() : statusLabel(d)}</span
             >
           </span>
-          <h1 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h1>
+          <h2 id="detTitle" class="det-event">{typeLabel(d.alertType)}</h2>
           <span class="det-sub"
             >{d.deviceId} · Envío {d.shipmentId ?? '—'} · Recibida {formatMxDateTime(d.openedAt)}</span
           >
         </div>
         <div class="det-actions">
           {#if session.user !== null && ops !== null && ops.incident.status === 'open'}
-            <button type="button" class="attend-btn" disabled={busy} onclick={() => void attend()}
+            <button type="button" class="btn btn-primary attend-btn" disabled={busy} onclick={() => void attend()}
               >Atender <kbd aria-hidden="true">A</kbd></button
             >
           {/if}
           {#if session.user !== null}
             <button
               type="button"
-              class="ghost resolve-btn"
+              class="btn"
               title="Consulta en vivo a la API de Tive"
               disabled={liveBusy}
               onclick={() => {
@@ -554,7 +561,7 @@
             >
           {/if}
           {#if session.user !== null && ops !== null && (ops.incident.status === 'open' || ops.incident.status === 'in_progress')}
-            <button type="button" class="ghost resolve-btn" bind:this={resolveButton} onclick={onConsoleResolve}
+            <button type="button" class="btn" bind:this={resolveButton} onclick={onConsoleResolve}
               >Resolver incidencia <kbd aria-hidden="true">C</kbd></button
             >
           {:else if session.user === null}
@@ -565,24 +572,23 @@
       <h2 class="mono sr">{d.id}</h2>
       {@const ageInfo = ageParts(age, d.responseTargetMinutes)}
       <div class="cards">
-        <div class="panel card">
-          <span>Lectura de la alerta</span>
-          <strong class="mono card-valor"
+        <div class="card">
+          <span class="card-label">Lectura de la alerta</span>
+          <strong class="mono card-valor card-num"
             >{lastCard === null ? 'sin dato' : `${lastCard.value} ${lastCard.unit}`}</strong
           >
           {#if lastCard !== null}<span class="mono card-note" title={lastCard.entryTime}
               >{formatMxDateTime(lastCard.entryTime)}</span
             >{/if}
         </div>
-        <div class="panel card">
-          <span>Tiempo sin cerrar</span>
-          <strong class="mono card-valor card-num" class:age-late={ageInfo.late} class:age-ok={!ageInfo.late}
-            >{ageInfo.value}</strong
-          >
+        <div class="card">
+          <span class="card-label">Tiempo sin cerrar</span>
+          <!-- A-10: el estado tardío lo pinta la clase del componente, no `.card-valor`. -->
+          <strong class={['mono', 'card-valor', 'card-num', ageInfo.late && 'card-late']}>{ageInfo.value}</strong>
           <span class="card-note">{ageInfo.note}</span>
         </div>
-        <div class="panel card">
-          <span>Estado en Tive</span>
+        <div class="card">
+          <span class="card-label">Estado en Tive</span>
           {#if ops?.sync?.state === 'read_only'}
             <span class="card-note">Solo lectura: no se envía a Tive</span>
           {:else}
@@ -601,7 +607,7 @@
         <p class="det-notice">Inicia sesión para consultar Tive.</p>
       {/if}
       {@const loc = telemetry()?.location ?? null}
-      <div class="panel ubic-card">
+      <div class="card ubic-card">
         <span class="ubic-label">Ubicación</span>
         {#if loc === null}
           <span class="ubic-value">Sin datos de ubicación</span>
@@ -615,7 +621,7 @@
       <div class="duo">
         {#if d.protocolSteps.length > 0}
           {@const doneCount = checkedSteps.filter(Boolean).length}
-          <section aria-label="Protocolo" class="panel duo-card">
+          <section aria-label="Protocolo" class="card duo-card">
             <div class="duo-head">
               <h3>Protocolo · {typeLabel(d.alertType)}</h3>
               <span class="mono duo-count">{doneCount} de {d.protocolSteps.length} pasos</span>
@@ -643,7 +649,7 @@
             </ul>
           </section>
         {/if}
-        <section aria-label="Observaciones del operador" class="panel duo-card">
+        <section aria-label="Observaciones del operador" class="card duo-card">
           <h3>Observaciones del operador</h3>
           {#if session.user === null}
             <p>Las observaciones requieren iniciar sesión.</p>
@@ -662,7 +668,7 @@
         </section>
       </div>
       {#if session.user !== null}
-        <section aria-label="Acciones operativas" class="panel ops-card">
+        <section aria-label="Acciones operativas" class="card ops-card">
           <h3>Operativa</h3>
           {#if opsLoading && ops === null}
             <p>Cargando operativa…</p>
@@ -711,7 +717,7 @@
       {/if}
 
       {@const t = telemetry()}
-      <section aria-label="Lecturas" class="panel lect-card">
+      <section aria-label="Lecturas" class="card lect-card">
         <h3>Lecturas</h3>
         {#if t === null}
           <p>No se pudo cargar · Reintentar</p>
@@ -722,7 +728,7 @@
           {#if t.points.length === 0}
             <p>Sin datos para este sensor</p>
           {:else}
-            <div role="group" aria-label="Elegir sensor">
+            <div role="group" aria-label="Elegir sensor" class="segmented">
               {#each availableSensors() as option}
                 <button
                   aria-pressed={sensor === option.key}
@@ -738,7 +744,7 @@
             {:else}
               <p class="mono">Última lectura: {last.value} {last.unit} · {formatMxDateTime(last.entryTime)}</p>
             {/if}
-            <div bind:this={chartEl} role="img" aria-label="Gráfica de temperatura"></div>
+            <div bind:this={chartEl} class="lect-chart" role="img" aria-label="Gráfica de temperatura"></div>
             <div bind:this={tooltipEl} class="mono" aria-live="polite"></div>
           {/if}
         {/if}
@@ -796,25 +802,25 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .det-id {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .det-event {
     margin: 0;
-    font-size: 22px;
-    line-height: 28px;
+    font-size: 1.5rem;
+    line-height: 1.75rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .det-sub {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -825,57 +831,14 @@
     gap: 8px;
     min-width: 0;
   }
-  .resolve-btn {
-    min-height: 44px;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
-    transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
-  }
-  .resolve-btn:hover {
-    background: var(--hover);
-  }
-  .resolve-btn:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
-  .attend-btn {
-    min-height: 44px;
-    padding: 0 16px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    border: 0;
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--on-accent, #ffffff);
-    font: inherit;
-    cursor: pointer;
-    transition: filter 120ms ease-out;
-  }
-  .attend-btn:hover {
-    filter: brightness(1.08);
-  }
-  .attend-btn:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
-  .attend-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
+  /* «Atender» es el botón primario del catálogo; su atajo toma el color del texto del botón. */
   .attend-btn kbd {
     border-color: currentColor;
-    color: var(--on-accent, #ffffff);
+    color: inherit;
     opacity: 0.9;
   }
   .det-notice {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
     max-width: 260px;
     min-width: 0;
@@ -886,7 +849,7 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .back-btn:hover {
     background: var(--hover);
@@ -899,10 +862,10 @@
     gap: 8px 12px;
     padding: 8px 12px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     overflow-wrap: anywhere;
   }
   .refresh-failed button {
@@ -923,31 +886,30 @@
       flex-wrap: wrap;
     }
   }
+  /* Tarjetas del catálogo (`.card`, radio 12) con el relleno de 20/24 del diseño. */
   .card {
-    flex: 1 1 220px;
     min-width: 0;
-    padding: 12px 14px;
-    border-radius: 6px;
-    background: var(--panel2);
-    border: 1px solid var(--line);
+    padding: 20px 24px;
+  }
+  .cards > .card {
+    flex: 1 1 220px;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     overflow-wrap: anywhere;
+  }
+  .card-label {
+    color: var(--muted);
   }
   .ubic-card {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 12px 16px;
-    border-radius: 6px;
-    border: 1px solid var(--line);
   }
   .ubic-label {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .ubic-value {
@@ -965,15 +927,13 @@
     }
   }
   .duo-card {
-    min-width: 0;
-    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
   .duo-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .duo-head {
@@ -984,16 +944,16 @@
   }
   .duo-head h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .duo-count {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .duo-meta {
     margin: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .duo-card form {
@@ -1003,13 +963,13 @@
   }
   .duo-card form h4 {
     margin: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .duo-card form label {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .duo-card textarea {
     resize: vertical;
@@ -1017,49 +977,45 @@
     box-sizing: border-box;
     min-height: 112px;
     padding: 10px 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     border: 1px solid var(--line2);
     background: var(--panel2);
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .duo-card form button[type='submit'] {
     align-self: flex-start;
     min-height: 44px;
     padding: 0 14px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent, #ffffff);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
-    transition: filter 120ms ease-out;
+    transition: opacity var(--motion-hover) ease-out;
   }
   .duo-card form button[type='submit']:hover {
-    filter: brightness(1.08);
+    opacity: 0.9;
   }
   .duo-card form button[type='submit']:disabled {
     opacity: 0.6;
     cursor: default;
   }
   .lect-card {
-    min-width: 0;
-    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
   .lect-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .ops-card {
-    min-width: 0;
-    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1067,7 +1023,7 @@
   .ops-card h3,
   .ops-card h4 {
     margin: 0;
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
   .ops-card p {
@@ -1077,36 +1033,25 @@
   .ops-card button {
     min-height: 44px;
     min-width: 44px;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   .ops-card button:hover {
     background: var(--hover);
-  }
-  .lect-card button {
-    min-height: 44px;
-    min-width: 44px;
-    transition: background-color 120ms ease-out;
-  }
-  .lect-card button:hover {
-    background: var(--hover);
-  }
-  .lect-card button[aria-pressed='true'] {
-    background: var(--selected, var(--hover));
-    border-color: var(--line2);
-    font-weight: 600;
   }
   .sync-readonly {
     color: var(--muted);
   }
   /* Punto E: el dl heredado con etiquetas legibles, no valores crudos. */
   .card-valor {
-    font-size: 32px;
+    font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.2;
-    color: var(--text);
+  }
+  .card-late {
+    color: var(--crit);
   }
   .card-note {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   /* Punto I: el valor nunca se parte en dos líneas. */
@@ -1115,7 +1060,7 @@
   }
   .proto-bar {
     height: 4px;
-    border-radius: 2px;
+    border-radius: var(--radius-pill);
     background: var(--line);
     overflow: hidden;
   }
@@ -1170,7 +1115,6 @@
     background: var(--muted);
   }
   @media (prefers-reduced-motion: reduce) {
-    .resolve-btn,
     .attend-btn,
     .duo-card form button[type='submit'],
     .ops-card button,
@@ -1178,9 +1122,14 @@
     .back-btn {
       transition: none;
     }
-    .resolve-btn:active,
-    .attend-btn:active {
-      transform: none;
-    }
+  }
+  .det-loading {
+    min-height: 100dvh;
+    margin: 0;
+  }
+  /* El lienzo se recorta a su columna hasta que el ResizeObserver lo ajusta: nunca desborda la página. */
+  .lect-chart {
+    min-width: 0;
+    overflow: hidden;
   }
 </style>

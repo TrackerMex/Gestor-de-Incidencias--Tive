@@ -52,7 +52,7 @@
 <style>
   .audio-log {
     min-width: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .audio-log p,
   .audio-log ul {

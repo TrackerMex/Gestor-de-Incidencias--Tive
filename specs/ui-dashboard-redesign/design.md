@@ -234,11 +234,12 @@ body (--bg)
 |---|---|---|---|
 | ≤ 480 | Barra superior; Guardia con su barra inferior | Guardia (R30) | Detalle solo, con «Volver al listado» (como hoy) |
 | 481–767 | Barra superior; panel a todo el ancho | KPIs en 2 columnas, gráfica y cola en filas etiquetadas | KPIs, detalle a todo el ancho y contexto debajo |
-| 768–1023 | Barra superior; panel encajado | KPIs en 3 columnas, gráfica y cola en filas etiquetadas (el contenedor mide < 46rem) | Igual que 481–767 |
+| 768–1023 | Barra superior; panel encajado | KPIs en 3 columnas y gráfica; cola en filas etiquetadas mientras el contenedor mide < 46rem (hasta ≈ 805 px de ventana con letra de 16 px) y en tabla desde 46rem, según R20 | Igual que 481–767 |
 | 1024–1279 | Barra superior; panel encajado | KPIs 3 × 2, gráfica y tabla | Igual que 481–767 (UI-04) |
 | 1280–1919 | Barra lateral | KPIs 3 × 2, gráfica y tabla | KPIs; cola compacta de 320–380 px y detalle; contexto bajo el detalle |
 | ≥ 1920 | Barra lateral | KPIs 6 × 1, gráfica y tabla | KPIs; cola, detalle y contexto en tres columnas |
 
+- *Nota del leader (2026-12-10, no normativa):* la fila 768–1023 decía que el contenedor mide < 46rem en todo el tramo. La revisión de la fase 2 midió que la tabla aparece hacia los 805 px; R20 (umbral de 46rem) no cambia.
 - Los cortes de rejilla de KPIs y de la cola son **consultas de contenedor** (`@container`), no de ventana. Así la cola junto al detalle usa filas etiquetadas sin código propio.
 - La única consulta de ventana nueva es la de 1280 px (barra lateral). Las demás ya existen (480, 768, 1024, 1440, 1920).
 
@@ -368,6 +369,7 @@ A 1920 × 1080:
 
 - Se mantiene `grid-template-rows: auto auto minmax(…, 1fr) auto` para que el documento no se desplace. La lista de críticas conserva su desplazamiento interno (A-21 fuera de alcance; riesgo RD11).
 - Por debajo de 1440 px, el muro usa la escala de escritorio.
+- *Nota del leader (2026-12-11, no normativa):* las cinco cifras comparten tamaño, el del grupo de longitud de la más larga (`figureLength`, N2 de la fase 1). Con 9 caracteres o más en «Más antigua sin atender» (1000 h o más sin atender, por ejemplo `123456:06`), a 1920 px las cinco bajan a 48 px, por debajo del mínimo de 56 px de la tabla. Manda R33 (sin recortes). Es un caso extremo, aceptado en la revisión de la fase 3 (H10).
 
 ## Accesibilidad y responsive (R32–R34)
 
@@ -604,3 +606,261 @@ Fuente: `progress/ui_diagnostico/`.
 | RD12 | Las capturas de la parte B no se pueden reproducir hoy | `ui-redesign-b.spec.ts` versionado desde la fase 1, con su línea de base de #20 |
 | RD13 | El presupuesto de 30 tabulaciones de `r12-keyboard` | Barra superior con pocas paradas; el test no cambia |
 | RD14 | Las teselas reales tienen colores distintos de la de prueba (agua, parques) | El contorno oscuro de 2 px da contraste sobre cualquier tesela clara |
+
+## Enmienda 1: cola paginada y filtros sin cambio de ruta
+
+> Pedida por el humano el 2026-12-11. Los requisitos son R38–R47, y las modificaciones están en [requirements.md § Enmienda 1](requirements.md#enmienda-1-2026-12-11-cola-paginada-y-filtros-sin-cambio-de-ruta). Se implementa como fase 4.
+> Esta sección describe la opción recomendada de cada pregunta E1. Las líneas citadas son las de `d8e2d88`.
+
+### Diagnóstico
+
+**Paginación**
+
+| Dónde | Qué hace hoy |
+|---|---|
+| `apps/api/src/dashboard/infrastructure/dashboard.routes.ts:56` → `application/list-incidents.use-case.ts:19-37` → `infrastructure/drizzle-dashboard-repository.ts:132-219` | `GET /api/dashboard/incidents`: `limit` de 1 a 100 (25 por defecto); `ORDER BY opened_at DESC, id DESC` y `LIMIT limit + 1` para saber si hay siguiente; sin total |
+| `apps/api/src/dashboard/domain/dashboard-cursor.ts` | Cursor opaco en base64url con `openedAt`, `id`, `status` y `fh`, la huella de los filtros, que incluye `actorUserId`. Un cursor de otro filtro da `400` |
+| `apps/api/src/incidents/{infrastructure/operator.routes.ts,infrastructure/drizzle-operator-store.ts,application/operations-cursor.ts}` | Paginan `GET /api/incidents/:id/operations`, no la cola. El brief del leader los citaba por error |
+| `Console.svelte:102-117` | `listParams()` pide `limit=25` y `cursor` |
+| `Console.svelte:176-204` | `load(cursor, append)` pide la lista y, después, los KPIs y los conteos de las vistas en cada llamada |
+| `Console.svelte:259-263`, `:825-827` | `more()`: «Siguiente» añade la página siguiente (`append`) |
+| `Console.svelte:255-257`, `:461-473` | «Reintentar» y cada cambio de `reloadToken` (señal SSE o «Actualizar ahora») llaman a `load(null, false)`: la lista vuelve a las 25 primeras filas |
+| `Console.svelte:425-447` | `loadCounts()`: un `GET /api/dashboard/kpis` por vista, con `openCount` (abiertas y en progreso) |
+| `Console.svelte:371-388` | J: siguiente fila, con vuelta a la primera (`% ids.length`). K: anterior, sin vuelta |
+| `components/AuditLogView.svelte:10-77`, `:150-153` | Precedente: pila de cursores y `nav` «Páginas de auditoría» con «Anterior» y «Siguiente» |
+| `reference/dashboard-design.dc.html:141-150` | La referencia sí trae paginación: «Rows per page» (10/20/30), «Page 1 of 1» y botones de icono de 36 px |
+
+**Filtros**
+
+| Dónde | Qué hace hoy |
+|---|---|
+| `Console.svelte:130-132` | `basePath()`: `/history` solo si `pathname === '/history'`; si no, `/` |
+| `Console.svelte:134-147`, `:206-208` | `currentPath()` y `syncUrl()`. Lo llaman `setFilter`, `setView`, `applyFilters`, `clearFilters` (`:210-236`) y el Enter de la búsqueda (`:673-678`) |
+| `Console.svelte:750`, `:756` | `href` y clic de la fila: `/incidents/:id`, sin consulta |
+| `Console.svelte:379`, `:387` | J/K: `/incidents/:id`, sin consulta |
+| `Console.svelte:337`, `:580` | Selección automática y píldora de #19: `/incidents/:id` + `window.location.search` |
+| `Console.svelte:853` | «Volver al listado» fuera de Guardia: `onNavigate('/')` |
+| `App.svelte:614-627` | Detalle: otra instancia de `Console` con `history={false}` (`:623`). Abrir una incidencia recarga la cola desde cero, con la consulta de la URL del detalle |
+| `App.svelte:634-642` | Lista: su propia instancia de `Console`, con `history={isHistoryPath()}` |
+| `App.svelte:200-206`, `:340`, `:349` | `sectionTitle()` y `aria-current` de «Vistas»: el detalle siempre es Monitoreo |
+| `App.svelte:54-69`, `lib/mobile-guard.ts:27-33` | A ≤ 480 px, `navigate()` guarda `guardReturn` y Guardia pasa la navegación de su Histórico por `guardHistoryChange` |
+
+- **Historia:** `basePath()` es de `ea280fc`. El clic y J/K sin consulta vienen de #11 y #19; la fase 2 conservó los mismos destinos en `e85e2b9` y `0563b1d`.
+
+### Paginación (R38–R43)
+
+#### Modelo
+
+- **Pila de cursores**, como en `AuditLogView.svelte`. Empieza en `[null]`. La página N es la longitud de la pila, y su cursor es el último elemento.
+
+  | Evento | Pila | Petición |
+  |---|---|---|
+  | «Siguiente» | añade el `nextCursor` de la página actual | Solo la lista |
+  | «Anterior» | quita el último | Solo la lista |
+  | Cambio de consulta o de sección | vuelve a `[null]` | Lista, KPIs y conteos, como hoy |
+  | Señal SSE, «Actualizar ahora», «Reintentar» | no cambia | Lista con el último cursor; KPIs y conteos como hoy |
+  | Página N ≥ 2 recargada y vacía | quita el último y repite | Solo la lista |
+  | `400` al pedir una página | vuelve a `[null]` | Solo la lista |
+
+- **`load()` se parte en dos:** la recarga completa, igual que hoy pero con el cursor de la página actual, y el cambio de página, que solo pide la lista. Las dos descartan respuestas tardías con `requestId`, como hoy.
+- **Mientras carga,** una bandera hace que otra pulsación de «Anterior» o «Siguiente», o una J o K en el borde, no pida nada.
+- **Módulo opcional:** la pila puede ir en `lib/queue-pages.ts`, con funciones puras y unitarios (R35 modificado).
+- **Conjunto de claves:** la página N + 1 empieza justo después de la última fila que el operador vio en la página N, aunque lleguen altas. No hay duplicados.
+  - La fila que las altas empujan fuera de la página 1 no aparece en la página 2 ya pedida.
+  - Reaparece al volver a la 1 y pedir otra vez la 2 (RE2).
+
+#### Dónde vive la página (R41)
+
+- **A > 480 px, `App.svelte` monta una sola `Console`** para `/`, `/history` y `/incidents/:id`:
+  - con `selectedId={detailId()}`;
+  - dentro de `{#key queueSection()}`.
+
+  Así la página, los filtros y las filas siguen al abrir y cerrar el detalle, y cambiar de sección vuelve a montar la cola en la página 1.
+- **La recarga por consulta (`Console.svelte:461-473`)** compara la consulta normalizada, es decir, los nueve parámetros de la cola. Ni `section` ni el orden cuentan. Abrir el detalle con la misma consulta no recarga la cola.
+  - De paso, la incidencia abierta ya no espera a que llegue la cola, y desaparece el salto de H6 al abrir desde la lista.
+- **A ≤ 480 px no cambia:** Guardia y el detalle solo siguen con sus instancias.
+
+#### Pie de la cola (R38–R40)
+
+```
+div.q-foot                                   flex, wrap, separación 8/12 px
+├─ p.active-criterion[role=status]           «Página 2 · 25 en lista · vista Críticas»
+└─ nav[aria-label="Páginas de la cola"]      margin-left: auto; solo con más de una página
+    ├─ button.btn   ‹ Anterior
+    └─ button.btn   Siguiente ›
+```
+
+- **Botones:** `.btn` secundarios de R16:
+  - 44 px, borde `--outline`, fondo transparente y `--hover` al pasar el puntero;
+  - el chevron es de 16 px, con `aria-hidden` y el trazo de la referencia (`m15 18-6-6 6-6` y `m9 18 6-6-6-6`);
+  - separados 8 px.
+- **Deshabilitados:**
+  - en los extremos, `disabled`;
+  - mientras carga, `aria-disabled="true"`, para no perder el foco;
+  - `app.css:262` ya da la opacidad 0,5 en los dos casos.
+- **Por contenedor:**
+
+  | Contenedor | Pie |
+  |---|---|
+  | Tabla (≥ 46rem: Monitoreo e Histórico desde unos 805 px, sin detalle) | Una línea, con el criterio a la izquierda y la navegación a la derecha |
+  | Filas etiquetadas (< 46rem: de 481 a unos 805 px, y la cola de 320–380 px junto al detalle) | El criterio en una línea y, si no cabe, la navegación debajo, alineada a la derecha |
+  | Guardia · Histórico (360 y 390 px) | Igual que en filas etiquetadas. Los dos botones caben en una línea (≈ 225 px) |
+
+- **Temas:** solo usa tokens que ya existen; nada nuevo en la [tabla de contraste](#contraste-medido). El estado deshabilitado está exento del contraste mínimo (WCAG 1.4.3).
+- **«Página N» solo va en la línea de criterio.** Es la región viva que ya existe. Una segunda región `status` en «Lista de incidencias» rompería el modo estricto de `R21 (#25)`.
+
+#### Foco (R39)
+
+- **Tras cambiar de página con los botones,** el foco pasa a la primera `a.q-row`, que se trae a la vista con `scrollIntoView({ block: 'nearest' })`, instantáneo con movimiento reducido. Es el mismo patrón de la fila de J/K en R23.
+- **Solo la barra lateral de ≥ 1280 px es `sticky`** (`app.css:775`), y queda a un lado de la cola: la fila no queda tapada en ningún ancho.
+- **J y K** no mueven el foco: cambian la selección, como hoy.
+
+#### Tiempo real (R42)
+
+- La recarga por `reloadToken` pide la página actual, no la 1.
+- La selección visual de #19 no cambia: `decideVisualSelect` recibe `visibleInQueue: false` para un alta que no está en la página visible, y la decisión acaba en «Nueva incidencia».
+
+#### J/K en el borde (R43)
+
+- **`onKeydown`:**
+  - si la fila abierta es la última y hay `nextCursor`, pide la página siguiente y, al llegar, navega a su primera fila;
+  - K es simétrico.
+- **Al final de la última página,** J deja de dar la vuelta: desaparece el `% ids.length`.
+
+#### Dónde aplica
+
+| Vista | Paginación |
+|---|---|
+| Monitoreo, Histórico y Guardia · Histórico | Sí: los tres usan la cola de `Console`. Guardia la monta con `presentation="history-only"` |
+| Guardia · Alertas | No: `loadOpenIncidents` recorre todas las páginas de abiertas y en progreso |
+| Modo muro y Analítica | No |
+| Auditoría | Ya pagina |
+
+### Filtros sin cambio de ruta (R44–R47)
+
+#### Rutas
+
+- **`queuePath()`** es `basePath()` más la consulta. `basePath()` deja de leer `window.location.pathname` y usa la sección de la cola: `/history` con `history` y `/` sin él.
+  - En Guardia · Histórico, `guardHistoryChange` ya convierte `/history?…` en `/?…&guard=historico` (`lib/mobile-guard.ts:27-33`). `r12-keyboard.spec.ts` no cambia.
+- **`incidentPath(id)`** es `/incidents/<id>`, más la consulta y, con `history`, `section=history`.
+- **`currentPath()`:**
+  - con una incidencia abierta y `presentation === 'full'`, devuelve `incidentPath(selectedId)`;
+  - si no, `queuePath()`.
+- **Usan `incidentPath()`:**
+  - el `href` y el clic de la fila (`:750`, `:756`);
+  - J/K (`:379`, `:387`);
+  - la selección automática (`:337`) y la píldora (`:580`).
+- **«Volver al listado»** (`:853`) usa `queuePath()`. En Guardia sigue `onDetailBack`.
+- **Módulo opcional:** las dos funciones pueden ir en `lib/queue-url.ts`, con unitarios (R35 modificado).
+
+#### Sección
+
+- **`App.svelte` añade `queueSection()`:**
+  - a más de 480 px, devuelve `history` en `/history` y en `/incidents/:id?section=history`, y `monitor` en el resto;
+  - la usan la prop `history` de `Console`, `sectionTitle()` (`:200-206`) y el `aria-current` de «Monitoreo» e «Histórico» (`:340`, `:349`).
+- **`section` no es un filtro:** `parseSearch()` lo ignora y nunca llega a la API.
+- **Un valor desconocido** se ignora, y el detalle queda en Monitoreo.
+
+#### Ejemplos
+
+| Desde | Acción | Hoy | Con la enmienda |
+|---|---|---|---|
+| `/history?status=resolved` | Clic en una fila | `/incidents/A`, en Monitoreo y con la cola sin filtros | `/incidents/A?status=resolved&section=history`, en Histórico |
+| `/incidents/A?status=resolved&section=history` | «Críticas» | — | `/incidents/A?status=resolved&view=critical&section=history` |
+| `/?view=critical` | Clic en la fila A y, después, «Todas» y «Críticas» | `/incidents/A`, con la cola en «Todas»; después, «Críticas» lleva a `/?view=critical`, sin detalle | `/incidents/A?view=critical`; después, `/incidents/A` y otra vez `/incidents/A?view=critical`, siempre con el detalle |
+| `/incidents/A?view=critical`, a 1024 px | «Volver al listado» | `/` | `/?view=critical`, en la misma página |
+| `/` | J | `/incidents/A` | `/incidents/A` (igual) |
+
+### Ganchos nuevos
+
+- `nav` «Páginas de la cola», con los botones «Anterior» y «Siguiente», dentro de la región «Lista de incidencias».
+- El parámetro `section=history` en la URL del detalle.
+- **Se conservan:**
+  - el nombre «Siguiente»;
+  - un solo `role="status"` en «Lista de incidencias»;
+  - el `href` `/incidents/:id` exacto de `a.q-row` en Monitoreo sin filtros;
+  - los de [Ganchos que se conservan](#ganchos-que-se-conservan).
+
+### Tests que cambian (enmienda 1)
+
+Se añaden a [Tests que cambian](#tests-que-cambian) para R36.
+
+| Archivo · test | Hoy | Con la enmienda 1 | Requisito |
+|---|---|---|---|
+| `ui-dashboard-redesign.spec.ts` · «R21 (#25): herramientas de la cola…» (~L1593) | `toHaveText('2 en lista')`, con una página siguiente simulada | `toHaveText('Página 1 · 2 en lista')`. La posición de «Siguiente» no cambia | R21, R39 |
+| `ui-redesign-b.spec.ts` · «R37 (#25): la carpeta de capturas coincide con la matriz» (~L95) | 152 estados | 164, con los 12 de [Capturas nuevas (enmienda 1)](#capturas-nuevas-enmienda-1) | R37 |
+
+- **Siguen igual, aunque toquen lo que cambia:**
+  - `r7-list.spec.ts`: con una sola página no hay «Siguiente»;
+  - `r11-states.spec.ts` y `dashboard-filters.spec.ts`;
+  - `ui-console.spec.ts`: J/K desde `/`, sin consulta;
+  - `console-triage-fixes.spec.ts` y `prototype-extras-console.spec.ts` (#19 R4 y R5, con URL exacta desde `/`);
+  - `r12-keyboard.spec.ts`: Guardia · Histórico;
+  - `ui-responsive.spec.ts` y `r1-spa.spec.ts`;
+  - `R8`, `R10`, `R20`, `R23` y `R35 (#25)`. `R35 (#25)` abre el detalle con `page.goto`, así que la instancia única no cambia sus rutas.
+- **Los 152 PNG actuales no cambian:** la fixture responde `nextCursor: null` y abre el detalle por URL directa, sin `section`.
+
+### Capturas nuevas (enmienda 1)
+
+| Familia | Estados | Qué muestra |
+|---|---|---|
+| `monitoreo-pagina-2` en 768x1024, 1280x720 y 1440x900 × 2 temas | 6 | Página 2 de 3, sin detalle, con «Anterior» y «Siguiente» habilitados. Filas etiquetadas a 768 px, tabla a 1280 y 1440 |
+| `historico-detalle-pagina-2-1440x900` × 2 temas | 2 | Detalle abierto desde Histórico en la última página: `h1` «Histórico», la cola junto al detalle con sus herramientas, la fila marcada y «Siguiente» deshabilitado |
+| `guardia-historico-pagina-2` en 360x844 y 390x844 × 2 temas | 4 | Guardia · Histórico en la página 2, con el pie en dos líneas |
+| **Total** | **12** (matriz de 164) | |
+
+- **Generador:** `ui-redesign-b.spec.ts`. En esos estados, una ruta propia de `/api/dashboard/incidents` responde la página 1 con `nextCursor` y las siguientes según el cursor.
+  - Se llega a la página 2 pulsando «Siguiente», y se captura con `verify()`.
+  - La fixture común no cambia para los demás estados.
+
+### Fase 4 y aprobación
+
+| Fase | PR | Requisitos | Capturas que aprueba el humano |
+|---|---|---|---|
+| 4 · Enmienda 1 | `feat(ui-dashboard-redesign): cola paginada y filtros sin cambio de ruta (fase 4)` | R38–R47, más R8, R10, R20, R21, R25 y R32–R37 sobre lo tocado | Los 12 estados nuevos, y la matriz completa de 164 sin cambios en los otros 152 |
+
+- **Empieza tras fusionar la fase 3** en `TIV-25-ui-dashboard-redesign`, en la sub-rama `TIV-25-fase-4`.
+- **Cierre:** la feature pasa a `done` tras la fase 4, con el reviewer y la aprobación humana anotada en `progress/impl_ui-dashboard-redesign.md`.
+- **Ajuste de #22:** en el punto 2 de [Ajustes que necesitará la spec de #22](#ajustes-que-necesitará-la-spec-de-22), la matriz pasa de 152 a 164 estados.
+
+### Archivos afectados (fase 4)
+
+- `apps/web/src/pages/Console.svelte`: pila de cursores, pie, línea de criterio, rutas de la cola y del detalle, J/K y recarga de la página actual.
+- `apps/web/src/App.svelte`: una sola `Console` a más de 480 px, con `{#key}` por sección; `queueSection()`, título y «Vistas».
+- Nuevos y opcionales: `apps/web/src/lib/queue-pages.ts` y `apps/web/src/lib/queue-url.ts`, con sus `*.test.ts`.
+- **Tests:**
+  - `apps/web/tests/ui-dashboard-redesign.spec.ts`: R38–R47 y el cambio de R21;
+  - `apps/web/tests/ui-redesign-b.spec.ts`: los 12 estados y el recuento de R37.
+- **Sin cambios:**
+  - `apps/api/**` y `packages/**`;
+  - `GuardMobile.svelte` y `Detail.svelte`;
+  - `lib/mobile-guard.ts`, `lib/arrival-select.ts` y `lib/shortcuts.ts`;
+  - la fixture común `tests/helpers/visual/fixture.ts`.
+
+### Alternativas descartadas (enmienda 1)
+
+- **Total con los conteos de los KPIs.** Cuentan solo abiertas y en progreso (pregunta E1-3).
+- **Página en la URL.** Pregunta E1-4.
+- **Ruta anidada `/history/incidents/:id`.** Pregunta E1-7.
+- **Guardar la pila en `history.state`** en lugar de mantener la instancia de `Console`.
+  - Recuperaría la página al volver con «Atrás» a otra consulta.
+  - A cambio, obliga a escribir el estado en cada `navigate()` y a volver a pedir la cola al abrir el detalle.
+- **Cerrar el detalle al filtrar.** Pregunta E1-6.
+- **Una segunda región viva para «Página N».** Habría dos `status` en la lista.
+- **Paginación también sobre la tabla.** La referencia solo la pone debajo. Además, tras el cambio de página el foco va a la primera fila, y el operador empieza a leer arriba.
+
+### Riesgos (enmienda 1)
+
+| ID | Riesgo | Mitigación |
+|---|---|---|
+| RE1 | La instancia única de `Console` cambia cuándo se recargan la cola, los KPIs y la gráfica | Tests R41 y R42; las suites de #19 (R4, R5), #21 y `R23 (#25)` sin cambios; `R35 (#25)` mide las rutas con `page.goto` |
+| RE2 | Con altas, una fila puede quedar entre la página 1 recargada y la 2 pedida antes | Propiedad documentada: sin duplicados, y la fila reaparece al volver a la 1 y pedir la 2. R42 lo prueba con un alta en la página 1 |
+| RE3 | Pulsaciones o J/K repetidas durante la carga | Bandera de carga; R38 y R43 cuentan las peticiones |
+| RE4 | Cursor rechazado (`400`) si cambia la sesión con «Mías» | Vuelta a la página 1 (R42) |
+| RE5 | `section` en enlaces antiguos o con otro valor | Se ignora; Monitoreo |
+| RE6 | Choque con la fase 3 en `App.svelte` (diálogo de sesión, R31) y en `ui-dashboard-redesign.spec.ts` | La fase 4 empieza después de fusionar la fase 3, en una sub-rama nueva |
+| RE7 | El presupuesto de 30 tabulaciones de `r12-keyboard` | La navegación va después de las filas y no añade paradas antes de «Abiertas» ni de la fila |
+
+## Enmienda 2 · Identidad de Tracker México GPS
+
+Para R1–R3 prevalece la [tabla de R48–R50](requirements.md#enmienda-2--paleta-tracker-méxico-gps-2026-12-14). Las variables se resuelven en la raíz por tema y los componentes reutilizan los tokens semánticos. La matriz mantiene los 164 estados de la fase 4. Los 152 estados de referencia admiten los cambios de color de la enmienda aprobada. Los cambios de geometría siguen acotados por la enmienda 1.

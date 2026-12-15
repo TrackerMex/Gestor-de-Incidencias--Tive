@@ -177,6 +177,7 @@
 {#if actor !== null}
   <dialog
     bind:this={dialog}
+    class="dialog-card"
     aria-labelledby={`${id}-title`}
     onkeydown={keepTabInside}
     oncancel={(event) => {
@@ -186,7 +187,7 @@
   >
     <form novalidate onsubmit={submit}>
       <header>
-        <h2 id={`${id}-title`} bind:this={title} tabindex="-1">Resolver incidencia</h2>
+        <h2 id={`${id}-title`} class="dialog-title" bind:this={title} tabindex="-1">Resolver incidencia</h2>
         <p class="mono">
           {incident.alertId ?? incident.id} · {incident.alertType ?? 'Tipo no disponible'} · {incident.deviceId}
           · <time datetime={incident.openedAt}>{formatMxDateTime(incident.openedAt)}</time> · Hora de México
@@ -260,8 +261,8 @@
       <footer>
         <p>Al confirmar se guarda la resolución local. La sincronización con Tive se muestra por separado.</p>
         <div class="controls">
-          <button type="button" onclick={dismiss}>Cancelar</button>
-          <button type="submit" class="primary" disabled={busy || !allowed}
+          <button type="button" class="btn" onclick={dismiss}>Cancelar</button>
+          <button type="submit" class="btn btn-primary" disabled={busy || !allowed}
             >{busy ? 'Confirmando…' : 'Confirmar resolución'}</button
           >
         </div>
@@ -271,20 +272,12 @@
 {/if}
 
 <style>
+  /* Tarjeta modal y título comunes en app.css (R31 de #25); aquí solo su ancho y su relleno. */
   dialog {
-    margin: auto;
-    box-sizing: border-box;
     inline-size: min(48rem, calc(100% - 1rem));
     max-block-size: calc(100dvh - 1rem);
     overflow: auto;
-    background: var(--panel);
-    color: var(--text);
-    border: 1px solid var(--line2);
-    border-radius: 8px;
     padding: 0;
-  }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.58);
   }
   form {
     display: grid;
@@ -293,11 +286,7 @@
     min-width: 0;
   }
   h2 {
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 24px;
     margin: 0 0 0.35rem;
-    overflow-wrap: anywhere;
   }
   p,
   legend {
@@ -311,7 +300,7 @@
   }
   header p {
     overflow-wrap: anywhere;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   fieldset {
     min-inline-size: 0;
@@ -321,9 +310,9 @@
   }
   legend,
   .notes label {
-    font-size: 15px;
+    font-size: 1.125rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
     margin-block-end: 0.4rem;
   }
   .step {
@@ -347,11 +336,11 @@
     padding: 0.65rem;
     border: 1px solid var(--line2);
     background: var(--panel2);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     min-height: 44px;
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color var(--motion-hover) ease-out,
+      border-color var(--motion-hover) ease-out;
   }
   .options label:hover {
     background: var(--hover);
@@ -383,14 +372,14 @@
     width: 100%;
     min-width: 0;
     padding: 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     background: var(--panel2);
     border: 1px solid var(--line2);
     color: var(--text);
     font: inherit;
     transition:
-      border-color 140ms ease-out,
-      background-color 140ms ease-out;
+      border-color var(--motion-hover) ease-out,
+      background-color var(--motion-hover) ease-out;
   }
   textarea:hover {
     border-color: var(--line2);
@@ -416,38 +405,6 @@
     flex-wrap: wrap;
     margin-inline-start: auto;
   }
-  button {
-    border: 1px solid var(--line2);
-    padding: 0.45rem 0.7rem;
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-    transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
-  }
-  button:hover {
-    background: var(--hover);
-  }
-  button:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
-  button.primary {
-    background: var(--accent);
-    color: var(--on-accent, white);
-    border-color: transparent;
-  }
-  button.primary:hover {
-    filter: brightness(1.08);
-  }
-  button:disabled {
-    opacity: 0.65;
-  }
   @media (max-width: 480px) {
     .options {
       grid-template-columns: minmax(0, 1fr);
@@ -455,12 +412,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .options label,
-    textarea,
-    button {
+    textarea {
       transition: none;
-    }
-    button:active {
-      transform: none;
     }
   }
 </style>

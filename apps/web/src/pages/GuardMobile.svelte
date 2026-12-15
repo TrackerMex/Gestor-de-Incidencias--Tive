@@ -171,11 +171,8 @@
 </script>
 
 {#if mobile}
-  <section class="guard" aria-labelledby="guard-title">
-    <header>
-      <h1 id="guard-title">Guardia</h1>
-      {#if streamStatus === 'reconectando'}<p role="status">Reconectando · Datos posiblemente desactualizados</p>{/if}
-    </header>
+  <section class="guard" aria-label="Guardia">
+    {#if streamStatus === 'reconectando'}<p role="status">Reconectando · Datos posiblemente desactualizados</p>{/if}
     {#if tab === 'alertas'}
       <h2>Alertas</h2>
       {#if kpis.state.value !== null && kpis.state.value.criticalUnattendedCount > 0}
@@ -198,7 +195,7 @@
         <p role="status"
           >{items.state.value === null ? 'No se pudieron cargar las alertas' : 'Alertas desactualizadas'}</p
         >
-        <button type="button" onclick={() => refresh(href)}>Reintentar</button>
+        <button type="button" class="btn" onclick={() => refresh(href)}>Reintentar</button>
       {/if}
       {#if items.state.value?.length === 0}<p>Sin incidencias abiertas</p>{/if}
       <ul class="cards">
@@ -206,32 +203,36 @@
           {@const detailHref = `/incidents/${encodeURIComponent(item.id)}`}
           <li class="card" class:unattended={item.severity === 'critica' && item.status === 'open'}>
             <div class="card-top">
-              <p class="severity" data-severity={item.severity ?? undefined}
-                >{severityLabel(item.severity) ?? 'Severidad no disponible'}</p
-              >
+              {#if item.severity !== null}
+                <span class="sev" data-severity={item.severity}>{severityLabel(item.severity)}</span>
+              {:else}
+                <p class="no-severity">Severidad no disponible</p>
+              {/if}
               <time class="mono" datetime={item.openedAt} title={formatMxDateTime(item.openedAt) + ' · Hora de México'}>
                 {duration(item.openedAt, Date.now())}
               </time>
             </div>
             <h3>{typeLabel(item.alertType) ?? 'Tipo de alerta no disponible'}</h3>
             <p class="mono card-ids">
-              <span class="field"><span class="field-label">Rastreador</span> {item.deviceId}</span
+              <span class="meta-field"><span class="field-label">Rastreador</span> {item.deviceId}</span
               >{#if item.shipmentId}
-                <span class="field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
+                <span class="meta-field"><span class="field-label">Envío</span> {item.shipmentId}</span>{/if}
             </p>
-            <p class="card-state">{attentionLabel(item)}</p>
+            <p class="card-state"
+              ><span class="tag tag-status" data-attention={item.status}>{attentionLabel(item)}</span></p
+            >
             <div class="actions">
               {#if actor !== null && canAttend(actor.role, item.status)}
                 <button
                   type="button"
-                  class="attend"
+                  class="btn btn-primary"
                   disabled={pending[item.id] === actor.id}
                   onclick={() => void attend(item)}
                 >
                   {pending[item.id] === actor.id ? 'Atendiendo…' : 'Atender'}
                 </button>
               {/if}
-              <a href={detailHref} onclick={(event) => follow(event, detailHref)}
+              <a class="btn" href={detailHref} onclick={(event) => follow(event, detailHref)}
                 >Ver detalle<span class="sr-only"> de {item.alertId ?? item.id}</span></a
               >
             </div>
@@ -242,7 +243,7 @@
       <h2>Mapa</h2>
       {#if items.state.error}
         <p role="status">{items.state.value === null ? 'No se pudo cargar el mapa' : 'Mapa desactualizado'}</p>
-        <button type="button" onclick={() => refresh(href)}>Reintentar</button>
+        <button type="button" class="btn" onclick={() => refresh(href)}>Reintentar</button>
       {/if}
       {#if items.state.value !== null}
         <div class="guard-map"><OpenAlertsMap incidents={items.state.value} {onNavigate} /></div>
@@ -256,7 +257,7 @@
       <p>Desde las 00:00 · Hora de México</p>
       {#if kpis.state.error}<p role="status"
           >{kpis.state.value === null ? 'No se pudo cargar el resumen del turno' : 'Resumen desactualizado'}</p
-        ><button type="button" onclick={() => refresh(href)}>Reintentar</button>{/if}
+        ><button type="button" class="btn" onclick={() => refresh(href)}>Reintentar</button>{/if}
       {#if kpis.state.value === null && !kpis.state.error}<p role="status">Cargando resumen…</p>{/if}
       {#if kpis.state.value !== null}
         <dl class="shift">
@@ -305,27 +306,20 @@
 <style>
   .guard {
     min-inline-size: 0;
-    padding: 0.75rem 0.7rem calc(4rem + env(safe-area-inset-bottom));
+    padding: 0 0 calc(4rem + env(safe-area-inset-bottom));
     overflow-wrap: anywhere;
     min-width: 0;
   }
-  h1,
   h2,
   h3,
   p {
     margin: 0;
     min-width: 0;
   }
-  h1 {
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 18px;
-    color: var(--muted);
-  }
   h2 {
-    font-size: 22px;
+    font-size: 1.5rem;
     font-weight: 600;
-    line-height: 28px;
+    line-height: 1.75rem;
     letter-spacing: -0.01em;
     margin-block: 0.25rem 0.65rem;
     overflow-wrap: anywhere;
@@ -334,17 +328,17 @@
   .card,
   .shift {
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     background: var(--panel);
     padding: 12px;
   }
   .warning,
   .unattended {
-    border-inline-start: 4px solid var(--crit, #d83242);
+    border-inline-start: 4px solid var(--crit);
   }
   .warning strong {
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 1.75rem;
+    line-height: 2rem;
     font-weight: 600;
   }
   .warning p {
@@ -353,7 +347,7 @@
   .shift-age,
   .card-state {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .card-top {
     display: flex;
@@ -364,7 +358,7 @@
   }
   .card-top time {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
   .cards {
@@ -382,8 +376,8 @@
   }
   .card h3 {
     font-weight: 600;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
   }
   .card-ids {
@@ -393,7 +387,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .card-ids .field {
+  .card-ids .meta-field {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -402,81 +396,33 @@
   }
   .field-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
-  .severity {
-    justify-self: start;
-    border: 1px solid var(--line2);
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .severity[data-severity='critica'] {
-    color: var(--crit, #ff7d7d);
-  }
-  .severity[data-severity='relevante'] {
-    color: var(--rel, #f2b648);
-  }
-  :global([data-theme='light']) .severity[data-severity='critica'] {
-    color: var(--crit, #b42318);
-  }
-  :global([data-theme='light']) .severity[data-severity='relevante'] {
-    color: var(--rel, #8a4b00);
+  .no-severity {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
-  .actions > *,
-  nav a,
-  button {
+  /* «Atender» y «Ver detalle» son los botones comunes de R16 (primario y secundario), de 44 px (R30). */
+  .actions > * {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: var(--space-3);
+    text-decoration: none;
+  }
+  nav a {
     box-sizing: border-box;
     min-inline-size: 44px;
     min-block-size: 44px;
     display: inline-grid;
     place-items: center;
     padding: 0.45rem 0.65rem;
-    border-radius: 6px;
-  }
-  .actions > * {
-    flex: 1 1 0;
-  }
-  .actions > *,
-  button {
-    border: 1px solid var(--line2);
-    color: var(--text);
-    background: transparent;
-    font: inherit;
-    font-size: 14px;
-    cursor: pointer;
-    transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
-  }
-  .actions > *:hover,
-  button:hover {
-    background: var(--hover);
-  }
-  .actions > *:active,
-  button:active {
-    transform: translateY(1px) scale(0.985);
-    transition-duration: 90ms;
-  }
-  button.attend {
-    background: var(--accent);
-    color: var(--on-accent, white);
-    border-color: transparent;
-    font-weight: 600;
-  }
-  button.attend:hover {
-    filter: brightness(1.08);
-    background: var(--accent);
-  }
-  button:disabled {
-    opacity: 0.65;
+    border-radius: var(--radius-control);
   }
   nav {
     position: fixed;
@@ -493,13 +439,13 @@
     font-size: 0.75rem;
     gap: 0.15rem;
     text-decoration: none;
-    transition: background-color 120ms ease-out;
+    transition: background-color var(--motion-hover) ease-out;
   }
   nav a:hover {
     background: var(--hover);
   }
   nav a[aria-current='page'] {
-    background: var(--panel2);
+    background: var(--selected);
     box-shadow: inset 0 2px var(--accent);
     font-weight: 600;
   }
@@ -522,14 +468,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .actions > *,
-    button,
     nav a {
       transition: none;
-    }
-    .actions > *:active,
-    button:active {
-      transform: none;
     }
   }
 </style>

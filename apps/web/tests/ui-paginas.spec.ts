@@ -51,7 +51,9 @@ test.describe('R9: vistas hermanas con el mismo lenguaje visual', () => {
     const nav = page.getByRole('banner').getByRole('navigation', { name: 'Vistas' });
     await expect(nav.getByRole('link', { name: 'Analítica' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByText('Visible sin sesión')).toBeVisible();
-    await expect(page.locator('footer').getByRole('link', { name: 'Monitoreo' })).toBeVisible();
+    // #25 R8 y R14: la navegación vive solo en el banner; el pie no tiene enlaces.
+    await expect(nav.getByRole('link', { name: 'Monitoreo' })).toBeVisible();
+    await expect(page.locator('footer').getByRole('link')).toHaveCount(0);
   });
 
   test('Administración muestra nav lateral y conserva sus secciones', async ({ page }) => {
