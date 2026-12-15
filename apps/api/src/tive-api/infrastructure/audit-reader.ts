@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { AuditReader, ReadResult, Row } from '@/tive-api/domain/audit-contract.ts';
-import { TiveApiError, TiveAuthError } from '@/tive-api/domain/tive-errors.ts';
+import { TiveApiError, TiveAuthError, TiveRateLimitError } from '@/tive-api/domain/tive-errors.ts';
 import { TiveRateLimiter } from './tive-rate-limiter.ts';
 import { performTiveRequest } from './tive-request.ts';
 import { TiveTokenProvider } from './tive-token-provider.ts';
@@ -98,14 +98,24 @@ export function createAuditReader({
       fetchFn(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(AUDIT_LIMITS.timeoutMs) }),
   });
   const limiter = new TiveRateLimiter(clock, AUDIT_LIMITS.requestsPerMinute);
+  // La supervisión comparte el lector entre sesiones. Conservar la pausa de
+  // una ruta saturada, sin bloquear otras cuentas o recursos independientes.
+  const pauses = new Map<string, number>();
   return {
-    async read(path, account) {
+    async read(path, account, endMs, valid) {
       const target = route(path, account);
       if (!target) return { rows: [], errors: ['invalid_route'], requests: 0 };
       const result: ReadResult = { rows: [], errors: [], requests: 0 };
       const start = clock.now();
+      const key = target.template + ' ' + (account ?? '');
+      const resume = pauses.get(key);
+      if (resume !== undefined) {
+        if (resume > start) return { ...result, errors: ['http_429'], retryAt: resume };
+        pauses.delete(key);
+      }
+      const canceled = new AbortController();
       const control = {
-        signal: AbortSignal.timeout(AUDIT_LIMITS.readMs),
+        signal: AbortSignal.any([canceled.signal, AbortSignal.timeout(AUDIT_LIMITS.readMs)]),
         remainingMs: () => AUDIT_LIMITS.readMs - (clock.now() - start),
       };
       const get = async (url: URL) => {
@@ -116,8 +126,13 @@ export function createAuditReader({
             clock,
             accountId: account === undefined ? null : Number(account),
             timeoutMs: AUDIT_LIMITS.timeoutMs,
-            retryAfterCapMs: AUDIT_LIMITS.readMs,
-            fetchFn: (requestUrl, init) => {
+            retryAfterCapMs: endMs === undefined ? AUDIT_LIMITS.readMs : 8e15,
+            fetchFn: async (requestUrl, init) => {
+              // También antes de una página nueva, una espera del limitador o un reintento.
+              if (valid && !(await valid().catch(() => false))) {
+                canceled.abort();
+                throw new Error('canceled');
+              }
               result.requests++;
               return fetchFn(requestUrl, { ...init, redirect: 'error' });
             },
@@ -130,8 +145,9 @@ export function createAuditReader({
       try {
         const url = new URL(baseUrl + target.path);
         if (target.template.endsWith('/alerts')) {
-          url.searchParams.set('Start', new Date(start - AUDIT_LIMITS.alertHours * 3600000).toISOString());
-          url.searchParams.set('End', new Date(start).toISOString());
+          const end = endMs ?? start;
+          url.searchParams.set('Start', new Date(end - AUDIT_LIMITS.alertHours * 3600000).toISOString());
+          url.searchParams.set('End', new Date(end).toISOString());
         }
         if (target.collection) {
           const error = await collect(url, get, result);
@@ -142,6 +158,10 @@ export function createAuditReader({
           else result.errors.push('invalid_detail');
         }
       } catch (error) {
+        if (error instanceof TiveRateLimitError && endMs !== undefined) {
+          result.retryAt = Math.max(pauses.get(key) ?? 0, clock.now() + error.retryAfterMs);
+          pauses.set(key, result.retryAt);
+        }
         result.errors.push(errorCode(error));
       }
       return result;

@@ -12,7 +12,8 @@ export interface ReadResult {
   rows: Row[];
   errors: string[];
   requests: number;
+  retryAt?: number;
 }
 export interface AuditReader {
-  read(path: string, account?: string): Promise<ReadResult>;
+  read(path: string, account?: string, endMs?: number, valid?: () => Promise<boolean>): Promise<ReadResult>;
 }
